@@ -8,6 +8,7 @@
 import type { ReactElement } from 'react';
 
 import { ink } from './dayPhase';
+import LyingSnow from './LyingSnow';
 import { usePaint } from './paints';
 import { path } from './pathText';
 
@@ -45,7 +46,7 @@ export interface FrontDoorProps {
 }
 
 /**
- * The door of a house of its own, with a wreath.
+ * The door of a house of its own, with the wreath of the season.
  *
  * @param props - Component props, see {@link FrontDoorProps}.
  * @param props.height - Its height.
@@ -73,13 +74,13 @@ export default function FrontDoor({ height: h, unlocked }: FrontDoorProps): Reac
                 cy={26 - h}
                 r={15}
                 fill="none"
-                stroke="#5d8f4a"
+                stroke={ink('wreath')}
                 strokeWidth={8}
             />
             <circle
                 cy={41 - h}
                 r={4}
-                fill="#f6d04d"
+                fill={ink('berry')}
             />
             <circle
                 cx={21}
@@ -96,6 +97,7 @@ export default function FrontDoor({ height: h, unlocked }: FrontDoorProps): Reac
                 d="M-41 0h82v9h10v9h-102v-9h10z"
                 fill={ink('base')}
             />
+            <LyingSnow d="M-41 1q6-7 18-5h24q22 3 40 4zM-51 11q4-7 10-4v3zM41 9q9-5 10 2z" />
         </>
     );
 }
@@ -126,6 +128,7 @@ export function Entrance({ unlocked }: { unlocked: boolean }): ReactElement {
                 d="M-48-96h96v-9h-96z"
                 fill={ink('roof')}
             />
+            <LyingSnow d="M-50-104q2-9 14-8 40-5 70 0 14-1 16 8z" />
             <circle
                 cy={-44}
                 r={3.4}

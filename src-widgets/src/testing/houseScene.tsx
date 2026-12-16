@@ -26,6 +26,7 @@ import { HOUSE_STATE_ID, type DeviceList } from '@/widgets/families/house/shared
 import { StoredHouse } from '@/widgets/families/house/shared/House';
 import type { HouseConnection } from '@/widgets/families/house/shared/houseWatch';
 import { installInertResizeObserver } from './collectionScene';
+import { historyOver, type RecordedValue } from './historyRecords';
 import { createTestRoot } from './testRoots';
 
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
@@ -136,6 +137,14 @@ type Handler<T> = (id: string, value: T | null | undefined) => void;
 const storedOf = (list: DeviceList | ioBroker.StateValue): ioBroker.StateValue =>
     typeof list === 'object' && list !== null ? JSON.stringify(list) : list;
 
+/**
+ * The recording of a data point, as {@link HouseServer.refuse} and {@link HouseServer.silence} name it.
+ *
+ * @param id - The data point.
+ * @returns Its name.
+ */
+export const recordingOf = (id: string): string => `recording of ${id}`;
+
 /** Lets what was read arrive and show: the answers of the server, then the widget's effects on them. */
 export async function settled(): Promise<void> {
     for (let round = 0; round < 3; round++) {
@@ -156,6 +165,8 @@ export class HouseServer {
     readonly #stateHandlers = new Map<string, Set<Handler<ioBroker.State>>>();
 
     readonly #objectHandlers = new Map<string, Set<Handler<ioBroker.Object>>>();
+
+    readonly #recordings: Record<string, readonly RecordedValue[]> = {};
 
     readonly #connectionHandlers = new Set<(connected: boolean) => void>();
 
@@ -178,6 +189,9 @@ export class HouseServer {
 
     /** Every write the widget sent. */
     readonly writes: { readonly id: string; readonly value: unknown }[] = [];
+
+    /** The data points whose recording was read, one entry for each time. */
+    readonly recordingsRead: string[] = [];
 
     /** The host's connection. */
     readonly connection: HouseConnection & object;
@@ -225,6 +239,10 @@ export class HouseServer {
             unsubscribeObject: (id: string, handler: Handler<ioBroker.Object>): Promise<void> => {
                 this.#objectHandlers.get(id)?.delete(handler);
                 return Promise.resolve();
+            },
+            getHistory: (id: string, options: ioBroker.GetHistoryOptions) => {
+                this.recordingsRead.push(id);
+                return answer(recordingOf(id), () => historyOver(this.#recordings).getHistory(id, options));
             },
             registerConnectionHandler: (handler: (connected: boolean) => void): void =>
                 void this.#connectionHandlers.add(handler),
@@ -302,6 +320,12 @@ export class HouseServer {
         }
     }
 
+    /** Records a data point: its object names the instance, which holds these values. */
+    holdRecording(id: string, values: readonly RecordedValue[]): void {
+        this.#recordings[id] = values;
+        this.holdObject(id, { ...this.#objects.get(id)?.common, custom: { 'history.0': { enabled: true } } });
+    }
+
     /** A device reports. */
     async report(
         id: string,
@@ -333,6 +357,11 @@ export class HouseServer {
     /** The user may not read this data point. */
     refuse(id: string): void {
         this.#refused.add(id);
+    }
+
+    /** The user may read it after all. */
+    allow(id: string): void {
+        this.#refused.delete(id);
     }
 
     /** This device takes a command, but does not do it. */

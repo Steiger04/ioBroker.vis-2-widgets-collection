@@ -1,17 +1,20 @@
 /**
- * The land around the drawn house: hills, firs, two trees and the ground.
+ * The land around the drawn house: hills, firs, two trees and the ground, with what the season brings.
  *
  * @module widgets/families/house/shared/drawing/Garden
  * @remarks
- * It reaches far beyond the part of the drawing a picture is sure to show, so a wide widget has no empty edge. Green,
- * as the house knows no season.
+ * It reaches far beyond the part of the drawing a picture is sure to show, so a wide widget has no empty edge. Without
+ * a season it is green and bare of flowers.
  */
 import { memo, type ReactElement } from 'react';
 
 import type { Building } from '../deviceList';
-import { ink } from './dayPhase';
+import { ink, tinted } from './dayPhase';
+import Fir from './Fir';
+import InGarden from './InGarden';
+import { useDrawnOutside } from './outside';
 import { usePaint } from './paints';
-import { path } from './pathText';
+import { path, spot } from './pathText';
 import { BUILDING_PLANS } from './places';
 
 /** The edge of the land, far outside every picture. */
@@ -25,45 +28,6 @@ function hills(y: number, height: number, length: number, uneven: number): strin
         line += path`q${length / 2} ${up * height * (index % 3 ? 1 : 1 + uneven)} ${length} 0`;
     }
     return `${line}V900H${-EDGE}z`;
-}
-
-/** The three skirts of a fir: where one ends, how far it reaches down from the next, how wide it is. */
-const SKIRTS = [
-    [0.62, 0, 0.62],
-    [0.36, 0.3, 0.82],
-    [0.04, 0.56, 1],
-] as const;
-
-/** A fir with the light on one side. */
-function Fir({ x, y, h }: { x: number; y: number; h: number }): ReactElement {
-    const w = h * 0.27;
-    return (
-        <>
-            <path
-                d={path`M${x - h * 0.025} ${y + 2}h${h * 0.05}v${-h * 0.1}h${-h * 0.05}z`}
-                fill="#3a2a2a"
-            />
-            {SKIRTS.map(([end, start, width]) => {
-                const low = y - h * end;
-                const top = y - h * (1 - start * 0.62);
-                const half = w * width;
-                const right = path`M${x} ${top}Q${x + half * 0.35} ${low - h * 0.1} ${x + half} ${low}`;
-                return (
-                    <g key={end}>
-                        <path
-                            d={`${right}${path`Q${x} ${low + h * 0.07} ${x - half} ${low}Q${x - half * 0.35} ${low - h * 0.1} ${x} ${top}z`}`}
-                            fill={ink('fir')}
-                        />
-                        <path
-                            d={`${right}${path`Q${x + half * 0.5} ${low - h * 0.05} ${x + half * 0.36} ${low - h * 0.04}Q${x + half * 0.1} ${low - h * 0.14} ${x} ${top}z`}`}
-                            fill={ink('firLight')}
-                            opacity={0.55}
-                        />
-                    </g>
-                );
-            })}
-        </>
-    );
 }
 
 /** The firs: how far from the middle of the house, in 300 units, and how high. */
@@ -118,29 +82,81 @@ const LEAVES = [
     ],
 ] as const;
 
-/** A tree in leaf. */
+/** The branches of a tree, the thick and the thin ones, and where snow lies on them. */
+const BRANCHES = [
+    [8, 'M0-110Q-12-170-62-214M0-118Q8-180 54-228M0-120Q-2-200 4-284'],
+    [
+        4,
+        'M-30-180Q-70-186-88-176M-44-196Q-46-240-40-262M26-192Q66-192 86-204M40-212Q40-252 52-272M1-210Q-22-246-24-286M2-236Q22-262 26-300',
+    ],
+] as const;
+const SNOW_ON_BRANCHES = 'M-4-150Q-16-178-62-219M7-172Q20-200 54-233M-34-186Q-70-191-88-180M30-197Q66-197 86-208';
+
+/** The blossoms of a tree in spring, every third one smaller. */
+const BLOSSOMS = [
+    [-80, -176],
+    [-58, -226],
+    [-20, -286],
+    [20, -240],
+    [64, -262],
+    [84, -190],
+    [40, -176],
+    [-26, -176],
+    [-44, -262],
+    [0, -232],
+    [58, -214],
+    [-92, -150],
+    [24, -296],
+    [92, -160],
+]
+    .map(([x, y], index) => spot(x, y, index % 3 ? 5 : 7))
+    .join('');
+
+/** A tree in leaf, in blossom or bare. */
 function Tree({ x, y, h }: { x: number; y: number; h: number }): ReactElement {
+    const { season, snow } = useDrawnOutside();
     return (
         <g transform={`translate(${x} ${y}) scale(${h / 330})`}>
             <path
                 d="M-11 4Q-5-60-7-128L7-128Q6-60 12 4z"
                 fill={ink('trunk')}
             />
-            {LEAVES.map(([color, circles]) => (
+            {season === 'winter' ? (
                 <g
-                    key={color}
-                    fill={ink(color)}
+                    fill="none"
+                    strokeLinecap="round"
                 >
-                    {circles.map(([cx, cy, r]) => (
-                        <circle
-                            key={`${cx}`}
-                            cx={cx}
-                            cy={cy}
-                            r={r}
+                    {BRANCHES.map(([width, d]) => (
+                        <path
+                            key={width}
+                            d={d}
+                            stroke={ink('trunk')}
+                            strokeWidth={width}
                         />
                     ))}
+                    {snow ? (
+                        <path
+                            d={SNOW_ON_BRANCHES}
+                            stroke={ink('snow')}
+                            strokeWidth={5}
+                        />
+                    ) : null}
                 </g>
-            ))}
+            ) : (
+                LEAVES.map(([color, circles]) => (
+                    <path
+                        key={color}
+                        d={circles.map(([cx, cy, r]) => spot(cx, cy, r)).join('')}
+                        fill={ink(color)}
+                    />
+                ))
+            )}
+            {season === 'spring' ? (
+                <path
+                    d={BLOSSOMS}
+                    fill={tinted('#ffffff')}
+                />
+            ) : null}
         </g>
     );
 }
@@ -190,6 +206,7 @@ export const Garden = memo(function Garden({ form }: { form: Building }): ReactE
                 d={`M${-EDGE} 14Q-900-16 ${middle}-1T${EDGE} 14V900H${-EDGE}z`}
                 fill={paint('ground')}
             />
+            <InGarden form={form} />
         </>
     );
 });

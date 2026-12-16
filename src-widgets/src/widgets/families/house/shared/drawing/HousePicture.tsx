@@ -14,7 +14,7 @@
  * A report redraws only the room it is about: every room, the garden and the walls are drawn for themselves.
  */
 import { Box } from '@mui/material';
-import { memo, useCallback, useContext, useEffect, useMemo, useRef, type ReactElement } from 'react';
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, type ReactElement, type ReactNode } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
@@ -24,12 +24,14 @@ import { useHouseOperation, type HouseAction } from '../HouseOperation';
 import type { HouseSituation } from '../houseSituation';
 import { deedText } from '../operationTexts';
 import { doorSituation, roomSituations } from '../roomSituations';
+import { outsideText } from '../outsideTexts';
 import { doorText, roomText } from '../roomTexts';
 import { BeforeWindows, Building } from './Building';
 import FrontDoor, { Entrance } from './FrontDoor';
 import GarageGate from './GarageGate';
 import { Garden } from './Garden';
 import Outdoors from './Outdoors';
+import { useDrawnOutside, type Outside } from './outside';
 import { usePaint } from './paints';
 import { path } from './pathText';
 import {
@@ -85,7 +87,15 @@ const stageSx = ({ view: { width, height } }: BuildingPlan): object => ({
     width: units(width),
     height: units(height),
     transform: 'translateX(-50%)',
-    '& > svg': { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', overflow: 'visible' },
+    '& > svg': {
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        width: '100%',
+        height: '100%',
+        overflow: 'visible',
+        pointerEvents: 'auto',
+    },
     '& .house-label': {
         position: 'absolute',
         display: 'flex',
@@ -115,6 +125,48 @@ const stageSx = ({ view: { width, height } }: BuildingPlan): object => ({
             '& [data-house-label="quiet"]': { display: 'none' },
         },
 });
+
+/** Props of {@link Stage}. */
+interface StageProps {
+    readonly plan: BuildingPlan;
+    /** Whether what stands on it is of now. */
+    readonly current: boolean;
+    readonly children: ReactNode;
+}
+
+/** The stage in the element around it. Nothing but what stands on it takes a tap. */
+const Stage = ({ plan, current, children }: StageProps): ReactElement => (
+    <Box
+        sx={{
+            position: 'absolute',
+            inset: 0,
+            containerType: 'size',
+            pointerEvents: 'none',
+            filter: current ? 'none' : 'grayscale(0.9)',
+        }}
+    >
+        <Box sx={stageSx(plan)}>{children}</Box>
+    </Box>
+);
+
+/** The picture as it is read aloud before its parts: what it is and the weather it shows. */
+function pictureText(outside: Outside): string {
+    const weather = outsideText(outside);
+    return weather ? `${translate('house_bild')}. ${weather}` : translate('house_bild');
+}
+
+/** The scene under the sky, with what it says. */
+function Scene({ plan: { view }, children }: { plan: BuildingPlan; children: ReactNode }): ReactElement {
+    return (
+        <svg
+            role="group"
+            aria-label={pictureText(useDrawnOutside())}
+            viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
+        >
+            {children}
+        </svg>
+    );
+}
 
 /** What a part of the picture does when it is tapped, as simple values: a part is drawn anew only when they change. */
 interface Tappable {
@@ -358,62 +410,15 @@ export default function HousePicture({ list, situation, highlight }: HousePictur
     const doorMarked = !!highlight?.door;
     // While something stands out, the other names give way.
     const quiet = !highlight && !situation?.smoke.length;
+    const current = situation?.current !== false;
     return (
-        <Outdoors connection={socket}>
-            <Box
-                sx={{
-                    position: 'absolute',
-                    inset: 0,
-                    containerType: 'size',
-                    // What it shows is not of now.
-                    filter: situation?.current === false ? 'grayscale(0.9)' : 'none',
-                }}
-            >
-                <Box sx={stageSx(plan)}>
-                    <svg
-                        role="group"
-                        aria-label={translate('house_bild')}
-                        viewBox={`${plan.view.x} ${plan.view.y} ${plan.view.width} ${plan.view.height}`}
-                    >
-                        <Garden form={building} />
-                        {rooms.map(({ place, state }) =>
-                            place.spill ? (
-                                <SpilledLight
-                                    key={place.id}
-                                    spill={place.spill}
-                                    lit={state?.light === 'on' && state.smoke !== 'smoke'}
-                                />
-                            ) : null,
-                        )}
-                        <Building
-                            form={building}
-                            beside={plan.garage}
-                        />
-                        <DoorInPlace
-                            plan={plan}
-                            unlocked={door === 'unlocked'}
-                            says={door && doorText(door)}
-                            {...doorTap}
-                            onTap={tapDoor}
-                        />
-                        {rooms.map(({ place, room, tap, state }) => (
-                            <RoomInPlace
-                                key={place.id}
-                                place={place}
-                                plan={plan}
-                                light={state?.light}
-                                window={state?.window}
-                                smoke={state?.smoke}
-                                says={room && roomText(room.name, state)}
-                                room={room?.id}
-                                {...tap}
-                                onTap={tapRoom}
-                            />
-                        ))}
-                        <g pointerEvents="none">
-                            <BeforeWindows form={building} />
-                        </g>
-                    </svg>
+        <Outdoors
+            connection={socket}
+            front={
+                <Stage
+                    plan={plan}
+                    current={current}
+                >
                     {rooms.map(({ place, room, tap, state }) => {
                         const alarm = state?.smoke === 'smoke';
                         const marked = !!room && !!highlight?.rooms.has(room.id);
@@ -441,8 +446,54 @@ export default function HousePicture({ list, situation, highlight }: HousePictur
                             onTap={doorTap.does && !doorTap.held ? tapDoor : undefined}
                         />
                     ) : null}
-                </Box>
-            </Box>
+                </Stage>
+            }
+        >
+            <Stage
+                plan={plan}
+                current={current}
+            >
+                <Scene plan={plan}>
+                    <Garden form={building} />
+                    {rooms.map(({ place, state }) =>
+                        place.spill ? (
+                            <SpilledLight
+                                key={place.id}
+                                spill={place.spill}
+                                lit={state?.light === 'on' && state.smoke !== 'smoke'}
+                            />
+                        ) : null,
+                    )}
+                    <Building
+                        form={building}
+                        beside={plan.garage}
+                    />
+                    <DoorInPlace
+                        plan={plan}
+                        unlocked={door === 'unlocked'}
+                        says={door && doorText(door)}
+                        {...doorTap}
+                        onTap={tapDoor}
+                    />
+                    {rooms.map(({ place, room, tap, state }) => (
+                        <RoomInPlace
+                            key={place.id}
+                            place={place}
+                            plan={plan}
+                            light={state?.light}
+                            window={state?.window}
+                            smoke={state?.smoke}
+                            says={room && roomText(room.name, state)}
+                            room={room?.id}
+                            {...tap}
+                            onTap={tapRoom}
+                        />
+                    ))}
+                    <g pointerEvents="none">
+                        <BeforeWindows form={building} />
+                    </g>
+                </Scene>
+            </Stage>
         </Outdoors>
     );
 }

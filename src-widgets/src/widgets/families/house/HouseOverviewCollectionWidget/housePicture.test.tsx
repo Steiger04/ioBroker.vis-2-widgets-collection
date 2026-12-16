@@ -15,6 +15,7 @@ import { BUILDINGS, type Building, type DeviceList } from '@/widgets/families/ho
 import { phaseColors, type DayPhase } from '@/widgets/families/house/shared/drawing/dayPhase';
 import Drawing from '@/widgets/families/house/shared/drawing/Drawing';
 import { LABEL_COLORS } from '@/widgets/families/house/shared/drawing/HousePicture';
+import { NEUTRAL, type Outside } from '@/widgets/families/house/shared/drawing/outside';
 
 import HouseOverviewCollectionWidget from './HouseOverviewCollectionWidget';
 
@@ -358,12 +359,20 @@ describe('the light outside', () => {
 });
 
 describe('a text on the picture', () => {
+    /** Every look of the outside that has colours of its own. */
+    const outsides: readonly Outside[] = [
+        ...(['spring', 'summer', 'autumn', 'winter'] as const).map(season => ({ ...NEUTRAL, season })),
+        { ...NEUTRAL, snow: true },
+        { ...NEUTRAL, weather: 'rain' },
+        { ...NEUTRAL, weather: 'snow', snow: true },
+    ];
+
     it.each<DayPhase>(['day', 'evening', 'night'])('is readable on every colour of the %s', phase => {
+        const behind = new Set(outsides.flatMap(outside => Object.values(phaseColors(phase, outside))));
         for (const { background, color } of Object.values(LABEL_COLORS)) {
-            for (const behind of Object.values(phaseColors(phase))) {
+            for (const one of behind) {
                 // A translucent label lies over the drawing.
-                const surface = over(background, behind);
-                expect(contrastOrThrow(color, surface)).toBeGreaterThanOrEqual(4.5);
+                expect(contrastOrThrow(color, over(background, one))).toBeGreaterThanOrEqual(4.5);
             }
         }
     });

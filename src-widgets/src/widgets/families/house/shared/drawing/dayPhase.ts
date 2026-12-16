@@ -1,14 +1,18 @@
 /**
  * The light outside the drawn house: day, evening or night by the height of the sun, and the colours of the drawing
- * in each.
+ * in each, by the season, the weather and the snow.
  *
  * @module widgets/families/house/shared/drawing/dayPhase
  * @remarks
  * The colours are fixed, as a picture's are, and come from no palette slot (ADR-0124, the exception of the
  * Himmelstöne): the house looks the same on a dark card, a light one and under glass. They are CSS variables on the
- * picture, so a new phase recolours the drawing without drawing it again. „Evening“ is the dawn as well. Pure.
+ * picture, so a new phase recolours the drawing without drawing it again. „Evening“ is the dawn as well. Without a
+ * season it is as green as in summer. Pure.
  */
 import type { CSSProperties } from 'react';
+
+import type { Season } from '../season';
+import { isOvercast, NEUTRAL, type Outside } from './outside';
 
 /** How light it is outside. */
 export type DayPhase = 'day' | 'evening' | 'night';
@@ -38,18 +42,77 @@ const VEIL: Readonly<Record<DayPhase, readonly [Rgb, number]>> = {
     night: [[12, 34, 74], 0.62],
 };
 
-/** What grows, by day. */
+/** What grows the whole year, by day. */
+const EVERGREEN = { trunk: '#6b4a38', firLight: '#4f8a70' } as const;
+
+/** What grows with the season, by day. In winter the trees are bare. */
 const GROWTH = {
-    hillFar: '#8fbf83',
-    hillNear: '#74ab62',
-    groundFar: '#86bd62',
-    groundNear: '#5c9a48',
-    leaf: '#6aa84f',
-    leafDark: '#4b8739',
-    leafLight: '#86bf66',
-    trunk: '#6b4a38',
-    firLight: '#4f8a70',
-} as const;
+    spring: {
+        hillFar: '#a9cf9a',
+        hillNear: '#93c07e',
+        groundFar: '#a6cf7e',
+        groundNear: '#79b05a',
+        leaf: '#f3bccd',
+        leafDark: '#df97b2',
+        leafLight: '#fad8e2',
+    },
+    summer: {
+        hillFar: '#8fbf83',
+        hillNear: '#74ab62',
+        groundFar: '#86bd62',
+        groundNear: '#5c9a48',
+        leaf: '#6aa84f',
+        leafDark: '#4b8739',
+        leafLight: '#86bf66',
+    },
+    autumn: {
+        hillFar: '#c9b27a',
+        hillNear: '#b9985c',
+        groundFar: '#b7ad66',
+        groundNear: '#8f8c4c',
+        leaf: '#e08a2e',
+        leafDark: '#b9601f',
+        leafLight: '#efab45',
+    },
+    winter: {
+        hillFar: '#a9b5a8',
+        hillNear: '#98a594',
+        groundFar: '#a5ad8c',
+        groundNear: '#858f70',
+        leaf: '#8a7a6a',
+        leafDark: '#7a6a5c',
+        leafLight: '#9a8a7a',
+    },
+} as const satisfies Readonly<Record<Season, object>>;
+
+/** The wreath on the front door and its berry. */
+const WREATH = {
+    spring: { wreath: '#7fae5a', berry: '#f3a6bd' },
+    summer: { wreath: '#5d8f4a', berry: '#f6d04d' },
+    autumn: { wreath: '#b5652a', berry: '#f0b04a' },
+    winter: { wreath: '#2f6b4b', berry: '#d5483a' },
+} as const satisfies Readonly<Record<Season, object>>;
+
+/** Lying snow: on the hills, on the ground and on what stands there. */
+const SNOW = {
+    day: { hillFar: '#b4cfe4', hillNear: '#cfe1ef', groundFar: '#f6fafd', groundNear: '#c4d9ea', snow: '#ffffff' },
+    evening: { hillFar: '#8a83a8', hillNear: '#b09cb8', groundFar: '#e3cdd6', groundNear: '#8f93bd', snow: '#f7e3e0' },
+    night: { hillFar: '#2a517e', hillNear: '#3a6796', groundFar: '#8fb3db', groundNear: '#1c3b69', snow: '#c6dcf4' },
+} as const satisfies Readonly<Record<DayPhase, object>>;
+
+/** The clouds, the near and the far ones. */
+const CLOUDS = {
+    day: { cloud: '#ffffff', cloudFar: '#e3ecf4' },
+    evening: { cloud: '#eec3bd', cloudFar: '#c79aa6' },
+    night: { cloud: '#2f4c74', cloudFar: '#243e63' },
+} as const satisfies Readonly<Record<DayPhase, object>>;
+
+/** A closed sky and its clouds. */
+const OVERCAST = {
+    day: { skyTop: '#8494a6', skyMiddle: '#a8b5c1', skyLow: '#d0d8df', cloud: '#c2ccd6', cloudFar: '#a3b0bd' },
+    evening: { skyTop: '#4a5573', skyMiddle: '#857c96', skyLow: '#bfa3a4', cloud: '#8d88a2', cloudFar: '#716e8a' },
+    night: { skyTop: '#0b1628', skyMiddle: '#1c3048', skyLow: '#3b5672', cloud: '#2a3f59', cloudFar: '#1f3148' },
+} as const satisfies Readonly<Record<DayPhase, object>>;
 
 /** The sky from top to bottom, and what people built. */
 const BUILT = {
@@ -109,41 +172,78 @@ const BUILT = {
     },
 } as const;
 
-/** A colour of the drawing that follows the phase. */
-export type PhaseColor = keyof typeof GROWTH | keyof (typeof BUILT)['day'];
+/** A colour of the drawing that follows the light, the season and the weather. */
+export type PhaseColor =
+    | keyof typeof EVERGREEN
+    | keyof (typeof GROWTH)['summer']
+    | keyof (typeof WREATH)['summer']
+    | keyof (typeof SNOW)['day']
+    | keyof (typeof CLOUDS)['day']
+    | keyof (typeof BUILT)['day'];
 
 const rgbOf = (hex: string): Rgb => [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16)) as unknown as Rgb;
 
-/** A colour of what grows under the veil of a phase. */
-const veiled = (hex: string, phase: DayPhase): string => {
+/** The colours of what grows under the veil of a phase. */
+function veiled<Name extends string>(colors: Readonly<Record<Name, string>>, phase: DayPhase): Record<Name, string> {
     const [veil, share] = VEIL[phase];
-    return `rgb(${rgbOf(hex)
-        .map((part, index) => Math.round(part * (1 - share) + veil[index] * share))
-        .join(', ')})`;
-};
+    const under = (hex: string): string =>
+        `rgb(${rgbOf(hex)
+            .map((part, index) => Math.round(part * (1 - share) + veil[index] * share))
+            .join(', ')})`;
+    return Object.fromEntries(Object.entries<string>(colors).map(([name, hex]) => [name, under(hex)])) as Record<
+        Name,
+        string
+    >;
+}
 
 /**
- * The colours of the drawing in a phase.
+ * The colours of the drawing.
  *
- * @param phase - The phase.
+ * @param phase - The phase of the day.
+ * @param outside - What it is like outside.
  * @returns Every colour.
  */
-export const phaseColors = (phase: DayPhase): Record<PhaseColor, string> => ({
-    ...BUILT[phase],
-    ...(Object.fromEntries(Object.entries(GROWTH).map(([name, hex]) => [name, veiled(hex, phase)])) as Record<
-        keyof typeof GROWTH,
-        string
-    >),
-});
+export function phaseColors(phase: DayPhase, outside: Outside = NEUTRAL): Record<PhaseColor, string> {
+    const season = outside.season ?? 'summer';
+    return {
+        ...BUILT[phase],
+        ...CLOUDS[phase],
+        ...veiled({ ...EVERGREEN, ...GROWTH[season] }, phase),
+        ...WREATH[season],
+        snow: SNOW[phase].snow,
+        // What grows lies under it, and it lights the firs.
+        ...(outside.snow ? { ...SNOW[phase], firLight: SNOW[phase].snow } : {}),
+        ...(isOvercast(outside) ? OVERCAST[phase] : {}),
+    };
+}
 
 /** A colour of the drawing as its CSS variable. */
 export const ink = (name: PhaseColor): string => `var(--house-${name})`;
 
+/** How much of the veil lies over what stands by the house: flowers and pots stay to be seen at night. */
+const NEARBY = 0.6;
+
 /**
- * The colours of a phase as CSS variables, for the element around everything that uses {@link ink}.
+ * A fixed colour of something small outside, in the light of the phase.
  *
- * @param phase - The phase.
+ * @param hex - The colour by day.
+ * @returns The colour, for an element under {@link phaseVariables}.
+ */
+export const tinted = (hex: string): string => `color-mix(in srgb, ${hex}, var(--house-veil))`;
+
+/**
+ * The colours as CSS variables, for the element around everything that uses {@link ink} and {@link tinted}.
+ *
+ * @param phase - The phase of the day.
+ * @param outside - What it is like outside.
  * @returns The variables.
  */
-export const phaseVariables = (phase: DayPhase): CSSProperties =>
-    Object.fromEntries(Object.entries(phaseColors(phase)).map(([name, color]) => [`--house-${name}`, color]));
+export function phaseVariables(phase: DayPhase, outside: Outside = NEUTRAL): CSSProperties {
+    const [veil, share] = VEIL[phase];
+    return {
+        ...Object.fromEntries(
+            Object.entries(phaseColors(phase, outside)).map(([name, color]) => [`--house-${name}`, color]),
+        ),
+        '--house-veil': `rgb(${veil.join(', ')}) ${Math.round(share * NEARBY * 100)}%`,
+    } as CSSProperties;
+}

@@ -9,7 +9,7 @@
  *
  * What the picture depends on can be asked for in the address of the page, to see the same house in every light:
  * `building=house|bungalow|flat`, `time=day|evening|night`, `state=open|calm|smoke|offline|empty`, `location=none`,
- * `names=long`, `lamps=<number>` more lamps in the hall, `unlock=yes` the front door may be unlocked, `mute=<room>` a
+ * `season=spring|summer|autumn|winter`, `weather=clear|clouds|rain|snow|hail`, `snow=<centimetres>`, `names=long`, `lamps=<number>` more lamps in the hall, `unlock=yes` the front door may be unlocked, `mute=<room>` a
  * lamp that does not react. The devices do what they are told.
  */
 import {
@@ -19,11 +19,28 @@ import {
     type HouseRoom,
 } from '@/widgets/families/house/shared/deviceList';
 
-/** The clock of the scenes by the light outside: in Berlin on 4 September 2026 the sun sets at 19:46. */
+/** The clock of the scenes by the season and the light outside: the evening lies half an hour before sunset in Berlin. */
 const TIMES = {
-    day: Date.parse('2026-09-04T13:10:00+02:00'),
-    evening: Date.parse('2026-09-04T19:20:00+02:00'),
-    night: Date.parse('2026-09-04T22:30:00+02:00'),
+    autumn: {
+        day: '2026-09-04T13:10:00+02:00',
+        evening: '2026-09-04T19:20:00+02:00',
+        night: '2026-09-04T22:30:00+02:00',
+    },
+    winter: {
+        day: '2026-01-14T12:30:00+01:00',
+        evening: '2026-01-14T15:50:00+01:00',
+        night: '2026-01-14T19:30:00+01:00',
+    },
+    spring: {
+        day: '2026-04-20T13:10:00+02:00',
+        evening: '2026-04-20T19:45:00+02:00',
+        night: '2026-04-20T22:50:00+02:00',
+    },
+    summer: {
+        day: '2026-07-04T13:10:00+02:00',
+        evening: '2026-07-04T21:00:00+02:00',
+        night: '2026-07-05T00:20:00+02:00',
+    },
 } as const;
 
 const BERLIN = { latitude: 52.52, longitude: 13.405 };
@@ -38,7 +55,12 @@ const building = choice('building', ['house', 'bungalow', 'flat']);
 const state = choice('state', ['open', 'calm', 'smoke', 'offline', 'empty']);
 
 /** The clock of the scene. */
-export const HOUSE_NOW = TIMES[choice('time', ['night', 'evening', 'day'])];
+export const HOUSE_NOW = Date.parse(
+    TIMES[choice('season', ['autumn', 'winter', 'spring', 'summer'])][choice('time', ['night', 'evening', 'day'])],
+);
+
+/** The snow depth in centimetres; none without it in the address. */
+const snowDepth = asked.get('snow');
 
 /** A room: its name and its place in the house, the bungalow and the flat. */
 const room = (id: string, name: string, ...[house, bungalow, flat]: (string | undefined)[]): HouseRoom => ({
@@ -110,7 +132,14 @@ const LIST: DeviceList = {
     unlockAllowed: asked.get('unlock') === 'yes',
     rooms: ROOMS,
     devices: DEVICES,
-    weather: { snowHours: 12 },
+    weather: {
+        condition: {
+            oid: 'demo.0.weather',
+            mapping: { clear: ['clear'], clouds: ['clouds'], rain: ['rain'], snow: ['snow'], hail: ['hail'] },
+        },
+        ...(snowDepth ? { snowDepth: 'demo.0.snow', snowDepthUnit: 'cm' } : {}),
+        snowHours: 12,
+    },
 };
 
 /** What is not at rest, by data point. */
@@ -139,6 +168,12 @@ const valueOf = (id: string): ioBroker.StateValue => {
     }
     if (id === HOUSE_STATE_ID) {
         return state === 'empty' ? null : JSON.stringify(LIST);
+    }
+    if (id === 'demo.0.weather') {
+        return choice('weather', ['clear', 'clouds', 'rain', 'snow', 'hail']);
+    }
+    if (id === 'demo.0.snow') {
+        return Number(snowDepth);
     }
     const reported = { open: OPEN, smoke: SMOKE, calm: {}, offline: OPEN, empty: {} }[state] as typeof OPEN;
     return reported[id] ?? (id === 'demo.0.door' ? true : id.endsWith('.window') ? 0 : false);

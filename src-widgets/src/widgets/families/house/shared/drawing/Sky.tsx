@@ -1,18 +1,20 @@
 /**
- * The sky behind the drawn house: stars and a moon by night, the sun where it stands above the horizon.
+ * The sky behind the drawn house: stars and a moon by night, the sun where it stands above the horizon, and clouds.
  *
  * @module widgets/families/house/shared/drawing/Sky
  * @remarks
  * Fills the positioned element around it, in a `Drawing`. The sun climbs with its real height and sinks behind the
- * hills; without a location there is none. The moon is an ornament and says nothing of its phase.
+ * hills; without a location there is none. The moon is an ornament and says nothing of its phase. Where it rains, snows
+ * or hails the clouds close the sky: neither sun nor stars are to be seen.
  */
 import { Box } from '@mui/material';
 import { memo, type ReactElement } from 'react';
 
 import { HORIZON } from '@/widgets/families/shared/sun';
 import { ink, type DayPhase } from './dayPhase';
+import { isOvercast, useDrawnOutside } from './outside';
 import { usePaint } from './paints';
-import { tenth } from './pathText';
+import { scattered, tenth } from './pathText';
 
 const FILL = { position: 'absolute', left: 0, top: 0, width: '100%' } as const;
 
@@ -21,8 +23,7 @@ const BODY = { position: 'absolute', left: '7%', height: '34%', maxHeight: 150, 
 
 /** Scattered, but the same in every picture: left, top, radius, opacity. */
 const STARS: readonly (readonly [number, number, number, number])[] = (() => {
-    let seed = 7;
-    const next = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const next = scattered(7);
     return Array.from({ length: 110 }, () => [
         tenth(next() * 100),
         tenth(next() ** 1.4 * 62),
@@ -91,6 +92,61 @@ const NightSky = memo(function NightSky(): ReactElement {
     );
 });
 
+/** A cloud: where it stands and how large. */
+type Puff = readonly [x: number, y: number, size: number];
+
+/** The clouds, the far ones behind the near ones. */
+const CLOUDS: Readonly<Record<'some' | 'closed', Readonly<Record<'cloudFar' | 'cloud', readonly Puff[]>>>> = {
+    some: {
+        cloudFar: [[640, 92, 1.1]],
+        cloud: [
+            [205, 122, 1.25],
+            [800, 74, 1.4],
+            [430, 56, 0.8],
+        ],
+    },
+    closed: {
+        cloudFar: [
+            [40, 44, 1.7],
+            [330, 30, 1.8],
+            [610, 42, 1.9],
+            [900, 34, 1.8],
+        ],
+        cloud: [
+            [180, 66, 1.5],
+            [490, 78, 1.6],
+            [770, 82, 1.5],
+            [980, 84, 1.4],
+        ],
+    },
+};
+
+/** The clouds; they drift for a while. */
+const Clouds = memo(function Clouds({ cover }: { cover: keyof typeof CLOUDS }): ReactElement {
+    return (
+        <Box
+            component="svg"
+            className="house-drift"
+            data-house-clouds={cover}
+            viewBox="0 0 1000 300"
+            preserveAspectRatio="xMidYMin slice"
+            // Wider than the sky by what they drift; in a tall picture no larger than it is wide enough for.
+            sx={{ position: 'absolute', left: '-4%', top: 0, width: '108%', aspectRatio: '2.2', maxHeight: '62%' }}
+        >
+            {(['cloudFar', 'cloud'] as const).flatMap(color =>
+                CLOUDS[cover][color].map(([x, y, size]) => (
+                    <path
+                        key={`${color}${x}`}
+                        transform={`translate(${x} ${y}) scale(${size})`}
+                        d="M-84 20a26 26 0 0 1 4-51 40 40 0 0 1 70-21 33 33 0 0 1 54 14 28 28 0 0 1 36 30 15 15 0 0 1-4 28z"
+                        fill={ink(color)}
+                    />
+                )),
+            )}
+        </Box>
+    );
+});
+
 /** Props of {@link Sky}. */
 export interface SkyProps {
     readonly phase: DayPhase;
@@ -107,6 +163,8 @@ export interface SkyProps {
  * @returns The sky.
  */
 export default function Sky({ phase, sun }: SkyProps): ReactElement {
+    const outside = useDrawnOutside();
+    const closed = isOvercast(outside);
     return (
         <Box
             aria-hidden
@@ -117,8 +175,8 @@ export default function Sky({ phase, sun }: SkyProps): ReactElement {
                 background: `linear-gradient(${ink('skyTop')}, ${ink('skyMiddle')} 55%, ${ink('skyLow')})`,
             }}
         >
-            {phase === 'night' ? <NightSky /> : null}
-            {sun !== undefined && sun > HORIZON ? (
+            {phase === 'night' && !closed ? <NightSky /> : null}
+            {sun !== undefined && sun > HORIZON && !closed ? (
                 <Box
                     component="svg"
                     data-house-sun=""
@@ -137,6 +195,7 @@ export default function Sky({ phase, sun }: SkyProps): ReactElement {
                     />
                 </Box>
             ) : null}
+            {closed || outside.weather === 'clouds' ? <Clouds cover={closed ? 'closed' : 'some'} /> : null}
         </Box>
     );
 }

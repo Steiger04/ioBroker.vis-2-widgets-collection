@@ -7,7 +7,8 @@
  */
 import type { ReactElement } from 'react';
 
-import { path } from './pathText';
+import { useDrawnOutside } from './outside';
+import { path, spot } from './pathText';
 import type { Interior } from './places';
 
 const DARK = '#8a4d1c';
@@ -15,6 +16,7 @@ const WOOD = '#a85c28';
 const PLANK = '#b8692a';
 const CLOTH = '#fff6d8';
 const FIGURE = '#6d3a17';
+const GREEN = '#5b6b33';
 
 /** Draws an interior into a pane of a size. */
 type Draw = (w: number, h: number) => ReactElement;
@@ -28,6 +30,39 @@ const dot = (cx: number, cy: number, r: number, fill: string): ReactElement => (
         fill={fill}
     />
 );
+
+/** What stands in the corner of the living room: a plant, at Christmas the tree with its lights. */
+function LivingCorner({ x, h }: { x: number; h: number }): ReactElement {
+    return useDrawnOutside().christmas ? (
+        <g data-house-christmas="">
+            <path
+                d={path`M${x} ${h * 0.12}l7 18h-4l8 17h-5l9 19h-30l9-19h-5l8-17h-4z`}
+                fill={GREEN}
+            />
+            <path
+                d={
+                    spot(x, h * 0.1, 3) +
+                    spot(x - 3, h * 0.42, 1.7) +
+                    spot(x + 4, h * 0.5, 1.7) +
+                    spot(x - 4, h * 0.66, 1.7) +
+                    spot(x + 6, h * 0.7, 1.7)
+                }
+                fill={CLOTH}
+            />
+        </g>
+    ) : (
+        <>
+            <path
+                d={path`M${x} ${h * 0.66}q-3-20-15-24 12-1 14 11-1-20 3-27 5 9 3 27 4-13 14-12-12 5-15 25z`}
+                fill={GREEN}
+            />
+            <path
+                d={path`M${x - 9} ${h * 0.66}h17l-3 ${h * 0.34}h-11z`}
+                fill={WOOD}
+            />
+        </>
+    );
+}
 
 const INTERIORS: Readonly<Record<Interior, Draw>> = {
     kitchen: (w, h) => (
@@ -53,12 +88,12 @@ const INTERIORS: Readonly<Record<Interior, Draw>> = {
     ),
     living: (w, h) => (
         <>
-            <path
-                d={path`M${w * 0.74} ${h * 0.66}q-3-20-15-24 12-1 14 11-1-20 3-27 5 9 3 27 4-13 14-12-12 5-15 25z`}
-                fill="#5b6b33"
+            <LivingCorner
+                x={w * 0.74}
+                h={h}
             />
             <path
-                d={path`M${w * 0.74 - 9} ${h * 0.66}h17l-3 ${h * 0.34}h-11zM6 ${h}V${h * 0.74}q0-8 8-8h${w * 0.38}q8 0 8 8V${h}z`}
+                d={path`M6 ${h}V${h * 0.74}q0-8 8-8h${w * 0.38}q8 0 8 8V${h}z`}
                 fill={WOOD}
             />
             <path

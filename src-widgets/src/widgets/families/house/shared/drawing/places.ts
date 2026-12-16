@@ -68,6 +68,8 @@ export interface BuildingPlan {
     readonly garage?: Rect;
     /** The middle of the front door's sill and its height; `entrance` is the one of a block of flats. */
     readonly door: { readonly x: number; readonly y: number; readonly height: number | 'entrance' };
+    /** Where the season puts something beside it. */
+    readonly besideDoor: { readonly x: number; readonly y: number };
     /** The name of the front door. */
     readonly doorLabel: LabelSlot;
 }
@@ -136,6 +138,7 @@ export const BUILDING_PLANS: Readonly<Record<Building, BuildingPlan>> = {
         middle: 28,
         garage: { x: 170, y: -112, width: 130, height: 112 },
         door: { x: -41, y: -18, height: 104 },
+        besideDoor: { x: 24, y: 6 },
         doorLabel: slot(-41, -62, 88),
         places: [
             { id: 'attic', opening: win('study', [-72, -348, 84, 58]), label: slot(-30, -282, 190) },
@@ -174,6 +177,7 @@ export const BUILDING_PLANS: Readonly<Record<Building, BuildingPlan>> = {
         middle: 0,
         garage: { x: 190, y: -112, width: 128, height: 112 },
         door: { x: 33, y: -18, height: 98 },
+        besideDoor: { x: 88, y: 8 },
         doorLabel: slot(33, -60, 74),
         places: [
             {
@@ -213,6 +217,7 @@ export const BUILDING_PLANS: Readonly<Record<Building, BuildingPlan>> = {
         view: { x: -314, y: -484, width: 628, height: 544 },
         middle: 0,
         door: { x: -22, y: 0, height: 'entrance' },
+        besideDoor: { x: 40, y: 8 },
         doorLabel: slot(-22, -54, 96),
         places: [
             {

@@ -10,6 +10,7 @@ import type { ReactElement } from 'react';
 
 import type { RoomSituation } from '../roomSituations';
 import { ink } from './dayPhase';
+import LyingSnow from './LyingSnow';
 import { usePaint } from './paints';
 import { path } from './pathText';
 import type { WindowShape } from './places';
@@ -213,6 +214,9 @@ export default function RoomWindow({ shape, light, window: sash, smoke }: RoomWi
                 d={path`M-9 ${h + 5}h${w + 18}v5H-9z`}
                 fill={ink('frame')}
             />
+            {low ? null : (
+                <LyingSnow d={path`M-9 ${h + 5}q4-7 14-6 ${w * 0.4}-5 ${w * 0.6} 0 12-3 ${w * 0.4 - 5} 2 6 1 8 4z`} />
+            )}
         </>
     );
 }
