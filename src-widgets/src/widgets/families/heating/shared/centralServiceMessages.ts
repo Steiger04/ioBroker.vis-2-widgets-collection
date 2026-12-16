@@ -21,7 +21,7 @@
  *
  * Pure; no component, no text — the hook translates the key of a known name.
  */
-import { deviceAbove } from './objectName';
+import { deviceAbove } from '@/widgets/families/shared/objectName';
 
 import type { MessageCause } from './deviceMessages';
 

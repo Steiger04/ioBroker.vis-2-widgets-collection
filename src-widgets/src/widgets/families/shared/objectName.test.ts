@@ -1,7 +1,7 @@
 /**
  * The device above an object id, at its interface.
  *
- * @module widgets/families/heating/shared/objectName.test
+ * @module widgets/families/shared/objectName.test
  */
 import { describe, expect, it } from 'vitest';
 

@@ -1,9 +1,9 @@
 /**
  * The name of an ioBroker object as text, the way the host shows it.
  *
- * @module widgets/families/heating/shared/objectName
+ * @module widgets/families/shared/objectName
  * @remarks
- * One rule for every heating place that names a device or a room from its object — the prefill of
+ * One rule for every place of the families that names a device or a room from its object — the prefill of
  * the panel, the device of a Servicemeldung and the device of a bound data point — and the way up to
  * that object. Pure; no component.
  */

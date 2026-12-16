@@ -50,7 +50,7 @@ import { assignStateRowPatch } from '@/core/state/stateRows';
 import { headerKeys, MEANINGS, meaningKeys } from './meaningCatalog';
 import { boundIdOf } from './zoneReading';
 import { meaningPickOptions } from './meaningPick';
-import { textOf } from './objectName';
+import { textOf } from '@/widgets/families/shared/objectName';
 import { recordOpenCandidates } from './prefillCandidates';
 import { recognisePair, recogniseState } from './recognition';
 
