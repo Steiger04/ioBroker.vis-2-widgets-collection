@@ -21,7 +21,7 @@ import { DEVICE_ZONE, useNow, type Now } from '@/widgets/families/datetime/share
 import { cityOfZone } from './placeName';
 import { TIME_TEXT, spokenTime, timeParts } from '@/widgets/families/datetime/shared/timeAndDate';
 import type { PlaceData } from './worldClockFields';
-import { deviceZone } from '@/widgets/families/datetime/shared/zones';
+import { deviceZone } from '@/widgets/families/datetime/shared/deviceZone';
 import type { ListForm } from '@/widgets/families/datetime/shared/listPlan';
 import { translate } from '@/core/util/translate';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';

@@ -44,7 +44,7 @@ import { useNowReading } from './now';
 import { useOwnTextColour } from './ownTextColour';
 import { useTextWidths, type MeasuredTexts } from './textWidths';
 import { weekdayName, weekOrder } from './weekdays';
-import { deviceZone } from './zones';
+import { deviceZone } from './deviceZone';
 
 /** What the type tells of a day. */
 export interface SheetDayInfo {

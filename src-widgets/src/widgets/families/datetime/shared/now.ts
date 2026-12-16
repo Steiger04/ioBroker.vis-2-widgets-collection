@@ -9,7 +9,7 @@ import { createContext, useContext, useRef, useSyncExternalStore } from 'react';
 import { onBeat } from './beat';
 import { MINUTE, SECOND } from './durations';
 import type { Reported } from './missing';
-import { deviceZone } from './zones';
+import { deviceZone } from './deviceZone';
 
 /** How finely a part of the widget shows the time, in ms. */
 const STEPS = { second: SECOND, minute: MINUTE } as const;

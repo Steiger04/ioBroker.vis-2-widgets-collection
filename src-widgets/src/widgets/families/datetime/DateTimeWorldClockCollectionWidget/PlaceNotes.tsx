@@ -12,7 +12,7 @@ import { useContext, type ReactElement } from 'react';
 
 import ListPlaceNotes from '@/widgets/families/datetime/shared/ListPlaceNotes';
 import { DEVICE_ZONE, ZoneContext } from '@/widgets/families/datetime/shared/now';
-import { deviceZone } from '@/widgets/families/datetime/shared/zones';
+import { deviceZone } from '@/widgets/families/datetime/shared/deviceZone';
 import { translate } from '@/core/util/translate';
 import type { LeftOutByReason } from '@/widgets/families/datetime/shared/leftOutReasons';
 import type { ListLeftOut } from '@/widgets/families/datetime/shared/listLeftOut';
