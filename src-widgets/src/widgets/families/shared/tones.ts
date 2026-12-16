@@ -1,5 +1,5 @@
 /**
- * Heating tones: the one place that turns a Tönung into colours (ADR-0124).
+ * The tones: the one place that turns a Tönung into colours (ADR-0124).
  *
  * @module widgets/families/shared/tones
  * @remarks

@@ -1,6 +1,6 @@
 /**
- * The Kartenkopf of the heating family (ADR-0123 Nr. 1, Nachtrag): the head inside the content,
- * shared by every heating type.
+ * The Kartenkopf (ADR-0123 Nr. 1, Nachtrag): the head inside the content, shared by the types that
+ * draw one.
  *
  * @module widgets/families/shared/Kartenkopf
  * @remarks

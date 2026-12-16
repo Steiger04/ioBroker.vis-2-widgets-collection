@@ -1,5 +1,5 @@
 /**
- * Heating tones — tone → colours at the function's interface (ADR-0124).
+ * The tones — tone → colours at the function's interface (ADR-0124).
  *
  * @module widgets/families/shared/tones.test
  * @remarks
