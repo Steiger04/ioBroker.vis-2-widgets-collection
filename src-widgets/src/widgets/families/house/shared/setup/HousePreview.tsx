@@ -32,6 +32,7 @@ const READING = [
     'getObject',
     'subscribeObject',
     'unsubscribeObject',
+    'getHistory',
     'registerConnectionHandler',
     'unregisterConnectionHandler',
     'getSystemConfig',

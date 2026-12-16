@@ -40,6 +40,7 @@ export type HouseConnection = Pick<
     | 'getObject'
     | 'subscribeObject'
     | 'unsubscribeObject'
+    | 'getHistory'
     | 'registerConnectionHandler'
     | 'unregisterConnectionHandler'
 >;

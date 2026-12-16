@@ -28,14 +28,8 @@ import type { DeviceListReading } from './deviceList';
 import { ChoosingRooms, OperatedHouseProvider } from './HouseOperation';
 import { createHouseOperator, IDLE, type DeviceWrite, type HouseOperator } from './houseOperator';
 import { houseSituation, type HouseSituation } from './houseSituation';
-import {
-    followDeviceList,
-    watchDevices,
-    type DeviceAnswers,
-    type DeviceWatch,
-    type HouseConnection,
-    type StoredDeviceList,
-} from './houseWatch';
+import { followDeviceList, type HouseConnection, type StoredDeviceList } from './houseWatch';
+import { useAnswers } from './useAnswers';
 
 /** A list that could be read, with what its devices report. */
 type ListedHouse = Extract<DeviceListReading, { kind: 'list' }> & { readonly situation: HouseSituation };
@@ -60,9 +54,6 @@ const HouseContext = createContext<House>({ kind: 'loading' });
  */
 export const useHouse = (): House => useContext(HouseContext);
 
-/** Nothing has answered yet. */
-const NO_ANSWERS: DeviceAnswers = { reports: {}, current: true };
-
 /**
  * Follows the devices of a list.
  *
@@ -76,29 +67,12 @@ function useFollowedHouse(
     list: StoredDeviceList | undefined,
     operator?: RefObject<HouseOperator | null>,
 ): House {
-    const [answers, setAnswers] = useState(NO_ANSWERS);
-    const watch = useRef<DeviceWatch | null>(null);
     const devices = list?.kind === 'list' ? list.list.devices : [];
-    // A changed list that names the same data points follows them on.
-    const ids = JSON.stringify([...new Set(devices.map(({ oid }) => oid).filter(Boolean))]);
-
-    useEffect(() => {
-        const operates = operator?.current;
-        const started = watchDevices(connection, next => {
-            operates?.takeAnswers(next);
-            setAnswers(next);
-        });
-        watch.current = started;
-        return () => {
-            watch.current = null;
-            if (operates) {
-                operates.end(started.stop);
-            } else {
-                started.stop();
-            }
-        };
-    }, [connection, operator]);
-    useEffect(() => watch.current?.follow(JSON.parse(ids) as string[]), [connection, ids]);
+    const answers = useAnswers(
+        connection,
+        devices.map(({ oid }) => oid),
+        operator,
+    );
 
     return useMemo((): House => {
         if (!list) {

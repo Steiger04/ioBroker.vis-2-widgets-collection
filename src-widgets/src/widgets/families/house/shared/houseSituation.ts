@@ -48,7 +48,7 @@ export interface DeviceReport {
 }
 
 /** What is read of the object of a data point. */
-export type PointCommon = Partial<Pick<ioBroker.StateCommon, 'type' | 'role' | 'write' | 'max' | 'states'>>;
+export type PointCommon = Partial<Pick<ioBroker.StateCommon, 'type' | 'role' | 'write' | 'max' | 'states' | 'custom'>>;
 
 /** The answers by data point; one that has not answered yet is missing. */
 export type DeviceReports = Readonly<Record<string, DeviceReport | undefined>>;

@@ -17,7 +17,13 @@
 import optionalNumber from '@/core/util/optionalNumber';
 import { HOUR } from '@/widgets/families/shared/durations';
 import { neutralOfDeviceValue, type DeviceValue } from '@/widgets/families/shared/valueMapping';
-import { SNOW_DEPTH_UNITS, WEATHER_STATES, type HouseWeather, type SnowDepthUnit, type WeatherState } from './deviceList';
+import {
+    SNOW_DEPTH_UNITS,
+    WEATHER_STATES,
+    type HouseWeather,
+    type SnowDepthUnit,
+    type WeatherState,
+} from './deviceList';
 import { readState, type DeviceReport, type DeviceReports } from './houseSituation';
 
 /** What a data point of the weather says. */
@@ -133,18 +139,19 @@ export function weatherReadings(weather: HouseWeather, reports: DeviceReports): 
  * @param snowHours - How many hours snow stays after it fell.
  * @returns Whether the recording is to be read.
  */
-export const asksRecording = (
-    { condition, snowDepth, temperature }: WeatherReadings,
-    snowHours: number,
-): boolean =>
-    snowHours > 0 &&
-    snowDepth.kind !== 'known' &&
-    snowDepth.kind !== 'pending' &&
-    condition.kind !== 'unbound' &&
-    condition.kind !== 'pending' &&
-    !(condition.kind === 'known' && (condition.value === 'snow' || condition.value === 'rain')) &&
-    temperature.kind === 'known' &&
-    temperature.value <= 0;
+export function asksRecording(readings: WeatherReadings, snowHours: number): boolean {
+    const { condition, snowDepth, temperature } = readings;
+    return (
+        snowHours > 0 &&
+        snowDepth.kind !== 'known' &&
+        snowDepth.kind !== 'pending' &&
+        condition.kind !== 'unbound' &&
+        condition.kind !== 'pending' &&
+        !(condition.kind === 'known' && (condition.value === 'snow' || condition.value === 'rain')) &&
+        temperature.kind === 'known' &&
+        temperature.value <= 0
+    );
+}
 
 /**
  * Whether snow lies.
