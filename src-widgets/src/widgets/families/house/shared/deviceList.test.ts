@@ -49,6 +49,7 @@ const STORED: DeviceList = {
     weather: {
         condition: { oid: 'demo.0.sky', mapping: { clear: ['sunny'], snow: ['snow'] } },
         snowDepth: 'demo.0.snow',
+        snowDepthUnit: 'mm',
         outdoorTemperature: 'demo.0.outside',
         snowHours: 24,
     },
@@ -106,6 +107,12 @@ describe('readDeviceList', () => {
         [72, 72],
     ])('reads snowHours %j as %j', (stored, read) => {
         expect(listOf({ weather: { snowHours: stored } }).list.weather.snowHours).toBe(read);
+    });
+
+    it('reads no unit of the snow depth it does not know', () => {
+        const { weather } = listOf({ weather: { snowDepth: 'demo.0.snow', snowDepthUnit: 'inch' } }).list;
+
+        expect(weather).toEqual({ snowDepth: 'demo.0.snow', snowHours: 12 });
     });
 
     it('tells a newer list apart and reads what it knows of it', () => {

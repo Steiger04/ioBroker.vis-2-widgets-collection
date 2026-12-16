@@ -59,6 +59,12 @@ export type DeviceStateOf<K extends MappedKind> = (typeof DEVICE_STATES)[K][numb
 /** A neutral weather state. */
 export type WeatherState = (typeof WEATHER_STATES)[number];
 
+/** The units a snow depth is read in. */
+export const SNOW_DEPTH_UNITS = ['m', 'cm', 'mm'] as const;
+
+/** A unit of the snow depth. */
+export type SnowDepthUnit = (typeof SNOW_DEPTH_UNITS)[number];
+
 /** The stored rule of a dimmer: its number above 0 reads as on, 0 as off. */
 export interface DimmerRule {
     readonly dimmer: true;
@@ -128,6 +134,8 @@ export interface HouseWeather {
     readonly condition?: { readonly oid: string; readonly mapping?: ValueMapping<WeatherState> };
     /** The data point of the snow depth; its unit is the data point's. */
     readonly snowDepth?: string;
+    /** The unit of the snow depth as the user gave it, for a data point that names none. */
+    readonly snowDepthUnit?: SnowDepthUnit;
     /** The data point of the temperature outside. */
     readonly outdoorTemperature?: string;
     /** See {@link SNOW_HOURS}. */
@@ -271,6 +279,10 @@ function readWeather(stored: unknown): HouseWeather {
               }
             : {}),
         ...given('snowDepth', oidOf(weather.snowDepth)),
+        ...given(
+            'snowDepthUnit',
+            SNOW_DEPTH_UNITS.find(unit => unit === weather.snowDepthUnit),
+        ),
         ...given('outdoorTemperature', oidOf(weather.outdoorTemperature)),
         snowHours:
             typeof snowHours === 'number' && snowHours >= SNOW_HOURS.min && snowHours <= SNOW_HOURS.max

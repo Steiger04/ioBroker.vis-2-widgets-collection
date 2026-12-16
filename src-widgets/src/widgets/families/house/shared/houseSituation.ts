@@ -21,7 +21,7 @@
 import type { VisRxWidgetStateValues } from '@iobroker/types-vis-2';
 
 import optionalNumber from '@/core/util/optionalNumber';
-import { readDataPoint } from '@/widgets/families/shared/dataPointReading';
+import { readDataPoint, type DataPointState } from '@/widgets/families/shared/dataPointReading';
 import { neutralOfDeviceValue, type DeviceValue } from '@/widgets/families/shared/valueMapping';
 import {
     DEVICE_STATES,
@@ -130,6 +130,23 @@ export function deviceStateOf(device: HouseDevice, value: DeviceValue): DeviceSt
     return neutralOfDeviceValue<DeviceStateOf<MappedKind>>(mapping, DEVICE_STATES[device.kind], value);
 }
 
+/**
+ * Whether and what a data point of the house has reported, read as the families read the host's values.
+ *
+ * @param oid - The data point.
+ * @param state - Its state; `null` or `undefined` without one.
+ * @returns What it has reported.
+ */
+export function readState(oid: string, state: ioBroker.State | null | undefined): DataPointState {
+    const values = {
+        [`${oid}.val`]: state?.val,
+        [`${oid}.q`]: state?.q ?? 0,
+        [`${oid}.lc`]: state?.lc,
+        [`${oid}.ts`]: state?.ts,
+    } as VisRxWidgetStateValues;
+    return readDataPoint(values, oid);
+}
+
 /** Where users keep states of their own: no adapter confirms a value there. */
 const OWN_STATES = '0_userdata.';
 
@@ -166,17 +183,9 @@ function situationOfDevice(
         return { device, room, state: undefined, pending: true };
     }
     const { exists, unit, common } = report;
-    const { oid } = device;
     const state = reportedBy(device, report);
     const about = exists && common ? { common } : {};
-    // The host's values map as the families read it, of this one data point.
-    const values = {
-        [`${oid}.val`]: state?.val,
-        [`${oid}.q`]: state?.q ?? 0,
-        [`${oid}.lc`]: state?.lc,
-        [`${oid}.ts`]: state?.ts,
-    } as VisRxWidgetStateValues;
-    const point = readDataPoint(values, oid);
+    const point = readState(device.oid, state);
     if (!exists || point.kind !== 'reported') {
         return { device, room, state: undefined, ...about };
     }
