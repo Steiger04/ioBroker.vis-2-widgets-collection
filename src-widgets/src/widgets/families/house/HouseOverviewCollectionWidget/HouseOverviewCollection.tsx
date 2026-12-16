@@ -23,7 +23,7 @@ import type { HouseOverviewCollectionContextProps } from '@/types';
  * @returns The frame with the content.
  */
 function HouseOverviewCollection(): ReactElement {
-    const { socket } = useContext(CollectionContext) as HouseOverviewCollectionContextProps;
+    const { socket, setValue } = useContext(CollectionContext) as HouseOverviewCollectionContextProps;
     const { data } = useData('');
 
     return (
@@ -31,7 +31,10 @@ function HouseOverviewCollection(): ReactElement {
             data={data}
             cornerIcon={false}
         >
-            <StoredHouse connection={socket}>
+            <StoredHouse
+                connection={socket}
+                write={setValue}
+            >
                 <HouseOverviewContent />
             </StoredHouse>
         </CollectionBase>
