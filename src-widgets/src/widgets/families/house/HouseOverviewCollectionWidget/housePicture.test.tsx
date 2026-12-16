@@ -55,9 +55,9 @@ const PLACED: DeviceList = {
 interface Shown {
     container: HTMLElement;
     server: HouseServer;
-    /** What a place says; `null` for one that is kept silent. */
-    says: (place: string) => string | null | undefined;
-    door: () => string | null | undefined;
+    /** What a place says of its room; `undefined` for one that is kept silent. */
+    says: (place: string) => string | undefined;
+    door: () => string | undefined;
     /** The names in the picture by how they stand there. */
     names: (tone: keyof typeof LABEL_COLORS) => string[];
     counter: (kind: string) => HTMLElement;
@@ -68,11 +68,14 @@ const show = async (scene: HouseScene = {}): Promise<Shown> => {
     const { container, server } = await mountHouseWidget(HouseOverviewCollectionWidget, { list: PLACED, ...scene });
     const counter = (kind: string): HTMLElement =>
         container.querySelector(`[data-house-counter="${kind}"] button`) as HTMLElement;
+    // What a tap does stands behind it.
+    const said = (selector: string): string | undefined =>
+        container.querySelector(selector)?.getAttribute('aria-label')?.split('. ')[0];
     return {
         container,
         server,
-        says: place => container.querySelector(`[data-house-place="${place}"]`)?.getAttribute('aria-label'),
-        door: () => container.querySelector('[data-house-door]')?.getAttribute('aria-label'),
+        says: place => said(`[data-house-place="${place}"]`),
+        door: () => said('[data-house-door]'),
         names: tone =>
             [...container.querySelectorAll(`[data-house-label="${tone}"]`)].map(one => one.textContent ?? ''),
         counter,
@@ -114,14 +117,14 @@ describe('the Bauformen', () => {
         const places = [...container.querySelectorAll('[data-house-place]')];
 
         expect(places.map(place => place.getAttribute('aria-hidden'))).toEqual(PLACES[building].map(() => 'true'));
-        expect(container.querySelectorAll('[data-house-picture] :is(button, a, [tabindex])')).toHaveLength(0);
+        expect(container.querySelectorAll('[data-house-picture] :is(button, a, [tabindex="0"])')).toHaveLength(0);
     });
 
     it('shows the house of the device list before there is a device, dark and silent', async () => {
         const { container, door, names } = await show({ list: null });
 
         expect(container.querySelectorAll('[data-house-place][aria-hidden="true"]')).toHaveLength(PLACES.house.length);
-        expect(door()).toBeNull();
+        expect(door()).toBeUndefined();
         expect(names('quiet')).toEqual([]);
     });
 });

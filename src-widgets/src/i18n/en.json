@@ -2172,7 +2172,7 @@
     "datetime_vorlesen_sonnenstand_unbekannt": "Position of the sun unknown",
     "house_overview_collection_widget": "House",
     "house_overview_collection_widget_help": "Shows what is open, on or unlocked in your house, and where a smoke detector goes off.",
-    "house_overview_collection_widget_ai_guide": "Shows the house as a drawing with its rooms, where light burns in the windows and open windows stand open, under the sky of the hour at the location of the system, and says what its devices report: how many windows are open, whether the front door is locked, how many lamps are on, devices that report nothing readable, and on a smoke alarm the room and the emergency number, a type of the widget set \"vis-2-widgets-collection-house\". It needs no state ID and takes none: the devices, their rooms and the emergency number stand in one device list for the whole installation, which the user sets up in the window \"Set up house\", opened from the attributes of this widget. Never look for devices for it and never write that list: insert the widget and tell the user to add the devices in \"Set up house\"; until then it shows \"Not set up yet\". Set only what the user asks for and leave out every other field. \"bezeichnung\" is the name in its head; left empty, it shows \"House\" in the language of the interface. Leave \"header\" and \"footer\" empty unless the user explicitly asks for them. \"inhaltsabstand\" is the space inside the card around the content, in the theme's spacing units from 0 to 4 (1.5 when unset); set it only when the user asks for more or less space. Insert it at its start size of 656 × 520 px (width × height): on a page without sections give its style this width and height. Set the frame fields \"noHeader\", \"noFooter\", \"noCard\", \"outlined\", \"outlinedFrame\", \"basePadding\" and \"baseElevation\" only when the user explicitly asks for them on this widget; left unset, they follow the theme of the widget collection, which sets the frame of all widgets (tplCollectionThemeWizard). When asked, the five on/off fields take true or false as their names say (\"noCard\": true removes the card), \"basePadding\" a number from 0 to 10 and \"baseElevation\" a whole number from 0 to 24.",
+    "house_overview_collection_widget_ai_guide": "Shows the house as a drawing with its rooms, where light burns in the windows and open windows stand open, under the sky of the hour at the location of the system, and says what its devices report: how many windows are open, whether the front door is locked, how many lamps are on, devices that report nothing readable, and on a smoke alarm the room and the emergency number, a type of the widget set \"vis-2-widgets-collection-house\". It also operates them: a tap on a room switches its light, a tap on the front door locks it, and \"All off\" switches off the lamps, locks the front door and can be undone; unlocking needs the permission in \"Set up house\" and always asks first. It needs no state ID and takes none: the devices, their rooms and the emergency number stand in one device list for the whole installation, which the user sets up in the window \"Set up house\", opened from the attributes of this widget. Never look for devices for it and never write that list: insert the widget and tell the user to add the devices in \"Set up house\"; until then it shows \"Not set up yet\". Set only what the user asks for and leave out every other field. \"bezeichnung\" is the name in its head; left empty, it shows \"House\" in the language of the interface. Leave \"header\" and \"footer\" empty unless the user explicitly asks for them. \"inhaltsabstand\" is the space inside the card around the content, in the theme's spacing units from 0 to 4 (1.5 when unset); set it only when the user asks for more or less space. Insert it at its start size of 656 × 576 px (width × height): on a page without sections give its style this width and height. Set the frame fields \"noHeader\", \"noFooter\", \"noCard\", \"outlined\", \"outlinedFrame\", \"basePadding\" and \"baseElevation\" only when the user explicitly asks for them on this widget; left unset, they follow the theme of the widget collection, which sets the frame of all widgets (tplCollectionThemeWizard). When asked, the five on/off fields take true or false as their names say (\"noCard\": true removes the card), \"basePadding\" a number from 0 to 10 and \"baseElevation\" a whole number from 0 to 24.",
     "house_bezeichnung": "Name",
     "house_alles_zu": "Everything closed, everything off",
     "house_chip_alles_zu": "All closed",
@@ -2366,5 +2366,18 @@
     "house_setup_search_without_rooms": "ioBroker has no rooms, and nothing was found without one either. Put your devices into rooms in ioBroker and search again, or add rooms and devices by hand here.",
     "house_setup_search_failed_short": "Search failed",
     "house_setup_search_failed": "The search failed: ioBroker did not give its rooms and objects. Check the connection and your rights, then try again.",
-    "house_setup_search_again": "Search again"
+    "house_setup_search_again": "Search again",
+    "house_ein": "on",
+    "house_alles_aus": "All off",
+    "house_alles_ist_aus": "All is off",
+    "house_licht_bleibt_an": "Light stays on",
+    "house_rueckgaengig": "Undo",
+    "house_nicht_reagiert": "No response: %s",
+    "house_tipp_licht_an": "Turn on the light",
+    "house_tipp_licht_aus": "Turn off the light",
+    "house_tipp_abschliessen": "Lock",
+    "house_tipp_raum_bearbeiten": "Edit the room",
+    "house_aufschliessen": "Unlock",
+    "house_aufschliessen_frage": "Unlock the front door?",
+    "house_aufschliessen_frage_n": "Unlock the doors?"
 }

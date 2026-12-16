@@ -15,6 +15,9 @@
  * - Nothing has a time limit: what has not answered after {@link ANSWER_TIMEOUT_MS} counts as silent; a
  *   later answer still counts.
  *
+ * A value nobody has confirmed (`ack`) is a command: what the device confirmed before it is kept beside it, as long
+ * as the connection stands. What happened while it was lost nobody has seen.
+ *
  * Reads only. No React.
  */
 import { HOUSE_STATE_ID, readDeviceList, type DeviceListReading } from './deviceList';
@@ -114,6 +117,8 @@ export interface DeviceWatch {
 interface Followed {
     /** Its state; `undefined` while it has not answered. */
     state?: ioBroker.State | null;
+    /** The last state the device has confirmed. */
+    confirmed?: ioBroker.State;
     /** Its object; `undefined` while it has not answered, `null` without one or where it cannot be read. */
     object?: ioBroker.Object | null;
     /** Whether state and object are still to be read (again). */
@@ -127,12 +132,19 @@ interface Followed {
 }
 
 /** What a followed data point answered, once state and object are there. */
-function reportOf({ state, object }: Followed): DeviceReport | undefined {
+function reportOf({ state, confirmed, object }: Followed): DeviceReport | undefined {
     if (state === undefined || object === undefined) {
         return undefined;
     }
-    const unit: unknown = (object?.common as { unit?: unknown } | undefined)?.unit;
-    return { state, exists: object !== null, ...(typeof unit === 'string' && unit ? { unit } : {}) };
+    const common = object?.common as ioBroker.StateCommon | undefined;
+    const unit: unknown = common?.unit;
+    return {
+        state,
+        ...(state && !state.ack && confirmed ? { confirmed } : {}),
+        exists: object !== null,
+        ...(typeof unit === 'string' && unit ? { unit } : {}),
+        ...(common ? { common } : {}),
+    };
 }
 
 /**
@@ -170,6 +182,9 @@ export function watchDevices(connection: HouseConnection, onAnswers: (answers: D
             return;
         }
         Object.assign(point, part);
+        if ('state' in part && (!part.state || part.state.ack)) {
+            point.confirmed = part.state ?? undefined;
+        }
         point.awaits = {
             state: point.awaits.state && !('state' in part),
             object: point.awaits.object && !('object' in part),
@@ -233,6 +248,9 @@ export function watchDevices(connection: HouseConnection, onAnswers: (answers: D
         connected = now;
         for (const [id, point] of followed) {
             point.stale ||= lost;
+            if (lost) {
+                point.confirmed = undefined;
+            }
             if (now) {
                 expectAnswers(point);
                 connection.getState(id).then(

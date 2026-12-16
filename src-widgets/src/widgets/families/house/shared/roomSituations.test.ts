@@ -57,7 +57,10 @@ const situationOf = (
         weather: { snowHours: 12 },
     };
     const reports: DeviceReports = Object.fromEntries(
-        Object.entries(values).map(([id, val]) => [id, { state: { val, q: 0 } as ioBroker.State, exists: true }]),
+        Object.entries(values).map(([id, val]) => [
+            id,
+            { state: { val, ack: true, q: 0 } as ioBroker.State, exists: true },
+        ]),
     );
     return houseSituation({ kind: 'list', list, newer: false, dropped: 0 }, reports, current);
 };

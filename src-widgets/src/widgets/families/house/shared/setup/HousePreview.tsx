@@ -5,7 +5,8 @@
  * @remarks
  * The content of the widget in its frame, under the theme of the collection as on the canvas, and with the house
  * of the working copy around it ({@link HouseOfList}). Nothing in it reaches a device: the context it runs in has a
- * connection that only reads ({@link readingOnly}), and no value is set.
+ * connection that only reads ({@link readingOnly}), and no value is set; {@link HouseOfList} offers nothing to operate.
+ * A tap on a room belongs to the window instead.
  */
 import { Box, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import type { Connection } from '@iobroker/gui-components';
@@ -59,6 +60,8 @@ export interface HousePreviewProps {
     readonly theme: VisTheme;
     /** The working copy as a widget would read it. */
     readonly house: Extract<StoredDeviceList, { kind: 'list' }>;
+    /** Takes the id of the room the user taps. */
+    readonly onRoom?: (room: string) => void;
     /** What is to know of the preview just now; by default that it shows real values and switches nothing. */
     readonly note?: string;
 }
@@ -70,10 +73,11 @@ export interface HousePreviewProps {
  * @param props.connection - The host's connection.
  * @param props.theme - The theme of the editor.
  * @param props.house - The working copy.
+ * @param props.onRoom - Takes the room the user taps.
  * @param props.note - What is to know of it just now.
  * @returns The preview.
  */
-export default function HousePreview({ connection, theme, house, note }: HousePreviewProps): ReactElement {
+export default function HousePreview({ connection, theme, house, onRoom, note }: HousePreviewProps): ReactElement {
     const [shown, setShown] = useState(HOUSE_PREVIEWS[0].id);
     const { Content, size } = HOUSE_PREVIEWS.find(({ id }) => id === shown) ?? HOUSE_PREVIEWS[0];
     const reading = useMemo(() => readingOnly(connection), [connection]);
@@ -151,6 +155,7 @@ export default function HousePreview({ connection, theme, house, note }: HousePr
                     <HouseOfList
                         connection={reading}
                         list={house}
+                        onRoom={onRoom}
                     >
                         <Box sx={{ ...size, maxWidth: '100%', maxHeight: '100%' }}>
                             <CollectionProvider

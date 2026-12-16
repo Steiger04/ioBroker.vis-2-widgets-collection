@@ -53,7 +53,8 @@ export function buildPreviewContext(scene: PreviewScene): AllCollectionContextPr
         refService: { current: null },
         style: {},
         widget: { data, style: widget.style ?? {} },
-        setValue: noop,
+        // As `Generic` does: only a scene whose devices can be operated brings a way to write.
+        setValue: scene.context.socket?.setState ?? noop,
         setState: noop,
         values,
         isSignalVisible: () => false,

@@ -382,6 +382,37 @@ describe('the preview', () => {
         await vi.waitFor(() => expect(dialog()).toBeNull());
         expect(server.open).toBe(before);
     });
+
+    it('opens the room that is tapped in the picture, and operates nothing', async () => {
+        const list: DeviceList = {
+            ...DEMO_HOUSE,
+            unlockAllowed: true,
+            rooms: DEMO_HOUSE.rooms.map(room =>
+                room.id === 'library' ? { ...room, places: { house: 'attic' } } : room,
+            ),
+        };
+        const { server } = await open({ list, values: { 'demo.0.reading': 35, 'demo.0.lock': 'UNLOCKED' } });
+        const room = (): HTMLElement => dialog()!.querySelector('[data-house-room="library"] button')!;
+        const place = preview().querySelector('[data-house-place="attic"]')!;
+        expect(place.getAttribute('aria-label')).toBe('Library: light on, window closed. Edit the room');
+        expect(room().getAttribute('aria-expanded')).toBe('false');
+        // It is folded, so the tap has to open it too.
+        await press('Rooms and devices');
+
+        act(() => void place.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+        await settled();
+        expect(room().getAttribute('aria-expanded')).toBe('true');
+
+        // Whatever can be tapped there: the front door, the counters, „All off“.
+        const all = preview().querySelectorAll('[data-house-door], [data-house-label], [data-house-action], li button');
+        expect(all.length).toBeGreaterThan(4);
+        all.forEach(one => act(() => void one.dispatchEvent(new MouseEvent('click', { bubbles: true }))));
+        await settled();
+        expect(preview().querySelector('[data-house-door]')?.getAttribute('role')).toBe('img');
+        expect(preview().querySelector('[data-house-action]')?.getAttribute('aria-disabled')).toBe('true');
+        expect(document.querySelector('[data-house-question]')).toBeNull();
+        expect(server.writes).toEqual([]);
+    });
 });
 
 describe('a list stored elsewhere while the window is open', () => {

@@ -9,7 +9,8 @@
  *
  * What the picture depends on can be asked for in the address of the page, to see the same house in every light:
  * `building=house|bungalow|flat`, `time=day|evening|night`, `state=open|calm|smoke|offline|empty`, `location=none`,
- * `names=long`, `lamps=<number>` more lamps in the hall.
+ * `names=long`, `lamps=<number>` more lamps in the hall, `unlock=yes` the front door may be unlocked, `mute=<room>` a
+ * lamp that does not react. The devices do what they are told.
  */
 import {
     HOUSE_STATE_ID,
@@ -106,7 +107,7 @@ const LIST: DeviceList = {
     version: 1,
     building,
     emergencyNumber: '112',
-    unlockAllowed: false,
+    unlockAllowed: asked.get('unlock') === 'yes',
     rooms: ROOMS,
     devices: DEVICES,
     weather: { snowHours: 12 },
@@ -128,7 +129,14 @@ const SMOKE: Readonly<Record<string, ioBroker.StateValue>> = {
     'demo.0.door': false,
 };
 
+/** What the devices were told or reported since. */
+const changed = new Map<string, ioBroker.StateValue>();
+
 const valueOf = (id: string): ioBroker.StateValue => {
+    const now = changed.get(id);
+    if (now !== undefined) {
+        return now;
+    }
     if (id === HOUSE_STATE_ID) {
         return state === 'empty' ? null : JSON.stringify(LIST);
     }
@@ -146,8 +154,11 @@ const stateOf = (id: string): ioBroker.State => ({
 
 /** Those who listen to the devices. `window.__houseReport(id, value)` lets one report, to watch a change. */
 const listeners = new Map<string, (id: string, state: ioBroker.State) => void>();
-(window as unknown as { __houseReport: (id: string, value: ioBroker.StateValue) => void }).__houseReport = (id, val) =>
-    listeners.get(id)?.(id, { ...stateOf(id), val });
+const report = (id: string, value: ioBroker.StateValue): void => {
+    changed.set(id, value);
+    listeners.get(id)?.(id, stateOf(id));
+};
+(window as unknown as { __houseReport: typeof report }).__houseReport = report;
 
 /** The socket of the scenes: the device list, its devices and the location of the system. */
 export const houseSocket = (): Record<string, unknown> => ({
@@ -157,6 +168,12 @@ export const houseSocket = (): Record<string, unknown> => ({
         if (id.startsWith('demo.')) {
             listeners.set(id, handler);
             handler(id, stateOf(id));
+        }
+        return Promise.resolve();
+    },
+    setState: (id: string, value: ioBroker.StateValue) => {
+        if (id !== `demo.0.${asked.get('mute')}.light`) {
+            setTimeout(() => report(id, value), 80);
         }
         return Promise.resolve();
     },

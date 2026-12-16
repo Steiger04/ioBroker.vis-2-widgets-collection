@@ -34,7 +34,7 @@ import {
 } from '@mui/material';
 import type { Connection } from '@iobroker/gui-components';
 import type { VisTheme } from '@iobroker/types-vis-2';
-import { useId, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useId, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
 import ConfirmDiscardDialog from '@/core/ui/ConfirmDiscardDialog';
 import { InfoBox } from '@/core/ui/controls';
@@ -135,6 +135,10 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
             focus: true,
         });
     };
+    const showRoom = useCallback((room: string) => {
+        setRoomsOpen(true);
+        setPlace({ room });
+    }, []);
 
     const startSearch = (): void => {
         search.start();
@@ -355,6 +359,8 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
                                     connection={connection}
                                     theme={theme}
                                     house={house}
+                                    // While there are finds, a tap would lead to a card that is not there.
+                                    onRoom={searching ? undefined : showRoom}
                                     note={search.view ? translate('house_setup_search_preview') : undefined}
                                 />
                             )}

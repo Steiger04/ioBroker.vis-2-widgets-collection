@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { BUILDINGS } from '../deviceList';
-import { BUILDING_PLANS, type LabelSlot } from './places';
+import { BUILDING_PLANS, doorAreaOf, tapAreaOf, type LabelSlot, type Rect } from './places';
 
 describe('the places of the Bauformen', () => {
     it('are named by where they lie; the names are stored in the device list', () => {
@@ -33,6 +33,22 @@ describe('the places of the Bauformen', () => {
 
         const meeting = slots.flatMap((one, index) =>
             slots.slice(index + 1).flatMap(other => (meet(one.label, other.label) ? [`${one.id} ${other.id}`] : [])),
+        );
+
+        expect(meeting).toEqual([]);
+    });
+
+    it.each(BUILDINGS)('a tap in the %s belongs to one room, or to the door', building => {
+        const plan = BUILDING_PLANS[building];
+        const meet = (a: Rect, b: Rect): boolean =>
+            a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+        const areas = [
+            ...plan.places.map(place => ({ id: place.id, area: tapAreaOf(plan, place) as Rect })),
+            { id: 'door', area: doorAreaOf(plan) },
+        ];
+
+        const meeting = areas.flatMap((one, index) =>
+            areas.slice(index + 1).flatMap(other => (meet(one.area, other.area) ? [`${one.id} ${other.id}`] : [])),
         );
 
         expect(meeting).toEqual([]);

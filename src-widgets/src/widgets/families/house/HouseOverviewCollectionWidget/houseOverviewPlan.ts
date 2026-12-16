@@ -1,10 +1,11 @@
 /**
  * The plan of the widget „Haus“: from its box to the Maßstab and the sizes of every part — the Kartenkopf, the
- * picture, the three counters (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“).
+ * picture, the three counters and the button „Alles aus“ (ADR-0122 Nachtrag „Maßstab und Anordnungswahl“).
  *
  * @module widgets/families/house/HouseOverviewCollectionWidget/houseOverviewPlan
  * @remarks
- * One arrangement, Voll. The picture takes the height the others leave; the plan counts the least one it keeps.
+ * Two arrangements, both Voll: the button beside the counters, or in a row of its own below them; the one that draws
+ * larger is taken. The picture takes the height the others leave; the plan counts the least one it keeps.
  * Measures named `…Units` are in the theme's spacing units, the others in px. Pure; no component.
  */
 import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
@@ -23,7 +24,7 @@ import {
     type Arrangement,
 } from '@/widgets/families/shared/stageChoice';
 import { showsVoll, startArrangementOf, type StartArrangement } from '@/widgets/families/shared/startArrangement';
-import type { MeasuredBox } from '@/widgets/families/shared/stageRule';
+import { boxHolds, type MeasuredBox } from '@/widgets/families/shared/stageRule';
 
 /** The design measures of the parts below the Kartenkopf. */
 export const HOUSE_OVERVIEW_DESIGN = {
@@ -43,6 +44,10 @@ export const HOUSE_OVERVIEW_DESIGN = {
     counterGapUnits: 1.25,
     counterLabel: 12,
     counterValue: 14.5,
+    /** „Alles aus“: as high as a counter beside them, its height in a row of its own, padding across and text. */
+    action: 48,
+    actionPadUnits: 2.5,
+    actionText: 15.5,
 } as const;
 
 /** The sizes of the parts below the Kartenkopf. */
@@ -64,6 +69,12 @@ const PICTURE_HEIGHT = { least: 300, design: 376 } as const;
 /** The characters of a counter's value the plan counts: the longest of one counter, „aufgeschlossen“ and the like. */
 const COUNTER_CHARS = 16;
 
+/** The characters of „Alles aus“ the plan counts: „Licht bleibt an“ and the like. */
+const ACTION_CHARS = 16;
+
+/** Where „Alles aus“ stands: in the row of the counters, or in one of its own. */
+export type ActionPlace = 'beside' | 'below';
+
 /** What the plan reads beyond the box. */
 export interface HouseOverviewContent {
     /** The Kartenkopf's lines that stand unshortened (the Start-Anordnung). */
@@ -80,6 +91,7 @@ const LEAST = leastScale({
         HOUSE_OVERVIEW_DESIGN.text,
         HOUSE_OVERVIEW_DESIGN.counterLabel,
         HOUSE_OVERVIEW_DESIGN.counterValue,
+        HOUSE_OVERVIEW_DESIGN.actionText,
     ],
     damped: KARTENKOPF_DAMPED_TEXTS,
 });
@@ -91,11 +103,18 @@ const sizesAt = (scale: number): HouseOverviewSizes => ({
     parts: scaled(HOUSE_OVERVIEW_DESIGN, scale),
 });
 
+/** An arrangement of Voll by where it puts „Alles aus“. */
+interface PlacedArrangement extends Arrangement {
+    readonly action: ActionPlace;
+}
+
 /** Voll with a picture of a height. */
 const arrangementOf = (
+    action: ActionPlace,
     { headLines, measures = STANDARD_THEME_MEASURES }: HouseOverviewContent,
     picture: number,
-): Arrangement => ({
+): PlacedArrangement => ({
+    action,
     least: LEAST,
     need: scale => {
         const { head, parts } = sizesAt(scale);
@@ -111,9 +130,20 @@ const arrangementOf = (
             parts.counterIcon +
             parts.counterGapUnits * spacing +
             textWidth(COUNTER_CHARS, parts.counterValue);
+        const button = 2 * parts.actionPadUnits * spacing + textWidth(ACTION_CHARS, parts.actionText);
+        const parted = (columns: number, column: number): number => columns * column + (columns - 1) * gap;
         return {
-            width: Math.max(kartenkopf.width, 3 * counter + 2 * gap),
-            height: kartenkopf.height + gap + picture * scale + gap + parts.counter,
+            width: Math.max(
+                kartenkopf.width,
+                action === 'beside' ? parted(4, Math.max(counter, button)) : Math.max(parted(3, counter), button),
+            ),
+            height:
+                kartenkopf.height +
+                gap +
+                picture * scale +
+                gap +
+                parts.counter +
+                (action === 'below' ? gap + parts.action : 0),
         };
     },
 });
@@ -121,18 +151,24 @@ const arrangementOf = (
 /** The plan of the widget. */
 export interface HouseOverviewPlan {
     readonly sizes: HouseOverviewSizes;
+    readonly action: ActionPlace;
 }
 
 /**
- * The widget's plan: the largest Maßstab at which its design fits the box, never below the least.
+ * The widget's plan: the arrangement and the largest Maßstab at which its design fits the box, never below the least.
  *
  * @param box - The measured box inside the Inhaltsabstand.
  * @param content - What the plan reads beyond the box.
  * @returns The plan.
  */
 export function houseOverviewPlan(box: MeasuredBox, content: HouseOverviewContent = {}): HouseOverviewPlan {
-    const arrangement = arrangementOf(content, PICTURE_HEIGHT.design);
-    return { sizes: sizesAt(chooseArrangement([[arrangement]], box, arrangement).scale) };
+    const [beside, below] = (['beside', 'below'] as const).map(action =>
+        arrangementOf(action, content, PICTURE_HEIGHT.design),
+    );
+    // A box too low for either keeps the height for the picture where the width allows it.
+    const floor = boxHolds(box)({ width: beside.need(LEAST, box).width, height: 0 }) ? beside : below;
+    const { arrangement, scale } = chooseArrangement([[beside, below]], box, floor);
+    return { sizes: sizesAt(scale), action: arrangement.action };
 }
 
 /**
@@ -141,8 +177,8 @@ export function houseOverviewPlan(box: MeasuredBox, content: HouseOverviewConten
  */
 export const HOUSE_OVERVIEW_START_HEAD: KartenkopfLines = { name: 10, second: 40 };
 
-/** Voll with its least picture and the Kartenkopf unshortened. */
-const START = arrangementOf({ headLines: HOUSE_OVERVIEW_START_HEAD }, PICTURE_HEIGHT.least);
+/** Voll with „Alles aus“ in its own row, which needs the smaller box, its least picture and the Kartenkopf unshortened. */
+const START = arrangementOf('below', { headLines: HOUSE_OVERVIEW_START_HEAD }, PICTURE_HEIGHT.least);
 
 /** The Start-Anordnung of the widget „Haus“ (ADR-0122 Nachtrag 2026-11-30, K2). */
 export const HOUSE_OVERVIEW_START: StartArrangement = startArrangementOf({
@@ -154,5 +190,6 @@ export const HOUSE_OVERVIEW_START: StartArrangement = startArrangementOf({
             box,
             { stage: () => 'voll', plan: houseOverviewPlan },
             { counted: { headLines: HOUSE_OVERVIEW_START_HEAD }, drawn: {} },
+            ({ action }) => action === START.action,
         ),
 });

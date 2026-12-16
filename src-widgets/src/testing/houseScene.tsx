@@ -11,7 +11,8 @@
  * {@link HouseServer} behaves as the host's connection (`@iobroker/socket-client`) where the family depends on it:
  * a subscription hands over the current value and swallows an error of that read; a value the user may not read or
  * that never comes is told with {@link HouseServer.refuse} and {@link HouseServer.silence}; a connection that comes
- * back subscribes on, but reads no value again. Its house is invented ({@link DEMO_HOUSE}).
+ * back subscribes on, but reads no value again. A written value is told at once, unconfirmed; then the device does it
+ * and reports it, unless it is {@link HouseServer.mute}. Its house is invented ({@link DEMO_HOUSE}).
  */
 import './hostWidgetClass';
 
@@ -22,6 +23,7 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 import { InjectedContentBoxContext, type ContentBox } from '@/core/widget/useContentBox';
 import { HOUSE_STATE_ID, type DeviceList } from '@/widgets/families/house/shared/deviceList';
+import { StoredHouse } from '@/widgets/families/house/shared/House';
 import type { HouseConnection } from '@/widgets/families/house/shared/houseWatch';
 import { installInertResizeObserver } from './collectionScene';
 import { createTestRoot } from './testRoots';
@@ -161,6 +163,10 @@ export class HouseServer {
 
     readonly #silent = new Set<string>();
 
+    readonly #mute = new Set<string>();
+
+    readonly #refusedWrites = new Set<string>();
+
     #connected = true;
 
     #writing: 'taken' | 'silent' | { readonly error: unknown } = 'taken';
@@ -177,6 +183,10 @@ export class HouseServer {
 
     /** The host's connection. */
     readonly connection: HouseConnection & object;
+
+    /** Writes a value as a widget's `setValue` does: not without a connection. */
+    readonly write = (id: string, value: ioBroker.StateValue): Promise<void> =>
+        (this.connection as unknown as { setState: HouseServer['write'] }).setState(id, value);
 
     constructor() {
         const answer = <T,>(id: string, value: () => T): Promise<T> => {
@@ -245,6 +255,9 @@ export class HouseServer {
                 if (!this.#connected) {
                     return Promise.reject(new Error('notConnectedError'));
                 }
+                if (this.#refusedWrites.has(id)) {
+                    return Promise.reject(new Error('permissionError'));
+                }
                 if (this.#writing === 'silent') {
                     return new Promise<void>(() => undefined);
                 }
@@ -252,8 +265,10 @@ export class HouseServer {
                     // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the server's answer is a text
                     return Promise.reject(this.#writing.error);
                 }
-                this.hold(id, value, { ts: Date.now(), lc: Date.now() });
-                this.#stateHandlers.get(id)?.forEach(handler => handler(id, this.#states.get(id) ?? null));
+                this.#tell(id, value, false);
+                if (!id.startsWith('0_userdata.') && !this.#mute.has(id)) {
+                    void Promise.resolve().then(() => this.#tell(id, value, true));
+                }
                 return Promise.resolve();
             },
         };
@@ -264,6 +279,12 @@ export class HouseServer {
         return Object.fromEntries(
             [...this.#objects].filter(([id, object]) => object.type === type && id >= start && id <= end),
         );
+    }
+
+    /** Stores a value and tells who listens. */
+    #tell(id: string, value: ioBroker.StateValue, ack: boolean): void {
+        this.hold(id, value, { ack, ts: Date.now(), lc: Date.now() });
+        this.#stateHandlers.get(id)?.forEach(handler => handler(id, this.#states.get(id) ?? null));
     }
 
     /** How many subscriptions and connection handlers are open. */
@@ -335,6 +356,16 @@ export class HouseServer {
     /** The user may not read this data point, or with `view:<type>` the objects of a type. */
     refuse(id: string): void {
         this.#refused.add(id);
+    }
+
+    /** This device takes a command, but does not do it. */
+    mute(id: string): void {
+        this.#mute.add(id);
+    }
+
+    /** The user may not write this data point. */
+    refuseWritesOf(id: string): void {
+        this.#refusedWrites.add(id);
     }
 
     /** Every write from now on is refused with this error. */
@@ -437,6 +468,37 @@ export async function mountHouseField(
             <InjectedContentBoxContext.Provider value={scene.box ?? { width: 872, height: 512 }}>
                 {component(field, {}, () => undefined, { context })}
             </InjectedContentBoxContext.Provider>,
+        ),
+    );
+    await settled();
+    return { container, server, unmount: () => act(() => root.unmount()) };
+}
+
+/**
+ * Renders a content in the stored house, without a widget around it: to see what the family gives every one of them.
+ *
+ * @param content - The content.
+ * @param scene - The ioBroker it is rendered over.
+ * @returns The content.
+ */
+export async function mountInHouse(
+    content: ReactElement,
+    scene: Pick<HouseScene, 'list' | 'values' | 'before'> = {},
+): Promise<MountedHouseWidget> {
+    const server = serverOf(scene);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createTestRoot(container);
+    act(() =>
+        root.render(
+            <ThemeProvider theme={PAGE_THEME}>
+                <StoredHouse
+                    connection={server.connection}
+                    write={server.write}
+                >
+                    {content}
+                </StoredHouse>
+            </ThemeProvider>,
         ),
     );
     await settled();
