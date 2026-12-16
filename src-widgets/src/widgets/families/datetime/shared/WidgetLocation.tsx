@@ -12,7 +12,8 @@ import { CollectionContext } from '@/core/state/CollectionContext';
 import type { AllCollectionContextProps, CollectionContextProps } from '@/types';
 import type { DateTimeLocationFieldsRxData } from '@/types/field-definitions/date-time-fields';
 import { translate } from '@/core/util/translate';
-import { LocationContext, geoPointOf } from './location';
+import { geoPointOf } from './geoPoint';
+import { LocationContext } from './location';
 import { isNotSet, useReported } from './missing';
 import { useTellPanel } from './panelReport';
 
