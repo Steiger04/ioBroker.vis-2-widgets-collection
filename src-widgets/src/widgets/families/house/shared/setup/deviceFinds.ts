@@ -1,0 +1,134 @@
+/**
+ * What the Gerätesuche found, and the step that takes it over into the device list.
+ *
+ * @module widgets/families/house/shared/setup/deviceFinds
+ * @remarks
+ * A find is a suggestion. What the list has already is recognised by its data point and stays as the user left it,
+ * name, room, Wertezuordnung and „Bleibt an“ included. Pure, and without the Type-Detector, which only
+ * `deviceSearch` carries.
+ */
+import type { DeviceKind, DeviceList, HouseDevice, HouseRoom } from '../deviceList';
+import type { DeviceMapping } from '../deviceRecognition';
+import { roomEntriesOf, withNewDevice, type OfferedRoom } from './houseDraft';
+
+/** A device the search found. */
+export interface DeviceFind {
+    readonly kind: DeviceKind;
+    /** The data point that reports it. */
+    readonly oid: string;
+    /** Every data point that stands for it, so it is recognised when the user has chosen another one. */
+    readonly states: readonly string[];
+    readonly name: string;
+    /** The id of its room in ioBroker. */
+    readonly room?: string;
+    readonly mapping?: DeviceMapping;
+}
+
+/** The result of a search. */
+export interface SearchResult {
+    readonly finds: readonly DeviceFind[];
+    /** The rooms of ioBroker, whether something was found in them or not. */
+    readonly rooms: readonly OfferedRoom[];
+}
+
+/** What the user chose of the finds, by data point. */
+export interface FindsChoice {
+    readonly ticked: ReadonlySet<string>;
+    /** The rooms given to finds that have none. */
+    readonly rooms: Readonly<Record<string, string>>;
+}
+
+/** A find as the window lists it. */
+export interface FindRow {
+    readonly find: DeviceFind;
+    /** The device of the list it is already. */
+    readonly taken: HouseDevice | undefined;
+    /** Whether it is to be taken over. */
+    readonly ticked: boolean;
+}
+
+/** The finds of a room. */
+export interface FindGroup {
+    readonly room: HouseRoom;
+    readonly rows: readonly FindRow[];
+}
+
+/** The finds as the window lists them. */
+export interface FindsView {
+    /** Those that have no room: the user gives them one. */
+    readonly roomless: readonly FindRow[];
+    readonly groups: readonly FindGroup[];
+    /** The rooms a device can be given, the list's and those of ioBroker. */
+    readonly rooms: readonly HouseRoom[];
+    /** The rooms that finds without one were given, by data point. */
+    readonly chosenRooms: FindsChoice['rooms'];
+    /** Whether ioBroker has rooms at all. */
+    readonly hasRooms: boolean;
+    /** How many are to be taken over. */
+    readonly chosen: number;
+    /** The list with them. */
+    readonly list: DeviceList;
+}
+
+/** The device of the list that a find is. */
+const takenAs = ({ states }: DeviceFind, list: DeviceList): HouseDevice | undefined =>
+    list.devices.find(({ oid }) => oid && states.includes(oid));
+
+/**
+ * What is ticked once the search is done: everything that has a room. Where the list has some of the finds already,
+ * nothing is: the user may have left out the others on purpose.
+ *
+ * @param result - The result.
+ * @param list - The device list.
+ * @returns The choice.
+ */
+export function firstChoice(result: SearchResult, list: DeviceList): FindsChoice {
+    const { finds } = result;
+    const again = finds.some(find => takenAs(find, list));
+    return { ticked: new Set(again ? [] : finds.filter(({ room }) => room).map(({ oid }) => oid)), rooms: {} };
+}
+
+/**
+ * The finds by room, with what was chosen of them.
+ *
+ * @param result - The result.
+ * @param choice - The choice.
+ * @param list - The device list.
+ * @param idOf - The id a find has as a device of the list: the same one every time.
+ * @returns The finds.
+ */
+export function findsView(
+    result: SearchResult,
+    choice: FindsChoice,
+    list: DeviceList,
+    idOf: (find: DeviceFind) => string,
+): FindsView {
+    const { finds, rooms: offered } = result;
+    const rooms = roomEntriesOf(list, offered).flatMap(({ room }) => room ?? []);
+    const roomAt = (id: string | undefined): HouseRoom | undefined =>
+        id === undefined ? undefined : rooms.find(room => room.id === id || room.source === id);
+    const rows = finds.map(find => {
+        const taken = takenAs(find, list);
+        const target = taken ? undefined : roomAt(find.room ?? choice.rooms[find.oid]);
+        const ticked = target !== undefined && choice.ticked.has(find.oid);
+        return { find, taken, target, ticked, shownIn: roomAt(taken ? taken.room : find.room) };
+    });
+    const toTake = rows.filter(({ ticked }) => ticked);
+    const rowOf = ({ find, taken, ticked }: (typeof rows)[number]): FindRow => ({ find, taken, ticked });
+    return {
+        roomless: rows.filter(({ shownIn }) => !shownIn).map(rowOf),
+        groups: rooms
+            .map(room => ({ room, rows: rows.filter(({ shownIn }) => shownIn === room).map(rowOf) }))
+            .filter(group => group.rows.length > 0),
+        rooms,
+        chosenRooms: choice.rooms,
+        hasRooms: offered.length > 0,
+        chosen: toTake.length,
+        list: toTake.reduce((grown, { find, target }) => {
+            const { kind, oid, name, mapping } = find;
+            // Recognised for this very kind, see `deviceSearch`.
+            const device = { id: idOf(find), name, kind, oid, ...(mapping ? { mapping } : {}) } as HouseDevice;
+            return target ? withNewDevice(grown, target, device) : grown;
+        }, list),
+    };
+}
