@@ -7,6 +7,7 @@
 import Add from '@mui/icons-material/Add';
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
+import Search from '@mui/icons-material/Search';
 import { Box, Button, ButtonBase, Collapse, Typography } from '@mui/material';
 import type { Connection } from '@iobroker/gui-components';
 import type { VisTheme } from '@iobroker/types-vis-2';
@@ -226,6 +227,10 @@ export interface RoomsCardProps extends RoomsShared {
     readonly offered: OfferedRooms;
     readonly expanded: boolean;
     readonly onExpandedChange: (expanded: boolean) => void;
+    /** Starts the search for devices. */
+    readonly onSearch: () => void;
+    /** Whether the card comes back from the search: its button has the focus then. */
+    readonly searched: boolean;
 }
 
 /**
@@ -236,6 +241,8 @@ export interface RoomsCardProps extends RoomsShared {
  * @param props.offered - The rooms of ioBroker.
  * @param props.expanded - Whether the card is open.
  * @param props.onExpandedChange - Opens and closes it.
+ * @param props.onSearch - Starts the search for devices.
+ * @param props.searched - Whether the card comes back from the search.
  * @returns The card.
  */
 export default function RoomsCard({
@@ -243,6 +250,8 @@ export default function RoomsCard({
     offered,
     expanded,
     onExpandedChange,
+    onSearch,
+    searched,
     ...shared
 }: RoomsCardProps): ReactElement {
     const entries = roomEntriesOf(list, Array.isArray(offered) ? offered : []);
@@ -264,6 +273,16 @@ export default function RoomsCard({
             onExpandedChange={onExpandedChange}
         >
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Button
+                    variant="contained"
+                    fullWidth
+                    autoFocus={searched}
+                    startIcon={<Search />}
+                    onClick={onSearch}
+                    sx={{ textTransform: 'none' }}
+                >
+                    {translate('house_setup_search')}
+                </Button>
                 {list.devices.length === 0 && (
                     <Typography
                         variant="body2"

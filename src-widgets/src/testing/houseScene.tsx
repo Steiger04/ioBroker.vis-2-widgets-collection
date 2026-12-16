@@ -167,6 +167,8 @@ export class HouseServer {
 
     #rooms: Readonly<Record<string, ioBroker.StringOrTranslated>> | 'refused' = {};
 
+    readonly #enums = new Map<string, object>();
+
     /** The location in the system settings. */
     location: HouseScene['location'];
 
@@ -220,14 +222,24 @@ export class HouseServer {
                 void this.#connectionHandlers.add(handler),
             unregisterConnectionHandler: (handler: (connected: boolean) => void): void =>
                 void this.#connectionHandlers.delete(handler),
-            getEnums: (kind: string) =>
-                this.#rooms === 'refused' || kind !== 'rooms'
-                    ? Promise.reject(new Error('permissionError'))
-                    : Promise.resolve(
-                          Object.fromEntries(
+            getEnums: (kind: string, update?: boolean) => {
+                if (this.#rooms === 'refused') {
+                    return Promise.reject(new Error('permissionError'));
+                }
+                // What was read once is kept until it is asked for anew.
+                const enums = (!update && this.#enums.get(kind)) || {
+                    ...this.#objectsBetween('enum', `enum.${kind}.`, `enum.${kind}.香`),
+                    ...(kind === 'rooms'
+                        ? Object.fromEntries(
                               Object.entries(this.#rooms).map(([id, name]) => [id, { _id: id, common: { name } }]),
-                          ),
-                      ),
+                          )
+                        : {}),
+                };
+                this.#enums.set(kind, enums);
+                return Promise.resolve(enums);
+            },
+            getObjectViewSystem: (type: string, start: string, end: string) =>
+                answer(start, () => this.#objectsBetween(type, start, end)),
             setState: (id: string, value: ioBroker.StateValue): Promise<void> => {
                 this.writes.push({ id, value });
                 if (!this.#connected) {
@@ -246,6 +258,12 @@ export class HouseServer {
             },
         };
         this.connection = connection as unknown as HouseConnection & object;
+    }
+
+    #objectsBetween(type: string, start: string, end: string): Record<string, ioBroker.Object> {
+        return Object.fromEntries(
+            [...this.#objects].filter(([id, object]) => object.type === type && id >= start && id <= end),
+        );
     }
 
     /** How many subscriptions and connection handlers are open. */
@@ -279,6 +297,11 @@ export class HouseServer {
         } else {
             this.#objects.delete(id);
         }
+    }
+
+    /** Sets whole objects, as the Gerätesuche reads them: devices and what they consist of, rooms, functions. */
+    holdObjects(objects: Readonly<Record<string, ioBroker.Object>>): void {
+        Object.entries(objects).forEach(([id, object]) => this.#objects.set(id, object));
     }
 
     /** A device reports. */

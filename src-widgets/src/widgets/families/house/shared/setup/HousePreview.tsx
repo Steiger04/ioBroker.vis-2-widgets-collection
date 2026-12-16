@@ -59,6 +59,8 @@ export interface HousePreviewProps {
     readonly theme: VisTheme;
     /** The working copy as a widget would read it. */
     readonly house: Extract<StoredDeviceList, { kind: 'list' }>;
+    /** What is to know of the preview just now; by default that it shows real values and switches nothing. */
+    readonly note?: string;
 }
 
 /**
@@ -68,9 +70,10 @@ export interface HousePreviewProps {
  * @param props.connection - The host's connection.
  * @param props.theme - The theme of the editor.
  * @param props.house - The working copy.
+ * @param props.note - What is to know of it just now.
  * @returns The preview.
  */
-export default function HousePreview({ connection, theme, house }: HousePreviewProps): ReactElement {
+export default function HousePreview({ connection, theme, house, note }: HousePreviewProps): ReactElement {
     const [shown, setShown] = useState(HOUSE_PREVIEWS[0].id);
     const { Content, size } = HOUSE_PREVIEWS.find(({ id }) => id === shown) ?? HOUSE_PREVIEWS[0];
     const reading = useMemo(() => readingOnly(connection), [connection]);
@@ -169,7 +172,7 @@ export default function HousePreview({ connection, theme, house }: HousePreviewP
                 variant="caption"
                 color="textSecondary"
             >
-                {translate('house_setup_preview_note')}
+                {note ?? translate('house_setup_preview_note')}
             </Typography>
         </Box>
     );
