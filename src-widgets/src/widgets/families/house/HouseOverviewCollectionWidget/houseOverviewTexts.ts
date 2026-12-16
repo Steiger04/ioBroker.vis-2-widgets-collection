@@ -1,6 +1,6 @@
 /**
  * What the widget „Haus“ says of its house: the Kartenkopf's line and chip, the message over the picture, the
- * notes below it and the three counters.
+ * notes below it, the three counters and the button „Alles aus“.
  *
  * @module widgets/families/house/HouseOverviewCollectionWidget/houseOverviewTexts
  * @remarks
@@ -13,6 +13,7 @@ import { countedText } from '@/widgets/families/shared/countedText';
 import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 import { HOUSE_STATE_ID } from '@/widgets/families/house/shared/deviceList';
 import type { House } from '@/widgets/families/house/shared/House';
+import type { HouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import {
     OPEN_KINDS,
     type DeviceSituation,
@@ -234,4 +235,48 @@ export function houseTexts(house: House, lang: string): HouseTexts {
             };
         }
     }
+}
+
+/** The button „Alles aus“. */
+export interface HouseMainAction {
+    readonly label: string;
+    /** What a tap does; none while it does nothing. */
+    readonly run?: () => void;
+}
+
+/** Whether every lamp that goes out with the others has reported that it is out, and every lock that it is locked. */
+function allIsOff(house: House): boolean {
+    if (house.kind !== 'list' || house.newer || house.dropped || !house.situation.current) {
+        return false;
+    }
+    const { light, lock } = house.situation.counts;
+    return (
+        light.total + lock.total > 0 &&
+        [light, lock].every(({ open, unreadable, unknown }) => open + unreadable + unknown === 0)
+    );
+}
+
+/**
+ * What the button says and does: „Alles aus“, then „Rückgängig“ while that is possible. While there is smoke the light
+ * stays on.
+ *
+ * @param house - The house.
+ * @param operation - What can be operated in it.
+ * @param operation.off - „Alles aus“.
+ * @param operation.undo - Takes it back.
+ * @param operation.running - Whether devices are still being told.
+ * @returns The button.
+ */
+export function mainAction(house: House, { off, undo, running }: HouseOperation): HouseMainAction {
+    if (house.kind === 'list' && house.situation.smoke.length) {
+        return { label: translate('house_licht_bleibt_an') };
+    }
+    if (undo) {
+        return { label: translate('house_rueckgaengig'), run: undo };
+    }
+    const action = off('house');
+    if (!action && !running && allIsOff(house)) {
+        return { label: translate('house_alles_ist_aus') };
+    }
+    return { label: translate('house_alles_aus'), ...(action && !action.held ? { run: action.run } : {}) };
 }
