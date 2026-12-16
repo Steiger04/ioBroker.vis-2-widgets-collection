@@ -280,6 +280,14 @@ export interface WidgetFieldMappings {
     tplDateTimeSunMoonCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeSunMoon'];
 
     /**
+     * Haus - what is open, on or not locked in the house, and smoke (ADR-0147)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its devices stand in the device list of the installation.
+     */
+    tplHouseOverviewCollectionWidget: ['base', 'common', 'commonObject', 'houseOverview'];
+
+    /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme
      *
      * @remarks

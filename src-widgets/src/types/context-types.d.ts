@@ -883,6 +883,13 @@ export type DateTimeSunMoonCollectionContextProps = CollectionContextProps<
 >;
 
 /**
+ * React Context props for Haus (house family).
+ */
+export type HouseOverviewCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHouseOverviewCollectionWidget']
+>;
+
+/**
  * Union of all widget-specific context types.
  *
  * @remarks
@@ -926,7 +933,8 @@ export type AllCollectionContextProps =
     | DateTimeCalendarCollectionContextProps
     | DateTimeAlarmCollectionContextProps
     | DateTimePeriodCollectionContextProps
-    | DateTimeSunMoonCollectionContextProps;
+    | DateTimeSunMoonCollectionContextProps
+    | HouseOverviewCollectionContextProps;
 
 /**
  * Generate context type for a specific widget ID.

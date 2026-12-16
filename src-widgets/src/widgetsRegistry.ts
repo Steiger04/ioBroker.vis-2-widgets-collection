@@ -10,7 +10,8 @@
  *
  * One remote bundle, a palette set per roster (ADR-0118 addendum): the collection widgets
  * are the components of the `vis2CollectionWidget` entry, those of each family the components
- * of an entry keyed by the family's set id (`widgets/families/heating/shared/heatingSet`, `widgets/families/datetime/shared/datetimeSet`),
+ * of an entry keyed by the family's set id (`widgets/families/heating/shared/heatingSet`, `widgets/families/datetime/shared/datetimeSet`,
+ * `widgets/families/house/shared/houseSet`),
  * with the same remote `name` and URL. All rosters are exposed alike.
  *
  * Membership note: this is the *module* roster, not the `tpl…` type-id roster in
@@ -61,10 +62,13 @@ export const datetimeWidgets = [
     'DateTimeSunMoonCollectionWidget',
 ] as const;
 
+// Modules exposed as vis-2 components of the house set.
+export const houseWidgets = ['HouseOverviewCollectionWidget'] as const;
+
 // Modules of every widget family (ADR-0122): each family is a palette set of its own beside the
 // collection set. The tests that hold for every family read their types here, so a new family's
 // roster joins this one.
-export const familyWidgets = [...heatingWidgets, ...datetimeWidgets] as const;
+export const familyWidgets = [...heatingWidgets, ...datetimeWidgets, ...houseWidgets] as const;
 
 // Every module exposed as a vis-2 component: the collection set, then the families.
 export const widgets = [...collectionWidgets, ...familyWidgets] as const;
@@ -84,6 +88,7 @@ const setFolders = [
     { folder: 'widgets/collection', roster: [...collectionWidgets, templateWidget] },
     { folder: 'widgets/families/heating', roster: heatingWidgets },
     { folder: 'widgets/families/datetime', roster: datetimeWidgets },
+    { folder: 'widgets/families/house', roster: houseWidgets },
 ] as const;
 
 /**

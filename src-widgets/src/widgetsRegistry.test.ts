@@ -7,6 +7,8 @@ import type { RxWidgetInfo } from '@iobroker/types-vis-2';
 import { loadWidgetClass } from '@/testing/loadWidgetClass';
 import { DATETIME_SET } from '@/widgets/families/datetime/shared/datetimeSet';
 import { HEATING_SET } from '@/widgets/families/heating/shared/heatingSet';
+import { HOUSE_STATE_ID } from '@/widgets/families/house/shared/deviceList';
+import { HOUSE_SET } from '@/widgets/families/house/shared/houseSet';
 import {
     buildExposes,
     collectionWidgets,
@@ -14,6 +16,7 @@ import {
     familyWidgets,
     heatingWidgets,
     helpers,
+    houseWidgets,
     widgets,
 } from './widgetsRegistry';
 
@@ -26,6 +29,7 @@ const SET_FOLDERS: [readonly string[], string][] = [
     [collectionWidgets, 'widgets/collection'],
     [heatingWidgets, 'widgets/families/heating'],
     [datetimeWidgets, 'widgets/families/datetime'],
+    [houseWidgets, 'widgets/families/house'],
 ];
 const setFolderOf = (name: string): string | undefined => SET_FOLDERS.find(([roster]) => roster.includes(name))?.[1];
 const widgetSrc = (name: string): string => resolve(process.cwd(), 'src', setFolderOf(name) ?? '', name, `${name}.tsx`);
@@ -39,10 +43,19 @@ interface VisWidgetsEntry {
     components: string[];
 }
 
+/** One object the adapter declares. */
+interface DeclaredObject {
+    _id: string;
+    type: string;
+    common: Record<string, unknown>;
+}
+
 // io-package.json cannot import TypeScript, so it stays hand-written — this test
 // is the gate that keeps its `components` arrays in sync with the canonical roster.
 const ioPackage = JSON.parse(readFileSync(resolve(repoRoot, 'io-package.json'), 'utf8')) as {
     common: { visWidgets: Record<string, VisWidgetsEntry> };
+    objects: DeclaredObject[];
+    instanceObjects: DeclaredObject[];
 };
 const { visWidgets } = ioPackage.common;
 const collectionEntry = visWidgets.vis2CollectionWidget;
@@ -81,6 +94,7 @@ const PUBLISHED_EXPOSE_KEYS = [
     './DateTimeAlarmCollectionWidget',
     './DateTimePeriodCollectionWidget',
     './DateTimeSunMoonCollectionWidget',
+    './HouseOverviewCollectionWidget',
     './translations',
 ];
 
@@ -152,6 +166,15 @@ const FAMILY_SETS = [
             visSetColor: '#0C0A43',
         },
     },
+    {
+        set: HOUSE_SET,
+        roster: houseWidgets,
+        stored: {
+            visSet: 'vis-2-widgets-collection-house',
+            visSetLabel: 'widgets_collection_house',
+            visSetColor: '#0C0A43',
+        },
+    },
 ];
 
 it('keys one visWidgets entry after the collection by each family set id', () => {
@@ -206,4 +229,28 @@ it('requires the vis-2 version that loads a set by its entry key', () => {
     ).common.dependencies;
 
     expect(dependencies).toContainEqual({ 'vis-2': '>=2.20.5' });
+});
+
+// ADR-0147: the controller creates `instanceObjects` only with a new instance and brings `objects` in
+// with every update, so an installation from before the house widgets gets its data point by the latter.
+describe('the data point of the device list', () => {
+    const ofNewInstance = ioPackage.instanceObjects.find(({ _id }) => _id === 'house');
+    const ofUpdate = ioPackage.objects.find(({ _id }) => _id === HOUSE_STATE_ID);
+
+    it('is declared for a new instance and for an update alike', () => {
+        expect(ofNewInstance).toBeDefined();
+        expect(ofUpdate).toEqual({ ...ofNewInstance, _id: 'vis-2-widgets-collection.0.house' });
+    });
+
+    it('is a text that can be read and written', () => {
+        expect(ofUpdate).toMatchObject({
+            type: 'state',
+            common: { type: 'string', role: 'json', read: true, write: true },
+        });
+    });
+
+    it('brings no start value along: a missing value means not set up', () => {
+        expect(ofUpdate?.common).not.toHaveProperty('def');
+        expect(ofNewInstance?.common).not.toHaveProperty('def');
+    });
 });
