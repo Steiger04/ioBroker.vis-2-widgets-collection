@@ -1,0 +1,205 @@
+/**
+ * The places of the three Bauformen: where a room stands in the drawn house (ADR-0147).
+ *
+ * @module widgets/families/house/shared/drawing/places
+ * @remarks
+ * A place is named by where it lies, not by the room that may stand there. Its id is stored in the device list
+ * (`HouseRoom.places`) and stays from the first release on. Its window, its interior and its light on the ground are
+ * drawn for it; the name of its room stands in a slot of its own, wide enough that two names never meet.
+ *
+ * Measures are units of the drawing: the ground lies at 0, upwards is negative. Pure.
+ */
+import type { Building } from '../deviceList';
+
+/** What is to be seen behind a lit window. */
+export type Interior = 'study' | 'bath' | 'bedroom' | 'children' | 'kitchen' | 'hall' | 'living' | 'laundry';
+
+/** A rectangle of the drawing: its upper left corner and its size. */
+export interface Rect {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+/** How a window is made. */
+export interface WindowShape extends Rect {
+    /** How many panes stand beside each other. */
+    readonly panes: number;
+    /** `pane`: with a crossbar and a sash that swings; `narrow`: beside the door; `low`: of the cellar. */
+    readonly make: 'pane' | 'narrow' | 'low';
+    readonly interior: Interior;
+}
+
+/** Where the name of a room stands: the middle of its upper edge and the most it may take. */
+export interface LabelSlot {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+}
+
+/** The light a room throws on the ground before the house. */
+export interface Spill {
+    readonly x: number;
+    readonly width: number;
+    readonly y: number;
+    readonly length: number;
+    readonly opacity: number;
+}
+
+/** A place of a Bauform. */
+export interface Place {
+    readonly id: string;
+    /** Its window, or the gate of the garage. */
+    readonly opening: WindowShape | 'gate';
+    readonly label: LabelSlot;
+    /** None where no light reaches the ground. */
+    readonly spill?: Spill;
+}
+
+/** What a Bauform is drawn in. */
+export interface BuildingPlan {
+    /** The part of the drawing every picture shows. */
+    readonly view: Rect;
+    /** The middle of the building and its width, which the garden stands around. */
+    readonly middle: number;
+    readonly places: readonly Place[];
+    /** The garage beside it. */
+    readonly garage?: Rect;
+    /** The middle of the front door's sill and its height; `entrance` is the one of a block of flats. */
+    readonly door: { readonly x: number; readonly y: number; readonly height: number | 'entrance' };
+    /** The name of the front door. */
+    readonly doorLabel: LabelSlot;
+}
+
+const win = (
+    interior: Interior,
+    [x, y, width, height]: readonly [number, number, number, number],
+    panes = 2,
+    make: WindowShape['make'] = 'pane',
+): WindowShape => ({ interior, x, y, width, height, panes, make });
+
+const slot = (x: number, y: number, width: number): LabelSlot => ({ x, y, width });
+
+const spill = (x: number, width: number, y: number, length: number, opacity = 1): Spill => ({
+    x,
+    width,
+    y,
+    length,
+    opacity,
+});
+
+/** The three Bauformen. */
+export const BUILDING_PLANS: Readonly<Record<Building, BuildingPlan>> = {
+    house: {
+        view: { x: -306, y: -496, width: 668, height: 556 },
+        middle: 28,
+        garage: { x: 170, y: -112, width: 130, height: 112 },
+        door: { x: -41, y: -18, height: 104 },
+        doorLabel: slot(-41, -62, 88),
+        places: [
+            { id: 'attic', opening: win('study', [-72, -348, 84, 58]), label: slot(-30, -282, 190) },
+            { id: 'upperLeft', opening: win('bath', [-204, -238, 56, 62], 1), label: slot(-177, -170, 110) },
+            { id: 'upperMiddle', opening: win('bedroom', [-104, -238, 92, 62]), label: slot(-49, -170, 138) },
+            { id: 'upperRight', opening: win('children', [38, -238, 92, 62]), label: slot(91, -170, 138) },
+            {
+                id: 'lowerLeft',
+                opening: win('kitchen', [-204, -128, 92, 66]),
+                label: slot(-158, -56, 116),
+                spill: spill(-204, 92, 4, 120, 0.85),
+            },
+            {
+                id: 'besideDoor',
+                opening: win('hall', [6, -122, 18, 84], 1, 'narrow'),
+                label: slot(22, -18, 104),
+                spill: spill(6, 20, 6, 90, 0.8),
+            },
+            {
+                id: 'lowerRight',
+                opening: win('living', [42, -140, 112, 82], 3),
+                label: slot(98, -52, 134),
+                spill: spill(42, 112, 4, 132),
+            },
+            {
+                id: 'cellar',
+                opening: win('laundry', [-196, -31, 74, 21], 2, 'low'),
+                label: slot(-159, 4, 150),
+                spill: spill(-196, 74, 6, 84),
+            },
+            { id: 'garage', opening: 'gate', label: slot(235, 4, 150), spill: spill(188, 98, 2, 90) },
+        ],
+    },
+    bungalow: {
+        view: { x: -354, y: -440, width: 708, height: 500 },
+        middle: 0,
+        garage: { x: 190, y: -112, width: 128, height: 112 },
+        door: { x: 33, y: -18, height: 98 },
+        doorLabel: slot(33, -60, 74),
+        places: [
+            {
+                id: 'farLeft',
+                opening: win('bedroom', [-284, -112, 86, 64]),
+                label: slot(-241, -42, 130),
+                spill: spill(-282, 86, 4, 110),
+            },
+            {
+                id: 'left',
+                opening: win('bath', [-168, -112, 46, 64], 1),
+                label: slot(-145, -146, 130),
+                spill: spill(-168, 46, 4, 100),
+            },
+            {
+                id: 'middle',
+                opening: win('kitchen', [-94, -112, 80, 64]),
+                label: slot(-60, -42, 112),
+                spill: spill(-94, 80, 4, 110),
+            },
+            {
+                id: 'besideDoor',
+                opening: win('hall', [76, -118, 16, 96], 1, 'narrow'),
+                label: slot(60, -146, 130),
+                spill: spill(74, 18, 6, 90, 0.8),
+            },
+            {
+                id: 'right',
+                opening: win('living', [108, -112, 70, 78]),
+                label: slot(138, -27, 136),
+                spill: spill(104, 74, 4, 120),
+            },
+            { id: 'garage', opening: 'gate', label: slot(254, 4, 140), spill: spill(206, 96, 2, 90) },
+        ],
+    },
+    flat: {
+        view: { x: -314, y: -484, width: 628, height: 544 },
+        middle: 0,
+        door: { x: -22, y: 0, height: 'entrance' },
+        doorLabel: slot(-22, -54, 96),
+        places: [
+            {
+                id: 'farLeft',
+                opening: win('kitchen', [-226, -190, 68, 52]),
+                label: slot(-192, -132, 124),
+                spill: spill(-226, 68, 4, 120, 0.5),
+            },
+            { id: 'left', opening: win('bath', [-128, -190, 42, 52], 1), label: slot(-107, -224, 110) },
+            {
+                id: 'middle',
+                opening: win('bedroom', [-56, -190, 70, 52]),
+                label: slot(-21, -132, 124),
+                spill: spill(-56, 70, 4, 110, 0.3),
+            },
+            {
+                id: 'right',
+                opening: win('children', [44, -190, 60, 52]),
+                label: slot(64, -224, 110),
+                spill: spill(44, 60, 4, 110, 0.35),
+            },
+            {
+                id: 'farRight',
+                opening: win('living', [136, -190, 92, 58], 3),
+                label: slot(182, -224, 112),
+                spill: spill(136, 92, 4, 120, 0.5),
+            },
+        ],
+    },
+};

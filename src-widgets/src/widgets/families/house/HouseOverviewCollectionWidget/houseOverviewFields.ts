@@ -7,6 +7,7 @@
  * from the first release on: `bezeichnung` and `inhaltsabstand`, as in the other families.
  */
 import { createAiGuideField } from '@/core/fields/fieldFactories';
+import { locationNoteField } from '@/widgets/families/house/shared/locationNote';
 import { familyCommonFields } from '@/widgets/families/shared/familyCommonFields';
 import { contentInsetField } from '@/widgets/families/shared/stageFields';
 
@@ -30,7 +31,11 @@ export function houseOverviewFieldGroups(): RxWidgetInfoGroup[] {
         {
             name: 'house',
             label: HOUSE_OVERVIEW_TYPE_NAME,
-            fields: [{ name: 'bezeichnung', type: 'text', label: 'house_bezeichnung' }, contentInsetField()],
+            fields: [
+                { name: 'bezeichnung', type: 'text', label: 'house_bezeichnung' },
+                contentInsetField(),
+                locationNoteField(),
+            ],
         },
     ];
 }

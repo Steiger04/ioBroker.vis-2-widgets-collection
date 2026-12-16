@@ -55,8 +55,11 @@ export interface HouseOverviewSizes {
     readonly parts: HouseOverviewPartSizes;
 }
 
-/** The height the picture keeps at the least, and the one the Maßstab is chosen by. */
-const PICTURE_HEIGHT = { least: 240, design: 376 } as const;
+/**
+ * The height the picture keeps at the least, and the one the Maßstab is chosen by. At the least the names of the rooms
+ * stand in 11 px with seven characters in the narrowest slot and ten in most (`shared/drawing/places`).
+ */
+const PICTURE_HEIGHT = { least: 300, design: 376 } as const;
 
 /** The characters of a counter's value the plan counts: the longest of one counter, „aufgeschlossen“ and the like. */
 const COUNTER_CHARS = 16;
