@@ -112,7 +112,7 @@ export default function BarrelFields({ barrel, onChange, connection, theme }: Ba
                             {endField('empty', level)}
                             {endField('full', level)}
                         </FieldGrid>
-                        {rangeNote(level, unit)}
+                        {common && rangeNote(level, unit)}
                     </Box>
                     {common && (
                         <ReportedNow

@@ -95,6 +95,12 @@ describe('a Regentonne in the window', () => {
         expect(butt().textContent).toContain('both values');
     });
 
+    it('says nothing of a unit nobody could read', async () => {
+        await openBarrel({ oid: 'demo.0.gone' });
+        expect(butt().textContent).toContain('does not exist in ioBroker');
+        expect(butt().textContent).not.toContain('is not a percentage');
+    });
+
     it('clears a value again', async () => {
         const { server } = await openBarrel({ oid: LEVEL, empty: 5, full: 95 });
         type('Value when empty (%)', '');
