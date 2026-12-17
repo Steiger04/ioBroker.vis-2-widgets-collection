@@ -33,6 +33,7 @@ afterEach(() => {
 
 const LAMPS_ON = { 'demo.0.lantern': true, 'demo.0.reading': 40 };
 const ALL_OPEN = { ...LAMPS_ON, 'demo.0.porthole': 2, 'demo.0.lock': 'UNLOCKED' };
+const SMOKE = { ...ALL_OPEN, 'demo.0.detector': true };
 
 const pass = (ms: number): Promise<void> => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 
@@ -307,6 +308,13 @@ describe('water nobody may overlook', () => {
         expect(text('[data-house-empty]')).toContain('All quiet');
     });
 
+    it('stands after smoke, and can be stopped all the same', async () => {
+        const { titles, button, written } = await garden([[bed('herbs'), true, 31]], { values: SMOKE });
+        expect(titles()[1]).toBe('Herbs water');
+        await tap(button('Herbs water')!);
+        expect(written()).toEqual([['demo.0.herbs.halt', true]]);
+    });
+
     it('is said of a list that has nothing but a garden', async () => {
         const herbs = bed('herbs');
         const { titles } = await garden([[herbs, true, 31]], { list: { ...DEMO_HOUSE, devices: [herbs] } });
@@ -315,8 +323,6 @@ describe('water nobody may overlook', () => {
 });
 
 describe('smoke', () => {
-    const SMOKE = { ...ALL_OPEN, 'demo.0.detector': true };
-
     it('stands first, is said aloud, and nothing can be turned off or locked', async () => {
         const { container, titles, text } = await show({ values: SMOKE });
 
