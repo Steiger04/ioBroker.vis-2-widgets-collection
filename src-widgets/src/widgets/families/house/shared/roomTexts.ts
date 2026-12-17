@@ -24,6 +24,13 @@ const STATE_TEXTS = {
     },
 } as const;
 
+/** The window of a room outside the walls: a door or a gate leads there. */
+const WAY_OUT_TEXTS = {
+    open: 'house_raum_tuer_offen',
+    tilted: 'house_raum_tuer_gekippt',
+    closed: 'house_raum_tuer_zu',
+} as const;
+
 /** The state of the front door in words. */
 const DOOR_TEXTS: Readonly<Record<DoorSituation, string>> = {
     locked: 'house_abgeschlossen',
@@ -54,9 +61,15 @@ export const stayingText = (names: readonly string[], lang: string): string =>
  * @param name - Its name, unshortened.
  * @param room - What its devices say; none without a device.
  * @param lang - The language.
+ * @param outdoors - Whether it lies outside the walls.
  * @returns The text.
  */
-export function roomText(name: string, room: RoomSituation | undefined, lang: string): string {
+export function roomText(
+    name: string,
+    room: RoomSituation | undefined,
+    lang: string,
+    outdoors: boolean = false,
+): string {
     if (!room) {
         return said(name, translate('house_kein_geraet'));
     }
@@ -64,7 +77,7 @@ export function roomText(name: string, room: RoomSituation | undefined, lang: st
     const states = [
         ...(smoke ? [translate(STATE_TEXTS.smoke[smoke])] : []),
         ...(light ? [staying ? stayingText(staying, lang) : translate(STATE_TEXTS.light[light])] : []),
-        ...(window ? [translate(STATE_TEXTS.window[window])] : []),
+        ...(window ? [translate((outdoors ? WAY_OUT_TEXTS : STATE_TEXTS.window)[window])] : []),
         ...doubtTexts(room),
     ];
     return said(name, ...(states.length ? states : [translate('house_zustand_unbekannt')]));

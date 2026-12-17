@@ -250,7 +250,7 @@ describe('a garden', () => {
 
         const garden = await inGarden([inOrchard(door)], { values: { 'demo.0.gate-o': value } });
         expect(gate(garden)).toBe(leaf);
-        expect(garden.getAttribute('aria-label')).toBe(`Orchard: window ${leaf}`);
+        expect(garden.getAttribute('aria-label')).toBe(`Orchard: door ${leaf}`);
         expect(gate(await inGarden([inOrchard(lamp)]))).toBeUndefined();
     });
 
@@ -345,9 +345,9 @@ describe('what it shows', () => {
 
     it.each(
         BUILDINGS.flatMap(building => [
-            { building, value: 0, leaf: undefined, said: 'Patio: window closed' },
-            { building, value: 1, leaf: 'tilted', said: 'Patio: window tilted' },
-            { building, value: 2, leaf: 'open', said: 'Patio: window open' },
+            { building, value: 0, leaf: undefined, said: 'Patio: door closed' },
+            { building, value: 1, leaf: 'tilted', said: 'Patio: door tilted' },
+            { building, value: 2, leaf: 'open', said: 'Patio: door open' },
         ]),
     )('$building: its door, $said', async ({ building, value, leaf, said }) => {
         const { outside, says } = await show(withPatio(building, [door]), { values: { 'demo.0.gate': value } });

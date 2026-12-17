@@ -363,6 +363,17 @@ export const isOutdoors = (opening: Place['opening']): opening is OutdoorArea =>
     opening !== 'gate' && 'outdoors' in opening;
 
 /**
+ * The place a room has.
+ *
+ * @param room - The room.
+ * @param room.places - Its places by Bauform.
+ * @param building - The Bauform.
+ * @returns The place; none where the room has none, or one the Bauform does not have.
+ */
+export const placeOf = ({ places }: Pick<HouseRoom, 'places'>, building: Building): Place | undefined =>
+    BUILDING_PLANS[building].places.find(({ id }) => id === places[building]);
+
+/**
  * The plan a picture is drawn by: the places in the house, those outside that are asked for, and the view as wide as
  * they need it. Without one outside it is the house alone.
  *

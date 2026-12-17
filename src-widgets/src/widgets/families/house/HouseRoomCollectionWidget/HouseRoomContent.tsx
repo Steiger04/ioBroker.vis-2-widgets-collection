@@ -134,6 +134,9 @@ function PicturePlace({ house, view, notes, parts, radius, sx, withWindow }: Pic
                         room={room}
                         building={house.list.building}
                         state={state}
+                        hasLamp={house.situation.devices.some(
+                            ({ device, room: its }) => device.kind === 'light' && its?.id === room.id,
+                        )}
                         current={house.situation.current}
                     />
                 </Box>
