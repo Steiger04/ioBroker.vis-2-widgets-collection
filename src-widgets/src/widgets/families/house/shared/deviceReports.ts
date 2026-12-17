@@ -9,6 +9,9 @@ import type { VisRxWidgetStateValues } from '@iobroker/types-vis-2';
 
 import { readDataPoint, type DataPointState } from '@/widgets/families/shared/dataPointReading';
 
+/** The unit of a percentage, as the objects of data points name it. */
+export const PERCENT = '%';
+
 /** What a data point of the house answered. */
 export interface DeviceReport {
     /** Its state; `null` without one. */

@@ -15,18 +15,16 @@
  */
 import optionalNumber from '@/core/util/optionalNumber';
 import { neutralOfDeviceValue } from '@/widgets/families/shared/valueMapping';
+import { barrelSituation, type BarrelSituation } from './barrelSituation';
 import { waterOf, type Water } from './bedWater';
 import { isGardenDevice, type HouseRoom, type ListedDevice } from './deviceList';
-import { readState, type DeviceReports } from './deviceReports';
+import { PERCENT, readState, type DeviceReports } from './deviceReports';
 import { startOf, stopOf, type Commanding } from './gardenCommands';
 import { GARDEN_STATES, gardenPointsOf, type BedDevice } from './gardenDevices';
 import { isAtWork, isAwaited, isInDoubt, isStuck, mowerSituation, type MowerSituation } from './mowerSituation';
 
 /** Below which moisture a Beet is dry while the user has said nothing else (%). */
 export const DRY_BELOW_PERCENT = 20;
-
-/** The unit of a percentage, as the objects of data points name it. */
-export const PERCENT = '%';
 
 /** What is known of the soil of a Beet. */
 export type Soil =
@@ -71,11 +69,14 @@ export interface GardenSituation {
     readonly beds: readonly BedSituation[];
     /** The mowers, in the order of the list. */
     readonly mowers: readonly MowerSituation[];
+    /** The Regentonnen, in the order of the list. */
+    readonly barrels: readonly BarrelSituation[];
     /** Whether a data point that is shown has not answered yet. */
     readonly loading: boolean;
     /**
      * Whether all is well, as every Beet that is measured and every mower has said: at least one Beet is moist enough or
-     * one mower does its work, none is stuck, and no soil, no valve and no mower is in doubt. Water may run.
+     * one mower does its work, none is stuck, and no soil, no valve, no mower and no level of a Regentonne is in doubt.
+     * Water may run.
      */
     readonly good: boolean;
 }
@@ -179,20 +180,26 @@ export function gardenSituation(
     const mowers = devices
         .filter(device => device.kind === 'mower')
         .map(device => mowerSituation(device, rooms.get(device.room), reports));
+    const barrels = devices
+        .filter(device => device.kind === 'barrel')
+        .map(device => barrelSituation(device, rooms.get(device.room), reports));
     return {
         total: devices.filter(isGardenDevice).length,
         beds,
         mowers,
+        barrels,
         loading:
             beds.some(({ soil, water }) => soil.kind === 'pending' || water.kind === 'pending') ||
-            mowers.some(isAwaited),
+            mowers.some(isAwaited) ||
+            barrels.some(({ level }) => level.kind === 'pending'),
         good:
             current &&
             !incomplete &&
             (beds.some(isMoist) || mowers.some(isAtWork)) &&
             beds.every(bed => isMoist(bed) || bed.soil.kind === 'unmeasured') &&
             beds.every(({ water }) => water.kind !== 'unreadable' && water.kind !== 'pending') &&
-            !mowers.some(mower => isStuck(mower) || isInDoubt(mower)),
+            !mowers.some(mower => isStuck(mower) || isInDoubt(mower)) &&
+            barrels.every(({ level }) => level.kind === 'percent'),
     };
 }
 
