@@ -452,6 +452,7 @@ describe('the preview', () => {
             ['House', 'true'],
             ['Room', 'false'],
             ['Still open', 'false'],
+            ['Good night', 'false'],
             ['Front door', 'false'],
         ]);
     });

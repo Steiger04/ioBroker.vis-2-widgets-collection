@@ -916,6 +916,13 @@ export type HouseFrontDoorCollectionContextProps = CollectionContextProps<
 >;
 
 /**
+ * React Context props for Gute Nacht (house family).
+ */
+export type HouseGoodNightCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHouseGoodNightCollectionWidget']
+>;
+
+/**
  * Union of all widget-specific context types.
  *
  * @remarks
@@ -964,7 +971,8 @@ export type AllCollectionContextProps =
     | HouseOpenItemsCollectionContextProps
     | HouseLightTraceCollectionContextProps
     | HouseRoomCollectionContextProps
-    | HouseFrontDoorCollectionContextProps;
+    | HouseFrontDoorCollectionContextProps
+    | HouseGoodNightCollectionContextProps;
 
 /**
  * Generate context type for a specific widget ID.

@@ -8,6 +8,9 @@
  */
 import type { ComponentType } from 'react';
 
+import { HOUSE_GOOD_NIGHT_TYPE_NAME } from '@/widgets/families/house/HouseGoodNightCollectionWidget/houseGoodNightFields';
+import { HOUSE_GOOD_NIGHT_START } from '@/widgets/families/house/HouseGoodNightCollectionWidget/houseGoodNightPlan';
+import HouseGoodNightContent from '@/widgets/families/house/HouseGoodNightCollectionWidget/HouseGoodNightContent';
 import { HOUSE_FRONT_DOOR_TYPE_NAME } from '@/widgets/families/house/HouseFrontDoorCollectionWidget/frontDoorFields';
 import { HOUSE_FRONT_DOOR_START } from '@/widgets/families/house/HouseFrontDoorCollectionWidget/frontDoorPlan';
 import HouseFrontDoorContent from '@/widgets/families/house/HouseFrontDoorCollectionWidget/HouseFrontDoorContent';
@@ -53,6 +56,12 @@ export const HOUSE_PREVIEWS: readonly HousePreviewRow[] = [
         label: HOUSE_OPEN_ITEMS_TYPE_NAME,
         Content: HouseOpenItemsContent,
         size: HOUSE_OPEN_ITEMS_START.size,
+    },
+    {
+        id: 'goodNight',
+        label: HOUSE_GOOD_NIGHT_TYPE_NAME,
+        Content: HouseGoodNightContent,
+        size: HOUSE_GOOD_NIGHT_START.size,
     },
     {
         id: 'frontDoor',

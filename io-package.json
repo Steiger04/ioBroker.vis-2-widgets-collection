@@ -212,7 +212,8 @@
           "HouseOpenItemsCollectionWidget",
           "HouseLightTraceCollectionWidget",
           "HouseRoomCollectionWidget",
-          "HouseFrontDoorCollectionWidget"
+          "HouseFrontDoorCollectionWidget",
+          "HouseGoodNightCollectionWidget"
         ]
       }
     },

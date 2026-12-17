@@ -38,7 +38,7 @@ export const placesOf = (some: readonly DeviceSituation[]): string[] => [
 export const smokePlaces = (smoke: readonly DeviceSituation[]): string => placesOf(smoke).join(', ');
 
 /** What is open of a Geräteart: „2 Fenster offen“, „Haustür auf“, „1 Licht an“. */
-const openText: Readonly<Record<OpenKind, (count: number, lang: string) => string>> = {
+export const openText: Readonly<Record<OpenKind, (count: number, lang: string) => string>> = {
     window: (count, lang) => countedText('house_fenster_offen', count, lang),
     lock: (count, lang) =>
         count === 1 ? translate('house_haustuer_auf') : countedText('house_aufgeschlossen_n', count, lang),

@@ -183,6 +183,17 @@ describe('the front door in the picture', () => {
 describe('the button „All off“', () => {
     const ON = { 'demo.0.lantern': true, 'demo.0.reading': 35, 'demo.0.lock': 'UNLOCKED' };
 
+    it('takes a row of quick taps for one: the light does not come on again', async () => {
+        const { button, tap, written } = await show({ values: { 'demo.0.lantern': true } });
+        for (let time = 0; time < 12; time++) {
+            await tap(button());
+            await pass(300);
+        }
+
+        expect(button().textContent).toBe('Undo');
+        expect(written()).toEqual([['demo.0.lantern', false]]);
+    });
+
     it('switches everything off and locks the door, then offers to undo it', async () => {
         const { button, tap, written, said, server } = await show({ values: ON });
         expect(button().textContent).toBe('All off');
@@ -261,6 +272,6 @@ describe('the button „All off“', () => {
     ])('stands %s', async (_case, box, column) => {
         const { button } = await show({ box });
 
-        expect(getComputedStyle(button()).gridColumn).toBe(column);
+        expect(getComputedStyle(button().parentElement!).gridColumn).toBe(column);
     });
 });

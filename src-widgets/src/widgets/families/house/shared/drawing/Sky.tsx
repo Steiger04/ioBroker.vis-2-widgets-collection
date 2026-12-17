@@ -4,7 +4,8 @@
  * @module widgets/families/house/shared/drawing/Sky
  * @remarks
  * Fills the positioned element around it, in a `Drawing`. The sun climbs with its real height and sinks behind the
- * hills; without a location there is none. The moon is an ornament and says nothing of its phase. Where it rains, snows
+ * hills; without a location there is none. The moon is an ornament and says nothing of its phase; a drawing that hangs up
+ * its own has none here. Where it rains, snows
  * or hails the clouds close the sky: neither sun nor stars are to be seen.
  */
 import { Box } from '@mui/material';
@@ -51,7 +52,7 @@ function sunTop(height: number): number {
 }
 
 /** The moon among the stars. */
-const NightSky = memo(function NightSky(): ReactElement {
+const NightSky = memo(function NightSky({ moon }: { moon: boolean }): ReactElement {
     const paint = usePaint();
     return (
         <>
@@ -70,24 +71,26 @@ const NightSky = memo(function NightSky(): ReactElement {
                     />
                 ))}
             </Box>
-            <Box
-                component="svg"
-                viewBox="-70 -70 140 140"
-                sx={{ ...BODY, top: '5%' }}
-            >
-                <circle
-                    r={68}
-                    fill={paint('halo')}
-                />
-                <circle
-                    r={23}
-                    fill="#274a78"
-                />
-                <path
-                    d="M0-23A23 23 0 0 1 0 23A9 23 0 0 0 0-23"
-                    fill="#f4f8ff"
-                />
-            </Box>
+            {moon ? (
+                <Box
+                    component="svg"
+                    viewBox="-70 -70 140 140"
+                    sx={{ ...BODY, top: '5%' }}
+                >
+                    <circle
+                        r={68}
+                        fill={paint('halo')}
+                    />
+                    <circle
+                        r={23}
+                        fill="#274a78"
+                    />
+                    <path
+                        d="M0-23A23 23 0 0 1 0 23A9 23 0 0 0 0-23"
+                        fill="#f4f8ff"
+                    />
+                </Box>
+            ) : null}
         </>
     );
 });
@@ -152,6 +155,8 @@ export interface SkyProps {
     readonly phase: DayPhase;
     /** The height of the sun in degrees; none without a location. */
     readonly sun?: number;
+    /** Whether the moon of the night hangs there. */
+    readonly moon?: boolean;
 }
 
 /**
@@ -160,9 +165,10 @@ export interface SkyProps {
  * @param props - Component props, see {@link SkyProps}.
  * @param props.phase - The phase of the day.
  * @param props.sun - The height of the sun.
+ * @param props.moon - Whether the moon of the night hangs there.
  * @returns The sky.
  */
-export default function Sky({ phase, sun }: SkyProps): ReactElement {
+export default function Sky({ phase, sun, moon = true }: SkyProps): ReactElement {
     const outside = useDrawnOutside();
     const closed = isOvercast(outside);
     return (
@@ -175,7 +181,7 @@ export default function Sky({ phase, sun }: SkyProps): ReactElement {
                 background: `linear-gradient(${ink('skyTop')}, ${ink('skyMiddle')} 55%, ${ink('skyLow')})`,
             }}
         >
-            {phase === 'night' && !closed ? <NightSky /> : null}
+            {phase === 'night' && !closed ? <NightSky moon={moon} /> : null}
             {sun !== undefined && sun > HORIZON && !closed ? (
                 <Box
                     component="svg"
