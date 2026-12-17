@@ -329,7 +329,7 @@ describe('a valve that does not answer', () => {
             box: TILE,
             before: server => server.hold('demo.0.herbs.halt', true, { ack: false, ts: NOW - 3 * MINUTE }),
         });
-        expect(tile.text()).toContain('Valve unclear');
+        expect(tile.text()).toContain('Valve ?');
         expect(tile.tileLabel()).toContain('Valve unclear: Herbs');
     });
 });

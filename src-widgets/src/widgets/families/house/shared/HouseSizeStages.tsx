@@ -22,6 +22,7 @@ import { countTileContent } from '@/widgets/families/shared/CountTileContent';
 import type { Hint, HintLineSizes } from '@/widgets/families/shared/HintLine';
 import { UNSEEN } from '@/widgets/families/shared/LiveRegion';
 import { InMiniDialogContext } from '@/widgets/families/shared/MiniDialog';
+import { SCALE_BOUNDS, scaled } from '@/widgets/families/shared/scaleRule';
 import { themeMeasures, type TileGround } from '@/widgets/families/shared/SizeStages';
 import { dialogStage } from '@/widgets/families/shared/stageRule';
 import TileStages, { type TileStagesProps } from '@/widgets/families/shared/TileStages';
@@ -37,7 +38,10 @@ export interface HouseTile {
     /** The main value: a word or a count; {@link UNKNOWN} where there is none. */
     readonly value: string;
     readonly line: Hint;
-    /** The text of the line in ever fewer words, for a tile that has no room for it. */
+    /**
+     * The text of the line in ever fewer words, for a tile that has no room for it. Where it is given at all, the line is
+     * drawn smaller rather than cut off when even the one of fewest words has no room.
+     */
     readonly shorterLines?: readonly string[];
     /** Whether smoke is reported. */
     readonly alarm?: boolean;
@@ -60,20 +64,30 @@ export const briefTile = (
 ): HouseTile => ({ value: says === 'unknown' ? UNKNOWN : words[says], line, alarm: says === 'smoke' });
 
 /**
- * The text of the line in as many words as a tile has room for.
+ * The line in as many words as a tile has room for, at the size its plan gives it; where none has room, the one of fewest
+ * words as much smaller as it takes.
  *
  * @param texts - Its wordings, the full one first.
  * @param width - The width of the tile's area (px).
  * @param sizes - The sizes of the line.
  * @param isMessage - Whether it stands on a surface of its own, with a sign.
  * @param spacing - The theme's spacing unit (px).
- * @returns The text; the one of fewest words where none has room.
+ * @returns The text and the sizes it is drawn at.
  */
-function lineInRoom(texts: Wordings, width: number, sizes: HintLineSizes, isMessage: boolean, spacing: number): string {
+function lineInRoom(
+    texts: Wordings,
+    width: number,
+    sizes: HintLineSizes,
+    isMessage: boolean,
+    spacing: number,
+): { readonly text: string; readonly sizes: HintLineSizes } {
     const { font, sign, gapUnits, padXUnits } = sizes;
-    const room = (width - (isMessage ? sign + (gapUnits + 2 * padXUnits) * spacing : 0)) / font;
+    const around = isMessage ? sign + (gapUnits + 2 * padXUnits) * spacing : 0;
     const wordings = narrowing(texts);
-    return (wordings.find(({ ems }) => ems <= room) ?? wordings[wordings.length - 1]).text;
+    const { text, ems } =
+        wordings.find(wording => wording.ems * font + around <= width) ?? wordings[wordings.length - 1];
+    const factor = Math.min(1, Math.max(SCALE_BOUNDS.minText / font, width / (ems * font + around)));
+    return { text, sizes: scaled({ ...sizes }, factor) };
 }
 
 /**
@@ -141,8 +155,8 @@ export default function HouseSizeStages<Data>({
             }
             renderTile={area => {
                 const plan = countTilePlan(area, { text: { main: value, line: said }, word: true, measures });
-                const text =
-                    shorterLines?.length && plan.footer
+                const fitting =
+                    shorterLines && plan.footer
                         ? lineInRoom(
                               [said.text, ...shorterLines],
                               area.width,
@@ -150,8 +164,12 @@ export default function HouseSizeStages<Data>({
                               !!said.message,
                               measures.spacing,
                           )
-                        : said.text;
-                const content = countTileContent({ ...plan, text: { main: value, line: { ...said, text } } });
+                        : undefined;
+                const content = countTileContent({
+                    ...plan,
+                    ...(fitting && { footer: fitting.sizes }),
+                    text: { main: value, line: { ...said, text: fitting?.text ?? said.text } },
+                });
                 return alarm
                     ? {
                           ...content,

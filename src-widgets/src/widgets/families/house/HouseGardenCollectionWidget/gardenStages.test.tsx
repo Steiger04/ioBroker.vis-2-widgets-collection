@@ -18,6 +18,7 @@ import {
 import { speak } from '@/testing/hostLanguage';
 import type { DeviceList } from '@/widgets/families/house/shared/deviceList';
 import type { BarrelDevice, BedDevice, MowerDevice } from '@/widgets/families/house/shared/gardenDevices';
+import { textEms } from '@/widgets/families/house/shared/textLines';
 
 import HouseGardenCollectionWidget from './HouseGardenCollectionWidget';
 import { HOUSE_GARDEN_START } from './houseGardenPlan';
@@ -39,6 +40,8 @@ const NARROW = { width: 296, height: 480 };
 const EINFACH = { width: 416, height: 276 };
 const WIDE_TILE = { width: 800, height: 170 };
 const TILE = { width: 156, height: 106 };
+/** A widget of 180 × 180 px: tall for its width, so its line is drawn large. */
+const SQUARE_TILE = { width: 156, height: 156 };
 
 const bed = (id: string, part: Partial<BedDevice> = {}): BedDevice => ({
     id,
@@ -193,6 +196,56 @@ describe('what is said first', () => {
             expect(opener(small).getAttribute('aria-label')).toContain(line);
         },
     );
+});
+
+/** How wide the line of a tile is, with its sign and the space around them (px). */
+function lineWidth(container: HTMLElement): number {
+    const hint = container.querySelector<HTMLElement>('[data-heating-hint]')!;
+    const sign = hint.querySelector('[data-heating-hint-sign]');
+    const px = (one: Element, name: 'fontSize' | 'gap' | 'paddingLeft' | 'paddingRight'): number =>
+        parseFloat(getComputedStyle(one)[name]) || 0;
+    return (
+        textEms(hint.textContent) * px(hint, 'fontSize') +
+        (sign ? px(sign, 'fontSize') + px(hint, 'gap') + px(hint, 'paddingLeft') + px(hint, 'paddingRight') : 0)
+    );
+}
+
+describe('the line of a square tile', () => {
+    const expectWhole = (container: HTMLElement): void => {
+        expect(lineWidth(container)).toBeLessThanOrEqual(SQUARE_TILE.width);
+        expect(parseFloat(getComputedStyle(container.querySelector('[data-heating-hint]')!).fontSize)).toBeGreaterThan(
+            11,
+        );
+    };
+
+    it.each(ORDER.slice(1))('is whole for %s', async (_what, { values, before, list }) => {
+        const { container } = await mount({ values, before, list }, SQUARE_TILE);
+        expectWhole(container);
+    });
+
+    it('still says that the valve is what nobody knows of', async () => {
+        const [, [, { values, before, list }]] = ORDER;
+        const { container } = await mount({ values, before, list }, SQUARE_TILE);
+        expect(tileOf(container)).toEqual(['Check', 'Valve ?']);
+        expect(container.querySelector('[data-heating-hint]')!.getAttribute('data-tone')).toBe('störung');
+        expect(opener(container).getAttribute('aria-label')).toContain('Valve unclear: Roses');
+    });
+
+    it('says in one word that there is no connection', async () => {
+        const { container, server } = await mount({}, SQUARE_TILE);
+        await server.disconnect();
+        await settled();
+        expect(tileOf(container)).toEqual(['–', 'Offline']);
+        expectWhole(container);
+        expect(opener(container).getAttribute('aria-label')).toContain('No connection');
+    });
+
+    it('says in two that there is no garden', async () => {
+        const { container } = await mount({ list: { rooms: [], devices: [] } }, SQUARE_TILE);
+        expect(tileOf(container)).toEqual(['–', 'No garden']);
+        expectWhole(container);
+        expect(opener(container).getAttribute('aria-label')).toContain('No garden set up');
+    });
 });
 
 describe('a size with little room', () => {

@@ -200,13 +200,14 @@ function saidOf(
     const unknown = (text: string, message?: 'hinweis'): HouseTile => ({
         value: UNKNOWN,
         line: { text, ...(message ? { message } : {}) },
+        shorterLines: [],
     });
     if (!current) {
         const text = translate('house_chip_keine_verbindung');
         return {
             line: translate('house_keine_verbindung'),
             chip: { text, tone: 'hinweis' },
-            tile: unknown(text, 'hinweis'),
+            tile: { ...unknown(text, 'hinweis'), shorterLines: [translate('house_offline')] },
         };
     }
     const { dry, unreadable, unbound, unjudged } = groupsOf(beds);
@@ -264,7 +265,8 @@ function saidOf(
             tile: {
                 value: translate('house_pruefen'),
                 line: { text: water.unclearInShort ?? '', message: 'störung' },
-                shorterLines: [translate('house_ventil_unklar')],
+                // It is the valve nobody knows of: that stays, in whatever few words.
+                shorterLines: [translate('house_ventil_unklar'), `${translate('house_setup_valve')} ?`],
             },
         };
     }
@@ -492,7 +494,7 @@ function noGarden(): Pick<GardenView, 'line' | 'message' | 'tile'> {
     return {
         line: '',
         message: { title, text: translate('house_einrichten_weg') },
-        tile: { value: UNKNOWN, line: { text: title } },
+        tile: { value: UNKNOWN, line: { text: title }, shorterLines: [translate('house_kein_garten_kurz')] },
     };
 }
 
@@ -522,6 +524,7 @@ export function gardenView(house: House, lang: string, input: WaterInput): Garde
         const tile: HouseTile = {
             value: UNKNOWN,
             line: { text: line, ...(chip?.tone === 'hinweis' ? { message: 'hinweis' } : {}) },
+            shorterLines: [],
         };
         return { ...nothing, line, ...(chip && { chip }), ...(message && { message }), tile };
     }
