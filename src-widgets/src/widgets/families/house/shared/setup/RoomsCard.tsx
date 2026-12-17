@@ -46,6 +46,8 @@ export interface RoomsPlace {
     readonly focus?: true;
     /** Brings the open room into view. */
     readonly show?: true;
+    /** Takes the focus to the name of the open room, to be typed over. */
+    readonly naming?: true;
 }
 
 /** Stands for the room of the devices without one. */
@@ -79,6 +81,7 @@ function RoomPanel({
     const open = place.room === key;
     const details = useId();
     const head = useRef<HTMLButtonElement>(null);
+    const naming = useRef<HTMLInputElement>(null);
     useEffect(() => {
         if (!open || !place.show) {
             return undefined;
@@ -86,6 +89,12 @@ function RoomPanel({
         // The room has just opened, another one closed: its place is known with the next frame.
         const frame = requestAnimationFrame(() => head.current?.scrollIntoView({ block: 'start' }));
         return () => cancelAnimationFrame(frame);
+    }, [open, place]);
+    useEffect(() => {
+        if (open && place.naming) {
+            naming.current?.select();
+            naming.current?.focus({ preventScroll: true });
+        }
     }, [open, place]);
     const unplaced = listed && placeOf(shown, key) === undefined;
     const kinds = DEVICE_KINDS.filter(kind => devices.some(device => device.kind === kind));
@@ -177,6 +186,7 @@ function RoomPanel({
                                 label={translate('house_setup_room_name')}
                                 value={room.name}
                                 standard={translate('house_setup_new_room')}
+                                inputRef={naming}
                                 onChange={name =>
                                     edit(list => withRoomChanged(list, room, one => ({ ...one, name })), `room:${key}`)
                                 }
@@ -300,7 +310,8 @@ export default function RoomsCard({
     const addRoom = (): void => {
         const id = newId();
         edit(house => withRoom(house, { id, name: translate('house_setup_new_room'), places: {} }));
-        onPlace({ room: id });
+        // It stands at the top of the rooms, the button below them.
+        onPlace({ room: id, show: true, naming: true });
     };
 
     return (

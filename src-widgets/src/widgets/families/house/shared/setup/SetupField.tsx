@@ -5,7 +5,7 @@
  * @module widgets/families/house/shared/setup/SetupField
  */
 import { Box, MenuItem, TextField } from '@mui/material';
-import type { ReactElement } from 'react';
+import type { ReactElement, Ref } from 'react';
 
 import { FieldLabel } from '@/core/ui/controls';
 
@@ -18,6 +18,8 @@ export interface SetupFieldProps {
     readonly standard?: string;
     /** The values to choose from with their names; without them it takes free text. */
     readonly options?: readonly (readonly [value: string, name: string])[];
+    /** Reaches the input itself, for the focus. */
+    readonly inputRef?: Ref<HTMLInputElement>;
 }
 
 /**
@@ -29,9 +31,17 @@ export interface SetupFieldProps {
  * @param props.onChange - Takes the new value.
  * @param props.standard - What an empty field is filled with when it is left.
  * @param props.options - The values to choose from.
+ * @param props.inputRef - Reaches the input itself.
  * @returns The field.
  */
-export default function SetupField({ label, value, onChange, standard, options }: SetupFieldProps): ReactElement {
+export default function SetupField({
+    label,
+    value,
+    onChange,
+    standard,
+    options,
+    inputRef,
+}: SetupFieldProps): ReactElement {
     return (
         <Box>
             <FieldLabel>{label}</FieldLabel>
@@ -40,6 +50,7 @@ export default function SetupField({ label, value, onChange, standard, options }
                 fullWidth
                 select={options !== undefined}
                 value={value}
+                inputRef={inputRef}
                 onChange={event => onChange(event.target.value)}
                 onBlur={() => standard !== undefined && !value.trim() && onChange(standard)}
                 slotProps={

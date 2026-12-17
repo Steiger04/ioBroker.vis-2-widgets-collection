@@ -550,6 +550,24 @@ describe('the preview', () => {
         expect(button('Galley', dialog()!).getAttribute('aria-expanded')).toBe('true');
     });
 
+    it('leads to a new room, with its name ready to be typed over', async () => {
+        await open();
+        await press('Rooms and devices');
+        const shown: (string | null | undefined)[] = [];
+        vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+            shown.push(this.closest('[data-house-room]')?.querySelector('input')?.value);
+        });
+
+        await press('Add a room');
+        await act(async () => void (await new Promise(requestAnimationFrame)));
+
+        const name = document.activeElement as HTMLInputElement;
+        expect(name.getAttribute('aria-label')).toBe('Name of the room');
+        expect(name.value).toBe('New room');
+        expect([name.selectionStart, name.selectionEnd]).toEqual([0, 'New room'.length]);
+        expect(shown).toEqual(['New room']);
+    });
+
     it('is named as a choice of widgets', async () => {
         await open();
 
