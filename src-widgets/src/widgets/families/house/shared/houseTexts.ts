@@ -4,9 +4,8 @@
  *
  * @module widgets/families/house/shared/houseTexts
  * @remarks
- * Guard rail „no false reassurance“: the Lage (`houseSituation`) decides whether the house is calm; here it only gets
- * its words. Smoke comes before everything else. The same Lage in one word and one line is `houseBrief`. Pure but for
- * the translation.
+ * Guard rail „no false reassurance“: what can be said comes from `houseVerdict`; here it only gets its words. The same in
+ * one word and one line is `houseBrief`. Pure but for the translation.
  */
 import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
@@ -14,7 +13,8 @@ import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 import type { House } from './House';
 import { calmText, doubtfulDevices, doubtTexts } from './houseBrief';
 import { houseMessage, listNotes, smokeText, uncheckedLocks, type HouseMessage } from './houseMessages';
-import { isToldOf, OPEN_KINDS, openCount, unreadableCount, type HouseSituation, type OpenKind } from './houseSituation';
+import { OPEN_KINDS, type HouseSituation, type OpenKind } from './houseSituation';
+import { houseVerdict } from './houseVerdict';
 import { openValveTexts } from './valveTexts';
 
 /** What a widget says of the whole house. */
@@ -34,47 +34,6 @@ const openText: Readonly<Record<OpenKind, (count: number, lang: string) => strin
     light: (count, lang) => countedText('house_lichter', count, lang),
 };
 
-/** The line and the chip of a house whose devices are known. */
-function situationTexts(situation: HouseSituation, lang: string): Pick<HouseTexts, 'line' | 'chip'> {
-    const { current, smoke, counts, unconfirmed, incomplete, loading, calm, garden } = situation;
-    const open = openCount(situation);
-    if (smoke.length) {
-        return { line: smokeText(smoke), chip: { text: translate('house_rauch'), tone: 'störung' } };
-    }
-    if (!current) {
-        return {
-            line: translate('house_keine_verbindung'),
-            chip: { text: translate('house_chip_keine_verbindung'), tone: 'hinweis' },
-        };
-    }
-    const doubts = doubtTexts({ unreadable: unreadableCount(situation), unconfirmed: unconfirmed.length });
-    if (open) {
-        return {
-            line: [
-                ...openValveTexts(garden.valves),
-                ...OPEN_KINDS.filter(kind => counts[kind].open).map(kind => openText[kind](counts[kind].open, lang)),
-                ...doubts,
-            ].join(' · '),
-            chip: { text: translate('house_noch', String(open)), tone: 'heizt' },
-        };
-    }
-    if (doubts.length) {
-        return {
-            line: doubtfulDevices(situation, lang).join(' · '),
-            chip: { text: doubts[0], tone: 'hinweis' },
-        };
-    }
-    if (loading) {
-        return { line: translate('house_wird_gelesen') };
-    }
-    if (incomplete) {
-        return { line: '', chip: { text: translate('house_unvollstaendig'), tone: 'hinweis' } };
-    }
-    return calm
-        ? { line: calmText(situation, lang), chip: { text: translate('house_chip_alles_zu'), tone: 'neutral' } }
-        : { line: '' };
-}
-
 /** The line and the chip of a list that could not be read. */
 const unreadableList = (): Pick<HouseTexts, 'line' | 'chip'> => ({
     line: translate('house_liste_nicht_lesbar'),
@@ -86,6 +45,49 @@ const notSetUp = (): Pick<HouseTexts, 'line' | 'chip'> => ({
     line: translate('house_noch_kein_geraet'),
     chip: { text: translate('house_nicht_eingerichtet'), tone: 'neutral' },
 });
+
+/** The line and the chip of a house whose devices are known. */
+function situationTexts(situation: HouseSituation, lang: string): Pick<HouseTexts, 'line' | 'chip'> {
+    const { smoke, counts, loading, garden } = situation;
+    const { says, open, doubts } = houseVerdict(situation);
+    switch (says) {
+        case 'notSetUp':
+            return notSetUp();
+        case 'smoke':
+            return { line: smokeText(smoke), chip: { text: translate('house_rauch'), tone: 'störung' } };
+        case 'disconnected':
+            return {
+                line: translate('house_keine_verbindung'),
+                chip: { text: translate('house_chip_keine_verbindung'), tone: 'hinweis' },
+            };
+        case 'open':
+            return {
+                line: [
+                    ...openValveTexts(garden.valves),
+                    ...OPEN_KINDS.filter(kind => counts[kind].open).map(kind =>
+                        openText[kind](counts[kind].open, lang),
+                    ),
+                    // A gap in the list is said in full in the notes.
+                    ...doubtTexts({ ...doubts, incomplete: false }),
+                ].join(' · '),
+                chip: { text: translate('house_noch', String(open)), tone: 'heizt' },
+            };
+        case 'doubt':
+            return {
+                line: doubtfulDevices(doubts, lang).join(' · ') || (loading ? translate('house_wird_gelesen') : ''),
+                chip: { text: doubtTexts(doubts)[0], tone: 'hinweis' },
+            };
+        case 'reading':
+            return { line: translate('house_wird_gelesen') };
+        case 'calm':
+            return {
+                line: calmText(situation, lang),
+                chip: { text: translate('house_chip_alles_zu'), tone: 'neutral' },
+            };
+        case 'nothing':
+            return { line: '' };
+    }
+}
 
 /**
  * What a widget says of its house.
@@ -105,12 +107,7 @@ export function houseTexts(house: House, lang: string): HouseTexts {
             return { ...shared, ...unreadableList() };
         case 'missing':
             return { ...shared, ...notSetUp() };
-        case 'list': {
-            const { situation } = house;
-            return {
-                ...shared,
-                ...(isToldOf(situation) ? situationTexts(situation, lang) : notSetUp()),
-            };
-        }
+        case 'list':
+            return { ...shared, ...situationTexts(house.situation, lang) };
     }
 }

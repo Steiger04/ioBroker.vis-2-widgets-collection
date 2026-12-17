@@ -285,6 +285,15 @@ describe('why there is no house to show', () => {
         ]);
     });
 
+    it('says so while its devices are still being read', async () => {
+        const { container } = await mount({
+            list: { ...DEMO_HOUSE, version: NEWER_VERSION },
+            before: server => server.silence('demo.0.porthole'),
+        });
+
+        expect([line(container), chips(container)]).toEqual(['Reading the devices …', ['Incomplete']]);
+    });
+
     it('counts what is open on such a list, and says beside it that it is not all', async () => {
         const { container } = await mount({
             list: { ...DEMO_HOUSE, version: NEWER_VERSION },

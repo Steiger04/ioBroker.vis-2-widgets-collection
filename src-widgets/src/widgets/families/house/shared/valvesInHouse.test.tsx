@@ -134,6 +134,36 @@ describe.each(CALMING)('the widget %s', (name, type, said) => {
     });
 });
 
+describe.each(CALMING)('the widget %s, where nobody ever confirms a stop', (_name, type) => {
+    it('hears that the valve was told to close once more', async () => {
+        const { container, server } = await show(type, {
+            box: TILE,
+            values: { 'demo.0.valve': true },
+            before: before => before.hold('demo.0.halt', true, { ack: false, ts: 1, lc: 1 }),
+        });
+        expect(container.textContent).not.toContain('Valve unclear');
+
+        // Another tablet stops it: the value is the one of the last time, so `lc` stays.
+        await server.report('demo.0.halt', true, { ack: false, lc: 1 });
+        await pass(3 * MINUTE);
+        expect(container.textContent).toContain('Valve unclear: Herbs');
+    });
+});
+
+describe('what stands in place of „Alles aus“', () => {
+    const withoutLock = { ...list, devices: list.devices.filter(({ kind }) => kind !== 'lock') };
+
+    it.each([
+        ['house', HouseOverviewCollectionWidget, list],
+        ['front door', HouseFrontDoorCollectionWidget, withoutLock],
+    ])('is not that all is off while a valve has not answered yet: %s', async (_name, type, of) => {
+        const { container } = await show(type, { list: of, before: server => server.silence('demo.0.valve') });
+        expect(container.textContent).not.toContain('All is off');
+        const answered = await show(type, { list: of });
+        expect(answered.container.textContent).toContain('All is off');
+    });
+});
+
 describe('„Gute Nacht“ in Einfach', () => {
     const BURNING = { 'demo.0.lantern': true, 'demo.0.porthole': 1, 'demo.0.valve': true };
     const lineOf = (container: HTMLElement): string =>

@@ -24,12 +24,8 @@ import {
     uncheckedLocks,
 } from '@/widgets/families/house/shared/houseMessages';
 import type { HouseOperation } from '@/widgets/families/house/shared/HouseOperation';
-import {
-    hasValveTrouble,
-    openCount,
-    type HouseSituation,
-    type OpenKind,
-} from '@/widgets/families/house/shared/houseSituation';
+import type { HouseSituation, OpenKind } from '@/widgets/families/house/shared/houseSituation';
+import { houseVerdict, isAllOff } from '@/widgets/families/house/shared/houseVerdict';
 import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/houseTexts';
 import { allOffText } from '@/widgets/families/house/shared/mainAction';
 import { deedText, deviceName, silentText } from '@/widgets/families/house/shared/operationTexts';
@@ -37,6 +33,7 @@ import { doorSituation, type DoorSituation } from '@/widgets/families/house/shar
 import { doorText } from '@/widgets/families/house/shared/roomTexts';
 import { STATE_LABELS } from '@/widgets/families/house/shared/stateLabels';
 import { gardenName } from '@/widgets/families/house/shared/gardenTexts';
+import { hasTrouble } from '@/widgets/families/house/shared/valves';
 import { openValvesInFull } from '@/widgets/families/house/shared/valveTexts';
 import { countedText } from '@/widgets/families/shared/countedText';
 
@@ -124,16 +121,15 @@ export function farewellOf(house: House, silent: HouseOperation['silent'], lang:
         const text = [line, ...uncheckedLocks(house)].join('. ');
         return { says: 'calm', word: translate('house_geh_ruhig'), text, line };
     }
-    const { open, unreadable, unconfirmed, incomplete } = situation;
-    const isKnown = !unreadable.length && !unconfirmed.length && !incomplete;
-    if (!open.length && isKnown && !hasValveTrouble(situation)) {
+    const { says, doubts } = houseVerdict(situation);
+    if (says !== 'open' && says !== 'doubt') {
         return { says: 'message', word: translate('house_wird_gelesen'), text: '', line: '' };
     }
     return {
         says: 'wait',
         word: translate('house_moment_noch'),
         text: waitText(house, silent, lang),
-        line: openCount(situation) ? [texts.line, ...doubtTexts({ incomplete })].join(' · ') : brief,
+        line: says === 'open' ? [texts.line, ...doubtTexts({ incomplete: doubts.incomplete })].join(' · ') : brief,
     };
 }
 
@@ -234,15 +230,15 @@ export function farewellStep(house: House, operation: HouseOperation, lang: stri
     if (burning.length) {
         return lightStep();
     }
-    const { unreadable, unconfirmed, unknown, open } = counts.light;
+    const { unreadable, unconfirmed, open } = counts.light;
     const lampsSay = (): string => {
-        if (unreadable || unconfirmed || open || hasValveTrouble(situation)) {
+        if (isAllOff(situation, ['light'])) {
+            return allOffText(house);
+        }
+        if (unreadable || unconfirmed || open || hasTrouble(situation.garden.valves)) {
             return houseTexts(house, lang).line;
         }
-        if (incomplete) {
-            return translate('house_unvollstaendig');
-        }
-        return unknown ? translate('house_wird_gelesen') : allOffText(house);
+        return translate(incomplete ? 'house_unvollstaendig' : 'house_wird_gelesen');
     };
     return doorStep('unlock') ?? rest(state ? doorLabel(state, true) : lampsSay());
 }

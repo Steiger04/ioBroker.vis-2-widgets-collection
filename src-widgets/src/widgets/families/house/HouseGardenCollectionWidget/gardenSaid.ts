@@ -19,12 +19,11 @@ import { gardenName, soilNumber } from '@/widgets/families/house/shared/gardenTe
 import type { HouseTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import { mowerOrderText } from '@/widgets/families/house/shared/mowerTexts';
 import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
-import type { WateredBed } from '@/widgets/families/house/shared/valves';
 import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 
 import { barrelLine, type BarrelLine } from './barrelView';
 import { mowerLine, type MowerLine } from './mowerView';
-import { waterLine, type WaterInput, type WaterLine } from './waterView';
+import { waterLine, type WaterLine } from './waterView';
 
 /** What the garden says as a whole. */
 export interface GardenSaid {
@@ -43,8 +42,10 @@ interface GardenSaidInput {
     readonly loading: boolean;
     /** The places outside: what they are called, and what they say. */
     readonly rooms: readonly { readonly name: string; readonly says: string }[];
-    readonly watered: readonly WateredBed[];
-    readonly water: WaterInput;
+    /** The beds that have water. */
+    readonly watered: readonly BedSituation[];
+    /** The current time (ms). */
+    readonly now: number;
     readonly lang: string;
 }
 
@@ -155,12 +156,12 @@ function doubtsOf(
 
 /** Gathers what there is to say. */
 function factsOf(input: GardenSaidInput): Facts {
-    const { garden, watered, water, lang } = input;
+    const { garden, watered, now, lang } = input;
     const rains = garden.bar === 'rain';
     const rests = garden.bar === 'winter';
     const beds = groupsOf(garden.beds);
-    const waterSays = waterLine(watered, { now: water.now, lang });
-    const mowing = mowerLine(garden.mowers, water.operated, lang);
+    const waterSays = waterLine(watered, { now, lang });
+    const mowing = mowerLine(garden.mowers, lang);
     const barrel = barrelLine(garden.barrels, lang);
     const doubts = doubtsOf(beds, { water: waterSays, mowing, barrel, rests });
     // The user has turned it off; that is not said where a valve leaves room for doubt.

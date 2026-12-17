@@ -26,8 +26,16 @@
 import type { DeviceCommand } from './commandPoints';
 import { isGardenDevice } from './deviceList';
 import type { GardenDevice } from './gardenDevices';
-import { canBeAsked, GARDEN_DEEDS, REPORT_MS, type DeedReport, type GardenDeed } from './gardenActions';
-import { inRain, type GardenSituation } from './gardenSituation';
+import {
+    canBeAsked,
+    GARDEN_DEEDS,
+    NOTHING_TOLD,
+    REPORT_MS,
+    type DeedReport,
+    type GardenDeed,
+    type GardenOrders,
+} from './gardenActions';
+import { NOTHING_BEYOND, type GardenSituation } from './gardenSituation';
 import type { DeviceWrite } from './houseOperator';
 import { houseSituation } from './houseSituation';
 import { NO_ANSWERS, type DeviceAnswers, type StoredDeviceList } from './houseWatch';
@@ -59,18 +67,14 @@ export interface GardenOutcome {
 }
 
 /** Where operating the garden stands. */
-export interface GardenOperatorState {
+export interface GardenOperatorState extends GardenOrders {
     /** Whether devices are still being told one after the other. */
     readonly running: boolean;
-    /** What the devices were told that have not reported it yet, by their id. */
-    readonly asked: ReadonlyMap<string, GardenDeed>;
-    /** What the devices were told that did not answer, by their id: nobody knows what they do. */
-    readonly silent: ReadonlyMap<string, GardenDeed>;
     readonly outcome?: GardenOutcome;
 }
 
 /** Nothing has been operated yet. */
-export const GARDEN_IDLE: GardenOperatorState = { running: false, asked: new Map(), silent: new Map() };
+export const GARDEN_IDLE: GardenOperatorState = { running: false, ...NOTHING_TOLD };
 
 /** Operates the garden. */
 export interface GardenOperator {
@@ -217,7 +221,7 @@ export function createGardenOperator(
 
     /** Takes in what holds now: who did as told, and who has answered after all. */
     const observe = (): void => {
-        garden = read?.kind === 'list' ? inRain(houseSituation(read, answers).garden, rains) : undefined;
+        garden = read?.kind === 'list' ? houseSituation(read, answers, { ...NOTHING_BEYOND, rains }).garden : undefined;
         for (const { id, deed, before, settle } of [...orders.values()]) {
             const now = reportOf(deed, id);
             if (now?.point !== before.point) {

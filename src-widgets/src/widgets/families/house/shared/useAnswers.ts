@@ -31,6 +31,7 @@ export interface HearsAnswers {
  * @param oids - The data points; empty and missing ones are left out.
  * @param operator - Who operates them: hears every answer at once, and may need them a little longer than the widget.
  * @param aside - The data points that hold nothing else up.
+ * @param told - The data points where a command given once more is a new one, though its value is the same.
  * @returns What they have answered so far; the same object as long as nothing has changed.
  */
 export function useAnswers(
@@ -38,18 +39,20 @@ export function useAnswers(
     oids: readonly (string | undefined)[],
     operator?: RefObject<HearsAnswers | null>,
     aside: readonly string[] = [],
+    told: readonly string[] = [],
 ): DeviceAnswers {
     const [answers, setAnswers] = useState(NO_ANSWERS);
     const watch = useRef<DeviceWatch | null>(null);
     // A change that names the same data points follows them on.
-    const ids = JSON.stringify([[...new Set(oids.filter(Boolean))], aside]);
+    const ids = JSON.stringify([[...new Set(oids.filter(Boolean))], aside, told]);
+    const toldAt = useRef<readonly string[]>([]);
 
     useEffect(() => {
         const operates = operator?.current;
         let shown: DeviceAnswers | undefined;
         const started = watchDevices(connection, next => {
             operates?.takeAnswers(next);
-            if (!shown || !isSameAnswer(shown, next)) {
+            if (!shown || !isSameAnswer(shown, next, toldAt.current)) {
                 shown = next;
                 setAnswers(next);
             }
@@ -65,7 +68,8 @@ export function useAnswers(
         };
     }, [connection, operator]);
     useEffect(() => {
-        const [all, apart] = JSON.parse(ids) as [string[], string[]];
+        const [all, apart, commands] = JSON.parse(ids) as [string[], string[], string[]];
+        toldAt.current = commands;
         watch.current?.follow(all, apart);
     }, [connection, ids]);
 

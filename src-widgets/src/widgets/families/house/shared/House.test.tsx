@@ -53,6 +53,16 @@ describe('what a device reports', () => {
         expect(drawn()).toEqual([]);
     });
 
+    it('draws nothing anew when nobody confirms it and it is the same again', async () => {
+        const { server, drawn } = await follow();
+        await server.report('demo.0.porthole', 2, { ack: false, ts: 1_000, lc: 1_000 });
+        drawn();
+
+        await server.report('demo.0.porthole', 2, { ack: false, ts: 2_000, lc: 1_000 });
+
+        expect(drawn()).toEqual([]);
+    });
+
     it.each<[string, Partial<ioBroker.State>]>([
         ['the lamp confirms what it was told', { ack: true, lc: 1_000 }],
         ['it has changed and changed back meanwhile', { ack: false, lc: 2_000 }],

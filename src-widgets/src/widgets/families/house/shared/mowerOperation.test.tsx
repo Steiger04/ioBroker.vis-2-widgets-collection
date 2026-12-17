@@ -10,7 +10,7 @@ import { speak } from '@/testing/hostLanguage';
 import type { GardenDeed } from './gardenActions';
 import type { MowerDevice } from './gardenDevices';
 import { useHouseOperation, type HouseOperation } from './HouseOperation';
-import { mowerState } from './mowerSituation';
+import { mowerState, type MowerSituation } from './mowerSituation';
 import { useHouse } from './House';
 
 beforeEach(() => {
@@ -61,7 +61,7 @@ interface Operated {
     state: () => string | undefined;
     written: () => string[];
     asked: () => Record<string, string>;
-    silent: () => Record<string, string>;
+    silent: () => string[];
 }
 
 async function operate(
@@ -70,11 +70,11 @@ async function operate(
     scene: HouseScene = {},
 ): Promise<Operated> {
     let operation: HouseOperation | undefined;
-    let is: string | undefined;
+    let mowers: readonly MowerSituation[] = [];
     const Content = (): null => {
         operation = useHouseOperation();
         const house = useHouse();
-        is = house.kind === 'list' ? mowerState(house.situation.garden.mowers[0]) : undefined;
+        mowers = house.kind === 'list' ? house.situation.garden.mowers : [];
         return null;
     };
     const { server } = await mountInHouse(<Content />, {
@@ -100,10 +100,13 @@ async function operate(
             await settled();
         },
         reports: next => server.report('demo.0.dolly.state', VALUES[next]),
-        state: () => is,
+        state: () => mowerState(mowers[0]),
         written: () => server.writes.map(({ id, value }) => `${id.slice(13)} ${String(value)}`),
-        asked: () => Object.fromEntries(now().gardenState.asked),
-        silent: () => Object.fromEntries(now().gardenState.silent),
+        asked: () =>
+            Object.fromEntries(
+                mowers.flatMap(({ device: { id }, order }) => (order && order !== 'silent' ? [[id, order]] : [])),
+            ),
+        silent: () => mowers.filter(({ order }) => order === 'silent').map(({ device: { id } }) => id),
     };
 }
 
@@ -214,12 +217,12 @@ describe('a mower that does not react', () => {
         await server.report('demo.0.dolly.state', VALUES.docked, { lc: DEMO_SINCE });
         await pass(MINUTE);
         expect(asked()).toEqual({});
-        expect(silent()).toEqual({ dolly: 'go' });
+        expect(silent()).toEqual(['dolly']);
         expect(state()).toBe('docked');
         expect(said()).toBe('No response: Dolly');
 
         await reports('mowing');
-        expect(silent()).toEqual({});
+        expect(silent()).toEqual([]);
     });
 
     it('can be told again', async () => {
@@ -228,7 +231,7 @@ describe('a mower that does not react', () => {
         await pass(2 * MINUTE);
         await tap('go');
         expect(written()).toEqual(['action 1', 'action 1']);
-        expect(silent()).toEqual({});
+        expect(silent()).toEqual([]);
     });
 
     it('did not set off when it says that something else has come of it', async () => {
@@ -236,7 +239,7 @@ describe('a mower that does not react', () => {
         await tap('go');
         await reports('stuck');
         await pass(2 * MINUTE);
-        expect(silent()).toEqual({});
+        expect(silent()).toEqual([]);
         expect(said()).toBe('Did not set off: Dolly');
     });
 });

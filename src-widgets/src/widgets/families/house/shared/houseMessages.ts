@@ -12,7 +12,8 @@ import { needsDoorCheck } from './deviceCommands';
 import { HOUSE_STATE_ID } from './deviceList';
 import type { House } from './House';
 import { smokePlaces } from './houseBrief';
-import { hasValveTrouble, isToldOf, OPEN_KINDS, type DeviceSituation } from './houseSituation';
+import type { DeviceSituation } from './houseSituation';
+import { houseVerdict } from './houseVerdict';
 import { deviceName } from './operationTexts';
 
 /** A message that stands in for what a widget shows, or over it. */
@@ -55,14 +56,15 @@ export function houseMessage(house: House): HouseMessage | undefined {
             return { title: translate('house_nicht_eingerichtet'), text: translate('house_einrichten_weg') };
         case 'list': {
             const { list, situation } = house;
-            if (situation.smoke.length) {
+            const { says } = houseVerdict(situation);
+            if (says === 'smoke') {
                 return {
                     title: smokeText(situation.smoke),
                     text: translate('house_rauch_anweisung', list.emergencyNumber),
                     alarm: true,
                 };
             }
-            return isToldOf(situation) ? undefined : houseMessage({ kind: 'missing' });
+            return says === 'notSetUp' ? houseMessage({ kind: 'missing' }) : undefined;
         }
     }
 }
@@ -75,10 +77,7 @@ export function houseMessage(house: House): HouseMessage | undefined {
  * @returns The message; none where there is such a device.
  */
 export const nothingToWatch = (house: House): HouseMessage | undefined =>
-    house.kind === 'list' &&
-    house.situation.current &&
-    OPEN_KINDS.every(kind => !house.situation.counts[kind].total) &&
-    !hasValveTrouble(house.situation)
+    house.kind === 'list' && house.situation.current && !houseVerdict(house.situation).isWatched
         ? { title: translate('house_nichts_eingerichtet'), text: translate('house_einrichten_weg') }
         : undefined;
 

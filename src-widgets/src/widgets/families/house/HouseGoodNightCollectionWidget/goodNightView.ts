@@ -3,8 +3,8 @@
  *
  * @module widgets/families/house/HouseGoodNightCollectionWidget/goodNightView
  * @remarks
- * Guard rail „no false reassurance“: „Schlaf gut“ and the full moon come from `calm` of the Lage (`houseSituation`)
- * and from nothing else. What is not known keeps the moon from being full like something open does; without a
+ * Guard rail „no false reassurance“: „Schlaf gut“ and the full moon come from `calm` of the Lage, as
+ * `houseVerdict` hands it on, and from nothing else. What is not known keeps the moon from being full like something open does; without a
  * connection, and while there is smoke, nothing of it is lit. What a tap does is named as far as it goes: the widget can
  * not close a window, so it names the room. Where something is not known the word says that, and not how near the house
  * is to its rest, also while something is open.
@@ -17,12 +17,8 @@ import type { House } from '@/widgets/families/house/shared/House';
 import { offPlan, type ActionPlan } from '@/widgets/families/house/shared/houseActions';
 import { calmText, doubtfulDevices, doubtTexts, openText, placesOf } from '@/widgets/families/house/shared/houseBrief';
 import { houseMessage, nothingToWatch, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
-import {
-    OPEN_KINDS,
-    openCount,
-    unreadableCount,
-    type DeviceSituation,
-} from '@/widgets/families/house/shared/houseSituation';
+import { OPEN_KINDS, type DeviceSituation } from '@/widgets/families/house/shared/houseSituation';
+import { houseVerdict } from '@/widgets/families/house/shared/houseVerdict';
 import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
 import { houseTexts } from '@/widgets/families/house/shared/houseTexts';
 import { openValveTexts } from '@/widgets/families/house/shared/valveTexts';
@@ -80,18 +76,11 @@ function moonShare(house: House): number {
     if (house.kind !== 'list') {
         return 0;
     }
-    const { calm, current, smoke, unconfirmed, incomplete, devices, garden } = house.situation;
-    if (calm) {
+    const { says, left } = houseVerdict(house.situation);
+    if (says === 'calm') {
         return 1;
     }
-    const left =
-        openCount(house.situation) +
-        unreadableCount(house.situation) +
-        unconfirmed.length +
-        devices.filter(({ pending }) => pending).length +
-        garden.beds.filter(({ water }) => water.kind === 'pending').length +
-        (incomplete ? 1 : 0);
-    if (!current || smoke.length || !left) {
+    if (!house.situation.current || says === 'smoke' || !left) {
         return 0;
     }
     // A sixth for each of the first five, then ever less: it never goes out while only devices are open.
@@ -113,17 +102,17 @@ function wordsOf(
     { situation }: Extract<House, { kind: 'list' }>,
     { plan, countdown, busy, lang }: { plan: ActionPlan | undefined; countdown: string; busy: boolean; lang: string },
 ): GoodNightWords {
-    const { calm, current, open, unconfirmed, incomplete, loading, garden } = situation;
-    const unreadable = unreadableCount(situation);
-    const count = openCount(situation);
+    const { open, loading, garden } = situation;
+    const { says, open: count, doubts } = houseVerdict(situation);
+    const { unreadable, unconfirmed, incomplete } = doubts;
     const same = (word: string, line: string): GoodNightWords => ({ word: translate(word), line, short: line });
-    if (!current) {
+    if (says === 'disconnected') {
         return same('house_nacht_unklar', translate('house_keine_verbindung'));
     }
-    if (calm) {
+    if (says === 'calm') {
         return same('house_nacht_schlaf_gut', calmText(situation, lang));
     }
-    const doubts = joined(...doubtTexts({ unreadable, unconfirmed: unconfirmed.length, incomplete }));
+    const unsure = joined(...doubtTexts(doubts));
     const tap = busy ? undefined : tapTexts(plan)?.line;
     const tapShort = tap && translate('house_nacht_tipp_kurz');
     // What a tap turns off or locks is named with the tap.
@@ -135,13 +124,13 @@ function wordsOf(
     const water = openValveTexts(garden.valves);
     // Water nobody may overlook stands first, where the line may be cut, and says more than how many are left.
     const others = !burning ? left : water.length ? undefined : translate('house_noch', String(count));
-    const short = joined(...water, doubts, others, tapShort);
+    const short = joined(...water, unsure, others, tapShort);
     // A lamp that is just being told to go out still has the time to confirm it.
     const isSilent = garden.valves.open.some(({ why }) => why === 'unclear');
-    if (count && (unreadable || incomplete || isSilent || (unconfirmed.length && !busy))) {
+    if (count && (unreadable || incomplete || isSilent || (unconfirmed && !busy))) {
         return {
             word: translate('house_nacht_unklar'),
-            line: joined(doubts, ...water, left, tap),
+            line: joined(unsure, ...water, left, tap),
             short,
         };
     }
@@ -155,15 +144,15 @@ function wordsOf(
     if (count) {
         return {
             word: translate('house_nacht_fast_fertig'),
-            line: joined(doubts, ...water, left, tap) || countdown,
+            line: joined(unsure, ...water, left, tap) || countdown,
             short: short || countdown,
         };
     }
-    if (doubts) {
+    if (unsure) {
         return {
             word: translate('house_nacht_unklar'),
-            line: joined(...doubtfulDevices(situation, lang), ...doubtTexts({ incomplete }), tap),
-            short: joined(doubts, tapShort),
+            line: joined(...doubtfulDevices(doubts, lang), ...doubtTexts({ incomplete }), tap),
+            short: joined(unsure, tapShort),
         };
     }
     return { ...same('house_nacht_unklar', countdown), ...(loading ? { word: UNKNOWN } : {}) };
@@ -186,7 +175,7 @@ export function goodNightView(house: House, busy: boolean, lang: string): GoodNi
         : house.kind === 'list'
           ? wordsOf(house, { plan, countdown: line, busy, lang })
           : { word: UNKNOWN, line, short: line };
-    const open = house.kind === 'list' && house.situation.current ? openCount(house.situation) : 0;
+    const open = house.kind === 'list' && house.situation.current ? houseVerdict(house.situation).open : 0;
     const left =
         message?.title ?? (open ? `${translate('house_noch', String(open))}: ${line}` : line || (words?.line ?? ''));
     const aloud = tapTexts(plan)?.aloud;

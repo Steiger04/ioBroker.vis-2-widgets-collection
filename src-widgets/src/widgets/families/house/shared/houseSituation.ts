@@ -11,21 +11,21 @@
  * the house is not calm either. A device without a data point, without a value, with a
  * value its Wertezuordnung does not know, or whose object is gone is `unreadable`.
  *
- * What a device says is what it confirms (`ack`). A value without it is a command somebody has given: the lock
- * stays as it has reported itself last, and one that has reported nothing yet is unreadable, however the command
- * reads. A lamp does the same, but one that has confirmed nothing is shown as it was told, so that it can be operated:
- * it is `unconfirmed`, and the house is not calm on its word. The data points of scripts and those a user keeps himself
- * are the exception: nobody confirms a value there, so it is the report.
+ * What a device says is what it confirms, not what it was told (`deviceWord`): the lock stays as it has reported itself
+ * last, and one that has reported nothing yet is unreadable, however the command reads. A lamp that has confirmed nothing
+ * is shown as it was told; it is `unconfirmed`, and the house is not calm on its word.
  *
  * A lamp that „stays on“ counts as a lamp, not as an open one.
  *
  * The garden devices of the list are worked out beside it (`gardenSituation`) and are none of `devices`: „alles zu, alles
  * aus“ says nothing of a dry Beet, a mower or a Regentonne, so one that reports nothing readable does not take it back.
- * Water is the exception: the house is calm only while no valve is in trouble (`valves`). What a device says is in the
- * Lage as it stands; what it was told and what has gone past its time comes in with {@link withWater}. Pure.
+ * Water is the exception: the house is calm only while no valve is in trouble (`valves`).
+ *
+ * {@link houseSituation} is the only way to a Lage, and it hands out none that is not finished: what is known beyond the
+ * reports goes in with them. Who leaves it out gets the Lage of a garden that was told nothing and is late with nothing:
+ * right for who operates the house or finds out what is late, not for who shows it. Pure.
  */
 import optionalNumber from '@/core/util/optionalNumber';
-import type { DataPointState } from '@/widgets/families/shared/dataPointReading';
 import { neutralOfDeviceValue, type DeviceValue } from '@/widgets/families/shared/valueMapping';
 import {
     DEVICE_STATES,
@@ -37,12 +37,19 @@ import {
     type HouseRoom,
     type MappedKind,
 } from './deviceList';
-import { isOwnState, readState, type DeviceReport, type DeviceReports, type PointCommon } from './deviceReports';
+import type { DeviceReport, DeviceReports, PointCommon } from './deviceReports';
+import { wordIn, wordOf } from './deviceWord';
 import { gardenPointsOf } from './gardenDevices';
 import type { DeviceAnswers } from './houseWatch';
-import { gardenSituation, type GardenSituation } from './gardenSituation';
-import { valvesOf, type LateWater } from './valves';
-import type { OperatedWater } from './waterStatus';
+import {
+    gardenSituation,
+    NOTHING_BEYOND,
+    reportedGarden,
+    type BeyondReports,
+    type GardenSituation,
+    type ReportedGarden,
+} from './gardenSituation';
+import { hasTrouble } from './valves';
 
 /** The neutral state of a device: one of its Geräteart, or the number of a temperature. */
 export type DeviceState = DeviceStateOf<MappedKind> | number;
@@ -123,48 +130,6 @@ export interface HouseSituation {
     readonly garden: GardenSituation;
 }
 
-/**
- * How much of the house is open: the devices, and the valves that are open when they should not be, or may be.
- *
- * @param situation - The Lage des Hauses.
- * @param situation.open - What is open of the house.
- * @param situation.garden - The garden.
- * @returns The number.
- */
-export const openCount = ({ open, garden }: Pick<HouseSituation, 'open' | 'garden'>): number =>
-    open.length + garden.valves.open.length;
-
-/**
- * How many devices report nothing readable that the calm of the house needs: its own, and the valves.
- *
- * @param situation - The Lage des Hauses.
- * @param situation.unreadable - Those of the house.
- * @param situation.garden - The garden.
- * @returns The number.
- */
-export const unreadableCount = ({ unreadable, garden }: Pick<HouseSituation, 'unreadable' | 'garden'>): number =>
-    unreadable.length + garden.valves.unreadable.length;
-
-/**
- * Whether a valve does not answer, runs too long or can not be read.
- *
- * @param situation - The Lage des Hauses.
- * @param situation.garden - The garden.
- * @param situation.garden.valves - Its valves.
- * @returns Whether one does.
- */
-export const hasValveTrouble = ({ garden: { valves } }: Pick<HouseSituation, 'garden'>): boolean =>
-    valves.open.length + valves.unreadable.length > 0;
-
-/**
- * Whether there is something to say of the house: a device, a list known only in part, or a valve nobody may overlook.
- *
- * @param situation - The Lage des Hauses.
- * @returns Whether there is.
- */
-export const isToldOf = (situation: HouseSituation): boolean =>
-    situation.devices.length > 0 || situation.incomplete || hasValveTrouble(situation);
-
 /** The state of each Geräteart that is not open. */
 const CLOSED: Readonly<Record<OpenKind, DeviceState>> = { window: 'closed', lock: 'locked', light: 'off' };
 
@@ -188,38 +153,6 @@ export function deviceStateOf(device: HouseDevice, value: DeviceValue): DeviceSt
 }
 
 /**
- * What a device itself has reported: never a command it has not carried out.
- *
- * @param device - The device.
- * @param report - What its data point answered.
- * @param report.state - Its state.
- * @param report.confirmed - What the device has confirmed last.
- * @returns The state; `null` when the device has said nothing.
- */
-function reportedBy(
-    device: HouseDevice,
-    { state, confirmed }: Pick<DeviceReport, 'state' | 'confirmed'>,
-): ioBroker.State | null {
-    const { kind, oid } = device;
-    if (!state || state.ack) {
-        return state;
-    }
-    if (kind === 'lock') {
-        return confirmed ?? null;
-    }
-    return kind === 'light' && !isOwnState(oid) ? (confirmed ?? state) : state;
-}
-
-/** Whether and what the device itself has reported, with the state it is read from. */
-function readReport(
-    device: HouseDevice,
-    report: Pick<DeviceReport, 'state' | 'confirmed'>,
-): { readonly state: ioBroker.State | null; readonly point: DataPointState } {
-    const state = reportedBy(device, report);
-    return { state, point: readState(device.oid, state) };
-}
-
-/**
  * The neutral state a device had reported, for a report of any time: recorded ones are read like those of now.
  *
  * @param device - The device.
@@ -232,35 +165,35 @@ export function stateInReport(
     device: HouseDevice,
     report: Pick<DeviceReport, 'state' | 'confirmed'>,
 ): DeviceState | undefined {
-    const { point } = readReport(device, report);
-    return point.kind === 'reported' ? deviceStateOf(device, point.value) : undefined;
+    const word = wordIn(device, device.oid, report);
+    return word.kind === 'reported' ? deviceStateOf(device, word.value) : undefined;
 }
 
 /** Works out one device. */
 function situationOfDevice(device: HouseDevice, room: HouseRoom | undefined, reports: DeviceReports): DeviceSituation {
-    const report = reports[device.oid];
     const told = device.kind === 'lock' && device.command ? reports[device.command.oid] : undefined;
     const commandPoint = told?.exists && told.common ? { commandPoint: told.common } : {};
     if (!device.oid) {
         return { device, room, state: undefined };
     }
-    if (!report) {
+    const word = wordOf(device, device.oid, reports);
+    if (word.kind === 'pending') {
         return { device, room, state: undefined, pending: true };
     }
-    const { exists, unit, common } = report;
-    const { state, point } = readReport(device, report);
+    const { exists, common } = reports[device.oid] ?? {};
     const about = { ...(exists && common ? { common } : {}), ...commandPoint };
-    if (!exists || point.kind !== 'reported') {
+    if (word.kind !== 'reported') {
         return { device, room, state: undefined, ...about };
     }
+    const { value, since, unit, said, unconfirmed } = word;
     return {
         device,
         room,
         ...about,
-        ...(state ? { report: state } : {}),
-        ...(device.kind === 'light' && state?.ack === false && !isOwnState(device.oid) ? { unconfirmed: true } : {}),
-        state: deviceStateOf(device, point.value),
-        ...(point.lc === undefined ? {} : { since: point.lc }),
+        report: said,
+        ...(unconfirmed ? { unconfirmed } : {}),
+        state: deviceStateOf(device, value),
+        ...(since === undefined ? {} : { since }),
         ...(unit && device.kind === 'temperature' ? { unit } : {}),
     };
 }
@@ -275,33 +208,56 @@ const isOpen = ({ device, state }: DeviceSituation): boolean =>
 /** A device list that could be read. */
 type ListReading = Extract<DeviceListReading, { kind: 'list' }>;
 
-/** The Lage worked out last for some answers, with the list and the moment it is of. */
-const workedOut = new WeakMap<
+/** The house as its devices report it. */
+interface ReportedHouse extends Omit<HouseSituation, 'garden' | 'calm'> {
+    readonly garden: ReportedGarden;
+    /** Whether the house is calm but for its valves. */
+    readonly calmBesidesValves: boolean;
+}
+
+/** What was read last of some answers, with the list and the moment it is of, and the Lage of nothing but that. */
+const lastRead = new WeakMap<
     DeviceReports,
-    Omit<DeviceAnswers, 'reports'> & { readonly reading: ListReading; readonly situation: HouseSituation }
+    Omit<DeviceAnswers, 'reports'> & {
+        readonly reading: ListReading;
+        readonly reported: ReportedHouse;
+        readonly situation: HouseSituation;
+    }
 >();
 
 /**
- * Works out the Lage des Hauses; for the same list and the same answers once, whoever asks: who shows the house and who
- * operates it hear the same.
+ * Works out the Lage des Hauses. The same answers are read once, whoever asks: who shows the house and who operates it
+ * hear the same.
  *
  * @param reading - The device list as it was read.
  * @param answers - What its data points have answered so far.
+ * @param beyond - What is known beyond that: what the garden was told, what has gone past its time, the rain. It can only
+ *   take the calm of the house away.
  * @returns The Lage.
  */
-export function houseSituation(reading: ListReading, answers: DeviceAnswers): HouseSituation {
+export function houseSituation(
+    reading: ListReading,
+    answers: DeviceAnswers,
+    beyond: BeyondReports = NOTHING_BEYOND,
+): HouseSituation {
     const { reports, current, allCurrent } = answers;
-    const known = workedOut.get(reports);
-    if (known?.reading === reading && known.current === current && known.allCurrent === allCurrent) {
-        return known.situation;
+    let known = lastRead.get(reports);
+    if (known?.reading !== reading || known.current !== current || known.allCurrent !== allCurrent) {
+        const reported = reportedHouse(reading, answers);
+        known = { reading, current, allCurrent, reported, situation: finished(reported, NOTHING_BEYOND) };
+        lastRead.set(reports, known);
     }
-    const situation = workOut(reading, answers);
-    workedOut.set(reports, { reading, current, allCurrent, situation });
-    return situation;
+    return beyond === NOTHING_BEYOND ? known.situation : finished(known.reported, beyond);
 }
 
-/** The Lage of a list with what its data points have answered. */
-function workOut(reading: ListReading, { reports, current, allCurrent }: DeviceAnswers): HouseSituation {
+/** The Lage of a house whose devices were read. */
+function finished({ calmBesidesValves, ...reported }: ReportedHouse, beyond: BeyondReports): HouseSituation {
+    const garden = gardenSituation(reported.garden, beyond);
+    return { ...reported, garden, calm: calmBesidesValves && !hasTrouble(garden.valves) };
+}
+
+/** What the devices of a list report. */
+function reportedHouse(reading: ListReading, { reports, current, allCurrent }: DeviceAnswers): ReportedHouse {
     const { list, newer, dropped } = reading;
     const rooms = new Map(list.rooms.map(room => [room.id, room]));
     const gardenPoints = new Set(list.devices.filter(isGardenDevice).flatMap(gardenPointsOf));
@@ -335,7 +291,7 @@ function workOut(reading: ListReading, { reports, current, allCurrent }: DeviceA
     const unreadable = devices.filter(isUnreadable);
     const unconfirmed = devices.filter(isUnconfirmed);
     const incomplete = newer || dropped > 0;
-    const garden = gardenSituation(list.devices, rooms, reports, {
+    const garden = reportedGarden(list.devices, rooms, reports, {
         current: allCurrent,
         incomplete,
         winterBreak: list.winterBreak,
@@ -352,38 +308,15 @@ function workOut(reading: ListReading, { reports, current, allCurrent }: DeviceA
         incomplete,
         loading,
         current,
-        calm:
+        calmBesidesValves:
             current &&
             !incomplete &&
             !loading &&
             !unreadable.length &&
-            !garden.valves.unreadable.length &&
             !unconfirmed.length &&
             !smoke.length &&
             !open.length &&
             OPEN_KINDS.some(kind => counts[kind].total > 0),
         garden,
-    };
-}
-
-/**
- * The Lage with what the valves were told and what has gone past its time: both can only take its calm away.
- *
- * @param situation - The Lage as the devices report it.
- * @param operated - What the Beete were told.
- * @param late - Which water has gone past its time.
- * @returns The Lage; the same without a Beet.
- */
-export function withWater(situation: HouseSituation, operated: OperatedWater, late: LateWater): HouseSituation {
-    const { garden } = situation;
-    if (!garden.beds.length) {
-        return situation;
-    }
-    const valves = valvesOf(garden.beds, operated, late);
-    const isInOrder = !valves.open.length;
-    return {
-        ...situation,
-        calm: situation.calm && isInOrder,
-        garden: { ...garden, valves, good: garden.good && isInOrder },
     };
 }

@@ -4,7 +4,7 @@
  *
  * @module widgets/families/house/shared/gardenActions
  * @remarks
- * A table and nothing else: `gardenOperator` writes, waits and names who did not answer for every entry alike. Another
+ * A table, and the orders that are under way in its words: `gardenOperator` writes, waits and names who did not answer for every entry alike. Another
  * thing to do is one more {@link GardenDeed} and its entry here.
  *
  * Whatever keeps a Beet from being watered belongs into `of` of its entry: it is asked when a widget offers the action,
@@ -27,6 +27,17 @@ export const REPORT_MS = 120_000;
 
 /** What the family can have the garden do. */
 export type GardenDeed = 'water' | 'stop' | 'go' | 'dock';
+
+/** What the devices of the garden were told, by their ids. */
+export interface GardenOrders {
+    /** What has not been reported yet. */
+    readonly asked: ReadonlyMap<string, GardenDeed>;
+    /** What was not answered: nobody knows what the device does. */
+    readonly silent: ReadonlyMap<string, GardenDeed>;
+}
+
+/** Nothing was told. */
+export const NOTHING_TOLD: GardenOrders = { asked: new Map(), silent: new Map() };
 
 /** What a device reports of something it was told. */
 export interface DeedReport {

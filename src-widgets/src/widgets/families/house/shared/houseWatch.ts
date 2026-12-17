@@ -111,9 +111,10 @@ export interface DeviceAnswers {
 /** Nothing was asked yet. */
 export const NO_ANSWERS: DeviceAnswers = { reports: {}, current: true, allCurrent: true };
 
-/** What of a state tells one report from the next; when it was written last is nothing a widget shows. */
+/** What of a state tells one report from the next. */
 const TOLD_APART = ['val', 'ack', 'lc', 'q'] as const;
 
+/** Whether two states say the same; when they were written last says nothing. */
 const isSameState = (one: ioBroker.State | null | undefined, other: ioBroker.State | null | undefined): boolean =>
     one === other || (!!one && !!other && TOLD_APART.every(part => Object.is(one[part], other[part])));
 
@@ -132,15 +133,17 @@ const isSameReport = (one: DeviceReport | undefined, other: DeviceReport | undef
  *
  * @param one - The answers.
  * @param other - Others.
+ * @param told - The data points where a command given once more is a new one, though its value is the same.
  * @returns Whether they do. To who waits for an answer the same report again may still be one.
  */
-export function isSameAnswer(one: DeviceAnswers, other: DeviceAnswers): boolean {
+export function isSameAnswer(one: DeviceAnswers, other: DeviceAnswers, told: readonly string[] = []): boolean {
     const ids = Object.keys(one.reports);
     return (
         one.current === other.current &&
         one.allCurrent === other.allCurrent &&
         ids.length === Object.keys(other.reports).length &&
-        ids.every(id => id in other.reports && isSameReport(one.reports[id], other.reports[id]))
+        ids.every(id => id in other.reports && isSameReport(one.reports[id], other.reports[id])) &&
+        told.every(id => one.reports[id]?.state?.ts === other.reports[id]?.state?.ts)
     );
 }
 

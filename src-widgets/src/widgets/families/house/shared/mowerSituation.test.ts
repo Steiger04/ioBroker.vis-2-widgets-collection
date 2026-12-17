@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { DeviceReport, DeviceReports } from './deviceReports';
 import type { BedDevice, GardenDevice, MowerDevice } from './gardenDevices';
-import { gardenSituation, type GardenSituation } from './gardenSituation';
+import { gardenSituation, reportedGarden, type GardenSituation } from './gardenSituation';
 
 const STATE = 'demo.0.state';
 const ERROR = 'demo.0.error';
@@ -32,7 +32,9 @@ const garden = (
     reports: DeviceReports,
     known = { current: true, incomplete: false },
 ): GardenSituation =>
-    gardenSituation(devices, new Map([['yard', { id: 'yard', name: 'Yard', places: {} }]]), reports, known);
+    gardenSituation(
+        reportedGarden(devices, new Map([['yard', { id: 'yard', name: 'Yard', places: {} }]]), reports, known),
+    );
 const only = (device: MowerDevice, reports: DeviceReports): GardenSituation['mowers'][number] =>
     garden([device], reports).mowers[0];
 

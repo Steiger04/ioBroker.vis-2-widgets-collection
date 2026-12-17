@@ -13,8 +13,8 @@
 import type { HouseSituation } from './houseSituation';
 import type { MowerState } from './gardenDevices';
 import { isStuck, mowerState, type MowerSituation } from './mowerSituation';
-import { wateredBeds, type WateredBed } from './valves';
-import type { OperatedWater, WaterStatus } from './waterStatus';
+import { wateredBeds, type BedSituation } from './gardenSituation';
+import type { WaterStatus } from './waterStatus';
 
 /** What is said of the water of a room, the trouble first. */
 export type RoomWater = 'unclear' | 'tooLong' | 'unreadable' | 'running' | 'opening' | 'closing' | 'waiting' | 'off';
@@ -26,7 +26,7 @@ export interface RoomGarden {
     /** What there is to say of its water: nothing without a valve, or while nobody knows. */
     readonly water: readonly RoomWater[];
     /** The Beete of the room that have water, as far as something is known of now. */
-    readonly watered: readonly WateredBed[];
+    readonly watered: readonly BedSituation[];
     /** How many Beete it has. */
     readonly beds: number;
     /** The mowers of the room as far as something is known of now, in the order of the list. */
@@ -44,7 +44,7 @@ const SEEN = ['running', 'unclear', 'closing', 'opening'] as const;
 const UNKNOWN_MOWER: Pick<MowerSituation, 'activity'> = { activity: { kind: 'pending' } };
 
 /** What there is to say of some water. */
-function waterOfRoom(beds: readonly WateredBed[], incomplete: boolean): readonly RoomWater[] {
+function waterOfRoom(beds: readonly BedSituation[], incomplete: boolean): readonly RoomWater[] {
     const has = (kind: WaterStatus['kind']): boolean => beds.some(({ status }) => status.kind === kind);
     const trouble = [
         ...(has('unclear') ? (['unclear'] as const) : []),
@@ -66,13 +66,11 @@ function waterOfRoom(beds: readonly WateredBed[], incomplete: boolean): readonly
  * @param situation.current - Whether what the valves say is of now.
  * @param situation.incomplete - Whether the list has gaps.
  * @param room - The id of the room.
- * @param operated - Where operating the garden stands.
  * @returns The garden of the room; `undefined` without a garden device.
  */
 export function roomGarden(
     { garden, current, incomplete }: Pick<HouseSituation, 'garden' | 'current' | 'incomplete'>,
     room: string,
-    operated: OperatedWater,
 ): RoomGarden | undefined {
     const inRoom = <T extends { readonly device: { readonly room: string } }>(all: readonly T[]): readonly T[] =>
         all.filter(({ device }) => device.room === room);
@@ -81,7 +79,7 @@ export function roomGarden(
     if (!beds.length && !mowers.length && !inRoom(garden.barrels).length) {
         return undefined;
     }
-    const watered = current ? wateredBeds({ beds, valves: garden.valves }, operated) : [];
+    const watered = current ? wateredBeds(beds) : [];
     const seen = SEEN.find(kind => watered.some(({ status }) => status.kind === kind));
     const water = waterOfRoom(watered, incomplete);
     const known = garden.current ? mowers : [];

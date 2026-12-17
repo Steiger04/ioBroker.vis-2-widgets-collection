@@ -14,8 +14,8 @@ import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 import type { CounterTexts } from '@/widgets/families/house/shared/Counter';
 import type { HouseTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
-import type { WateredBed } from '@/widgets/families/house/shared/valves';
-import type { OperatedWater, WaterStatus } from '@/widgets/families/house/shared/waterStatus';
+import type { BedSituation } from '@/widgets/families/house/shared/gardenSituation';
+import type { WaterStatus } from '@/widgets/families/house/shared/waterStatus';
 import {
     minutesLeft,
     ofKind,
@@ -26,14 +26,6 @@ import {
     type WaterParts,
 } from '@/widgets/families/house/shared/waterTexts';
 import { doubtPlate, shorterLabels, type PlateText } from './plateTexts';
-
-/** What the water is told from beyond the Lage. */
-export interface WaterInput {
-    /** Where operating the garden stands. */
-    readonly operated: OperatedWater;
-    /** The current time (ms). */
-    readonly now: number;
-}
 
 /** What `waterText` says, in fewer words: „12 min“, „seit 22:06“. */
 function inFewerWords(status: WaterStatus, { now, lang }: Said): readonly string[] {
@@ -57,13 +49,16 @@ function inFewerWords(status: WaterStatus, { now, lang }: Said): readonly string
 /**
  * The water of a bed on its plate.
  *
- * @param watered - The bed.
- * @param watered.status - Where its water stands.
- * @param watered.tooLong - Whether it runs too long.
+ * @param bed - The bed.
+ * @param bed.status - Where its water stands.
+ * @param bed.tooLong - Whether it runs too long.
  * @param said - When it is, and the language.
  * @returns The plate; `undefined` where there is nothing to say of it.
  */
-export function waterPlate({ status, tooLong }: Omit<WateredBed, 'bed'>, said: Said): PlateText | undefined {
+export function waterPlate(
+    { status, tooLong }: Pick<BedSituation, 'status' | 'tooLong'>,
+    said: Said,
+): PlateText | undefined {
     if (tooLong) {
         return { texts: [translate('house_laeuft_zu_lange'), translate('house_zu_lange')], tone: 'alarm' };
     }
@@ -77,7 +72,7 @@ export function waterPlate({ status, tooLong }: Omit<WateredBed, 'bed'>, said: S
 }
 
 /** How long the water runs at the most (min); `undefined` as soon as one of the devices does not say. */
-function longest(running: readonly WateredBed[]): number | undefined {
+function longest(running: readonly BedSituation[]): number | undefined {
     const minutes = running.map(({ status }) => (status.kind === 'running' ? minutesLeft(status.water) : undefined));
     return minutes.length && minutes.every(one => one !== undefined) ? Math.max(...minutes) : undefined;
 }
@@ -90,7 +85,7 @@ function longest(running: readonly WateredBed[]): number | undefined {
  * @param lang - The language.
  * @returns The counter; none without a valve.
  */
-export function waterCounter(beds: readonly WateredBed[], current: boolean, lang: string): CounterTexts | undefined {
+export function waterCounter(beds: readonly BedSituation[], current: boolean, lang: string): CounterTexts | undefined {
     if (!beds.length) {
         return undefined;
     }
@@ -154,7 +149,7 @@ const CHANGING = [
 
 /** The chip and the tile's value while something goes on. */
 function goingOnTexts(
-    beds: readonly WateredBed[],
+    beds: readonly BedSituation[],
     { now, lang }: Said,
 ): { readonly chip: string; readonly value: HouseTile['value'] } | undefined {
     const running = ofKind(beds, 'running');
@@ -188,7 +183,7 @@ function goingOnTexts(
  * @param said - When it is, and the language.
  * @returns Its parts.
  */
-export function waterLine(beds: readonly WateredBed[], said: Said): WaterLine {
+export function waterLine(beds: readonly BedSituation[], said: Said): WaterLine {
     const goingOn = goingOnTexts(beds, said);
     return {
         ...waterParts(beds),

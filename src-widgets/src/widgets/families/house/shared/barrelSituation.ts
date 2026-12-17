@@ -12,7 +12,8 @@
  */
 import optionalNumber from '@/core/util/optionalNumber';
 import type { HouseRoom } from './deviceList';
-import { PERCENT, readState, type DeviceReports } from './deviceReports';
+import { PERCENT, type DeviceReports } from './deviceReports';
+import { wordOf } from './deviceWord';
 import type { BarrelDevice } from './gardenDevices';
 
 /** How far beyond empty and full a sensor may waver, as a share of the way between them. */
@@ -68,21 +69,18 @@ function percentOf(level: NonNullable<BarrelDevice['level']>, value: number, uni
 }
 
 /** What is known of a level. */
-function levelOf({ level }: BarrelDevice, reports: DeviceReports): BarrelLevel {
+function levelOf(device: BarrelDevice, reports: DeviceReports): BarrelLevel {
+    const { level } = device;
     if (!level) {
         return { kind: 'unbound' };
     }
-    const report = reports[level.oid];
-    if (!report) {
-        return { kind: 'pending' };
+    const word = wordOf(device, level.oid, reports);
+    if (word.kind !== 'reported') {
+        return { kind: word.kind === 'pending' ? 'pending' : 'unreadable' };
     }
-    const point = readState(level.oid, report.state);
-    if (!report.exists || point.kind !== 'reported') {
-        return { kind: 'unreadable' };
-    }
-    const number = optionalNumber(point.value);
-    const percent = number === undefined ? undefined : percentOf(level, number, report.unit?.trim() ?? '');
-    return percent === undefined ? { kind: 'unreadable', value: point.value } : { kind: 'percent', percent };
+    const number = optionalNumber(word.value);
+    const percent = number === undefined ? undefined : percentOf(level, number, word.unit?.trim() ?? '');
+    return percent === undefined ? { kind: 'unreadable', value: word.value } : { kind: 'percent', percent };
 }
 
 /**

@@ -7,19 +7,8 @@
  * has not answered. Pure.
  */
 import type { OpenWater, Water } from './bedWater';
-import { REPORT_MS, type GardenDeed } from './gardenActions';
-import type { BedSituation } from './gardenSituation';
-
-/** What the Beete were told, by their ids. */
-export interface OperatedWater {
-    /** What has not been reported yet. */
-    readonly asked: ReadonlyMap<string, GardenDeed>;
-    /** What was not answered. */
-    readonly silent: ReadonlyMap<string, GardenDeed>;
-}
-
-/** Nothing was told. */
-export const NOTHING_TOLD: OperatedWater = { asked: new Map(), silent: new Map() };
+import { REPORT_MS, type GardenOrders } from './gardenActions';
+import type { ReportedBed } from './gardenSituation';
 
 /** Where the water of a Beet stands. */
 export type WaterStatus =
@@ -42,7 +31,7 @@ export type WaterStatus =
  * @param now - The current time (ms).
  * @returns Whether it should.
  */
-export const isOverdue = ({ water }: Pick<BedSituation, 'water'>, now: number): boolean =>
+export const isOverdue = ({ water }: Pick<ReportedBed, 'water'>, now: number): boolean =>
     water.kind === 'open' && water.told !== undefined && now - water.told >= REPORT_MS;
 
 /**
@@ -52,15 +41,15 @@ export const isOverdue = ({ water }: Pick<BedSituation, 'water'>, now: number): 
  * @param bed.device - The device of the list.
  * @param bed.device.id - Its id.
  * @param bed.water - What its valve reports.
- * @param operated - Where operating the garden stands.
- * @param operated.asked - What has not been reported yet.
- * @param operated.silent - What was not answered.
+ * @param told - What the devices were told.
+ * @param told.asked - What has not been reported yet.
+ * @param told.silent - What was not answered.
  * @param overdue - The ids of the Beete that should have closed by now ({@link isOverdue}).
  * @returns The status.
  */
 export function waterStatus(
     { device: { id }, water }: { readonly device: { readonly id: string }; readonly water: Water },
-    { asked, silent }: OperatedWater,
+    { asked, silent }: GardenOrders,
     overdue: ReadonlySet<string>,
 ): WaterStatus {
     const deed = asked.get(id);

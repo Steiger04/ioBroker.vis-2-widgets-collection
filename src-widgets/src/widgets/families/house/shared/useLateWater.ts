@@ -6,7 +6,7 @@
 import { useMemo } from 'react';
 
 import { useNowReading } from '@/widgets/families/shared/now';
-import type { BedSituation } from './gardenSituation';
+import type { ReportedBed } from './gardenSituation';
 import { lateWaterAt, NOTHING_LATE, type LateWater } from './valves';
 
 /**
@@ -16,7 +16,7 @@ import { lateWaterAt, NOTHING_LATE, type LateWater } from './valves';
  * @param beds - The Beete.
  * @returns Their ids; the same object as long as nothing has changed.
  */
-export function useLateWater(beds: readonly BedSituation[]): LateWater {
+export function useLateWater(beds: readonly ReportedBed[]): LateWater {
     const ids = useNowReading(now => {
         const { overdue, tooLong } = now && beds.length ? lateWaterAt(beds, now.at) : NOTHING_LATE;
         return JSON.stringify([[...overdue], [...tooLong]]);

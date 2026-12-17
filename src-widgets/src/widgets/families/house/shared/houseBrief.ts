@@ -3,23 +3,16 @@
  *
  * @module widgets/families/house/shared/houseBrief
  * @remarks
- * Guard rail „no false reassurance“: what keeps the house from being called calm is told here once. A widget puts its
+ * Guard rail „no false reassurance“: what can be said comes from `houseVerdict`; here it gets its words. A widget puts its
  * own word to `calm` and has no other way to come by it. What is not known stands before what is open, so it is not the
- * part that is cut off. Smoke comes before everything, also over a lost connection. Pure but for the translation.
+ * part that is cut off. Pure but for the translation.
  */
 import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
 import type { Hint } from '@/widgets/families/shared/HintLine';
 import type { House } from './House';
-import {
-    isToldOf,
-    OPEN_KINDS,
-    openCount,
-    unreadableCount,
-    type DeviceSituation,
-    type HouseSituation,
-    type OpenKind,
-} from './houseSituation';
+import { OPEN_KINDS, type DeviceSituation, type HouseSituation, type OpenKind } from './houseSituation';
+import { houseVerdict, type Doubts } from './houseVerdict';
 import { openValveTexts } from './valveTexts';
 
 /** The Lage in brief. */
@@ -33,16 +26,6 @@ export interface HouseBrief {
     readonly open: number;
     /** Where, what or why. */
     readonly line: Hint;
-}
-
-/** What keeps the good end of some devices from being certain. */
-export interface Doubts {
-    /** How many report nothing readable. */
-    readonly unreadable?: number;
-    /** How many lamps have confirmed nothing. */
-    readonly unconfirmed?: number;
-    /** Whether the list itself has gaps. */
-    readonly incomplete?: boolean;
 }
 
 /**
@@ -63,18 +46,16 @@ export const doubtTexts = ({ unreadable, unconfirmed, incomplete }: Doubts): str
 /**
  * The devices of the house that can not be relied on, in full.
  *
- * @param situation - The Lage des Hauses.
+ * @param doubts - What there is of it.
+ * @param doubts.unreadable - How many devices report nothing readable.
+ * @param doubts.unconfirmed - How many lamps have confirmed nothing.
  * @param lang - The language.
  * @returns The parts of the line.
  */
-export function doubtfulDevices(situation: HouseSituation, lang: string): string[] {
-    const unreadable = unreadableCount(situation);
-    const unconfirmed = situation.unconfirmed.length;
-    return [
-        ...(unreadable ? [countedText('house_geraete_unlesbar', unreadable, lang)] : []),
-        ...(unconfirmed ? [countedText('house_lampen_unbestaetigt', unconfirmed, lang)] : []),
-    ];
-}
+export const doubtfulDevices = ({ unreadable, unconfirmed }: Doubts, lang: string): string[] => [
+    ...(unreadable ? [countedText('house_geraete_unlesbar', unreadable, lang)] : []),
+    ...(unconfirmed ? [countedText('house_lampen_unbestaetigt', unconfirmed, lang)] : []),
+];
 
 /** Where some devices are: the rooms, each once, for a device without one its name. */
 export const placesOf = (some: readonly DeviceSituation[]): string[] => [
@@ -123,44 +104,38 @@ const unknown = (text: string, message?: Hint['message']): HouseBrief => ({
 });
 
 /** The Lage of a house whose devices are known. */
-function briefOf(house: Extract<House, { kind: 'list' }>, lang: string): HouseBrief {
-    const { list, situation } = house;
-    const { smoke, current, counts, unconfirmed, incomplete, loading, calm, garden } = situation;
-    const open = openCount(situation);
-    if (!isToldOf(situation)) {
-        return unknown(translate('house_nicht_eingerichtet'));
+function briefOf({ list, situation }: Extract<House, { kind: 'list' }>, lang: string): HouseBrief {
+    const { smoke, counts, garden } = situation;
+    const { says, open, ...verdict } = houseVerdict(situation);
+    const doubts = doubtTexts(verdict.doubts);
+    switch (says) {
+        case 'notSetUp':
+            return unknown(translate('house_nicht_eingerichtet'));
+        case 'smoke': {
+            const text = smokePlaces(smoke) || translate('house_rauch_anweisung', list.emergencyNumber);
+            return { says, open, line: { text, message: 'störung' } };
+        }
+        case 'disconnected':
+            return unknown(translate('house_chip_keine_verbindung'), 'hinweis');
+        case 'open': {
+            const first = OPEN_KINDS.find(kind => counts[kind].open);
+            const water = openValveTexts(garden.valves);
+            const is = water.length || !first ? water : [openText[first](counts[first].open, lang)];
+            return {
+                says,
+                open,
+                line: { text: [...doubts, ...is].join(' · '), ...(doubts.length ? { message: 'hinweis' } : {}) },
+            };
+        }
+        case 'doubt':
+            return unknown(doubts.join(' · '), 'hinweis');
+        case 'reading':
+            return unknown(translate('house_wird_gelesen'));
+        case 'calm':
+            return { says, open, line: { text: translate('house_chip_alles_zu') } };
+        case 'nothing':
+            return unknown(translate('house_nichts_eingerichtet'));
     }
-    if (smoke.length) {
-        const text = smokePlaces(smoke) || translate('house_rauch_anweisung', list.emergencyNumber);
-        return { says: 'smoke', open, line: { text, message: 'störung' } };
-    }
-    if (!current) {
-        return unknown(translate('house_chip_keine_verbindung'), 'hinweis');
-    }
-    const doubts = doubtTexts({
-        unreadable: unreadableCount(situation),
-        unconfirmed: unconfirmed.length,
-        incomplete,
-    });
-    if (open) {
-        const first = OPEN_KINDS.find(kind => counts[kind].open);
-        const water = openValveTexts(garden.valves);
-        const is = water.length || !first ? water : [openText[first](counts[first].open, lang)];
-        return {
-            says: 'open',
-            open,
-            line: {
-                text: [...doubts, ...is].join(' · '),
-                ...(doubts.length ? { message: 'hinweis' } : {}),
-            },
-        };
-    }
-    if (doubts.length) {
-        return unknown(doubts.join(' · '), 'hinweis');
-    }
-    return calm
-        ? { says: 'calm', open: 0, line: { text: translate('house_chip_alles_zu') } }
-        : unknown(translate(loading ? 'house_wird_gelesen' : 'house_nichts_eingerichtet'));
 }
 
 /**
