@@ -53,6 +53,7 @@ A room takes any number of devices. Each device has a name and a data point; bel
 
 - **Stays on** is for lamps that are meant to burn, such as a night light: they are not switched off with the others and do not count as left on.
 - **Assigning values:** if it is clear what the values of a data point mean, the assignment is filled in. Otherwise it says "Values not assigned", and you assign them. Until then the device counts as not readable.
+- **What a device still lacks** is shown in its row in the list: "Values not assigned", "Values for empty and full missing", "Details missing" or "Waters only once you confirm". If several things are missing, the most important one is shown first. Unfold the row and add it.
 
 ### Garden devices
 
