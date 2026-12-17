@@ -103,6 +103,8 @@ export interface CommandFieldProps {
     readonly connection: Connection;
     /** The theme of the editor. */
     readonly theme: VisTheme;
+    /** What no other command of the list is called: the typing of one value is one step to undo. */
+    readonly name: string;
     readonly label: string;
     /** The caption of the value, which says what it does. */
     readonly valueLabel: string;
@@ -123,6 +125,7 @@ export interface CommandFieldProps {
  * @param props - Component props, see {@link CommandFieldProps}.
  * @param props.connection - The host's connection.
  * @param props.theme - The theme of the editor.
+ * @param props.name - What no other command is called.
  * @param props.label - The caption.
  * @param props.valueLabel - The caption of the value.
  * @param props.command - The command.
@@ -135,6 +138,7 @@ export interface CommandFieldProps {
 export default function CommandField({
     connection,
     theme,
+    name,
     label,
     valueLabel,
     command,
@@ -160,7 +164,7 @@ export default function CommandField({
                     label={valueLabel}
                     command={command}
                     common={common}
-                    onChange={value => onChange({ oid: command.oid, value }, `command:${label}`)}
+                    onChange={value => onChange({ oid: command.oid, value }, `command:${name}`)}
                 />
             )}
             {command && children}

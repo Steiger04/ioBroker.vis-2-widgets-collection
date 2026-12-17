@@ -231,6 +231,7 @@ export default function MowerFields(props: MowerFieldsProps): ReactElement {
             <CommandField
                 connection={connection}
                 theme={theme}
+                name={`${mower.id}-go`}
                 label={translate('house_setup_mower_go')}
                 valueLabel={translate('house_setup_mower_go_value')}
                 command={go}
@@ -257,6 +258,7 @@ export default function MowerFields(props: MowerFieldsProps): ReactElement {
             <CommandField
                 connection={connection}
                 theme={theme}
+                name={`${mower.id}-dock`}
                 label={translate('house_setup_mower_dock')}
                 valueLabel={translate('house_setup_mower_dock_value')}
                 command={dock}

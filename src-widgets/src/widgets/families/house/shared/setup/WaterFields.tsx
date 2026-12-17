@@ -333,6 +333,7 @@ function StopField({ bed, devices, onChange, connection, theme }: WaterFieldsPro
         <CommandField
             connection={connection}
             theme={theme}
+            name={`${bed.id}-stop`}
             label={translate('house_setup_stop')}
             valueLabel={translate('house_setup_stop_value')}
             command={stop}

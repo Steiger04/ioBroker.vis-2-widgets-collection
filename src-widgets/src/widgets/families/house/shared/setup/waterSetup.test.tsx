@@ -35,6 +35,7 @@ const SWITCH = 'demo.0.switch';
 const TIME = 'demo.0.time';
 const HALT = 'demo.0.halt';
 const LEFT = 'demo.0.left';
+const LEVEL = 'demo.0.level';
 
 /** The invented watering of the window. */
 const OBJECTS: Readonly<Record<string, Record<string, unknown>>> = {
@@ -58,9 +59,12 @@ async function openBed(
     {
         values = {},
         objects = {},
+        beside = [],
     }: {
         values?: Readonly<Record<string, ioBroker.StateValue>>;
         objects?: Readonly<Record<string, Record<string, unknown>>>;
+        /** The Beete beside it. */
+        beside?: readonly BedDevice[];
     } = {},
 ): Promise<MountedHouseWidget> {
     const mounted = await open({
@@ -69,6 +73,7 @@ async function openBed(
             devices: [
                 ...DEMO_HOUSE.devices,
                 { id: 'herbs', room: 'galley', name: 'Herbs', kind: 'bed', minutes: 15, tooLongAfter: 60, ...part },
+                ...beside,
             ],
         },
         before: server =>
@@ -313,6 +318,32 @@ describe('what stops the water', () => {
         await turn('Set the watering time to 0 before stopping');
         await press('Apply');
         expect(bedOf(server).stop).toEqual({ oid: SWITCH, value: false, resetsDuration: true });
+    });
+
+    it('is undone for each Beet on its own', async () => {
+        const stop = { oid: LEVEL, value: 1 } as const;
+        const salad: BedDevice = {
+            id: 'salad',
+            room: 'galley',
+            name: 'Salad',
+            kind: 'bed',
+            valve: REPORTING,
+            stop,
+            minutes: 15,
+            tooLongAfter: 60,
+        };
+        const { server } = await openBed(
+            { valve: REPORTING, stop },
+            { objects: { [LEVEL]: { type: 'number', write: true } }, beside: [salad] },
+        );
+        type('Value that stops the water', '2');
+        await settled();
+        await press('Salad');
+        type('Value that stops the water', '3');
+        await settled();
+        await press('Undo');
+        await press('Apply');
+        expect(storedIn(server).devices.flatMap(one => (one.kind === 'bed' ? [one.stop?.value] : []))).toEqual([2, 1]);
     });
 
     describe('that needs the duration set back to 0', () => {
