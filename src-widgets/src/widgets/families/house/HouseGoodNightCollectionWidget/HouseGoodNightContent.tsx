@@ -23,7 +23,6 @@ import { useContext, useState, type ReactElement, type ReactNode } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
-import ActionButton from '@/widgets/families/house/shared/ActionButton';
 import { BUILDINGS } from '@/widgets/families/house/shared/deviceList';
 import HousePicture from '@/widgets/families/house/shared/drawing/HousePicture';
 import Outdoors from '@/widgets/families/house/shared/drawing/Outdoors';
@@ -35,6 +34,7 @@ import { OnlyShown, useHouseOperation, type HouseAction } from '@/widgets/famili
 import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import { houseTexts } from '@/widgets/families/house/shared/houseTexts';
 import { mainAction } from '@/widgets/families/house/shared/mainAction';
+import MainActionButton from '@/widgets/families/house/shared/MainActionButton';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
@@ -400,18 +400,15 @@ export default function HouseGoodNightContent(): ReactElement {
                             ))}
                         </Place>
                         <Words {...{ words, parts }} />
-                        <ActionButton
-                            data-house-action=""
-                            label={action.label}
-                            says={action.run && action.label === typeName ? `${typeName}: ${tapDoes}` : undefined}
-                            onPress={action.run}
+                        <MainActionButton
+                            action={action}
+                            does={tapDoes}
                             sizes={{
                                 height: parts.action,
                                 radius: parts.actionRadius,
                                 padUnits: parts.actionPadUnits,
                                 font: parts.actionText,
                             }}
-                            sx={{ flex: 'none', minWidth: 0 }}
                         />
                     </Box>
                 );

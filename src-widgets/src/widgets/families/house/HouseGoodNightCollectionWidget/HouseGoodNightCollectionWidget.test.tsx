@@ -6,11 +6,15 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import { DEMO_HOUSE, mountHouseWidget, settled, type HouseScene, type HouseServer } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import type { DeviceList, HouseDevice } from '@/widgets/families/house/shared/deviceList';
 
 import HouseGoodNightCollectionWidget from './HouseGoodNightCollectionWidget';
+import { HOUSE_GOOD_NIGHT_START } from './houseGoodNightPlan';
+
+installDialogBoxObserver({ box: () => HOUSE_GOOD_NIGHT_START.dialogSize });
 
 beforeEach(() => {
     speak('en');
@@ -293,6 +297,20 @@ describe('the button', () => {
         ]);
     });
 
+    it('takes a row of quick taps for one: the light does not come on again', async () => {
+        const { button, tap, written } = await show({ values: { 'demo.0.lantern': true } });
+        for (let time = 0; time < 12; time++) {
+            await tap(button());
+            await pass(300);
+        }
+        expect(button().textContent).toBe('Undo');
+        expect(written()).toEqual([['demo.0.lantern', false]]);
+
+        await pass(600);
+        await tap(button());
+        expect(written()).toHaveLength(2);
+    });
+
     it('has nothing to undo for the second tap of a double one', async () => {
         const { button, tap, written } = await show({ values: { 'demo.0.lantern': true } });
         await tap(button());
@@ -444,5 +462,26 @@ describe('the tile', () => {
         const { text } = await show({ box: { width: 156, height: 106 }, ...scene });
 
         expect([text('[data-heating-tile-count]'), text('[data-heating-hint]')]).toEqual(said);
+    });
+
+    it('operates nothing, and opens the whole widget, whose moon takes no tap at first', async () => {
+        const { container, tap, written } = await show({
+            box: { width: 156, height: 106 },
+            values: { ...BURNING, 'demo.0.lock': 'UNLOCKED' },
+        });
+        await tap(container.querySelector('button[aria-haspopup="dialog"]')!);
+        const moon = document.querySelector('[role="dialog"] [data-house-moon]')!;
+        expect(document.querySelector('[role="dialog"] [data-house-word]')!.textContent).toBe('Soon dark');
+        await tap(moon);
+        expect(written()).toEqual([]);
+
+        await pass(600);
+        await tap(moon);
+        await pass(1_500);
+        expect(written()).toHaveLength(3);
+        expect(document.querySelector('[role="dialog"] [data-house-word]')!.textContent).toBe('Sleep well');
+        expect(document.querySelector('[role="dialog"] [aria-live="polite"]')!.textContent).toBe(
+            '2 lights: off. Front door: locked',
+        );
     });
 });
