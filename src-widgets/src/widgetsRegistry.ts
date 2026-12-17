@@ -63,7 +63,7 @@ export const datetimeWidgets = [
 ] as const;
 
 // Modules exposed as vis-2 components of the house set.
-export const houseWidgets = ['HouseOverviewCollectionWidget'] as const;
+export const houseWidgets = ['HouseOverviewCollectionWidget', 'HouseOpenItemsCollectionWidget'] as const;
 
 // Modules of every widget family (ADR-0122): each family is a palette set of its own beside the
 // collection set. The tests that hold for every family read their types here, so a new family's

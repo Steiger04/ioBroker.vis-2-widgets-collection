@@ -91,6 +91,15 @@ export default function HousePreview({
     note,
 }: HousePreviewProps): ReactElement {
     const [shown, setShown] = useState(HOUSE_PREVIEWS[0].id);
+    const isPlacing = vacancy !== undefined;
+    const [wasPlacing, setWasPlacing] = useState(isPlacing);
+    if (wasPlacing !== isPlacing) {
+        setWasPlacing(isPlacing);
+        // The free places are in the picture of the house alone.
+        if (isPlacing) {
+            setShown(HOUSE_PREVIEWS[0].id);
+        }
+    }
     const { Content, size } = HOUSE_PREVIEWS.find(({ id }) => id === shown) ?? HOUSE_PREVIEWS[0];
     const reading = useMemo(() => readingOnly(connection), [connection]);
     const context = useMemo(

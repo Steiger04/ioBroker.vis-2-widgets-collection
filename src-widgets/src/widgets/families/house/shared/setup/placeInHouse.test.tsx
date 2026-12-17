@@ -160,7 +160,7 @@ describe('a room without a place', () => {
     it('is put at a free place with a tap in the preview, while it is open', async () => {
         const { server } = await open({ list: PLACED });
         expect(free()).toBe(0);
-        expect(preview().textContent).toContain('Tap a room in the house to open it on the left.');
+        expect(preview().textContent).toContain('Tap a room in the preview to open it on the left.');
         expect(at('cellar').getAttribute('role')).toBeNull();
 
         await openRoom('Porch');
@@ -245,6 +245,35 @@ it('a widget never says „Free“, and a place without a room is silent there',
     expect(container.querySelectorAll('[data-house-place]')).toHaveLength(9);
     expect(container.querySelector('[data-house-place="cellar"]')?.hasAttribute('role')).toBe(false);
     expect(container.textContent).not.toContain('Free');
+});
+
+describe('the preview of „Noch offen“', () => {
+    const OPEN = { 'demo.0.lantern': true, 'demo.0.porthole': 2 };
+    const rows = (): HTMLElement[] => [...preview().querySelectorAll<HTMLElement>('[data-house-row]')];
+
+    it('lists what is open, operates nothing, and a tap on a row opens its room', async () => {
+        const { server } = await open({ list: PLACED, values: OPEN });
+        await press('Still open', preview());
+
+        expect(rows().map(row => row.querySelector('[data-house-row-title]')!.textContent)).toEqual([
+            'Galley window',
+            'Galley light',
+        ]);
+        expect(preview().querySelector('[data-house-row-action]')).toBeNull();
+        await tap(rows()[1].querySelector('button')!);
+        expect(button('Galley', dialog()!).getAttribute('aria-expanded')).toBe('true');
+        expect(server.writes).toEqual([]);
+    });
+
+    it('gives way to the house while a room is to get its place there', async () => {
+        await open({ list: PLACED, values: OPEN });
+        await press('Still open', preview());
+        await openRoom('Porch');
+
+        expect(free()).toBe(7);
+        await press('Still open', preview());
+        expect(rows()).toHaveLength(2);
+    });
 });
 
 it('a list of a newer version is not changed from the preview', async () => {

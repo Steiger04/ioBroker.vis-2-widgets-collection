@@ -98,6 +98,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     DateTimePeriodCollectionWidget: 'DateTimePeriodCollection',
     DateTimeSunMoonCollectionWidget: 'DateTimeSunMoonCollection',
     HouseOverviewCollectionWidget: 'HouseOverviewCollection',
+    HouseOpenItemsCollectionWidget: 'HouseOpenItemsCollection',
 };
 for (const name of widgets) {
     vi.doMock(`../../${widgetFolder(name)}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));

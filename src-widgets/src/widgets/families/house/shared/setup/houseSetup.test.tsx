@@ -448,7 +448,10 @@ describe('the preview', () => {
         expect(group.getAttribute('aria-label')).toBe('Preview');
         expect(
             [...group.querySelectorAll('button')].map(one => [one.textContent, one.getAttribute('aria-pressed')]),
-        ).toEqual([['House', 'true']]);
+        ).toEqual([
+            ['House', 'true'],
+            ['Still open', 'false'],
+        ]);
     });
 
     it('says that a widget shows nothing while there is no device', async () => {

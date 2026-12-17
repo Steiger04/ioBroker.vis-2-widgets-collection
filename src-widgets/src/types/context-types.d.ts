@@ -890,6 +890,13 @@ export type HouseOverviewCollectionContextProps = CollectionContextProps<
 >;
 
 /**
+ * React Context props for Noch offen (house family).
+ */
+export type HouseOpenItemsCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHouseOpenItemsCollectionWidget']
+>;
+
+/**
  * Union of all widget-specific context types.
  *
  * @remarks
@@ -934,7 +941,8 @@ export type AllCollectionContextProps =
     | DateTimeAlarmCollectionContextProps
     | DateTimePeriodCollectionContextProps
     | DateTimeSunMoonCollectionContextProps
-    | HouseOverviewCollectionContextProps;
+    | HouseOverviewCollectionContextProps
+    | HouseOpenItemsCollectionContextProps;
 
 /**
  * Generate context type for a specific widget ID.

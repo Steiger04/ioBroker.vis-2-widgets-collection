@@ -158,6 +158,16 @@ const SMOKE: Readonly<Record<string, ioBroker.StateValue>> = {
     'demo.0.door': false,
 };
 
+/** How long before the moment of the scene a device changed last (minutes); the others with it. */
+const CHANGED_BEFORE: Readonly<Record<string, number>> = {
+    'demo.0.kitchen.light': 35,
+    'demo.0.study.light': 130,
+    'demo.0.laundry.light': 285,
+    'demo.0.bedroom.window': 65,
+    'demo.0.bath.window': 1430,
+    'demo.0.door': 190,
+};
+
 /** What the devices were told or reported since. */
 const changed = new Map<string, ioBroker.StateValue>();
 
@@ -182,7 +192,7 @@ const stateOf = (id: string): ioBroker.State => ({
     val: valueOf(id),
     ack: true,
     ts: HOUSE_NOW,
-    lc: HOUSE_NOW,
+    lc: HOUSE_NOW - (changed.has(id) ? 0 : (CHANGED_BEFORE[id] ?? 0) * 60_000),
     q: 0,
     from: 'demo',
 });
