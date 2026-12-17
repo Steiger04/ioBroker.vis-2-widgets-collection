@@ -6,7 +6,7 @@
  * @module widgets/families/house/HouseOverviewCollectionWidget/HouseOverviewContent
  * @remarks
  * Shows the house around it (`widgets/families/house/shared/House`), the stored one or a preview's. What it says
- * comes from `houseOverviewTexts`, its sizes from `houseOverviewPlan`, the house itself from
+ * comes from `houseTexts` and `houseOverviewTexts`, its sizes from `houseOverviewPlan`, the house itself from
  * `widgets/families/house/shared/drawing/HousePicture`. A message stands above the picture, never on it: smoke and
  * „not set up“; without a list there is no Bauform to draw, so the message stands alone. Tapping a counter makes the
  * rooms it speaks of stand out until it is tapped again. What a tap on a room, the door and the button does is the
@@ -23,6 +23,7 @@ import { useContext, useState, type ComponentType, type ReactElement } from 'rea
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
+import ActionButton from '@/widgets/families/house/shared/ActionButton';
 import { BUILDINGS } from '@/widgets/families/house/shared/deviceList';
 import HousePicture, { type Highlight } from '@/widgets/families/house/shared/drawing/HousePicture';
 import { roomsByPlace } from '@/widgets/families/house/shared/drawing/places';
@@ -31,6 +32,7 @@ import { houseBrief, unreadableCount } from '@/widgets/families/house/shared/hou
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import type { OpenKind } from '@/widgets/families/house/shared/houseSituation';
+import { houseTexts, type HouseMessage, type HouseTexts } from '@/widgets/families/house/shared/houseTexts';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
 import { useAccentColors } from '@/widgets/families/shared/accentSurface';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
@@ -49,14 +51,7 @@ import {
     type HouseOverviewLayout,
     type HouseOverviewPartSizes,
 } from './houseOverviewPlan';
-import {
-    houseTexts,
-    mainAction,
-    type HouseCounter,
-    type HouseMainAction,
-    type HouseMessage,
-    type HouseTexts,
-} from './houseOverviewTexts';
+import { houseCounters, mainAction, type HouseCounter } from './houseOverviewTexts';
 
 /** The symbol of each counter. */
 const COUNTER_ICONS: Readonly<Record<OpenKind, ComponentType<SvgIconProps>>> = {
@@ -334,63 +329,6 @@ function Counter({
 }
 
 /**
- * The button „Alles aus“.
- *
- * @param props - Component props.
- * @param props.action - What it says and does.
- * @param props.parts - The sizes.
- * @param props.beside - Whether it stands in the row of the counters.
- * @returns The button.
- */
-function MainButton({
-    action: { label, run },
-    parts,
-    beside,
-}: {
-    action: HouseMainAction;
-    parts: HouseOverviewPartSizes;
-    beside: boolean;
-}): ReactElement {
-    const height = beside ? parts.counter : parts.action;
-    const neutral = useNeutralColors();
-    const accent = useAccentColors();
-    const reducedMotion = useReducedMotion();
-    return (
-        <ButtonBase
-            data-house-action=""
-            disableRipple={reducedMotion || !run}
-            // Not `disabled`: what it does changes while the focus is here.
-            {...(run ? { onClick: run } : { 'aria-disabled': true })}
-            sx={{
-                gridColumn: beside ? undefined : '1 / -1',
-                minWidth: 0,
-                height,
-                px: parts.actionPadUnits,
-                borderRadius: `${Math.min(parts.counterRadius, height / 2)}px`,
-                boxSizing: 'border-box',
-                border: 1,
-                borderColor: run ? 'transparent' : neutral.hairline,
-                bgcolor: run ? accent.surface : 'transparent',
-                color: run ? accent.text : neutral.label,
-                fontSize: parts.actionText,
-                fontWeight: 600,
-                transition: reducedMotion ? 'none' : 'background-color 150ms',
-                ...(run ? { '&:hover': { bgcolor: accent.hover } } : { cursor: 'default' }),
-                '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
-            }}
-        >
-            <Box
-                component="span"
-                title={label}
-                sx={ONE_LINE}
-            >
-                {label}
-            </Box>
-        </ButtonBase>
-    );
-}
-
-/**
  * The content of the widget „Haus“.
  *
  * @returns The content (empty before the first measurement).
@@ -407,7 +345,7 @@ export default function HouseOverviewContent(): ReactElement {
     const operation = useHouseOperation();
     const { silent } = operation;
     const texts = houseTexts(house, lang);
-    const { line, chip, message, notes, counters } = texts;
+    const { line, chip, message, notes } = texts;
     const brief = houseBrief(house, lang);
     const action = mainAction(house, operation);
     const [chosen, setChosen] = useState<OpenKind>();
@@ -524,7 +462,7 @@ export default function HouseOverviewContent(): ReactElement {
                                     }}
                                 >
                                     <OnRaisedSurface level="first">
-                                        {counters.map(counter => {
+                                        {houseCounters(house, lang).map(counter => {
                                             const { kind } = counter;
                                             const pressed = chosen === kind && !!highlight;
                                             return (
@@ -550,10 +488,17 @@ export default function HouseOverviewContent(): ReactElement {
                                         })}
                                     </OnRaisedSurface>
                                 </Box>
-                                <MainButton
-                                    action={action}
-                                    parts={parts}
-                                    beside={beside}
+                                <ActionButton
+                                    data-house-action=""
+                                    label={action.label}
+                                    onPress={action.run}
+                                    sizes={{
+                                        height: beside ? parts.counter : parts.action,
+                                        radius: parts.counterRadius,
+                                        padUnits: parts.actionPadUnits,
+                                        font: parts.actionText,
+                                    }}
+                                    sx={{ gridColumn: beside ? undefined : '1 / -1', minWidth: 0 }}
                                 />
                             </Box>
                         ) : null}
