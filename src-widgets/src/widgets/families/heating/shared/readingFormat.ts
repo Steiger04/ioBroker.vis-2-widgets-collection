@@ -47,48 +47,6 @@ export function formatReading(value: number, kind: ReadingKind, lang: string, un
     return shown ? `${number} ${shown}` : number;
 }
 
-/** Writes a point in time with the given parts in the host language. */
-function formatTime(time: number, lang: string, options: Intl.DateTimeFormatOptions): string {
-    try {
-        return new Intl.DateTimeFormat(lang, options).format(time);
-    } catch {
-        return new Intl.DateTimeFormat(undefined, options).format(time);
-    }
-}
-
-/** Hours and minutes, two digits each. */
-const CLOCK: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
-
-/**
- * Writes since when something holds: today only the time, else day, month and time — without an
- * age, in the host language.
- *
- * @param time - The point in time (ms).
- * @param now - The current time (ms).
- * @param lang - The host language.
- * @returns E.g. `13:52`, or `24.11., 13:52` on another day (German).
- */
-export function formatSince(time: number, now: number, lang: string): string {
-    const day = new Date(time);
-    const today = new Date(now);
-    const sameDay =
-        day.getFullYear() === today.getFullYear() &&
-        day.getMonth() === today.getMonth() &&
-        day.getDate() === today.getDate();
-    return formatTime(time, lang, sameDay ? CLOCK : { day: '2-digit', month: '2-digit', ...CLOCK });
-}
-
-/**
- * Writes until when something holds: weekday, day, month and time, in the host language.
- *
- * @param time - The point in time (ms).
- * @param lang - The host language.
- * @returns E.g. `So., 29.11., 18:00` (German).
- */
-export function formatUntil(time: number, lang: string): string {
-    return formatTime(time, lang, { weekday: 'short', day: '2-digit', month: '2-digit', ...CLOCK });
-}
-
 /**
  * What a reading shows: the reported number in its format, „–“ while bound and not reported, none
  * while unbound.

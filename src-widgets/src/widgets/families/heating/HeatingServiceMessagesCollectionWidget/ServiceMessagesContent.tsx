@@ -51,7 +51,7 @@ import { readListEntries } from '@/widgets/families/heating/shared/houseEntries'
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { headerKeys } from '@/widgets/families/heating/shared/meaningCatalog';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
-import { formatSince } from '@/widgets/families/heating/shared/readingFormat';
+import { formatSince } from '@/widgets/families/shared/momentText';
 import {
     QUIET_DEVICES_SWITCH,
     SERVICE_MESSAGES_ENTRIES,
