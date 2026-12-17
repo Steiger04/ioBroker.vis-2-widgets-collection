@@ -114,6 +114,11 @@ reads them from there.
 
 ## Changelog
 
+### **WORK IN PROGRESS**
+
+- (steiger04) A long smoke alarm message can be read to its end in the house widgets
+- (steiger04) The house setup names everything that is still missing for a device
+
 ### 3.6.1 (2026-12-17)
 
 - (steiger04) The house widgets say that everything is off only after every garden valve has answered
