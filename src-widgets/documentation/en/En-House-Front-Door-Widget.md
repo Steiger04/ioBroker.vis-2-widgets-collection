@@ -6,7 +6,7 @@
 
 The widget is for the moment you leave. It draws the front door with its lock and says in a word whether you can go: **You can go** or **One moment**. Below it are the rooms with an open window or light on. One button leads you out step by step: first the light, then the lock.
 
-No substitute for smoke detectors or an alarm, see [What you need to know](En-House-Setup.md#what-you-need-to-know).
+No substitute for smoke detectors or an alarm, see [What you need to know](En-House-Widgets.md#what-you-need-to-know).
 
 ## Requirements and palette
 
@@ -14,6 +14,7 @@ No substitute for smoke detectors or an alarm, see [What you need to know](En-Ho
 - **Palette:** group "Widget collection · House", technical name of the set `vis-2-widgets-collection-house`.
 - **Devices:** they are not in the widget, but in the one list under [Set up house](En-House-Setup.md). Without them the widget says "Not set up yet".
 - **Start size:** 456 × 592 px.
+- **Overview:** All house widgets, what you need to know beforehand and a quick start are on [House Widgets](En-House-Widgets.md).
 
 ## Display
 
@@ -62,7 +63,7 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 
 ## Known limits
 
-- **Unlocking is no access protection:** whoever reaches the tablet can unlock the door with the permission, see [What you need to know](En-House-Setup.md#what-you-need-to-know).
+- **Unlocking is no access protection:** whoever reaches the tablet can unlock the door with the permission, see [What you need to know](En-House-Widgets.md#what-you-need-to-know).
 - **Swapped values of the lock** are not recognised by the widget. That is why it operates a lock only if its data point names the meaning of its values or you have checked them at the door, see [Lock](En-House-Setup.md#lock).
 - **Windows** can only be named by the widget, not closed.
 

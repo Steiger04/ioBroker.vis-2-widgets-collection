@@ -6,7 +6,7 @@
 
 Das Widget listet auf, was im Haus offen, an oder nicht abgeschlossen ist, und seit wann. Jede Lampe hat einen Knopf **Aus**, die Haustür einen Knopf **Abschließen**. Wasser im Garten, das zu lange oder vielleicht noch läuft, hat einen Knopf **Stoppen**. Ist nichts mehr offen, steht dort „Ruhe“.
 
-Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Setup.md#was-du-wissen-musst).
+Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Widgets.md#was-du-wissen-musst).
 
 ## Voraussetzungen und Palette
 
@@ -14,6 +14,7 @@ Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Se
 - **Palette:** Gruppe „Widget-Sammlung · Haus“, technischer Name des Sets `vis-2-widgets-collection-house`.
 - **Geräte:** Sie stehen nicht im Widget, sondern in der einen Liste unter [Haus einrichten](De-House-Setup.md). Ohne sie sagt das Widget „Noch nicht eingerichtet“.
 - **Startgröße:** 512 × 504 px.
+- **Überblick:** Alle Haus-Widgets, was du vorher wissen musst und ein Schnellstart stehen auf [Haus-Widgets](De-House-Widgets.md).
 
 ## Anzeige
 

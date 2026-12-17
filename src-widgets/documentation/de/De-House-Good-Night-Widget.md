@@ -6,7 +6,7 @@
 
 Das Widget ist für den letzten Blick vor dem Schlafen. Über dem kleinen Haus steht ein Mond: Je weniger offen ist, desto voller wird er. Ein großes Wort sagt, wie weit du bist, und ein Tipp auf den Mond schaltet das Licht aus und schließt die Haustür ab.
 
-Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Setup.md#was-du-wissen-musst).
+Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Widgets.md#was-du-wissen-musst).
 
 ## Voraussetzungen und Palette
 
@@ -14,6 +14,7 @@ Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Se
 - **Palette:** Gruppe „Widget-Sammlung · Haus“, technischer Name des Sets `vis-2-widgets-collection-house`.
 - **Geräte:** Sie stehen nicht im Widget, sondern in der einen Liste unter [Haus einrichten](De-House-Setup.md). Ohne sie sagt das Widget „Noch nicht eingerichtet“.
 - **Startgröße:** 432 × 576 px.
+- **Überblick:** Alle Haus-Widgets, was du vorher wissen musst und ein Schnellstart stehen auf [Haus-Widgets](De-House-Widgets.md).
 
 ## Der Mond
 

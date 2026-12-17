@@ -14,6 +14,7 @@ Frisch eingefügt braucht es keine Einstellung. Termine zeigt es erst, wenn du e
 - **Palette:** Gruppe „Widget-Sammlung · Zeit & Datum“, technischer Name des Sets `vis-2-widgets-collection-datetime`.
 - **Startgröße:** 400 × 416 px. Darin ist Platz für alles, auch für drei Termine und den Feiertag.
 - **Für Termine:** ein Adapter wie ical oder ein eigenes Skript, für Feiertage der Adapter feiertage oder ein Feiertagskalender in ical.
+- **Überblick:** Alle Zeit-&-Datum-Widgets, die passenden Adapter und ein Schnellstart stehen auf [Zeit-&-Datum-Widgets](De-DateTime-Overview.md).
 
 ## Einstellungshierarchie
 

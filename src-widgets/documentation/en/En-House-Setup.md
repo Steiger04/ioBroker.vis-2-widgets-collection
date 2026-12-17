@@ -6,37 +6,7 @@
 
 The house widgets say what is open, on or not locked in your house, where a smoke detector goes off and how the garden is doing. Which lamps, windows, smoke detectors, locks, temperatures and garden devices there are, you enter **once** in the window "Set up house". All house widgets use this one list.
 
-This page describes the window and everything that is the same for all house widgets. What a single widget shows is on its own page.
-
-## The house widgets
-
-| Widget                                        | What for                                                                  | Start size |
-| --------------------------------------------- | ------------------------------------------------------------------------- | ---------- |
-| [House](En-House-Overview-Widget.md)          | the whole house as a drawing, with counters and "All off"                 | 656 × 576  |
-| [Room](En-House-Room-Widget.md)               | one room as its window, with temperature and one switch for all its lamps | 360 × 384  |
-| [Front door](En-House-Front-Door-Widget.md)   | on the way out: can I go, and what is left to do?                         | 456 × 592  |
-| [Good night](En-House-Good-Night-Widget.md)   | before sleep: a moon that gets fuller the less is open                    | 432 × 576  |
-| [Light trace](En-House-Light-Trace-Widget.md) | the last 24 hours: when light was on, a window open, the door unlocked    | 584 × 352  |
-| [Still open](En-House-Open-Items-Widget.md)   | a list of what is open or on, and since when                              | 512 × 504  |
-| [Garden](En-House-Garden-Widget.md)           | water beds, send robot mowers off, see soil moisture and the rain barrel  | 608 × 544  |
-
-- **vis-2 2.20.5 or newer.**
-- **Palette:** group "Widget collection · House", technical name of the set `vis-2-widgets-collection-house`.
-
-## What you need to know
-
-- **No substitute for an alarm.** The widgets show what your devices report to ioBroker. They replace neither smoke detectors nor an alarm system: they trigger nothing, call nobody and stay silent while no screen is on.
-- **Unlocking is no access protection.** The permission in the window only decides whether the house widgets show a button for it. Whoever may write the data point of the lock in ioBroker can unlock it anyway.
-- **Check the lock at the door.** If its values are swapped, "Lock" unlocks. That is why the house widgets operate some locks only once you have confirmed the check, see [Lock](#lock).
-- **A valve has to close by itself.** The widgets run in the browser and can no longer do it once the tablet goes off. That is why they only water beds for which this is settled, see [Watering with a safe end](En-House-Garden-Widget.md#watering-with-a-safe-end).
-
-## Quick start
-
-1. Put a house widget on a view, for example [House](En-House-Overview-Widget.md), and click **Set up house** in its attributes.
-2. Click **Search for devices**, tick what belongs to the house and take it over.
-3. Open every room and check what its devices report right now. For the lock, walk to the door once, and for a valve to the bed.
-4. Look in the preview whether every room is in its place.
-5. Choose **Apply**. All house widgets show the list at once.
+This page describes the window and everything that is the same for all house widgets. Which widget is for what, what you need to know beforehand and a quick start are on [House Widgets](En-House-Widgets.md).
 
 ## One list for the whole installation
 
@@ -235,6 +205,7 @@ The AI assistant of vis-2 inserts house widgets, but does not set up the house: 
 
 ## Related pages
 
+- [House Widgets](En-House-Widgets.md) — overview, what you need to know and quick start
 - [House](En-House-Overview-Widget.md), [Room](En-House-Room-Widget.md), [Front door](En-House-Front-Door-Widget.md), [Good night](En-House-Good-Night-Widget.md), [Light trace](En-House-Light-Trace-Widget.md), [Still open](En-House-Open-Items-Widget.md), [Garden](En-House-Garden-Widget.md)
 - [Theme Studio](En-Theme-Studio.md) — colours, font and frame defaults of all collection widgets
 - [AI Assistant](En-AI-Assistant.md) — set ID, example prompts and limits

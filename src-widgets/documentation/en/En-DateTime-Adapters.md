@@ -103,6 +103,7 @@ A script can convert such values and write them into a data point of its own. Th
 
 ## Related Pages
 
+- [Date & Time Widgets](En-DateTime-Overview.md) — overview and quick start
 - [Points in Time](En-DateTime-Points-Widget.md) — meanings, forms and prefill in detail
 - [Alarm Clock](En-DateTime-Alarm-Widget.md) — forms of the alarm time and the weekdays
 - [Period](En-DateTime-Period-Widget.md) — forms of start and end

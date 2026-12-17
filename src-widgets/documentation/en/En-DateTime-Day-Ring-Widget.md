@@ -14,6 +14,7 @@ Freshly inserted it needs no settings: it shows the ring with the time and the d
 - **Palette:** group "Widget collection · Date & time", technical name of the set `vis-2-widgets-collection-datetime`.
 - **Start size:** 352 × 472 px. It has room for everything, including three appointments in the legend. Without a list of appointments it is the same size.
 - **For appointments:** an adapter such as ical or a script of your own, as with the [day view](En-DateTime-Day-View-Widget.md#appointments-from-ical).
+- **Overview:** All date & time widgets, the fitting adapters and a quick start are on [Date & Time Widgets](En-DateTime-Overview.md).
 
 ## Settings Hierarchy
 

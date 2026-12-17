@@ -14,6 +14,7 @@ Alarm time, weekdays and switch live in data points, not in the widget. The widg
 - **Palette:** group "Widget collection · Date & time", technical name of the set `vis-2-widgets-collection-datetime`.
 - **Start size:** 440 × 392 px. It has room for the name, the next-ring line and the switch, the time of day to turn and the seven weekday keys in one row.
 - **Data points:** one for the alarm time, if you like one for the weekdays and one for the switch, meant to be set, e.g. below `0_userdata.0` or those of a script. Never bind device data points that mean something else: the widget writes to them as soon as someone operates it.
+- **Overview:** All date & time widgets, the fitting adapters and a quick start are on [Date & Time Widgets](En-DateTime-Overview.md).
 
 ## Settings Hierarchy
 

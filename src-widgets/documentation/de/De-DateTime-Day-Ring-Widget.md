@@ -14,6 +14,7 @@ Frisch eingefügt braucht es keine Einstellung: Es zeigt den Ring mit Uhrzeit un
 - **Palette:** Gruppe „Widget-Sammlung · Zeit & Datum“, technischer Name des Sets `vis-2-widgets-collection-datetime`.
 - **Startgröße:** 352 × 472 px. Darin ist Platz für alles, auch für drei Termine in der Legende. Ohne Terminliste ist sie gleich groß.
 - **Für Termine:** ein Adapter wie ical oder ein eigenes Skript, wie beim [Tagesblick](De-DateTime-Day-View-Widget.md#termine-aus-ical).
+- **Überblick:** Alle Zeit-&-Datum-Widgets, die passenden Adapter und ein Schnellstart stehen auf [Zeit-&-Datum-Widgets](De-DateTime-Overview.md).
 
 ## Einstellungshierarchie
 

@@ -14,6 +14,7 @@ Freshly inserted it has no entries and says "No entries". When you choose a data
 - **Palette:** group "Widget collection · Date & time", technical name of the set `vis-2-widgets-collection-datetime`.
 - **Start size:** 560 × 320 px. It has room for five entries with icon, second line, progress and warning threshold in one column.
 - **For entries:** data points with a point in time, a remaining time or a value whose last change counts, e.g. from trashschedule, the javascript adapter (astro times) or a household appliance, or a list of appointments from ical.
+- **Overview:** All date & time widgets, the fitting adapters and a quick start are on [Date & Time Widgets](En-DateTime-Overview.md).
 
 ## Settings Hierarchy
 

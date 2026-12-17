@@ -6,7 +6,7 @@
 
 Das Widget zeigt dein Haus als Zeichnung: Wo Licht brennt, leuchtet das Fenster, ein offenes Fenster steht offen, und die Haustür trägt ihr Schloss. Darüber steht der Himmel der Stunde, dazu Jahreszeit und Wetter. Zähler sagen, wie viele Fenster offen und wie viele Lampen an sind und ob abgeschlossen ist. Mit einem Tipp schaltest du einen Raum, schließt ab oder schaltest alles aus.
 
-Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Setup.md#was-du-wissen-musst).
+Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Widgets.md#was-du-wissen-musst).
 
 ## Voraussetzungen und Palette
 
@@ -14,6 +14,7 @@ Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Se
 - **Palette:** Gruppe „Widget-Sammlung · Haus“, technischer Name des Sets `vis-2-widgets-collection-house`.
 - **Geräte:** Sie stehen nicht im Widget, sondern in der einen Liste unter [Haus einrichten](De-House-Setup.md). Ohne sie sagt das Widget „Noch nicht eingerichtet“.
 - **Startgröße:** 656 × 576 px.
+- **Überblick:** Alle Haus-Widgets, was du vorher wissen musst und ein Schnellstart stehen auf [Haus-Widgets](De-House-Widgets.md).
 
 ## Anzeige
 

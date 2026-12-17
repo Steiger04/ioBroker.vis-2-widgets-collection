@@ -14,6 +14,7 @@ Freshly inserted, nothing is bound, and the widget says "Not set". Whether the p
 - **Palette:** group "Widget collection · Date & time", technical name of the set `vis-2-widgets-collection-datetime`.
 - **Start size:** 448 × 344 px. It holds the name and the switch, the status line, the bar, From and Until side by side and the duration pills, also with date and time.
 - **For From, Until, Weekdays and Active:** data points that are meant to be set, such as under `0_userdata` or created by a script. Never data points of a device that mean something else.
+- **Overview:** All date & time widgets, the fitting adapters and a quick start are on [Date & Time Widgets](En-DateTime-Overview.md).
 
 ## Settings Hierarchy
 

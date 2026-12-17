@@ -6,7 +6,7 @@
 
 Das Widget ist für den Moment, in dem du gehst. Es zeichnet die Haustür mit ihrem Schloss und sagt in einem Wort, ob du gehen kannst: **Geh ruhig** oder **Moment noch**. Darunter steht, in welchen Räumen ein Fenster offen ist oder Licht brennt. Ein Knopf führt Schritt für Schritt hinaus: erst das Licht, dann das Schloss.
 
-Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Setup.md#was-du-wissen-musst).
+Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Widgets.md#was-du-wissen-musst).
 
 ## Voraussetzungen und Palette
 
@@ -14,6 +14,7 @@ Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Se
 - **Palette:** Gruppe „Widget-Sammlung · Haus“, technischer Name des Sets `vis-2-widgets-collection-house`.
 - **Geräte:** Sie stehen nicht im Widget, sondern in der einen Liste unter [Haus einrichten](De-House-Setup.md). Ohne sie sagt das Widget „Noch nicht eingerichtet“.
 - **Startgröße:** 456 × 592 px.
+- **Überblick:** Alle Haus-Widgets, was du vorher wissen musst und ein Schnellstart stehen auf [Haus-Widgets](De-House-Widgets.md).
 
 ## Anzeige
 
@@ -62,7 +63,7 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-ho
 
 ## Bekannte Grenzen
 
-- **Aufschließen ist kein Zugriffsschutz:** Wer das Tablet erreicht, kann mit der Erlaubnis aufschließen, siehe [Was du wissen musst](De-House-Setup.md#was-du-wissen-musst).
+- **Aufschließen ist kein Zugriffsschutz:** Wer das Tablet erreicht, kann mit der Erlaubnis aufschließen, siehe [Was du wissen musst](De-House-Widgets.md#was-du-wissen-musst).
 - **Vertauschte Werte am Schloss** erkennt das Widget nicht. Deshalb bedient es ein Schloss erst, wenn dessen Datenpunkt die Bedeutung seiner Werte nennt oder du sie an der Tür geprüft hast, siehe [Schloss](De-House-Setup.md#schloss).
 - **Fenster** kann das Widget nur nennen, nicht schließen.
 

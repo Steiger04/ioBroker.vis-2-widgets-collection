@@ -13,6 +13,7 @@ Freshly inserted it needs no settings: it shows one place, the time of the devic
 - **vis-2 2.20.5 or newer.**
 - **Palette:** group "Widget collection · Date & time", technical name of the set `vis-2-widgets-collection-datetime`.
 - **Start size:** 344 × 360 px. It has room for four places with second line and day strip.
+- **Overview:** All date & time widgets, the fitting adapters and a quick start are on [Date & Time Widgets](En-DateTime-Overview.md).
 
 ## Settings Hierarchy
 

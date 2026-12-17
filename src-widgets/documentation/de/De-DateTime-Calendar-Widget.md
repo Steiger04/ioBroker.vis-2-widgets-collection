@@ -15,6 +15,7 @@ Frisch eingefügt braucht es keine Einstellung und zeigt den heutigen Monat. Ter
 - **Startgröße:** 360 × 488 px. Darin ist Platz für das Blatt mit Kalenderwochen, den Feiertag und drei Terminzeilen.
 - **Für Termine:** ein Adapter wie ical oder ein eigenes Skript, für Feiertage der Adapter feiertage oder ein Feiertagskalender in ical.
 - **Zum Speichern:** ein beschreibbarer Datenpunkt, etwa unter `0_userdata.0` oder einer, den ein Skript liest.
+- **Überblick:** Alle Zeit-&-Datum-Widgets, die passenden Adapter und ein Schnellstart stehen auf [Zeit-&-Datum-Widgets](De-DateTime-Overview.md).
 
 ## Einstellungshierarchie
 

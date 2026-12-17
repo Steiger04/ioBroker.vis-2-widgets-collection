@@ -103,6 +103,7 @@ Ein Skript kann solche Werte umrechnen und in einen eigenen Datenpunkt schreiben
 
 ## Verwandte Seiten
 
+- [Zeit-&-Datum-Widgets](De-DateTime-Overview.md) — Überblick und Schnellstart
 - [Zeitpunkte](De-DateTime-Points-Widget.md) — Deutungen, Formen und Vorbelegung im Detail
 - [Wecker](De-DateTime-Alarm-Widget.md) — Formen der Weckzeit und der Wochentage
 - [Zeitraum](De-DateTime-Period-Widget.md) — Formen von Beginn und Ende

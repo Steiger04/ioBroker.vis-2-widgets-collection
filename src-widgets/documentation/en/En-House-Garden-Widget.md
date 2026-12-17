@@ -14,6 +14,7 @@ The widget shows your garden as a drawing: beds with the moisture of their soil,
 - **Palette:** group "Widget collection · House", technical name of the set `vis-2-widgets-collection-house`.
 - **Devices:** beds, robot mowers and rain barrels are not in the widget, but in the one list under [Set up house](En-House-Setup.md#garden-devices). Without them the widget says "No garden set up".
 - **Start size:** 608 × 544 px.
+- **Overview:** All house widgets, what you need to know beforehand and a quick start are on [House Widgets](En-House-Widgets.md).
 
 ## Display
 

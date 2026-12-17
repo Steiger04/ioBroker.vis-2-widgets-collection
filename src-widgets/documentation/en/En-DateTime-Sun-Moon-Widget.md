@@ -14,6 +14,7 @@ Freshly inserted it needs no settings: it shows the moon over the location from 
 - **Palette:** group "Widget collection · Date & time", technical name of the set `vis-2-widgets-collection-datetime`.
 - **Start size:** 512 × 272 px. It has room for the moon with all its lines.
 - **For moonrise, moonset and the compass:** a location, from the system settings of ioBroker or at the widget.
+- **Overview:** All date & time widgets, the fitting adapters and a quick start are on [Date & Time Widgets](En-DateTime-Overview.md).
 
 ## Settings Hierarchy
 

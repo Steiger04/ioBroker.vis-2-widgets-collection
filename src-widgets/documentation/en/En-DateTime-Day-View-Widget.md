@@ -14,6 +14,7 @@ Freshly inserted it needs no settings. It shows appointments only once you choos
 - **Palette:** group "Widget collection · Date & time", technical name of the set `vis-2-widgets-collection-datetime`.
 - **Start size:** 400 × 416 px. It has room for everything, including three appointments and the holiday.
 - **For appointments:** an adapter such as ical or a script of your own, for holidays the feiertage adapter or a holiday calendar in ical.
+- **Overview:** All date & time widgets, the fitting adapters and a quick start are on [Date & Time Widgets](En-DateTime-Overview.md).
 
 ## Settings Hierarchy
 

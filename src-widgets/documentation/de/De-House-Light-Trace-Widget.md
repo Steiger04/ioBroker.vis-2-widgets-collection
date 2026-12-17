@@ -14,6 +14,7 @@ Es bedient nichts. Es zeigt, was Geräte gemeldet haben, nicht, wer sie bedient 
 - **Palette:** Gruppe „Widget-Sammlung · Haus“, technischer Name des Sets `vis-2-widgets-collection-house`.
 - **Geräte:** Sie stehen nicht im Widget, sondern in der einen Liste unter [Haus einrichten](De-House-Setup.md). Ohne sie sagt das Widget „Noch nicht eingerichtet“.
 - **Startgröße:** 584 × 352 px.
+- **Überblick:** Alle Haus-Widgets, was du vorher wissen musst und ein Schnellstart stehen auf [Haus-Widgets](De-House-Widgets.md).
 
 ## Aufzeichnung
 

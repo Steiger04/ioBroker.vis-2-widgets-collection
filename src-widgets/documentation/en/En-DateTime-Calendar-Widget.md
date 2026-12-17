@@ -15,6 +15,7 @@ Freshly inserted it needs no settings and shows the current month. It shows appo
 - **Start size:** 360 × 488 px. It has room for the sheet with calendar weeks, the holiday and three rows of appointments.
 - **For appointments:** an adapter such as ical or a script of your own, for holidays the feiertage adapter or a holiday calendar in ical.
 - **To store a date:** a writable data point, for example below `0_userdata.0` or one that a script reads.
+- **Overview:** All date & time widgets, the fitting adapters and a quick start are on [Date & Time Widgets](En-DateTime-Overview.md).
 
 ## Settings Hierarchy
 

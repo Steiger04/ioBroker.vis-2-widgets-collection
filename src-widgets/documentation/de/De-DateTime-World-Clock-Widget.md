@@ -13,6 +13,7 @@ Frisch eingefügt braucht es keine Einstellung: Es zeigt einen Ort, die Uhrzeit 
 - **vis-2 2.20.5 oder neuer.**
 - **Palette:** Gruppe „Widget-Sammlung · Zeit & Datum“, technischer Name des Sets `vis-2-widgets-collection-datetime`.
 - **Startgröße:** 344 × 360 px. Darin ist Platz für vier Orte mit Unterzeile und Tagesleiste.
+- **Überblick:** Alle Zeit-&-Datum-Widgets, die passenden Adapter und ein Schnellstart stehen auf [Zeit-&-Datum-Widgets](De-DateTime-Overview.md).
 
 ## Einstellungshierarchie
 

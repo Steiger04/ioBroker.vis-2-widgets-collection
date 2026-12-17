@@ -34,6 +34,7 @@ documentation/
 │   ├── De-Heating-Device-Status-Widget.md
 │   ├── De-Heating-Boost-Holiday-Widget.md
 │   ├── De-Heating-History-Widget.md
+│   ├── De-DateTime-Overview.md
 │   ├── De-DateTime-Day-View-Widget.md
 │   ├── De-DateTime-Day-Ring-Widget.md
 │   ├── De-DateTime-Points-Widget.md
@@ -43,7 +44,17 @@ documentation/
 │   ├── De-DateTime-Calendar-Widget.md
 │   ├── De-DateTime-Sun-Moon-Widget.md
 │   ├── De-DateTime-Adapters.md
-│   └── De-Theme-Studio.md
+│   ├── De-House-Widgets.md
+│   ├── De-House-Setup.md
+│   ├── De-House-Overview-Widget.md
+│   ├── De-House-Room-Widget.md
+│   ├── De-House-Front-Door-Widget.md
+│   ├── De-House-Good-Night-Widget.md
+│   ├── De-House-Light-Trace-Widget.md
+│   ├── De-House-Open-Items-Widget.md
+│   ├── De-House-Garden-Widget.md
+│   ├── De-Theme-Studio.md
+│   └── De-AI-Assistant.md
 ├── en/              # English documentation
 │   ├── En-Home.md
 │   ├── En-State-Widget.md
@@ -68,6 +79,7 @@ documentation/
 │   ├── En-Heating-Device-Status-Widget.md
 │   ├── En-Heating-Boost-Holiday-Widget.md
 │   ├── En-Heating-History-Widget.md
+│   ├── En-DateTime-Overview.md
 │   ├── En-DateTime-Day-View-Widget.md
 │   ├── En-DateTime-Day-Ring-Widget.md
 │   ├── En-DateTime-Points-Widget.md
@@ -77,7 +89,17 @@ documentation/
 │   ├── En-DateTime-Calendar-Widget.md
 │   ├── En-DateTime-Sun-Moon-Widget.md
 │   ├── En-DateTime-Adapters.md
-│   └── En-Theme-Studio.md
+│   ├── En-House-Widgets.md
+│   ├── En-House-Setup.md
+│   ├── En-House-Overview-Widget.md
+│   ├── En-House-Room-Widget.md
+│   ├── En-House-Front-Door-Widget.md
+│   ├── En-House-Good-Night-Widget.md
+│   ├── En-House-Light-Trace-Widget.md
+│   ├── En-House-Open-Items-Widget.md
+│   ├── En-House-Garden-Widget.md
+│   ├── En-Theme-Studio.md
+│   └── En-AI-Assistant.md
 └── img/             # Images shared by all languages
     ├── collection-state.png
     ├── collection-switch.png

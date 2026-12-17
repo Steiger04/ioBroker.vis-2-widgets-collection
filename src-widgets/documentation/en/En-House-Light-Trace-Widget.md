@@ -14,6 +14,7 @@ It operates nothing. It shows what devices have reported, not who operated them.
 - **Palette:** group "Widget collection · House", technical name of the set `vis-2-widgets-collection-house`.
 - **Devices:** they are not in the widget, but in the one list under [Set up house](En-House-Setup.md). Without them the widget says "Not set up yet".
 - **Start size:** 584 × 352 px.
+- **Overview:** All house widgets, what you need to know beforehand and a quick start are on [House Widgets](En-House-Widgets.md).
 
 ## Recording
 

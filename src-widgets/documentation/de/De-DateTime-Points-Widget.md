@@ -14,6 +14,7 @@ Frisch eingefügt hat es keine Einträge und sagt „Keine Einträge“. Wählst
 - **Palette:** Gruppe „Widget-Sammlung · Zeit & Datum“, technischer Name des Sets `vis-2-widgets-collection-datetime`.
 - **Startgröße:** 560 × 320 px. Darin ist Platz für fünf Einträge mit Symbol, Unterzeile, Fortschritt und Warnschwelle in einer Spalte.
 - **Für Einträge:** Datenpunkte mit einem Zeitpunkt, einer Restdauer oder einem Wert, dessen letzte Änderung zählt, z. B. aus trashschedule, dem javascript-Adapter (Astro-Zeiten) oder einem Haushaltsgerät, oder eine Terminliste aus ical.
+- **Überblick:** Alle Zeit-&-Datum-Widgets, die passenden Adapter und ein Schnellstart stehen auf [Zeit-&-Datum-Widgets](De-DateTime-Overview.md).
 
 ## Einstellungshierarchie
 

@@ -6,7 +6,7 @@
 
 Das Widget zeigt einen Raum als sein Fenster von außen: hell, wenn Licht brennt, offen, wenn das Fenster offen steht, unter dem Wetter und der Tageszeit von draußen. Darunter stehen die Temperatur und ein Schalter für alle Lampen des Raums.
 
-Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Setup.md#was-du-wissen-musst).
+Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Widgets.md#was-du-wissen-musst).
 
 ## Voraussetzungen und Palette
 
@@ -14,6 +14,7 @@ Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Se
 - **Palette:** Gruppe „Widget-Sammlung · Haus“, technischer Name des Sets `vis-2-widgets-collection-house`.
 - **Geräte:** Sie stehen nicht im Widget, sondern in der einen Liste unter [Haus einrichten](De-House-Setup.md). Ohne sie sagt das Widget „Noch nicht eingerichtet“.
 - **Startgröße:** 360 × 384 px.
+- **Überblick:** Alle Haus-Widgets, was du vorher wissen musst und ein Schnellstart stehen auf [Haus-Widgets](De-House-Widgets.md).
 
 ## Den Raum wählen
 

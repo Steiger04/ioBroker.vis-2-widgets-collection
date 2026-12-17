@@ -6,7 +6,7 @@
 
 The widget lists what is open, on or not locked in the house, and since when. Every lamp has a button **Off**, the front door a button **Lock**. Water in the garden that runs too long or may still be running has a button **Stop**. When nothing is open any more, it says "All quiet".
 
-No substitute for smoke detectors or an alarm, see [What you need to know](En-House-Setup.md#what-you-need-to-know).
+No substitute for smoke detectors or an alarm, see [What you need to know](En-House-Widgets.md#what-you-need-to-know).
 
 ## Requirements and palette
 
@@ -14,6 +14,7 @@ No substitute for smoke detectors or an alarm, see [What you need to know](En-Ho
 - **Palette:** group "Widget collection · House", technical name of the set `vis-2-widgets-collection-house`.
 - **Devices:** they are not in the widget, but in the one list under [Set up house](En-House-Setup.md). Without them the widget says "Not set up yet".
 - **Start size:** 512 × 504 px.
+- **Overview:** All house widgets, what you need to know beforehand and a quick start are on [House Widgets](En-House-Widgets.md).
 
 ## Display
 

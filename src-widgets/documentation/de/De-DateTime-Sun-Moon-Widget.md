@@ -14,6 +14,7 @@ Frisch eingefügt braucht es keine Einstellung: Es zeigt den Mond über dem Stan
 - **Palette:** Gruppe „Widget-Sammlung · Zeit & Datum“, technischer Name des Sets `vis-2-widgets-collection-datetime`.
 - **Startgröße:** 512 × 272 px. Darin ist Platz für den Mond mit allen Kennzeilen.
 - **Für Mondaufgang, Monduntergang und den Kompass:** ein Standort, aus den Systemeinstellungen von ioBroker oder am Widget.
+- **Überblick:** Alle Zeit-&-Datum-Widgets, die passenden Adapter und ein Schnellstart stehen auf [Zeit-&-Datum-Widgets](De-DateTime-Overview.md).
 
 ## Einstellungshierarchie
 

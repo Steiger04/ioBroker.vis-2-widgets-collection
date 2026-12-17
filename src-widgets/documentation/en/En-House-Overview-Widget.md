@@ -6,7 +6,7 @@
 
 The widget shows your house as a drawing: where light is on, the window glows, an open window stands open, and the front door wears its lock. Above it is the sky of the hour, with season and weather. Counters say how many windows are open, how many lamps are on and whether the door is locked. With a tap you switch a room, lock the door or switch everything off.
 
-No substitute for smoke detectors or an alarm, see [What you need to know](En-House-Setup.md#what-you-need-to-know).
+No substitute for smoke detectors or an alarm, see [What you need to know](En-House-Widgets.md#what-you-need-to-know).
 
 ## Requirements and palette
 
@@ -14,6 +14,7 @@ No substitute for smoke detectors or an alarm, see [What you need to know](En-Ho
 - **Palette:** group "Widget collection · House", technical name of the set `vis-2-widgets-collection-house`.
 - **Devices:** they are not in the widget, but in the one list under [Set up house](En-House-Setup.md). Without them the widget says "Not set up yet".
 - **Start size:** 656 × 576 px.
+- **Overview:** All house widgets, what you need to know beforehand and a quick start are on [House Widgets](En-House-Widgets.md).
 
 ## Display
 

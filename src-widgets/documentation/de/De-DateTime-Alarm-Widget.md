@@ -14,6 +14,7 @@ Weckzeit, Wochentage und Schalter liegen in Datenpunkten, nicht im Widget. Das W
 - **Palette:** Gruppe „Widget-Sammlung · Zeit & Datum“, technischer Name des Sets `vis-2-widgets-collection-datetime`.
 - **Startgröße:** 440 × 392 px. Darin ist Platz für Bezeichnung, Zeile des nächsten Weckens und Schalter, die Tageszeit zum Drehen und die sieben Wochentag-Knöpfe in einer Reihe.
 - **Datenpunkte:** einer für die Weckzeit, auf Wunsch einer für die Wochentage und einer für den Schalter, die gestellt werden sollen, z. B. unter `0_userdata.0` oder die eines Skripts. Binde nie Geräte-Datenpunkte, die etwas anderes bedeuten: Das Widget schreibt hinein, sobald jemand es bedient.
+- **Überblick:** Alle Zeit-&-Datum-Widgets, die passenden Adapter und ein Schnellstart stehen auf [Zeit-&-Datum-Widgets](De-DateTime-Overview.md).
 
 ## Einstellungshierarchie
 

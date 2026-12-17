@@ -14,6 +14,7 @@ Frisch eingefügt ist nichts gebunden, und das Widget sagt „Nicht gesetzt“. 
 - **Palette:** Gruppe „Widget-Sammlung · Zeit & Datum“, technischer Name des Sets `vis-2-widgets-collection-datetime`.
 - **Startgröße:** 448 × 344 px. Darin stehen Bezeichnung und Schalter, die Lagezeile, der Balken, Von und Bis nebeneinander und die Dauer-Pillen, auch mit Datum und Uhrzeit.
 - **Für Von, Bis, Wochentage und Aktiv:** Datenpunkte, die gestellt werden sollen, etwa unter `0_userdata` oder von einem Skript angelegt. Nie Datenpunkte eines Geräts, die etwas anderes bedeuten.
+- **Überblick:** Alle Zeit-&-Datum-Widgets, die passenden Adapter und ein Schnellstart stehen auf [Zeit-&-Datum-Widgets](De-DateTime-Overview.md).
 
 ## Einstellungshierarchie
 

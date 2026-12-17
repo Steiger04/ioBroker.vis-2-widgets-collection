@@ -14,6 +14,7 @@ Das Widget zeigt deinen Garten als Zeichnung: Beete mit ihrer Bodenfeuchte, lauf
 - **Palette:** Gruppe „Widget-Sammlung · Haus“, technischer Name des Sets `vis-2-widgets-collection-house`.
 - **Geräte:** Beete, Mäher und Regentonnen stehen nicht im Widget, sondern in der einen Liste unter [Haus einrichten](De-House-Setup.md#gartengeräte). Ohne sie sagt das Widget „Kein Garten eingerichtet“.
 - **Startgröße:** 608 × 544 px.
+- **Überblick:** Alle Haus-Widgets, was du vorher wissen musst und ein Schnellstart stehen auf [Haus-Widgets](De-House-Widgets.md).
 
 ## Anzeige
 
