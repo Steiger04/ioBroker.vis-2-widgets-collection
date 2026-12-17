@@ -209,7 +209,7 @@ export const HOUSE_OPEN_ITEMS_START_HEAD: KartenkopfLines = { name: 12, second: 
 
 /** The Start-Anordnung of the widget „Noch offen“: Voll with the list of the design. */
 export const HOUSE_OPEN_ITEMS_START: StartArrangement = startOf({
-    arrangement: listArrangement('voll', ROWS.voll.design, true, { headLines: HOUSE_OPEN_ITEMS_START_HEAD }),
+    arrangement: input => listArrangement('voll', ROWS.voll.design, true, input),
     headLines: HOUSE_OPEN_ITEMS_START_HEAD,
     stage: houseOpenItemsStage,
     plan: houseOpenItemsPlan,

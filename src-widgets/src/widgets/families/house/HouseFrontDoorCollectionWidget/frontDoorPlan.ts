@@ -196,7 +196,7 @@ export const HOUSE_FRONT_DOOR_START_HEAD: KartenkopfLines = { name: 16, second: 
 
 /** The Start-Anordnung of the widget „Haustür“: Voll with the picture of the design. */
 export const HOUSE_FRONT_DOOR_START: StartArrangement = startOf({
-    arrangement: vollArrangement(true, 'design', { headLines: HOUSE_FRONT_DOOR_START_HEAD }),
+    arrangement: input => vollArrangement(true, 'design', input),
     headLines: HOUSE_FRONT_DOOR_START_HEAD,
     stage: houseFrontDoorStage,
     plan: houseFrontDoorPlan,

@@ -58,7 +58,7 @@ describe('the plan of a type with layouts', () => {
 
 describe('the Start-Anordnung', () => {
     const rule = {
-        arrangement: PLAN.voll('beside'),
+        arrangement: () => PLAN.voll('beside'),
         headLines: { name: 1, second: 1 },
         stage: PLAN.stage,
         plan: PLAN.plan,
@@ -71,6 +71,6 @@ describe('the Start-Anordnung', () => {
     });
 
     it('is higher where the widget wants more of its picture', () => {
-        expect(startOf({ ...rule, more: 30 }).least).toEqual({ width: 400, height: 230 });
+        expect(startOf({ ...rule, extraHeight: 30 }).least).toEqual({ width: 400, height: 230 });
     });
 });

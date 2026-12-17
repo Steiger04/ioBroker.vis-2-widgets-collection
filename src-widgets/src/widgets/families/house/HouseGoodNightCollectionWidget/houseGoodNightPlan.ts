@@ -139,9 +139,9 @@ const START_PICTURE = 100;
 
 /** The Start-Anordnung of the widget „Gute Nacht“: a picture to look at. */
 export const HOUSE_GOOD_NIGHT_START: StartArrangement = startOf({
-    arrangement: PLAN.voll(START_LAYOUT, { headLines: HOUSE_GOOD_NIGHT_START_HEAD }),
+    arrangement: input => PLAN.voll(START_LAYOUT, input),
     headLines: HOUSE_GOOD_NIGHT_START_HEAD,
-    more: START_PICTURE,
+    extraHeight: START_PICTURE,
     stage: houseGoodNightStage,
     plan: houseGoodNightPlan,
     draws: ({ layout }) => layout?.symbol === true,

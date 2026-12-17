@@ -131,7 +131,7 @@ export interface LayoutPlan<Layout, Measures extends Design> {
  * @param rule.ranks - The layouts of Voll.
  * @param rule.voll - What Voll needs.
  * @param rule.einfach - What Einfach needs.
- * @returns Stage, plan and height of the dialog.
+ * @returns Stage, plan, height of the dialog and Voll in a layout.
  */
 export function layoutPlan<Layout, Measures extends Design>({
     sizes,
@@ -176,12 +176,12 @@ export function layoutPlan<Layout, Measures extends Design>({
 
 /** What a type says of its Start-Anordnung. */
 export interface StartRule<Plan> {
-    /** Voll as a placed widget shows it, with the lines of the Kartenkopf counted. */
-    readonly arrangement: Arrangement;
-    /** Those lines: the fullest standard content in the longest interface language. */
+    /** Voll as a placed widget shows it. */
+    readonly arrangement: (input: PlanInput) => Arrangement;
+    /** The lines of its Kartenkopf: the fullest standard content in the longest interface language. */
     readonly headLines: KartenkopfLines;
     /** How much higher than its least the picture of a placed widget is, in px. */
-    readonly more?: number;
+    readonly extraHeight?: number;
     readonly stage: (box: MeasuredBox, input?: PlanInput) => SizeStage;
     readonly plan: (stage: DrawnStage, box: MeasuredBox, input?: PlanInput) => Plan;
     /** Whether a plan of Voll draws that arrangement. */
@@ -194,7 +194,7 @@ export interface StartRule<Plan> {
  * @param rule - What the type says of it.
  * @param rule.arrangement - Voll as a placed widget shows it.
  * @param rule.headLines - The lines of its Kartenkopf.
- * @param rule.more - How much higher the picture is than its least.
+ * @param rule.extraHeight - How much higher the picture is than its least.
  * @param rule.stage - The stage of a box.
  * @param rule.plan - The plan of a stage.
  * @param rule.draws - Whether a plan draws it.
@@ -203,16 +203,17 @@ export interface StartRule<Plan> {
 export function startOf<Plan extends { readonly sizes: { readonly scale: number } }>({
     arrangement,
     headLines,
-    more = 0,
+    extraHeight = 0,
     stage,
     plan,
     draws,
 }: StartRule<Plan>): StartArrangement {
+    const counted = arrangement({ headLines });
     const start: Arrangement = {
-        ...arrangement,
+        ...counted,
         need: (...at) => {
-            const { width, height } = arrangement.need(...at);
-            return { width, height: height + more };
+            const { width, height } = counted.need(...at);
+            return { width, height: height + extraHeight };
         },
     };
     return startArrangementOf({

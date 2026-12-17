@@ -190,7 +190,7 @@ export const LIGHT_TRACE_START_HEAD: KartenkopfLines = { name: 16, second: 32 };
 
 /** The Start-Anordnung of the widget „Lichtspur“: the names beside the lanes. */
 export const LIGHT_TRACE_START: StartArrangement = startOf({
-    arrangement: PLAN.voll(START_LAYOUT, { headLines: LIGHT_TRACE_START_HEAD }),
+    arrangement: input => PLAN.voll(START_LAYOUT, input),
     headLines: LIGHT_TRACE_START_HEAD,
     stage: lightTraceStage,
     plan: lightTracePlan,

@@ -45,9 +45,6 @@ export const HOUSE_GARDEN_DESIGN = {
     actionText: 15.5,
 } as const;
 
-/** The sizes of the parts below the Kartenkopf. */
-export type HouseGardenPartSizes = { readonly [Key in keyof typeof HOUSE_GARDEN_DESIGN]: number };
-
 /** The picture beside long words, and the small one: the plates of three beds stand beside each other in 11 px. */
 const LARGE_PICTURE: PictureNeed = { least: { width: 0, height: 240 }, design: { width: 0, height: 328 } };
 const SMALL_PICTURE: PictureNeed = { least: { width: 260, height: 180 }, design: { width: 340, height: 240 } };
@@ -162,7 +159,7 @@ export function holdsLine(
 
 /** The Start-Anordnung of the widget „Garten“: with the long words. */
 export const HOUSE_GARDEN_START: StartArrangement = startOf({
-    arrangement: PLAN.voll(START_LAYOUT, { headLines: HOUSE_GARDEN_START_HEAD }),
+    arrangement: input => PLAN.voll(START_LAYOUT, input),
     headLines: HOUSE_GARDEN_START_HEAD,
     stage: houseGardenStage,
     plan: houseGardenPlan,

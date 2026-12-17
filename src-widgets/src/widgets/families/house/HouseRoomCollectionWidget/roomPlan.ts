@@ -163,9 +163,9 @@ const START_WINDOW = 28;
 
 /** The Start-Anordnung of the widget „Raum“: a window to look at. */
 export const ROOM_START: StartArrangement = startOf({
-    arrangement: PLAN.voll(START_LAYOUT, { headLines: ROOM_START_HEAD }),
+    arrangement: input => PLAN.voll(START_LAYOUT, input),
     headLines: ROOM_START_HEAD,
-    more: START_WINDOW,
+    extraHeight: START_WINDOW,
     stage: roomStage,
     plan: roomPlan,
     draws: ({ layout }) => layout?.labels === true,

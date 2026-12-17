@@ -50,9 +50,6 @@ export const HOUSE_OVERVIEW_DESIGN = {
     actionText: 15.5,
 } as const;
 
-/** The sizes of the parts below the Kartenkopf. */
-export type HouseOverviewPartSizes = { readonly [Key in keyof typeof HOUSE_OVERVIEW_DESIGN]: number };
-
 /**
  * The large picture: the names of the rooms stand in it in 11 px, with seven characters in the narrowest slot and ten
  * in most (`shared/drawing/places`).
@@ -206,7 +203,7 @@ export function houseOverviewPlan(
  * The Start-Anordnung of the widget „Haus“: „Alles aus“ in its own row, which needs the smaller box.
  */
 export const HOUSE_OVERVIEW_START: StartArrangement = startOf({
-    arrangement: PLAN.voll(START_LAYOUT, { headLines: HOUSE_OVERVIEW_START_HEAD }),
+    arrangement: input => PLAN.voll(START_LAYOUT, input),
     headLines: HOUSE_OVERVIEW_START_HEAD,
     stage: houseOverviewStage,
     plan: houseOverviewPlan,
