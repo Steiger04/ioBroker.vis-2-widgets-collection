@@ -4,8 +4,8 @@
  * @module widgets/families/house/shared/drawing/Sprinkler
  * @remarks
  * In a `Drawing`, from the upper left corner of the bed's box at 0/0. Full water is water the valve reports. While the
- * valve is told something, or does not answer, the water is pale: it may be running. A valve that reports closed, and
- * one nobody knows anything of, has the sprinkler alone; what is known stands on the plate and is read aloud.
+ * valve is told something, or does not answer, the water is pale: it may be running. A valve that reports closed,
+ * one that waits for its turn and one nobody knows anything of have the sprinkler alone; what is known stands on the plate and is read aloud.
  */
 import type { ReactElement } from 'react';
 

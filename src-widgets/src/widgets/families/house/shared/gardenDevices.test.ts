@@ -39,6 +39,7 @@ const HERBS: BedDevice = {
     },
     stop: { oid: 'demo.0.water', value: 'STOP', stopsAll: true },
     remaining: { oid: 'demo.0.rest', form: 'clock' },
+    queue: { oid: 'demo.0.queue', mapping: { waiting: ['wait', 'break'] } },
     minutes: 10,
     tooLongAfter: 45,
 };
@@ -47,7 +48,7 @@ describe('a Beet of the stored list', () => {
     it('reads back with all its data points', () => {
         const { name: _name, ...stored } = HERBS;
         expect(bed(stored)).toEqual(HERBS);
-        expect(pointsOf(HERBS)).toEqual(['demo.0.soil', 'demo.0.valve', 'demo.0.water', 'demo.0.rest']);
+        expect(pointsOf(HERBS)).toEqual(['demo.0.soil', 'demo.0.valve', 'demo.0.water', 'demo.0.rest', 'demo.0.queue']);
     });
 
     it('reads without any as a Beet with the defaults', () => {

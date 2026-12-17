@@ -81,6 +81,15 @@ const GARDEN_DONE: Readonly<Record<GardenDeed, string>> = {
     dock: 'house_maeher_zurueck_wo',
 };
 
+/** What is said of those whose turn has not come; a mower says no such thing. */
+const GARDEN_WAITS: Readonly<Record<GardenDeed, string>> = {
+    water: 'house_wartet_auf_wasser_wo',
+    // It is not off: the device waters it as soon as it comes to it, if only for a moment.
+    stop: 'house_noch_in_warteschlange_wo',
+    go: 'house_nicht_reagiert',
+    dock: 'house_nicht_reagiert',
+};
+
 /** What is said of those that did not answer, and of those that could not be told. */
 const GARDEN_SILENT: Readonly<Record<GardenDeed, string>> = {
     water: 'house_ventil_antwortet_nicht_wo',
@@ -106,6 +115,7 @@ const GARDEN_REFUSED: Readonly<Record<GardenDeed, string>> = {
 export function gardenOutcomeText({ told }: GardenOutcome): string {
     const keyOf: Readonly<Record<GardenResult, Readonly<Record<GardenDeed, string>>>> = {
         done: GARDEN_DONE,
+        waits: GARDEN_WAITS,
         silent: GARDEN_SILENT,
         refused: GARDEN_REFUSED,
     };

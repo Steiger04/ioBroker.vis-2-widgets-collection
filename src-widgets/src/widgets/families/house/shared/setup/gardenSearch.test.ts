@@ -241,6 +241,10 @@ describe('sprinklecontrol', () => {
             },
             stop: { oid: `${ID}.runningTime`, value: '0' },
             remaining: { oid: `${ID}.countdown`, form: 'clock' },
+            queue: {
+                oid: `${ID}.sprinklerState`,
+                mapping: { waiting: ['wait', 'break', 'off(Boost)', 'Irrigation ban', 'extBreak'] },
+            },
             minutes: 15,
             tooLongAfter: 60,
         });

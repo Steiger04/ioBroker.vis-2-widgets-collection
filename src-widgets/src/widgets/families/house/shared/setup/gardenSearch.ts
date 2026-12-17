@@ -195,6 +195,14 @@ const remoteOf = (at: Stand['at']): Pick<MowerDevice, 'go' | 'dock'> => ({
     ...given('dock', command(at('remote.dock'), true)),
 });
 
+/**
+ * What „sprinklerState“ of sprinklecontrol says of a circle that has an order and a closed valve: its turn has not come
+ * (not enough pressure or flow for one more), the break between two intervals, one that is boosted goes before, no
+ * watering at this time of the day, and the break the user has made. Whether the valve is open it does not say reliably:
+ * it turns „off“ as soon as the automatic is turned off, before the valve has closed.
+ */
+const WAITS_IN_SPRINKLECONTROL = ['wait', 'break', 'off(Boost)', 'Irrigation ban', 'extBreak'];
+
 /** The adapters, each with what its source says. */
 const ADAPTERS: readonly Adapter[] = [
     {
@@ -285,6 +293,7 @@ const ADAPTERS: readonly Adapter[] = [
                 ...given('start', timed(at('runningTime'), { unit: 'min', written: 'text' })),
                 ...given('stop', command(at('runningTime'), '0')),
                 ...given('remaining', left(at('countdown'), 'clock')),
+                ...given('queue', mapped(at('sprinklerState'), { waiting: WAITS_IN_SPRINKLECONTROL })),
             });
         },
     },

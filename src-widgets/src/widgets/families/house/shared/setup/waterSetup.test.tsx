@@ -115,6 +115,35 @@ describe('the valve of a Beet', () => {
     });
 });
 
+describe('the queue of an adapter that waters one after the other', () => {
+    const QUEUE = 'demo.0.queue';
+    const LABEL = 'Data point of the queue';
+    const queue = { oid: QUEUE, mapping: { waiting: ['wait', 'break'] } } as const;
+    const objects = { [QUEUE]: { name: 'Queue', type: 'string' } };
+
+    it('stands in the window only where the search has bound it', async () => {
+        await openBed({ valve: REPORTING });
+        expect(group(LABEL)).toBeNull();
+    });
+
+    it('is what the valve reports while the Beet waits, and can be taken out', async () => {
+        const { server } = await openBed({ valve: REPORTING, queue }, { objects, values: { [QUEUE]: 'wait' } });
+        expect(group('Valve').textContent).toContain('Reports right now: waiting for water');
+        await press(`Remove data point: ${LABEL}`);
+        expect(group(LABEL)).toBeNull();
+        expect(group('Valve').textContent).toContain('Reports right now: water off');
+        await press('Apply');
+        expect(bedOf(server)).not.toHaveProperty('queue');
+    });
+
+    it('goes with its valve', async () => {
+        const { server } = await openBed({ valve: REPORTING, queue }, { objects });
+        await bind('Valve', SWITCH);
+        await press('Apply');
+        expect(bedOf(server)).not.toHaveProperty('queue');
+    });
+});
+
 describe('from when on water runs too long', () => {
     const TOO_LONG = 'Runs too long after (minutes)';
 

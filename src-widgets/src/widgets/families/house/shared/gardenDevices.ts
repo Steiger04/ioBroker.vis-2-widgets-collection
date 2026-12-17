@@ -31,6 +31,8 @@ export const GARDEN_KINDS = ['bed', 'mower', 'barrel'] as const;
 export const GARDEN_STATES = {
     moisture: ['dry', 'moist'],
     valve: ['open', 'closed'],
+    /** Its valve is closed and opens as soon as the adapter has come to it. Every other value says nothing. */
+    queue: ['waiting'],
     /** `ready`: it idles and does not say where. `docked`: in the station, charging or not. */
     mower: ['mowing', 'returning', 'docked', 'ready', 'paused', 'stuck', 'off'],
 } as const;
@@ -132,6 +134,11 @@ export interface BedDevice extends GardenDeviceBase {
     readonly stop?: WateringStop;
     /** How long the water still runs: in seconds, minutes, or as „mm:ss“ or „h:mm:ss“. */
     readonly remaining?: { readonly oid: string; readonly form: (typeof REMAINING_FORMS)[number] };
+    /**
+     * What an adapter that waters one after the other reports of that. It never says whether the valve is open: only of
+     * a closed one that water is still to come.
+     */
+    readonly queue?: MappedPoint<GardenStateOf<'queue'>>;
     /** How long it is watered, see {@link WATERING_MINUTES}. */
     readonly minutes: number;
     /** From when on water runs too long, see {@link TOO_LONG_MINUTES}. */
@@ -306,6 +313,7 @@ export function readGardenDevice(kind: GardenKind, base: GardenDeviceBase, store
                 ...given('start', readStart(stored.start)),
                 ...given('stop', readStop(stored.stop)),
                 ...(form && oidOf(remaining.oid) ? { remaining: { oid: oidOf(remaining.oid), form } } : {}),
+                ...given('queue', readMapped(stored.queue, GARDEN_STATES.queue)),
                 minutes: minutesOf(stored.minutes, WATERING_MINUTES),
                 tooLongAfter: minutesOf(stored.tooLongAfter, TOO_LONG_MINUTES),
             };
@@ -343,7 +351,7 @@ export function readGardenDevice(kind: GardenKind, base: GardenDeviceBase, store
 function partsOf(device: GardenDevice): readonly (string | undefined)[] {
     switch (device.kind) {
         case 'bed': {
-            const { moisture, valve, start, stop, remaining } = device;
+            const { moisture, valve, start, stop, remaining, queue } = device;
             return [
                 moisture?.oid,
                 valve?.oid,
@@ -351,6 +359,7 @@ function partsOf(device: GardenDevice): readonly (string | undefined)[] {
                 start?.form === 'separate' ? start.duration.oid : undefined,
                 stop?.oid,
                 remaining?.oid,
+                queue?.oid,
             ];
         }
         case 'mower': {
@@ -382,7 +391,7 @@ export function valvePointsOf(device: GardenDevice): readonly string[] {
     if (device.kind !== 'bed') {
         return [];
     }
-    const { valve, start, stop } = device;
+    const { valve, queue, start, stop } = device;
     const standing = stop?.resetsDuration && start?.form === 'separate' ? start.duration.oid : undefined;
-    return [valve?.oid, stop?.oid, standing].filter((oid): oid is string => !!oid);
+    return [valve?.oid, queue?.oid, stop?.oid, standing].filter((oid): oid is string => !!oid);
 }

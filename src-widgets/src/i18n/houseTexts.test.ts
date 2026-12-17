@@ -57,6 +57,11 @@ const WATER_UNCERTAIN = [
     'house_chip_zu_lange',
     'house_zu_lange',
     'house_stoppt_nicht_wo',
+    'house_wartet',
+    'house_wartet_auf_wasser',
+    'house_wartet_auf_wasser_wo',
+    'house_noch_in_warteschlange_wo',
+    'house_chip_wartet',
 ];
 /** The stems of off, stopped and closed. Where one is also part of another word, the pattern ends at the word. */
 const WATER_OFF: Record<string, RegExp> = {

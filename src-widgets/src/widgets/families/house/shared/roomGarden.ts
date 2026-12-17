@@ -16,7 +16,7 @@ import { wateredBeds, type WateredBed } from './valves';
 import type { OperatedWater, WaterStatus } from './waterStatus';
 
 /** What is said of the water of a room, the trouble first. */
-export type RoomWater = 'unclear' | 'tooLong' | 'unreadable' | 'running' | 'opening' | 'closing' | 'off';
+export type RoomWater = 'unclear' | 'tooLong' | 'unreadable' | 'running' | 'opening' | 'closing' | 'waiting' | 'off';
 
 /** The garden of a room. */
 export interface RoomGarden {
@@ -50,7 +50,7 @@ function waterOfRoom(beds: readonly WateredBed[], incomplete: boolean): readonly
         ...(beds.some(({ tooLong }) => tooLong) ? (['tooLong'] as const) : []),
         ...(has('unreadable') ? (['unreadable'] as const) : []),
     ];
-    const goesOn = (['running', 'opening', 'closing'] as const).find(kind =>
+    const goesOn = (['running', 'opening', 'closing', 'waiting'] as const).find(kind =>
         beds.some(({ status, tooLong }) => status.kind === kind && !tooLong),
     );
     const isOff = beds.length > 0 && !incomplete && beds.every(({ status }) => status.kind === 'off');

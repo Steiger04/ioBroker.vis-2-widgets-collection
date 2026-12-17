@@ -72,6 +72,43 @@ describe('the water of a Beet', () => {
         });
     });
 
+    describe('in the queue of its adapter', () => {
+        const queue = { oid: 'demo.0.queue', mapping: { waiting: ['wait', 'break'] } };
+        const queued = (val: ioBroker.StateValue, valve = 'CLOSED', part: Partial<BedDevice> = {}): unknown =>
+            waterWith(said(valve), { 'demo.0.queue': said(val, { ts: 4000, lc: 3000 }) }, { queue, ...part });
+
+        it('waits while its valve is closed, and is off once it waits no more', () => {
+            expect(queued('wait')).toEqual({ kind: 'waiting', since: 3000, at: 4000 });
+            expect(queued('break')).toMatchObject({ kind: 'waiting' });
+            // When it left the queue is a report of being closed as well.
+            expect(queued('off')).toEqual({ kind: 'closed', since: 1000, at: 4000 });
+        });
+
+        it('runs or is in doubt by its valve alone', () => {
+            expect(queued('wait', 'MANUAL')).toMatchObject({ kind: 'open' });
+            expect(queued('off', 'MANUAL')).toMatchObject({ kind: 'open' });
+            expect(queued('wait', 'HELD')).toEqual({ kind: 'unreadable', value: 'HELD' });
+        });
+
+        it('is not called off before it has said whether it waits', () => {
+            expect(waterWith(said('CLOSED'), {}, { queue })).toEqual({ kind: 'pending' });
+            const gone = { 'demo.0.queue': { state: null, exists: false } };
+            expect(waterWith(said('CLOSED'), gone, { queue })).toMatchObject({ kind: 'closed' });
+        });
+
+        it('says anew that it waits where its adapter has only confirmed what it was told', () => {
+            const stop = { oid: 'demo.0.run', value: '0' };
+            const told = (part: Partial<ioBroker.State>): unknown =>
+                waterWith(
+                    said('CLOSED'),
+                    { 'demo.0.queue': said('wait', { ts: 4000, lc: 3000 }), 'demo.0.run': said('0', part) },
+                    { queue, stop },
+                );
+            expect(told({ ts: 9000, ack: false })).toMatchObject({ kind: 'waiting', at: 4000 });
+            expect(told({ ts: 9000 })).toMatchObject({ kind: 'waiting', at: 9000 });
+        });
+    });
+
     describe('how long it still runs', () => {
         const left = (val: ioBroker.StateValue, form: 's' | 'min' | 'clock', valve = 'MANUAL'): unknown =>
             (

@@ -72,6 +72,8 @@ export function waterText(status: WaterStatus, said: Said): string | undefined {
             return translate('house_oeffnet');
         case 'closing':
             return translate('house_schliesst');
+        case 'waiting':
+            return translate('house_wartet');
         case 'unclear':
             return translate('house_ventil_unklar');
         case 'unreadable':
@@ -102,6 +104,8 @@ export function waterSaid(status: WaterStatus, said: Said): string | undefined {
             return translate('house_ventil_oeffnet');
         case 'closing':
             return translate('house_ventil_schliesst');
+        case 'waiting':
+            return translate('house_wartet_auf_wasser');
         case 'unclear':
             return translate('house_ventil_schweigt');
         case 'unreadable':
@@ -163,6 +167,7 @@ export function waterParts(beds: readonly WateredBed[]): WaterParts {
             ),
             ...namedIn('house_ventil_oeffnet_wo', 'opening'),
             ...namedIn('house_ventil_schliesst_wo', 'closing'),
+            ...namedIn('house_wartet_auf_wasser_wo', 'waiting'),
         ],
         unreadable: namedIn('house_ventil_unlesbar_wo', 'unreadable'),
         off:

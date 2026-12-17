@@ -173,7 +173,7 @@ export function outdoorRoomsOf({ list, situation }: ListedHouse, lang: string): 
 }
 
 /** Where the water of a bed stands while there is something to stop. */
-const TO_STOP: readonly WaterStatus['kind'][] = ['running', 'opening', 'closing', 'unclear'];
+const TO_STOP: readonly WaterStatus['kind'][] = ['running', 'opening', 'closing', 'waiting', 'unclear'];
 
 /** The beds by what is to be said of them. */
 const groupsOf = (

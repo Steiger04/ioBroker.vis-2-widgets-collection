@@ -57,6 +57,9 @@ const VALVE_LABELS: Readonly<Record<GardenStateOf<'valve'>, string>> = {
     closed: 'house_setup_state_valve_closed',
 };
 
+/** The same of the queue of its adapter. */
+const QUEUE_LABELS: Readonly<Record<GardenStateOf<'queue'>, string>> = { waiting: 'house_setup_state_waiting' };
+
 /** The forms of a start, in the order they are offered. */
 const FORMS: Readonly<Record<WateringStart['form'], string>> = {
     duration: 'house_setup_start_form_duration',
@@ -161,6 +164,43 @@ function ValveField({ bed, onChange, connection, theme }: WaterFieldsProps): Rea
                     />
                 </Box>
             )}
+        </DataPointField>
+    );
+}
+
+/**
+ * What an adapter that waters one after the other says of that. Only the search binds it, so nobody is asked for it who
+ * has no such adapter.
+ */
+function QueueField({
+    bed,
+    queue,
+    onChange,
+    connection,
+    theme,
+}: WaterFieldsProps & { readonly queue: NonNullable<BedDevice['queue']> }): ReactElement {
+    const common = useCommon(connection, queue.oid);
+    return (
+        <DataPointField
+            connection={connection}
+            theme={theme}
+            label={translate('house_setup_queue')}
+            oid={queue.oid}
+            without=""
+            warning={common === null ? translate('house_setup_object_missing') : undefined}
+            onChoose={oid => onChange(one => ({ ...one, queue: { oid } }))}
+            onRemove={() => onChange(one => withoutBedPart(one, 'queue'))}
+        >
+            <ValueMappingRows
+                name={`${bed.id}-queue`}
+                shape={{ keys: GARDEN_STATES.queue, additions: [] }}
+                labels={QUEUE_LABELS}
+                missingNotice="house_setup_queue_assign"
+                object={common && { type: common.type, commonStates: Object.fromEntries(valueListOf(common) ?? []) }}
+                mapping={queue.mapping}
+                onChange={mapping => onChange(one => ({ ...one, queue: { oid: queue.oid, mapping } }))}
+            />
+            <InfoBox text={translate('house_setup_queue_note')} />
         </DataPointField>
     );
 }
@@ -386,6 +426,12 @@ export default function WaterFields(props: WaterFieldsProps): ReactElement {
     return (
         <>
             <ValveField {...props} />
+            {props.bed.queue && (
+                <QueueField
+                    {...props}
+                    queue={props.bed.queue}
+                />
+            )}
             <StartField {...props} />
             <DurationPointField {...props} />
             <EndFields {...props} />

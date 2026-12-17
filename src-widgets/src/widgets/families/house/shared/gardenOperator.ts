@@ -14,7 +14,7 @@
  *   duration would stay open, one closed with it would open again.
  * - **Done** is what the device reports anew after it was told, in {@link REPORT_MS}; that is long, as some are asked
  *   only once a minute. Until then it is `asked`, then in doubt (`silent`) until it says so after all. What else the
- *   user operates changes nothing about that doubt.
+ *   user operates changes nothing about that doubt. Nor is there any where the device says that its turn has not come.
  * - **One after the other, none holding up the others:** the next has its turn after {@link PACE_MS} at the latest.
  * - **Stopping never waits for another device.** It goes out beside what is under way, and what has not been opened yet
  *   is not opened. What it takes itself may still have to be read; nothing is sent before, and the others go first.
@@ -43,10 +43,10 @@ const GAP_MS = 200;
 const GATHER_MS = 1_000;
 
 /**
- * What became of a device that was told something: it did, it did not answer, or it was never told, because that was not
- * possible or ioBroker refused.
+ * What became of a device that was told something: it did, its turn has not come, it did not answer, or it was never told,
+ * because that was not possible or ioBroker refused.
  */
-export type GardenResult = 'done' | 'silent' | 'refused';
+export type GardenResult = 'done' | 'waits' | 'silent' | 'refused';
 
 /** What became of something the user did in the garden. */
 export interface GardenOutcome {
@@ -231,7 +231,8 @@ export function createGardenOperator(
         for (const [id, { deed, before }] of [...silent]) {
             const now = reportOf(deed, id);
             // That it still runs is no answer to a stop. To anything else whatever a device says is one: it tells.
-            const answered = now && isCurrent(deed) && isNew(before, now) && (now.done || !GARDEN_DEEDS[deed].urgent);
+            const isAnswer = now && (now.done || now.waits || !GARDEN_DEEDS[deed].urgent);
+            const answered = isAnswer && isCurrent(deed) && isNew(before, now);
             if (now?.point !== before.point || answered) {
                 silent.delete(id);
                 changed = true;
@@ -318,9 +319,10 @@ export function createGardenOperator(
         own.sent = true;
         own.timer = setTimeout(() => {
             const now = reportOf(deed, id);
+            const hasAnswered = !!now && isNew(own.before, now);
             // It has said since that it did not: there is no doubt then.
-            const isKnown = !GARDEN_DEEDS[deed].urgent && now && isNew(own.before, now);
-            settle(isKnown ? 'refused' : 'silent');
+            const isKnown = hasAnswered && !GARDEN_DEEDS[deed].urgent;
+            settle(hasAnswered && now.waits && isCurrent(deed) ? 'waits' : isKnown ? 'refused' : 'silent');
         }, REPORT_MS);
         if (!written) {
             written = send(command.command);

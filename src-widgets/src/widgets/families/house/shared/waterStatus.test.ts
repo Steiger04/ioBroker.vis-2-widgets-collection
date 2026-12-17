@@ -33,6 +33,14 @@ describe('where the water of a bed stands', () => {
         expect(status(OPEN, { silent: 'stop' })).toBe('unclear');
     });
 
+    it('waits where its device has it in a queue, whatever it was told', () => {
+        const waiting: Water = { kind: 'waiting' };
+        expect(status(waiting)).toBe('waiting');
+        expect(status(waiting, { asked: 'water' })).toBe('waiting');
+        expect(status(waiting, { asked: 'stop' })).toBe('waiting');
+        expect(status(waiting, { silent: 'stop' })).toBe('unclear');
+    });
+
     it('closes, then is in doubt where another widget has told it to stop', () => {
         const told: Water = { kind: 'open', told: TOLD };
         expect(status(told, { now: TOLD + REPORT_MS - 1 })).toBe('closing');

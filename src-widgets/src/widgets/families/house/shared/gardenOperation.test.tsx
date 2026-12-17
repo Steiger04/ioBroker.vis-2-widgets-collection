@@ -550,3 +550,80 @@ describe('the rest of the house', () => {
         expect(written()).toEqual(['lantern false']);
     });
 });
+
+describe('a device that waters one Beet after the other', () => {
+    /** A Beet of which its adapter says that it is in the queue, and that takes both commands at one data point. */
+    const queued = (id: string): BedDevice =>
+        bed(id, {
+            start: {
+                form: 'duration',
+                oid: `demo.0.${id}.run`,
+                duration: { unit: 'min', written: 'text' },
+                ends: 'adapter',
+            },
+            stop: { oid: `demo.0.${id}.run`, value: '0' },
+            queue: { oid: `demo.0.${id}.queue`, mapping: { waiting: ['wait'] } },
+        });
+    const NOT_QUEUED = { 'demo.0.herbs.queue': 'off', 'demo.0.salad.queue': 'off' };
+
+    it('raises no alarm for the one that waits, and says so', async () => {
+        const { server, water, valve, asked, silent } = await operate([queued('herbs'), queued('salad')], {
+            values: NOT_QUEUED,
+        });
+        await water('herbs', 'salad');
+        await server.report('demo.0.herbs.queue', 'wait');
+        await valve('herbs', true);
+        await pass(5_000);
+        await server.report('demo.0.salad.queue', 'wait');
+        expect(asked()).toEqual({ salad: 'water' });
+        await pass(2 * MINUTE);
+        expect([asked(), silent()]).toEqual([{}, {}]);
+        expect(said()).toBe('Waiting for water: Salad');
+    });
+
+    it('says that the water runs where its turn comes soon', async () => {
+        const { server, water, valve } = await operate([queued('herbs')], { values: NOT_QUEUED });
+        await water('herbs');
+        await server.report('demo.0.herbs.queue', 'wait');
+        await pass(MINUTE);
+        await valve('herbs', true);
+        expect(said()).toBe('Water is running: Herbs');
+    });
+
+    it('still raises the alarm where nothing answers', async () => {
+        const { water, silent } = await operate([queued('herbs')], { values: NOT_QUEUED });
+        await water('herbs');
+        await pass(2 * MINUTE);
+        expect(silent()).toEqual({ herbs: 'water' });
+    });
+
+    it('takes the doubt back once it says that it waits', async () => {
+        const { server, water, silent } = await operate([queued('herbs')], { values: NOT_QUEUED });
+        await water('herbs');
+        await pass(2 * MINUTE);
+        await server.report('demo.0.herbs.queue', 'wait');
+        expect(silent()).toEqual({});
+    });
+
+    it('is not told to water again, but can be stopped, and is not called off as long as it waits', async () => {
+        const { server, now, stop, silent, written } = await operate([queued('herbs')], {
+            values: { 'demo.0.herbs.queue': 'wait' },
+        });
+        expect(now().garden('water', ['herbs'])).toBeUndefined();
+        await stop('herbs');
+        expect(written()).toEqual(['herbs.run 0']);
+        await server.report('demo.0.herbs.run', '00:00');
+        await pass(MINUTE);
+        expect(said()).not.toContain('off');
+        await pass(MINUTE);
+        expect(silent()).toEqual({});
+        expect(said()).toBe('Still in the queue: Herbs');
+    });
+
+    it('is off once it has left the queue without its valve having opened', async () => {
+        const { server, stop } = await operate([queued('herbs')], { values: { 'demo.0.herbs.queue': 'wait' } });
+        await stop('herbs');
+        await server.report('demo.0.herbs.queue', 'off');
+        expect(said()).toBe('Water is off: Herbs');
+    });
+});

@@ -116,9 +116,11 @@ export function waterCounter(beds: readonly WateredBed[], current: boolean, lang
               ? word(translate('house_oeffnet'))
               : has('closing')
                 ? word(translate('house_schliesst'))
-                : beds.every(({ status }) => status.kind === 'off')
-                  ? word(translate('house_wasser_aus_kurz'))
-                  : word(UNKNOWN);
+                : has('waiting')
+                  ? word(translate('house_wartet'))
+                  : beds.every(({ status }) => status.kind === 'off')
+                    ? word(translate('house_wasser_aus_kurz'))
+                    : word(UNKNOWN);
     const unsure = has('unclear') || unreadable > 0;
     const doubts = unreadable ? [translate('house_n_nicht_lesbar', String(unreadable))] : [];
     return {
@@ -142,6 +144,13 @@ export interface WaterLine extends WaterParts {
     /** What goes on first, beside that value, in fewer words. */
     readonly goingOnInShort: readonly string[];
 }
+
+/** What is said where no water runs but something is under way, what comes first at the top. */
+const CHANGING = [
+    ['opening', 'house_chip_oeffnet'],
+    ['closing', 'house_chip_schliesst'],
+    ['waiting', 'house_chip_wartet'],
+] as const;
 
 /** The chip and the tile's value while something goes on. */
 function goingOnTexts(
@@ -168,11 +177,7 @@ function goingOnTexts(
             value: translate('house_chip_laeuft'),
         };
     }
-    const key = ofKind(beds, 'opening').length
-        ? 'house_chip_oeffnet'
-        : ofKind(beds, 'closing').length
-          ? 'house_chip_schliesst'
-          : undefined;
+    const [, key] = CHANGING.find(([kind]) => ofKind(beds, kind).length > 0) ?? [];
     return key ? { chip: translate(key), value: translate(key) } : undefined;
 }
 

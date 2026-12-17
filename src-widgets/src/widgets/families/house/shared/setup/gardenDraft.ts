@@ -46,10 +46,10 @@ export const withMoistureFrom = (bed: BedDevice, oid: string, common: ioBroker.S
 });
 
 /** The parts of a Beet that can be left out. */
-export type BedPart = 'moisture' | 'valve' | 'start' | 'stop' | 'remaining';
+export type BedPart = 'moisture' | 'valve' | 'start' | 'stop' | 'remaining' | 'queue';
 
 /**
- * A Beet without one of its parts.
+ * A Beet without one of its parts. The queue belongs to its valve and goes with it.
  *
  * @param bed - The Beet.
  * @param part - The part.
@@ -57,7 +57,7 @@ export type BedPart = 'moisture' | 'valve' | 'start' | 'stop' | 'remaining';
  */
 export function withoutBedPart(bed: BedDevice, part: BedPart): BedDevice {
     const { [part]: _before, ...rest } = bed;
-    return rest;
+    return part === 'valve' ? withoutBedPart(rest, 'queue') : rest;
 }
 
 /**
@@ -83,7 +83,7 @@ export const withMoistureRating = (bed: BedDevice, mapping: NonNullable<BedMoist
     bed.moisture ? { ...bed, moisture: { oid: bed.moisture.oid, mapping } } : bed;
 
 /**
- * A Beet whose valve reports at a data point with a Wertezuordnung.
+ * A Beet whose valve reports at a data point with a Wertezuordnung. Another data point leaves the queue of the one before.
  *
  * @param bed - The Beet.
  * @param oid - The id of the data point.
@@ -95,7 +95,7 @@ export const withValveAt = (
     oid: string,
     mapping?: MappedPoint<'open' | 'closed'>['mapping'],
 ): BedDevice => ({
-    ...bed,
+    ...(oid === bed.valve?.oid ? bed : withoutBedPart(bed, 'queue')),
     valve: { oid, ...(mapping && !isEmptyMapping(mapping) ? { mapping } : {}) },
 });
 

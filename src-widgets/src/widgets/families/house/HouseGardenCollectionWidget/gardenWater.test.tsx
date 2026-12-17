@@ -192,6 +192,42 @@ describe('the water of the beds', () => {
         expect(text()).toContain('1 dry');
     });
 
+    describe('in the queue of their adapter', () => {
+        const queued = (id: string): BedDevice =>
+            bed(id, { queue: { oid: `demo.0.${id}.queue`, mapping: { waiting: ['wait'] } } });
+        const waits = (server: HouseServer): void => {
+            server.holdObject('demo.0.herbs.queue', { type: 'string' });
+            server.hold('demo.0.herbs.queue', 'wait');
+        };
+
+        it('wait, neither off nor in trouble, and no water is drawn', async () => {
+            const { heard, text, plates, main, tap, container } = await show([[queued('herbs')], [bed('salad')]], {
+                before: waits,
+            });
+            expect(heard()[0]).toContain('Herbs: soil moisture 42%, moist enough, waiting for water');
+            expect(text()).toContain('Waiting for water: Herbs');
+            expect(text()).not.toContain('Water off');
+            expect(text()).not.toContain('unclear');
+            expect(
+                container.querySelector('[data-garden-water="waiting"] path + path, [data-garden-water="waiting"] g'),
+            ).toBeNull();
+            expect(main()?.textContent).toBe('Stop the water');
+            await tap(counter(container, 'water'));
+            expect(plates()).toEqual(['waiting', 'off']);
+        });
+
+        it('are stopped by a tap', async () => {
+            const { bedOf, tap, written } = await show([[queued('herbs')]], { before: waits });
+            await tap(bedOf('herbs'));
+            expect(written()).toEqual(['herbs.halt true']);
+        });
+
+        it('say so in the tile', async () => {
+            const { text } = await show([[queued('herbs')]], { box: TILE, before: waits });
+            expect(text()).toContain('Waiting');
+        });
+    });
+
     it('says in the tile how long it runs', async () => {
         const { text } = await show([[bed('herbs'), { valve: true, left: 5 }]], { box: TILE });
         expect(text()).toContain('5 min');

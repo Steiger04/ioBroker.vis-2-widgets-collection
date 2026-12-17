@@ -31,6 +31,8 @@ export type GardenDeed = 'water' | 'stop' | 'go' | 'dock';
 export interface DeedReport {
     /** Whether it is done. */
     readonly done: boolean;
+    /** Whether it says that it has not come to it yet: that is an answer, and the water does not run. */
+    readonly waits?: true;
     /** The data point that says so: another one is another device. */
     readonly point: string;
     /** When it was reported last, and since when its value is so (ms). */
@@ -72,6 +74,7 @@ const valveReport =
         const { water, device } = bed;
         return {
             done: water.kind === wanted,
+            ...(water.kind === 'waiting' ? { waits: true } : {}),
             point: device.valve?.oid ?? '',
             ...('at' in water ? { at: water.at } : {}),
             ...('since' in water ? { since: water.since } : {}),

@@ -28,7 +28,8 @@ export type WaterStatus =
     | {
           /**
            * `opening`, `closing`: the valve was told so and has not reported it yet. `unclear`: it did not answer, the
-           * water may be running. The others: what the valve reports, `none` without one.
+           * water may be running. `waiting`: the valve is closed and opens once its turn has come, also where it was told
+           * to stop before that. The others: what the valve reports, `none` without one.
            */
           readonly kind: 'off' | 'opening' | 'closing' | 'unclear' | Exclude<Water['kind'], 'open' | 'closed'>;
       };
@@ -63,7 +64,7 @@ export function waterStatus(
     overdue: ReadonlySet<string>,
 ): WaterStatus {
     const deed = asked.get(id);
-    if (deed) {
+    if (deed && water.kind !== 'waiting') {
         return { kind: deed === 'stop' ? 'closing' : 'opening' };
     }
     if (silent.has(id) || overdue.has(id)) {

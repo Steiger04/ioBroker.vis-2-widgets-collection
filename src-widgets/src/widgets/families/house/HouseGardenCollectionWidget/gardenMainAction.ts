@@ -114,9 +114,12 @@ const closeAgain: Rule = ({ beds, garden }) => {
     return action && buttonOf('again', translate('house_nochmal_schliessen'), action);
 };
 
+/** What is to be stopped: what waits goes with what runs, else it would be the next to open. */
+const STOPPABLE: readonly WaterStatus['kind'][] = ['running', 'opening', 'waiting'];
+
 /** Water runs, or is about to: „Wasser stoppen“. While it closes there is nothing more to do. */
 const stopWater: Rule = ({ beds, garden }) => {
-    const action = garden('stop', idsOf(beds.filter(({ water }) => water === 'running' || water === 'opening')));
+    const action = garden('stop', idsOf(beds.filter(({ water }) => STOPPABLE.includes(water))));
     if (action) {
         return buttonOf('stop', translate('house_wasser_stoppen'), action);
     }

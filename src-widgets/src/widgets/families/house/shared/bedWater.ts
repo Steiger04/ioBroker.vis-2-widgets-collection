@@ -8,6 +8,9 @@
  * valve's report only while the Beet is not told anything there. How long the water still runs is what the device says,
  * and only while the valve is open; nothing is counted down here.
  *
+ * An adapter that waters one Beet after the other has some in its queue ({@link WaitingWater}): the valve is closed, and
+ * water is still to come. That is neither „off“ nor a valve that does not answer.
+ *
  * Whoever opened it — this widget, another one, a schedule or a hand at the tap —, it reads the same. So does a stop that
  * has not been carried out yet ({@link OpenWater.told}): every widget sees it, also after the page was loaded anew.
  *
@@ -35,9 +38,15 @@ export interface OpenWater extends Reported {
     readonly told?: number;
 }
 
+/** Water that is still to come: the valve is closed, and its adapter has the Beet in the queue. */
+export interface WaitingWater extends Reported {
+    readonly kind: 'waiting';
+}
+
 /** What is known of the water of a Beet. */
 export type Water =
     | OpenWater
+    | WaitingWater
     | ({ readonly kind: 'closed' } & Reported)
     /** Nobody knows: the valve reports nothing readable, or nothing reports it; `value` is what it says instead. */
     | { readonly kind: 'unreadable'; readonly value?: ioBroker.StateValue }
@@ -95,6 +104,42 @@ function toldToStop({ stop }: BedDevice, openSince: number | undefined, reports:
         : undefined;
 }
 
+/** When a point of time was the last one; `undefined` without any. */
+const latest = (...moments: readonly (number | undefined)[]): number | undefined => {
+    const known = moments.filter(moment => moment !== undefined);
+    return known.length ? Math.max(...known) : undefined;
+};
+
+/**
+ * The water of a Beet whose valve is closed: off, or still to come.
+ *
+ * @param bed - The Beet.
+ * @param valve - What its valve has reported.
+ * @param reports - What the data points have answered.
+ * @returns What is known of it.
+ */
+function closedWater(bed: BedDevice, valve: Reported, reports: DeviceReports): Water {
+    const { queue } = bed;
+    if (!queue) {
+        return { kind: 'closed', ...valve };
+    }
+    const state = reportedAt(queue.oid, bed, reports);
+    if (state === undefined) {
+        return { kind: 'pending' };
+    }
+    const point = readState(queue.oid, state);
+    const waits = point.kind === 'reported' && !!neutralOfDeviceValue(queue.mapping, GARDEN_STATES.queue, point.value);
+    // An adapter that was told to stop may leave the Beet in its queue and only confirm that it was told.
+    const told = waits ? toldAt(bed).map(oid => (oid ? reportedAt(oid, bed, reports)?.ts : undefined)) : [];
+    const at = latest(valve.at, state?.ts, ...told);
+    const since = waits ? point.lc : valve.since;
+    return {
+        kind: waits ? 'waiting' : 'closed',
+        ...(since === undefined ? {} : { since }),
+        ...(at === undefined ? {} : { at }),
+    };
+}
+
 /**
  * Reads the water of a Beet.
  *
@@ -124,7 +169,7 @@ export function waterOf(bed: BedDevice, reports: DeviceReports): Water {
         ...(state?.ts === undefined ? {} : { at: state.ts }),
     };
     if (kind === 'closed') {
-        return { kind, ...reported };
+        return closedWater(bed, reported, reports);
     }
     const remaining = remainingOf(bed, reports);
     const told = toldToStop(bed, point.lc, reports);
