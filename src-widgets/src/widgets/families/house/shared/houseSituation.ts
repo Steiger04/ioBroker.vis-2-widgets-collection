@@ -22,7 +22,8 @@
  * Water is the exception: the house is calm only while no valve is in trouble (`valves`).
  *
  * {@link houseSituation} is the only way to a Lage, and it hands out none that is not finished: what is known beyond the
- * reports goes in with them. Pure.
+ * reports goes in with them. Who leaves it out gets the Lage of a garden that was told nothing and is late with nothing:
+ * right for who operates the house or finds out what is late, not for who shows it. Pure.
  */
 import optionalNumber from '@/core/util/optionalNumber';
 import { neutralOfDeviceValue, type DeviceValue } from '@/widgets/families/shared/valueMapping';

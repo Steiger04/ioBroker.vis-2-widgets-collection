@@ -3,8 +3,8 @@
  *
  * @module widgets/families/house/HouseGoodNightCollectionWidget/goodNightView
  * @remarks
- * Guard rail „no false reassurance“: „Schlaf gut“ and the full moon come from `calm` of the Lage (`houseSituation`)
- * and from nothing else. What is not known keeps the moon from being full like something open does; without a
+ * Guard rail „no false reassurance“: „Schlaf gut“ and the full moon come from `calm` of the Lage, as
+ * `houseVerdict` hands it on, and from nothing else. What is not known keeps the moon from being full like something open does; without a
  * connection, and while there is smoke, nothing of it is lit. What a tap does is named as far as it goes: the widget can
  * not close a window, so it names the room. Where something is not known the word says that, and not how near the house
  * is to its rest, also while something is open.

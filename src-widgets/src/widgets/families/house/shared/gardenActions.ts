@@ -4,7 +4,7 @@
  *
  * @module widgets/families/house/shared/gardenActions
  * @remarks
- * A table and nothing else: `gardenOperator` writes, waits and names who did not answer for every entry alike. Another
+ * A table, and the orders that are under way in its words: `gardenOperator` writes, waits and names who did not answer for every entry alike. Another
  * thing to do is one more {@link GardenDeed} and its entry here.
  *
  * Whatever keeps a Beet from being watered belongs into `of` of its entry: it is asked when a widget offers the action,

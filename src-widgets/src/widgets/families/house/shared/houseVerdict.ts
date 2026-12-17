@@ -1,5 +1,5 @@
 /**
- * What can be said of the house as a whole (ADR-0147): the one judgement every widget starts from, before any words.
+ * What can be said of the house as a whole (ADR-0147): the one judgement behind what a widget says, before any words.
  *
  * @module widgets/families/house/shared/houseVerdict
  * @remarks
