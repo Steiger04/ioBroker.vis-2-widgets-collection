@@ -83,7 +83,7 @@ function reportedAt(oid: string, bed: BedDevice, reports: DeviceReports): ioBrok
 function remainingOf(bed: BedDevice, reports: DeviceReports): number | undefined {
     const { remaining } = bed;
     const point = remaining && readState(remaining.oid, reportedAt(remaining.oid, bed, reports));
-    if (!remaining || point?.kind !== 'reported') {
+    if (!remaining?.form || point?.kind !== 'reported') {
         return undefined;
     }
     let seconds: number | undefined;

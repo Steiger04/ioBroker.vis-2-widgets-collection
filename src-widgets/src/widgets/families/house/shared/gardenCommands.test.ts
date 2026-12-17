@@ -63,6 +63,10 @@ describe('watering a Beet', () => {
         );
     });
 
+    it('writes no duration of which nobody has said the unit', () => {
+        expect(startOf(bed({ start: asValue({ unit: undefined }) }), points(), [])).toEqual({ lacks: 'duration' });
+    });
+
     it.each<[string, Partial<WrittenDuration>, number, number | string]>([
         ['minutes', { unit: 'min' }, 15, 15],
         ['seconds', { unit: 's' }, 15, 900],

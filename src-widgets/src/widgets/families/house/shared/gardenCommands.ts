@@ -126,9 +126,13 @@ export const firstLack = (...lacks: readonly (Lack | undefined)[]): Lack | undef
  * @param written.unit - The unit.
  * @param written.max - The longest it takes.
  * @param written.step - The steps it counts in.
- * @returns The number, never 0: at least one step, at most the longest; `undefined` where there is none between them.
+ * @returns The number, never 0: at least one step, at most the longest; `undefined` where there is none between them,
+ *   or nobody has said the unit.
  */
 function durationNumber(minutes: number, { unit, max = Infinity, step }: WrittenDuration): number | undefined {
+    if (!unit) {
+        return undefined;
+    }
     const wanted = Math.min(unit === 's' ? minutes * 60 : minutes, max);
     // Steps of a tenth are none of a computer: a little more than the wanted one is still it.
     const number = step ? Number((Math.max(1, Math.floor(wanted / step + 1e-9)) * step).toFixed(6)) : wanted;

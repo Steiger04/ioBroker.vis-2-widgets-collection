@@ -109,6 +109,11 @@ describe('the water of a Beet', () => {
         });
     });
 
+    it('is not told by a rest nobody has said the form of', () => {
+        const rest = { 'demo.0.left': said(7) };
+        expect(waterWith(said('MANUAL'), rest, { remaining: { oid: 'demo.0.left' } })).not.toHaveProperty('remaining');
+    });
+
     describe('how long it still runs', () => {
         const left = (val: ioBroker.StateValue, form: 's' | 'min' | 'clock', valve = 'MANUAL'): unknown =>
             (

@@ -18,7 +18,7 @@ import { isSame, type Lack } from '../gardenCommands';
 import { GARDEN_STATES, MOWING_MINUTES, type MowerDevice, type MowerStart, type MowerState } from '../gardenDevices';
 import CommandField from './CommandField';
 import CommandLack from './CommandLack';
-import { lacksValue } from './commandDraft';
+import { lacksUnit, lacksValue } from './commandDraft';
 import DataPointField from './DataPointField';
 import DurationFields from './DurationFields';
 import {
@@ -176,13 +176,15 @@ function MowingTimeField({
                         max={longestMowing(duration)}
                         onChange={minutes => onChange(one => withDuration(one, { minutes }), `mowing:${mower.id}`)}
                     />
-                    <CommandLack
-                        device={mower}
-                        devices={devices}
-                        connection={connection}
-                        commandOf={({ mowers }) => mowers[0]?.go}
-                        says={LACKS.duration}
-                    />
+                    {!lacksUnit(duration) && (
+                        <CommandLack
+                            device={mower}
+                            devices={devices}
+                            connection={connection}
+                            commandOf={({ mowers }) => mowers[0]?.go}
+                            says={LACKS.duration}
+                        />
+                    )}
                 </Box>
             )}
         </DataPointField>

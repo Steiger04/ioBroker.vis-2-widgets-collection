@@ -191,6 +191,8 @@ describe('the commands of a mower', () => {
         );
         await bind(DURATION, TIME);
         expect(group(DURATION).textContent).toContain('does not say its unit');
+        // That is all there is to say of it.
+        expect(group(DURATION).textContent).not.toContain('does not take a duration');
         await choose('Unit', 'Seconds');
         expect(group(DURATION).textContent).not.toContain('does not say its unit');
         await press('Apply');
