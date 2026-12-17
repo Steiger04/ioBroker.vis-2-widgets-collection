@@ -113,7 +113,8 @@ export interface WateredBed {
  *
  * @param garden - The garden.
  * @param garden.beds - Its Beete.
- * @param garden.valves - Its valves, with what has gone past its time.
+ * @param garden.valves - Its valves.
+ * @param garden.valves.late - What has gone past its time.
  * @param operated - Where operating the garden stands.
  * @returns The Beete that have water.
  */

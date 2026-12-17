@@ -76,6 +76,7 @@ const WATER_TEXTS: Readonly<Record<RoomWater, () => string>> = {
  * The mowers of a room, each with its name: „Robbi: mäht, Akku 63 %“.
  *
  * @param garden - The garden of the room.
+ * @param garden.mowers - Its mowers.
  * @param lang - The language.
  * @returns A sentence for each.
  */
