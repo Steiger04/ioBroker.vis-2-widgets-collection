@@ -119,6 +119,7 @@ reads them from there.
 - (steiger04) Seven new house widgets: house, room, front door, good night, light trace, still open and garden
 - (steiger04) One window sets up the rooms and devices for all house widgets and searches for devices
 - (steiger04) The vis-2 AI assistant can build the house widgets if you name the set `vis-2-widgets-collection-house`
+- (steiger04) The configurators keep unsaved changes if vis-2 closes their window
 - (steiger04) Small fixes in the heating and the time and date widgets
 
 ### 3.5.2 (2026-12-14)
