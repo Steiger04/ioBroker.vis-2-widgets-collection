@@ -65,9 +65,23 @@
 
 <img src="/img/collection-echarts.png" height="150">
 
+### Heating
+
+<img src="/src-widgets/documentation/img/collection-heating-widgets.png" width="700">
+
+Room thermostat, Room overview, Floor heating, Service messages, Device status, Boost and holiday and History: [Heating widgets in the wiki](https://github.com/Steiger04/ioBroker.vis-2-widgets-collection/wiki/En-Heating-Overview)
+([Deutsch](https://github.com/Steiger04/ioBroker.vis-2-widgets-collection/wiki/De-Heating-Overview)).
+
+### Date & time
+
+<img src="/src-widgets/documentation/img/collection-datetime-widgets.png" width="700">
+
+Clock and day view, Day ring, Points in time, World clock, Alarm clock, Period, Calendar and Sun & moon: [Date & time widgets in the wiki](https://github.com/Steiger04/ioBroker.vis-2-widgets-collection/wiki/En-DateTime-Overview)
+([Deutsch](https://github.com/Steiger04/ioBroker.vis-2-widgets-collection/wiki/De-DateTime-Overview)).
+
 ### House
 
-<img src="/src-widgets/documentation/img/collection-house-overview.png" height="150"> <img src="/src-widgets/documentation/img/collection-house-garden.png" height="150">
+<img src="/src-widgets/documentation/img/collection-house-widgets.png" width="700">
 
 House, Room, Front door, Good night, Light trace, Still open and Garden: [House widgets in the wiki](https://github.com/Steiger04/ioBroker.vis-2-widgets-collection/wiki/En-House-Widgets)
 ([Deutsch](https://github.com/Steiger04/ioBroker.vis-2-widgets-collection/wiki/De-House-Widgets)).
