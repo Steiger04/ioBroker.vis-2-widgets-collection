@@ -81,7 +81,8 @@ export interface ValueCommand {
 
 /** How a duration is written. */
 export interface WrittenDuration {
-    readonly unit: MappingUnit;
+    /** Missing only in the working copy of the window, as long as nobody has said it: nothing is written then. */
+    readonly unit?: MappingUnit;
     /** Whether the number is written as such or as text. */
     readonly written: (typeof WRITTEN)[number];
     /** The longest the device takes, and the steps it counts in (both in {@link unit}). */
@@ -135,8 +136,15 @@ export interface BedDevice extends GardenDeviceBase {
     readonly valve?: MappedPoint<GardenStateOf<'valve'>>;
     readonly start?: WateringStart;
     readonly stop?: WateringStop;
-    /** How long the water still runs: in seconds, minutes, or as „mm:ss“ or „h:mm:ss“. */
-    readonly remaining?: { readonly oid: string; readonly form: (typeof REMAINING_FORMS)[number] };
+    /** How long the water still runs. */
+    readonly remaining?: {
+        readonly oid: string;
+        /**
+         * In seconds, minutes, or as „mm:ss“ or „h:mm:ss“. Missing only in the working copy of the window, as long as
+         * nobody has said it: nothing is read then.
+         */
+        readonly form?: (typeof REMAINING_FORMS)[number];
+    };
     /**
      * What an adapter that waters one after the other reports of that. It never says whether the valve is open: only of
      * a closed one that water is still to come.

@@ -7,14 +7,18 @@
  * no water may be running. Pure but for the translation.
  */
 import { translate } from '@/core/util/translate';
+import type { WateringBar } from './gardenSituation';
 import type { House } from './House';
 import type { HouseOperation } from './HouseOperation';
 import { hasValveTrouble } from './houseSituation';
 
+/** What the button of the garden stands for: closing a valve once more, stopping, why nothing is watered, watering. */
+export type GardenActionKind = 'again' | 'stop' | 'closing' | WateringBar | 'dry' | 'all';
+
 /** The one button of a widget. */
 export interface MainAction {
     /** What the button stands for: a tap meant for one never does another. */
-    readonly kind: string;
+    readonly kind: 'off' | 'undo' | 'rest' | GardenActionKind;
     readonly label: string;
     /** What is read aloud, where the label alone does not say it; it begins with the label. */
     readonly says?: string;

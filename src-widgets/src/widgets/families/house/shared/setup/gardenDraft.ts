@@ -278,9 +278,6 @@ export function withStopSaid(bed: BedDevice, said: 'stopsAll' | 'resetsDuration'
     return { ...bed, stop: isSo ? { ...stop, [said]: true } : stop };
 }
 
-/** The forms in which a device says how long its water still runs. */
-type RemainingForm = NonNullable<BedDevice['remaining']>['form'];
-
 /**
  * A Beet that says at a data point how long its water still runs, in the form its object names.
  *
@@ -290,10 +287,8 @@ type RemainingForm = NonNullable<BedDevice['remaining']>['form'];
  * @returns The Beet; the form may be open ({@link lacksForm}).
  */
 export function withRemainingAt(bed: BedDevice, oid: string, common: ioBroker.StateCommon | undefined): BedDevice {
-    const duration = writtenDurationOf(common);
-    const form = lacksUnit(duration) ? undefined : duration.unit;
-    // Only the working copy ever lacks it: the list is read without such a data point.
-    return { ...bed, remaining: { oid, ...(form ? { form } : ({} as { form: RemainingForm })) } };
+    const { unit: form } = writtenDurationOf(common);
+    return { ...bed, remaining: { oid, ...(form ? { form } : {}) } };
 }
 
 /**
@@ -302,8 +297,7 @@ export function withRemainingAt(bed: BedDevice, oid: string, common: ioBroker.St
  * @param remaining - The data point.
  * @returns Whether it is.
  */
-export const lacksForm = (remaining: NonNullable<BedDevice['remaining']>): boolean =>
-    !(remaining.form as RemainingForm | undefined);
+export const lacksForm = (remaining: NonNullable<BedDevice['remaining']>): boolean => !remaining.form;
 
 /**
  * How long a Beet can be watered by its start.

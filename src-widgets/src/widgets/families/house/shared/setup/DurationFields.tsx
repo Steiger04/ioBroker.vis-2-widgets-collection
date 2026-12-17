@@ -41,7 +41,7 @@ export default function DurationFields({ duration, common, onChange }: DurationF
             {asksUnit && (
                 <SetupField
                     label={translate('house_setup_duration_unit')}
-                    value={isOpen ? '' : duration.unit}
+                    value={duration.unit ?? ''}
                     options={[
                         ['s', translate('widget_family_einheit_s')],
                         ['min', translate('widget_family_einheit_min')],

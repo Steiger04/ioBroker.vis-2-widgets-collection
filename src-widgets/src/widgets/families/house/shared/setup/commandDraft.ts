@@ -83,8 +83,7 @@ export function writtenDurationOf(common: ioBroker.StateCommon | undefined): Wri
     const unit = (Object.keys(UNIT_NAMES) as MappingUnit[]).find(one => UNIT_NAMES[one].test(name));
     const { max, step } = common ?? {};
     return {
-        // Only the working copy ever lacks it: the list is read without such a duration.
-        ...(unit ? { unit } : ({} as { unit: MappingUnit })),
+        ...(unit ? { unit } : {}),
         written: common?.type === 'string' ? 'text' : 'number',
         ...(positive(max) ? { max } : {}),
         ...(positive(step) ? { step } : {}),
@@ -97,4 +96,4 @@ export function writtenDurationOf(common: ioBroker.StateCommon | undefined): Wri
  * @param duration - How it is written.
  * @returns Whether it is.
  */
-export const lacksUnit = (duration: WrittenDuration): boolean => !(duration.unit as MappingUnit | undefined);
+export const lacksUnit = (duration: WrittenDuration): boolean => !duration.unit;

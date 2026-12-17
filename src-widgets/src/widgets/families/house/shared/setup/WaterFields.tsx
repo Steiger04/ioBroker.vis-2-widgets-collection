@@ -393,7 +393,7 @@ function RemainingField({ bed, onChange, connection, theme }: WaterFieldsProps):
                 <Box>
                     <SetupField
                         label={translate('house_setup_remaining_form')}
-                        value={lacksForm(remaining) ? '' : remaining.form}
+                        value={remaining.form ?? ''}
                         options={[
                             ['s', translate('widget_family_einheit_s')],
                             ['min', translate('widget_family_einheit_min')],

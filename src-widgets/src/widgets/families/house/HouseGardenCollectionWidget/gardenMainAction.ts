@@ -12,7 +12,7 @@ import { translate } from '@/core/util/translate';
 import type { GardenDeed } from '@/widgets/families/house/shared/gardenActions';
 import type { WateringBar } from '@/widgets/families/house/shared/gardenSituation';
 import type { GardenAction, HouseOperation } from '@/widgets/families/house/shared/HouseOperation';
-import type { MainAction } from '@/widgets/families/house/shared/mainAction';
+import type { GardenActionKind, MainAction } from '@/widgets/families/house/shared/mainAction';
 import type { WaterStatus } from '@/widgets/families/house/shared/waterStatus';
 import { countedText } from '@/widgets/families/shared/countedText';
 
@@ -101,7 +101,7 @@ type Rule = (input: ButtonInput) => MainAction | undefined;
 const idsOf = (beds: readonly OperatedBed[]): readonly string[] => beds.map(({ id }) => id);
 
 /** The button of an action; it does nothing while something holds the action. */
-const buttonOf = (kind: string, label: string, { held, run }: GardenAction, says?: string): MainAction => ({
+const buttonOf = (kind: GardenActionKind, label: string, { held, run }: GardenAction, says?: string): MainAction => ({
     kind,
     label,
     ...(says ? { says } : {}),
