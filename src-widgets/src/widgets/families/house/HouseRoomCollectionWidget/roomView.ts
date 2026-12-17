@@ -93,8 +93,12 @@ type Side = keyof typeof WINDOW_TEXTS;
 
 /** What the line says of the garden of a room. */
 interface GardenWords {
-    /** The valves nobody may overlook. */
+    /** The valves nobody may overlook, with the names of their Beete. */
     readonly troubles: readonly string[];
+    /** The same in the few words there is room for in the chip: what may be running, else none. */
+    readonly alert?: string;
+    /** How many valves report nothing readable. */
+    readonly unreadable: number;
     /** What goes on, and what the mowers do. */
     readonly states: readonly string[];
     /** What is left to say where nothing goes on. */
@@ -103,7 +107,7 @@ interface GardenWords {
     readonly value?: string;
 }
 
-const NO_GARDEN: GardenWords = { troubles: [], states: [], atRest: [] };
+const NO_GARDEN: GardenWords = { troubles: [], unreadable: 0, states: [], atRest: [] };
 
 /** The garden of a room in words. */
 function gardenWords(garden: RoomGarden | undefined, incomplete: boolean, lang: string): GardenWords {
@@ -112,6 +116,11 @@ function gardenWords(garden: RoomGarden | undefined, incomplete: boolean, lang: 
     }
     const { watered, beds } = garden;
     const { unclearInShort, tooLong, unreadable, goingOn, off } = waterParts(watered);
+    const alert = unclearInShort
+        ? translate('house_ventil_unklar')
+        : tooLong.length
+          ? translate('house_chip_zu_lange')
+          : undefined;
     const value = ofKind(watered, 'running').length
         ? translate('house_chip_laeuft')
         : off.length && !incomplete
@@ -119,6 +128,8 @@ function gardenWords(garden: RoomGarden | undefined, incomplete: boolean, lang: 
           : undefined;
     return {
         troubles: [...(unclearInShort ? [unclearInShort] : []), ...tooLong, ...unreadable],
+        ...(alert ? { alert } : {}),
+        unreadable: ofKind(watered, 'unreadable').length,
         states: [...goingOn, ...mowersSaid(garden, lang)],
         atRest: off.length && !incomplete ? off : beds ? [countedText('house_beete', beds, lang)] : [],
         ...(value ? { value } : {}),
@@ -171,7 +182,8 @@ function ofRoom(
     reading: boolean,
     lang: string,
 ): Pick<RoomView, 'line' | 'chip' | 'brief' | 'short'> {
-    const doubts = [...garden.troubles, ...doubtTexts(state)];
+    const { troubles, alert } = garden;
+    const doubts = [...troubles, ...doubtTexts(state)];
     const states = statesOf(state, garden, side, reading, lang);
     const { window, staying } = state;
     const all = [...doubts, ...states].join(' · ');
@@ -179,12 +191,20 @@ function ofRoom(
         window && !staying ? [...doubts, translate(WINDOW_TEXTS[side][window]), ...garden.states].join(' · ') : all;
     const brief: Hint = { text: all, ...(doubts.length ? { message: 'hinweis' } : {}) };
     // Water nobody may overlook goes before a door that is open.
-    if (window && window !== 'closed' && !garden.troubles.length) {
+    if (window && window !== 'closed' && !troubles.length) {
         return { line: all, chip: { text: translate(STATE_LABELS[window]), tone: 'kühl' }, brief, short };
     }
-    return doubts.length
-        ? { line: states.join(' · '), chip: { text: doubts.join(' · '), tone: 'hinweis' }, brief, short }
-        : { line: all, brief, short };
+    if (!doubts.length) {
+        return { line: all, brief, short };
+    }
+    // The names of the Beete stand in the line: in the chip they would leave no room for the name of the room.
+    const inChip = alert ?? doubtTexts({ ...state, unreadable: state.unreadable + garden.unreadable }).join(' · ');
+    return {
+        line: [...troubles, ...(alert ? doubtTexts(state) : []), ...states].join(' · '),
+        chip: { text: inChip, tone: 'hinweis' },
+        brief,
+        short,
+    };
 }
 
 /** Why there is no room to show, and the way to one. */

@@ -106,7 +106,7 @@ describe('a room at the place of the garden', () => {
         expect(line).toBe(said);
     });
 
-    it('puts water that runs too long, or may be running, into its chip', async () => {
+    it('says first where water runs too long, or may be running, and in short in its chip', async () => {
         const late = await show([LAMP, HERBS], {
             values: { 'demo.0.lantern-o': true },
             before: server => {
@@ -114,10 +114,10 @@ describe('a room at the place of the garden', () => {
                 server.holdObject('demo.0.herbs', { type: 'boolean', write: false });
             },
         });
-        expect([late.line, late.chip]).toEqual(['Light on', 'Water running too long: Herbs']);
+        expect([late.line, late.chip]).toEqual(['Water running too long: Herbs · Light on', 'Running too long']);
 
         const broken = await show([LAMP, HERBS], { values: { 'demo.0.lantern-o': false, 'demo.0.herbs': 'odd' } });
-        expect([broken.line, broken.chip]).toEqual(['Light off', 'Valve not readable: Herbs']);
+        expect([broken.line, broken.chip]).toEqual(['Valve not readable: Herbs · Light off', '1 not readable']);
     });
 
     it('says nothing of now without a connection', async () => {
