@@ -404,7 +404,7 @@ export interface HousePictureProps {
  * @returns The picture.
  */
 export default function HousePicture({ list, situation, highlight, atNight }: HousePictureProps): ReactElement {
-    const { socket } = useContext(CollectionContext);
+    const { socket, lang } = useContext(CollectionContext);
     const { building } = list;
     const small = !!atNight;
     const plan = (small ? SMALL_PLANS : BUILDING_PLANS)[building];
@@ -541,7 +541,7 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
                             light={state?.light}
                             window={state?.window}
                             smoke={state?.smoke}
-                            says={free ? free.says(place.id) : room && roomText(room.name, state)}
+                            says={free ? free.says(place.id) : room && roomText(room.name, state, lang)}
                             hint={free?.hint}
                             target={free ? place.id : room?.id}
                             {...tap}

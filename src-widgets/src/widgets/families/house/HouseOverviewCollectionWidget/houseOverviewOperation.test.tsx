@@ -108,10 +108,11 @@ describe('a room in the picture', () => {
         expect(written()).toEqual([['demo.0.lantern', true]]);
     });
 
-    it.each<[string, HouseScene]>([
-        ['write-protected', { before: server => server.holdObject('demo.0.lantern', { name: 'x', write: false }) }],
+    it.each<[string, string, HouseScene]>([
+        ['write-protected', 'light on', { before: server => server.holdObject('demo.0.lantern', { name: 'x', write: false }) }],
         [
             'to stay on',
+            'Lantern on',
             {
                 list: {
                     ...HOUSE,
@@ -119,12 +120,12 @@ describe('a room in the picture', () => {
                 },
             },
         ],
-    ])('whose only lamp is %s shows it, but is no button', async (_case, scene) => {
+    ])('whose only lamp is %s shows it, but is no button', async (_case, light, scene) => {
         const { container, place, tap, written } = await show({ ...scene, values: { 'demo.0.lantern': true } });
 
         expect(place('lowerLeft').getAttribute('role')).toBe('img');
         expect(place('lowerLeft').getAttribute('tabindex')).toBe('-1');
-        expect(labelOf(place('lowerLeft'))).toBe('Galley: no smoke, light on, window closed');
+        expect(labelOf(place('lowerLeft'))).toBe(`Galley: no smoke, ${light}, window closed`);
         await tap(place('lowerLeft'));
         await tap([...container.querySelectorAll('[data-house-label]')].find(one => one.textContent === 'Galley')!);
         expect(written()).toEqual([]);

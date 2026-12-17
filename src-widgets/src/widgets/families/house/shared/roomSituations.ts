@@ -16,6 +16,8 @@ import type { DeviceSituation, DeviceState, HouseSituation } from './houseSituat
 /** What the devices of a room say together. A state is missing where there is no device or nobody knows. */
 export interface RoomSituation {
     readonly light?: DeviceStateOf<'light'>;
+    /** The names of the lamps that burn where only such as „stay on“ do: a tap on the room does nothing to them. */
+    readonly staying?: readonly string[];
     readonly window?: DeviceStateOf<'window'>;
     readonly smoke?: DeviceStateOf<'smoke'>;
     /** How many of its devices report nothing readable. */
@@ -88,11 +90,14 @@ export function roomSituations({
         ];
         const light = current ? together(ofKind('light'), SHOWN_FIRST.light) : undefined;
         const window = current ? together(ofKind('window'), SHOWN_FIRST.window) : undefined;
+        const burning = all.filter(({ device, state }) => device.kind === 'light' && state === 'on');
+        const isStaying = burning.every(({ device }) => device.kind === 'light' && device.staysOn);
         const alarm = together(ofKind('smoke'), SHOWN_FIRST.smoke);
         const smoke = current || alarm === 'smoke' ? alarm : undefined;
         const doubtful = current ? all.filter(one => unconfirmed.includes(one)).length : 0;
         return {
             ...(light && { light }),
+            ...(light === 'on' && isStaying && { staying: burning.map(({ device }) => device.name) }),
             ...(window && { window }),
             ...(smoke && { smoke }),
             unreadable: current ? all.filter(({ state, pending }) => state === undefined && !pending).length : 0,

@@ -104,6 +104,63 @@ describe('what the widget says of its room', () => {
         expect(switchOf(container)?.getAttribute('aria-checked')).toBe('false');
     });
 
+    describe('where a lamp stays on', () => {
+        const tank = (id: string, name: string): HouseDevice => ({
+            id,
+            room: 'galley',
+            name,
+            kind: 'light',
+            oid: `demo.0.${id}`,
+            mapping: { on: [true], off: [false] },
+            staysOn: true,
+        });
+        const onlyStaying = (...lamps: HouseDevice[]): DeviceList => ({
+            ...DEMO_HOUSE,
+            devices: [...DEMO_HOUSE.devices.filter(({ id }) => id !== 'lantern'), ...lamps],
+        });
+
+        it.each(SIZES.slice(0, 2))(
+            'names it in %s, and the switch speaks of the lamps it turns on',
+            async (_stage, box) => {
+                const { container, server } = await mount({
+                    box,
+                    list: withDevices(tank('tank', 'Aquarium')),
+                    values: { 'demo.0.tank': true },
+                });
+
+                expect(lineOf(container)).toBe('Aquarium on · Window closed');
+                expect(pictureOf(container) ?? 'Aquarium on').toContain('Aquarium on');
+                expect(switchOf(container)?.getAttribute('aria-checked')).toBe('false');
+
+                await server.report('demo.0.lantern', true);
+                expect(lineOf(container)).toBe(box === VOLL ? 'Light on · Window closed' : 'Window closed');
+                expect(switchOf(container)?.getAttribute('aria-checked')).toBe('true');
+            },
+        );
+
+        it('counts several, and has no switch where there is none to turn on', async () => {
+            const { container } = await mount({
+                list: onlyStaying(tank('tank', 'Aquarium'), tank('night', 'Night light')),
+                values: { 'demo.0.tank': true, 'demo.0.night': true },
+            });
+
+            expect(lineOf(container)).toBe('2 lights on · Window closed');
+            expect(switchOf(container)).toBeNull();
+        });
+
+        it('is a light like any other while it is off', async () => {
+            const { container } = await mount({
+                box: TILE,
+                list: {
+                    ...onlyStaying(tank('tank', 'Aquarium')),
+                    devices: [tank('tank', 'Aquarium')],
+                },
+                values: { 'demo.0.tank': false },
+            });
+            expect(tileOf(container)).toEqual(['Off', 'Light off']);
+        });
+    });
+
     it('is in Einfach its window alone: the light stands at its switch', async () => {
         const { container } = await mount({
             box: EINFACH,

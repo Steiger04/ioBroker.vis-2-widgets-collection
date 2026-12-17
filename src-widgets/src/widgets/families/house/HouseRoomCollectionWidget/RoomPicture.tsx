@@ -62,6 +62,7 @@ const LAYER = {
 function Facade({ room, building, state }: Omit<RoomPictureProps, 'current'>): ReactElement {
     const interior = interiorOf(room, building);
     const { light, window, smoke } = state;
+    const { lang } = useContext(CollectionContext);
     const outside = outsideText(useDrawnOutside());
     return (
         <>
@@ -74,7 +75,7 @@ function Facade({ room, building, state }: Omit<RoomPictureProps, 'current'>): R
             />
             <svg
                 role="img"
-                aria-label={[roomText(room.name, state), outside].filter(Boolean).join('. ')}
+                aria-label={[roomText(room.name, state, lang), outside].filter(Boolean).join('. ')}
                 data-house-window={interior}
                 {...LAYER}
             >

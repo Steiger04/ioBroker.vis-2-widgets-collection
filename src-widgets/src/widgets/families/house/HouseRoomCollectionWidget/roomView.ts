@@ -24,6 +24,7 @@ import {
     together,
     type RoomSituation,
 } from '@/widgets/families/house/shared/roomSituations';
+import { stayingText } from '@/widgets/families/house/shared/roomTexts';
 import { STATE_LABELS, UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
 import type { Hint } from '@/widgets/families/shared/HintLine';
 import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
@@ -41,7 +42,10 @@ export interface RoomView {
     readonly chip?: KartenkopfChip;
     /** What line and chip say together, for the places without a chip. */
     readonly brief: Hint;
-    /** The same without the light where its switch stands beside it: the window is what counts there. */
+    /**
+     * The same without the light where its switch stands beside it: the window is what counts there. A lamp that stays on
+     * is named here too, it is none of the switch's.
+     */
     readonly short: string;
     /** What stands in place of the window, or above it. */
     readonly message?: HouseMessage;
@@ -49,7 +53,7 @@ export interface RoomView {
     readonly notes: readonly string[];
     /** None without a sensor. */
     readonly temperature?: RoomTemperature;
-    /** Its light as far as it is known; none without a lamp. */
+    /** The light its switch speaks of, as far as it is known; none without a lamp that goes off with the others. */
     readonly light?: 'on' | 'off' | 'unknown';
     readonly tile: HouseTile;
 }
@@ -68,9 +72,13 @@ const WINDOW_TEXTS = {
 } as const;
 
 /** What the devices of a room report, in words: the light and the window, else what is left to say. */
-function statesOf({ light, window, smoke, devices, unreadable }: RoomSituation, reading: boolean): readonly string[] {
+function statesOf(
+    { light, staying, window, smoke, devices, unreadable }: RoomSituation,
+    reading: boolean,
+    lang: string,
+): readonly string[] {
     const states = [
-        ...(light === 'on' ? [translate('house_raumkarte_licht_an')] : []),
+        ...(light === 'on' ? [staying ? stayingText(staying, lang) : translate('house_raumkarte_licht_an')] : []),
         ...(window ? [translate(WINDOW_TEXTS[window])] : []),
     ];
     if (states.length) {
@@ -99,11 +107,12 @@ function ofRoom(
     state: RoomSituation,
     doubts: readonly string[],
     reading: boolean,
+    lang: string,
 ): Pick<RoomView, 'line' | 'chip' | 'brief' | 'short'> {
-    const states = statesOf(state, reading);
-    const { window } = state;
+    const states = statesOf(state, reading, lang);
+    const { window, staying } = state;
     const all = [...doubts, ...states].join(' · ');
-    const short = window ? [...doubts, translate(WINDOW_TEXTS[window])].join(' · ') : all;
+    const short = window && !staying ? [...doubts, translate(WINDOW_TEXTS[window])].join(' · ') : all;
     const brief: Hint = { text: all, ...(doubts.length ? { message: 'hinweis' } : {}) };
     if (window && window !== 'closed') {
         return { line: all, chip: { text: translate(STATE_LABELS[window]), tone: 'kühl' }, brief, short };
@@ -134,7 +143,7 @@ function inList(
     const state = roomSituations(situation).get(room.id) ?? { ...NOTHING, ...(situation.incomplete && GAPS) };
     const devices = situation.devices.filter(one => one.room?.id === room.id);
     const temperature = roomTemperature(devices, situation, lang);
-    const lamps = devices.filter(({ device }) => device.kind === 'light').map(({ state: is }) => is);
+    const lamps = devices.filter(({ device }) => device.kind === 'light' && !device.staysOn).map(({ state: is }) => is);
     return {
         room,
         state,
@@ -211,6 +220,6 @@ export function roomView(house: House, chosen: string, lang: string): RoomView {
             tile: { value: UNKNOWN, line: brief },
         };
     }
-    const texts = ofRoom(state, doubtTexts(state), reading);
+    const texts = ofRoom(state, doubtTexts(state), reading, lang);
     return { ...found, ...texts, notes, tile: { value: tileValue(state, temperature), line: texts.brief } };
 }

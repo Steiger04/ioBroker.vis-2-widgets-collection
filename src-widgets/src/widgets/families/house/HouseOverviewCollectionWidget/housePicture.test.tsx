@@ -226,6 +226,31 @@ describe('what a room says', () => {
         },
     );
 
+    it('that the lamp which stays on is the one that burns: a tap turns the others on', async () => {
+        const { container } = await show({
+            list: {
+                ...PLACED,
+                devices: [
+                    ...PLACED.devices,
+                    {
+                        id: 'tank',
+                        room: 'galley',
+                        name: 'Aquarium',
+                        kind: 'light',
+                        oid: 'demo.0.tank',
+                        mapping: { on: [true], off: [false] },
+                        staysOn: true,
+                    },
+                ],
+            },
+            values: { 'demo.0.tank': true },
+        });
+
+        expect(container.querySelector('[data-house-place="lowerLeft"]')?.getAttribute('aria-label')).toBe(
+            'Galley: no smoke, Aquarium on, window closed. Turn on the light',
+        );
+    });
+
     it('reads a long name whole, though the picture shortens it', async () => {
         const name = 'The very long name of the winter garden behind the galley';
         const { says, container } = await show({
