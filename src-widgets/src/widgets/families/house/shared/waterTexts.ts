@@ -8,6 +8,8 @@
 import { translate } from '@/core/util/translate';
 import { formatSince } from '@/widgets/families/shared/momentText';
 import type { OpenWater } from './bedWater';
+import { gardenName } from './gardenTexts';
+import type { WateredBed } from './valves';
 import type { WaterStatus } from './waterStatus';
 
 /** How far a valve may have opened ahead of this device's clock before the moment is not believed (ms). */
@@ -98,4 +100,63 @@ export function waterSaid(status: WaterStatus, said: Said): string | undefined {
         case 'none':
             return undefined;
     }
+}
+
+/**
+ * The Beete whose water stands so.
+ *
+ * @param beds - The Beete that have water.
+ * @param kind - Where it stands.
+ * @returns They.
+ */
+export const ofKind = (beds: readonly WateredBed[], kind: WaterStatus['kind']): readonly WateredBed[] =>
+    beds.filter(({ status }) => status.kind === kind);
+
+/** What a line takes from the water of some Beete, each part with their names. */
+export interface WaterParts {
+    /** What nobody knows of the water that may be running; none as long as every valve has answered. */
+    readonly unclear: string | undefined;
+    /** The same where there is room for a few words: first what it is about. */
+    readonly unclearInShort: string | undefined;
+    /** Where it runs too long. */
+    readonly tooLong: readonly string[];
+    /** What else goes on. */
+    readonly goingOn: readonly string[];
+    /** The valves nobody can read. */
+    readonly unreadable: readonly string[];
+    /** That the water is off, where every valve has said so. */
+    readonly off: readonly string[];
+}
+
+/**
+ * What a line says of the water.
+ *
+ * @param beds - The Beete that have water.
+ * @returns Its parts.
+ */
+export function waterParts(beds: readonly WateredBed[]): WaterParts {
+    const named = (key: string, these: readonly WateredBed[]): readonly string[] => {
+        const names = these.map(({ bed }) => gardenName(bed.device));
+        return names.length ? [translate(key, names.join(', '))] : [];
+    };
+    const namedIn = (key: string, kind: WaterStatus['kind']): readonly string[] => named(key, ofKind(beds, kind));
+    const isTooLong = ({ tooLong }: WateredBed): boolean => tooLong;
+    return {
+        unclear: namedIn('house_ventil_antwortet_nicht_wo', 'unclear')[0],
+        unclearInShort: namedIn('house_ventil_unklar_wo', 'unclear')[0],
+        tooLong: named('house_wasser_zu_lange_wo', beds.filter(isTooLong)),
+        goingOn: [
+            ...named(
+                'house_wird_gegossen_wo',
+                ofKind(beds, 'running').filter(one => !isTooLong(one)),
+            ),
+            ...namedIn('house_ventil_oeffnet_wo', 'opening'),
+            ...namedIn('house_ventil_schliesst_wo', 'closing'),
+        ],
+        unreadable: namedIn('house_ventil_unlesbar_wo', 'unreadable'),
+        off:
+            beds.length > 0 && beds.every(({ status }) => status.kind === 'off')
+                ? [translate('house_wasser_ist_aus')]
+                : [],
+    };
 }

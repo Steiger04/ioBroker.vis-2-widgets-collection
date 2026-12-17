@@ -125,7 +125,7 @@ interface PicturePlaceProps {
 function PicturePlace({ house, view, notes, parts, radius, sx, withWindow }: PicturePlaceProps): ReactElement {
     const { raised, hairline, label, line } = useNeutralColors();
     const alarm = useToneColors('störung');
-    const { room, state, message } = view;
+    const { room, state, garden, message } = view;
     const content: ReactNode =
         room && house.kind === 'list' ? (
             !message || withWindow ? (
@@ -134,6 +134,7 @@ function PicturePlace({ house, view, notes, parts, radius, sx, withWindow }: Pic
                         room={room}
                         building={house.list.building}
                         state={state}
+                        garden={garden}
                         hasLamp={house.situation.devices.some(
                             ({ device, room: its }) => device.kind === 'light' && its?.id === room.id,
                         )}
@@ -300,7 +301,7 @@ export default function HouseRoomContent(): ReactElement {
     const { label } = useNeutralColors();
     const house = useHouse();
     const operation = useHouseOperation();
-    const view = roomView(house, data.raum ?? '', lang);
+    const view = roomView(house, data.raum ?? '', lang, operation.gardenState);
     const { room, line, chip, notes, temperature, light, tile } = view;
     const action = room && operation.room(room.id);
     const notReacting = operation.silent.filter(one => one.room && one.room.id === room?.id);

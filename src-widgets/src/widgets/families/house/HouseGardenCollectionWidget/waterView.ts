@@ -12,12 +12,18 @@ import { countedText } from '@/widgets/families/shared/countedText';
 import { formatSince } from '@/widgets/families/shared/momentText';
 import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 import type { CounterTexts } from '@/widgets/families/house/shared/Counter';
-import { gardenName } from '@/widgets/families/house/shared/gardenTexts';
 import type { HouseTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
 import type { WateredBed } from '@/widgets/families/house/shared/valves';
 import type { OperatedWater, WaterStatus } from '@/widgets/families/house/shared/waterStatus';
-import { minutesLeft, waterText, type Said } from '@/widgets/families/house/shared/waterTexts';
+import {
+    minutesLeft,
+    ofKind,
+    waterParts,
+    waterText,
+    type Said,
+    type WaterParts,
+} from '@/widgets/families/house/shared/waterTexts';
 import type { PlateText } from './gardenView';
 
 /** What the water is told from beyond the Lage. */
@@ -46,9 +52,6 @@ export function waterPlate({ status, tooLong }: Omit<WateredBed, 'bed'>, said: S
         ? undefined
         : { text, tone: status.kind === 'unclear' ? 'alarm' : status.kind === 'unreadable' ? 'unsure' : 'quiet' };
 }
-
-const ofKind = (beds: readonly WateredBed[], kind: WaterStatus['kind']): readonly WateredBed[] =>
-    beds.filter(({ status }) => status.kind === kind);
 
 /** How long the water runs at the most (min); `undefined` as soon as one of the devices does not say. */
 function longest(running: readonly WateredBed[]): number | undefined {
@@ -106,22 +109,10 @@ export function waterCounter(beds: readonly WateredBed[], current: boolean, lang
 }
 
 /** What the line, the chip and the tile take from the water. */
-export interface WaterLine {
-    /** What nobody knows of the water that may be running; none as long as every valve has answered. */
-    readonly unclear: string | undefined;
-    /** The same where there is room for a few words: first what it is about. */
-    readonly unclearInShort: string | undefined;
-    /** Where it runs too long, with the names of the beds. */
-    readonly tooLong: readonly string[];
-    /** What else goes on, with the names of the beds. */
-    readonly goingOn: readonly string[];
+export interface WaterLine extends WaterParts {
     /** The chip and the main value of the tile while something goes on. */
     readonly chip: KartenkopfChip | undefined;
     readonly value: string;
-    /** The valves nobody can read, with the names of their beds. */
-    readonly unreadable: readonly string[];
-    /** That the water is off, where every valve has said so. */
-    readonly off: readonly string[];
 }
 
 /** The chip and the tile's value while something goes on. */
@@ -164,31 +155,10 @@ function goingOnTexts(
  * @returns Its parts.
  */
 export function waterLine(beds: readonly WateredBed[], said: Said): WaterLine {
-    const named = (key: string, these: readonly WateredBed[]): readonly string[] => {
-        const names = these.map(({ bed }) => gardenName(bed.device));
-        return names.length ? [translate(key, names.join(', '))] : [];
-    };
-    const namedIn = (key: string, kind: WaterStatus['kind']): readonly string[] => named(key, ofKind(beds, kind));
-    const isTooLong = ({ tooLong }: WateredBed): boolean => tooLong;
     const goingOn = goingOnTexts(beds, said);
     return {
-        unclear: namedIn('house_ventil_antwortet_nicht_wo', 'unclear')[0],
-        unclearInShort: namedIn('house_ventil_unklar_wo', 'unclear')[0],
-        tooLong: named('house_wasser_zu_lange_wo', beds.filter(isTooLong)),
-        goingOn: [
-            ...named(
-                'house_wird_gegossen_wo',
-                ofKind(beds, 'running').filter(one => !isTooLong(one)),
-            ),
-            ...namedIn('house_ventil_oeffnet_wo', 'opening'),
-            ...namedIn('house_ventil_schliesst_wo', 'closing'),
-        ],
+        ...waterParts(beds),
         chip: goingOn && { text: goingOn.chip, tone: 'kühl' },
         value: goingOn?.value ?? UNKNOWN,
-        unreadable: namedIn('house_ventil_unlesbar_wo', 'unreadable'),
-        off:
-            beds.length > 0 && beds.every(({ status }) => status.kind === 'off')
-                ? [translate('house_wasser_ist_aus')]
-                : [],
     };
 }

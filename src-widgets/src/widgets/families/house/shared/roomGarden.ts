@@ -24,14 +24,16 @@ export interface RoomGarden {
     readonly seen?: WaterStatus['kind'];
     /** What there is to say of its water: nothing without a valve, or while nobody knows. */
     readonly water: readonly RoomWater[];
+    /** The Beete of the room that have water, as far as something is known of now. */
+    readonly watered: readonly WateredBed[];
+    /** How many Beete it has. */
+    readonly beds: number;
     /** The mowers of the room as far as something is known of now, in the order of the list. */
     readonly mowers: readonly MowerSituation[];
     /** What the mower does that is drawn, the one that is stuck first; none without a mower. */
     readonly mower?: MowerState | 'unknown';
     /** Whether something of it is in doubt. */
     readonly unsure: boolean;
-    /** How many garden devices it has. */
-    readonly devices: number;
 }
 
 /** The water that is to be seen, the one that counts most first. */
@@ -72,8 +74,7 @@ export function roomGarden(
         all.filter(({ device }) => device.room === room);
     const beds = inRoom(garden.beds);
     const mowers = inRoom(garden.mowers);
-    const devices = beds.length + mowers.length + inRoom(garden.barrels).length;
-    if (!devices) {
+    if (!beds.length && !mowers.length && !inRoom(garden.barrels).length) {
         return undefined;
     }
     const watered = current ? wateredBeds({ beds, valves: garden.valves }, operated) : [];
@@ -83,13 +84,14 @@ export function roomGarden(
     return {
         ...(seen ? { seen } : {}),
         water,
+        watered,
+        beds: beds.length,
         mowers: known,
         ...(mowers.length ? { mower: mowerState(known.find(isStuck) ?? known[0] ?? UNKNOWN_MOWER) ?? 'unknown' } : {}),
         unsure:
             water.includes('unclear') ||
             water.includes('unreadable') ||
             known.some(({ activity }) => activity.kind === 'unreadable'),
-        devices,
     };
 }
 
