@@ -60,11 +60,13 @@ async function openBed(
         values = {},
         objects = {},
         beside = [],
+        before,
     }: {
         values?: Readonly<Record<string, ioBroker.StateValue>>;
         objects?: Readonly<Record<string, Record<string, unknown>>>;
         /** The Beete beside it. */
         beside?: readonly BedDevice[];
+        before?: (server: HouseServer) => void;
     } = {},
 ): Promise<MountedHouseWidget> {
     const mounted = await open({
@@ -76,8 +78,10 @@ async function openBed(
                 ...beside,
             ],
         },
-        before: server =>
-            Object.entries({ ...OBJECTS, ...objects }).forEach(([id, common]) => server.holdObject(id, common)),
+        before: server => {
+            Object.entries({ ...OBJECTS, ...objects }).forEach(([id, common]) => server.holdObject(id, common));
+            before?.(server);
+        },
         values: { [VALVE]: 0, ...values },
     });
     await press('Galley');
@@ -117,6 +121,23 @@ describe('the valve of a Beet', () => {
             { values: { [VALVE]: 1, [LEFT]: 7 } },
         );
         expect(group('Valve').textContent).toContain('Reports right now: water running, 7 min left');
+    });
+
+    it('says since when it runs by the clock, also while the window stays open', async () => {
+        const opened = new Date(2026, 5, 10, 23, 50).getTime();
+        vi.useFakeTimers({ now: new Date(2026, 5, 10, 23, 59) });
+        try {
+            await openBed(
+                { valve: REPORTING },
+                { before: server => server.hold(VALVE, 1, { lc: opened }), values: { [VALVE]: 1 } },
+            );
+            expect(group('Valve').textContent).toContain('water running since 11:50 PM');
+            await act(async () => void (await vi.advanceTimersByTimeAsync(2 * 60_000)));
+            // It is the next day by now.
+            expect(group('Valve').textContent).toMatch(/water running since .*10.*11:50 PM/);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
 

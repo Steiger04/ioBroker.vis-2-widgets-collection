@@ -11,6 +11,7 @@ import type { Connection } from '@iobroker/gui-components';
 import { useMemo, type ReactElement } from 'react';
 
 import { translate } from '@/core/util/translate';
+import { useNow } from '@/widgets/families/shared/now';
 import { hostLanguage } from '@/widgets/families/shared/objectName';
 import type { BarrelSituation } from '../barrelSituation';
 import { barrelText } from '../barrelTexts';
@@ -55,12 +56,10 @@ function soilText(soil: Soil, lang: string): string {
 const NONE: ReadonlySet<string> = new Set();
 
 /** What the valve of a Beet reports, with how long the water still runs. */
-function waterSays(bed: BedSituation, lang: string): string {
+function waterSays(bed: BedSituation, now: number, lang: string): string {
     const { water } = bed;
     const said =
-        water.kind === 'unreadable'
-            ? undefined
-            : waterSaid(waterStatus(bed, GARDEN_IDLE, NONE), { now: Date.now(), lang });
+        water.kind === 'unreadable' ? undefined : waterSaid(waterStatus(bed, GARDEN_IDLE, NONE), { now, lang });
     return said === undefined
         ? unassignedText(water.kind === 'unreadable' ? water.value : undefined)
         : translate('house_setup_reports', said);
@@ -91,6 +90,7 @@ function levelSays(barrel: BarrelSituation, lang: string): string {
 /** What the one device of the house around it reports, in words; nothing before it has answered. */
 function ReportedText({ part }: Pick<ReportedNowProps, 'part'>): ReactElement | null {
     const house = useHouse();
+    const now = useNow('minute')?.at ?? NaN;
     if (house.kind !== 'list' || house.situation.loading || house.situation.garden.loading) {
         return null;
     }
@@ -113,7 +113,7 @@ function ReportedText({ part }: Pick<ReportedNowProps, 'part'>): ReactElement | 
             : barrel
               ? levelSays(barrel, lang)
               : part === 'valve'
-                ? waterSays(bed, lang)
+                ? waterSays(bed, now, lang)
                 : soilText(bed.soil, lang);
     return (
         <Typography
