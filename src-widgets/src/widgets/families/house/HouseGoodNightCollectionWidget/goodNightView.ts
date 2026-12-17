@@ -127,36 +127,36 @@ function wordsOf(
     const tap = busy ? undefined : tapTexts(plan)?.line;
     const tapShort = tap && translate('house_nacht_tipp_kurz');
     // What a tap turns off or locks is named with the tap.
-    const left = joined(
-        ...openValveTexts(garden.valves),
-        openWhere(
-            open.filter(one => !(tap && plan?.targets.some(({ device }) => device === one))),
-            lang,
-        ),
+    const left = openWhere(
+        open.filter(one => !(tap && plan?.targets.some(({ device }) => device === one))),
+        lang,
     );
     const burning = plan?.targets.some(({ device }) => device.state === 'on');
-    const openShort = burning ? translate('house_noch', String(count)) : left;
+    const water = openValveTexts(garden.valves);
+    // Water nobody may overlook stands first, where the line may be cut, and says more than how many are left.
+    const others = !burning ? left : water.length ? undefined : translate('house_noch', String(count));
+    const short = joined(...water, doubts, others, tapShort);
     // A lamp that is just being told to go out still has the time to confirm it.
     const isSilent = garden.valves.open.some(({ why }) => why === 'unclear');
     if (count && (unreadable || incomplete || isSilent || (unconfirmed.length && !busy))) {
         return {
             word: translate('house_nacht_unklar'),
-            line: joined(doubts, left, tap),
-            short: joined(doubts, openShort, tapShort),
+            line: joined(doubts, ...water, left, tap),
+            short,
         };
     }
     if (burning) {
         return {
             word: translate('house_nacht_gleich_dunkel'),
-            line: joined(...openValveTexts(garden.valves), tap) || countdown,
-            short: joined(doubts, openShort, tapShort),
+            line: joined(...water, tap) || countdown,
+            short,
         };
     }
     if (count) {
         return {
             word: translate('house_nacht_fast_fertig'),
-            line: joined(doubts, left, tap) || countdown,
-            short: joined(doubts, left, tapShort) || countdown,
+            line: joined(doubts, ...water, left, tap) || countdown,
+            short: short || countdown,
         };
     }
     if (doubts) {

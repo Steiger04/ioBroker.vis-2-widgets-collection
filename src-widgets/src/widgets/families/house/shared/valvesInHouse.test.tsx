@@ -133,3 +133,41 @@ describe.each(CALMING)('the widget %s', (name, type, said) => {
         }
     });
 });
+
+describe('„Gute Nacht“ in Einfach', () => {
+    const BURNING = { 'demo.0.lantern': true, 'demo.0.porthole': 1, 'demo.0.valve': true };
+    const lineOf = (container: HTMLElement): string =>
+        container.querySelector('[data-house-word-line]')?.textContent ?? '';
+
+    it.each<[string, HouseScene, number, string]>([
+        ['runs too long', { values: BURNING }, 10 * MINUTE, 'Water running too long: Herbs · Tap the moon'],
+        [
+            'does not answer',
+            {
+                values: BURNING,
+                before: server => server.hold('demo.0.halt', true, { ack: false, ts: NOW - MINUTE, lc: NOW - MINUTE }),
+            },
+            2 * MINUTE,
+            'Valve unclear: Herbs · Tap the moon',
+        ],
+        [
+            'does not answer, and a lamp neither',
+            {
+                values: { ...BURNING, 'demo.0.skylight': undefined },
+                before: server => server.hold('demo.0.halt', true, { ack: false, ts: NOW - MINUTE, lc: NOW - MINUTE }),
+            },
+            2 * MINUTE,
+            'Valve unclear: Herbs · 1 not readable · Tap the moon',
+        ],
+    ])('names the bed whose valve %s, first and instead of how many are left', async (_what, scene, ms, line) => {
+        for (const box of [
+            { width: 336, height: 176 },
+            { width: 396, height: 336 },
+        ]) {
+            vi.setSystemTime(NOW);
+            const { container } = await show(HouseGoodNightCollectionWidget, { ...scene, box });
+            await pass(ms);
+            expect(lineOf(container)).toBe(line);
+        }
+    });
+});
