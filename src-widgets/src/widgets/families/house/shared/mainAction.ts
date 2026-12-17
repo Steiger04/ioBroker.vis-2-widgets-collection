@@ -10,13 +10,21 @@ import { translate } from '@/core/util/translate';
 import type { House } from './House';
 import type { HouseOperation } from './HouseOperation';
 
-/** The button. */
-export interface HouseMainAction {
-    /** What the button stands for: a tap meant for one never does another. `rest`: there is nothing to do. */
-    readonly kind: 'off' | 'undo' | 'rest';
+/** The one button of a widget. */
+export interface MainAction {
+    /** What the button stands for: a tap meant for one never does another. */
+    readonly kind: string;
     readonly label: string;
+    /** What is read aloud, where the label alone does not say it; it begins with the label. */
+    readonly says?: string;
     /** What a tap does; none while it does nothing. */
     readonly run?: () => void;
+}
+
+/** The button of a widget that speaks of the whole house. */
+export interface HouseMainAction extends MainAction {
+    /** `rest`: there is nothing to do. */
+    readonly kind: 'off' | 'undo' | 'rest';
 }
 
 /** Whether every lamp that goes out with the others has reported that it is out, and every lock that it is locked. */

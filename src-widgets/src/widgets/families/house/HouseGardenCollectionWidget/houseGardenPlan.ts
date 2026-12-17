@@ -1,11 +1,12 @@
 /**
  * The plan of the widget „Garten“: from its box to its size stage, the layout, the Maßstab and the sizes of every part —
- * the Kartenkopf, the picture and the counters below it (ADR-0122).
+ * the Kartenkopf, the picture, the counters below it and the button (ADR-0122).
  *
  * @module widgets/families/house/HouseGardenCollectionWidget/houseGardenPlan
  * @remarks
  * Voll gives up the long words of the counters first, then their symbols beside the texts and the one of the Kartenkopf.
- * Einfach is the name with the chip over the picture. The picture takes the height the others leave; the plan counts the
+ * The button has its place in Voll whatever the list has, so it can come and go without another stage. Einfach is the
+ * name with the chip over the picture. The picture takes the height the others leave; the plan counts the
  * least one it keeps. Pure; no component.
  */
 import {
@@ -35,7 +36,7 @@ import type { DrawnStage, MeasuredBox, SizeStage } from '@/widgets/families/shar
 
 /** The design measures of the parts below the Kartenkopf. */
 export const HOUSE_GARDEN_DESIGN = {
-    /** Between Kartenkopf, picture and counters, and between two counters. */
+    /** Between Kartenkopf, picture, counters and button, and between two counters. */
     gapUnits: 1.5,
     /** The picture's corners, the symbol that stands in for it, its message and the notes below. */
     pictureRadius: 22,
@@ -44,6 +45,10 @@ export const HOUSE_GARDEN_DESIGN = {
     text: 14.5,
     note: 12.5,
     ...COUNTER_DESIGN,
+    /** The button, its padding across and its text. */
+    action: 48,
+    actionPadUnits: 2.5,
+    actionText: 15.5,
 } as const;
 
 /** The sizes of the parts below the Kartenkopf. */
@@ -91,6 +96,7 @@ const LEAST = leastScale({
         HOUSE_GARDEN_DESIGN.text,
         HOUSE_GARDEN_DESIGN.counterLabel,
         HOUSE_GARDEN_DESIGN.counterValue,
+        HOUSE_GARDEN_DESIGN.actionText,
     ],
     damped: KARTENKOPF_DAMPED_TEXTS,
 });
@@ -132,7 +138,9 @@ const vollArrangement = (
                 gap +
                 picture.height +
                 gap +
-                (layout.counters === 'stacked' ? parts.stackedCounter : parts.counter),
+                (layout.counters === 'stacked' ? parts.stackedCounter : parts.counter) +
+                gap +
+                parts.action,
         };
     },
 });

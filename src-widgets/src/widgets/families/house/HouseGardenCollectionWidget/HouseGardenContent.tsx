@@ -1,17 +1,19 @@
 /**
- * The content of the widget „Garten“ by its size stage (ADR-0122): in Voll its Kartenkopf, the drawn garden and the
- * counters of what it has; in Einfach the name with the chip over the garden; in the smallest the tile of the house
+ * The content of the widget „Garten“ by its size stage (ADR-0122): in Voll its Kartenkopf, the drawn garden, the
+ * counters of what it has and the button that does what is to be done now; in Einfach the name with the chip over the garden; in the smallest the tile of the house
  * family with the garden behind it.
  *
  * @module widgets/families/house/HouseGardenCollectionWidget/HouseGardenContent
  * @remarks
  * Shows the house around it (`widgets/families/house/shared/House`), the stored one or a preview's. What it says comes
- * from `gardenView`, its sizes from `houseGardenPlan`, the garden itself from `GardenPicture`. Tapping a counter changes
+ * from `gardenView`, what its button does from `gardenMainAction`, its sizes from `houseGardenPlan`, the garden itself
+ * from `GardenPicture`. Tapping a counter changes
  * what the plates of the picture speak of; none chosen, they say names. A message stands above the picture, and alone
  * where there is no garden to draw.
  */
 import AgricultureOutlined from '@mui/icons-material/AgricultureOutlined';
 import LocalFloristOutlined from '@mui/icons-material/LocalFloristOutlined';
+import WaterDropOutlined from '@mui/icons-material/WaterDropOutlined';
 import YardOutlined from '@mui/icons-material/YardOutlined';
 import { Box, useTheme, type SvgIconProps } from '@mui/material';
 import { useContext, useState, type ComponentType, type ReactElement } from 'react';
@@ -19,17 +21,22 @@ import { useContext, useState, type ComponentType, type ReactElement } from 'rea
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
 import Counter from '@/widgets/families/house/shared/Counter';
+import type { BedSituation } from '@/widgets/families/house/shared/gardenSituation';
 import { useHouse, type House } from '@/widgets/families/house/shared/House';
 import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import HouseSizeStages from '@/widgets/families/house/shared/HouseSizeStages';
+import MainActionButton from '@/widgets/families/house/shared/MainActionButton';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
+import { useOverdueStops } from '@/widgets/families/house/shared/useOverdueStops';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { OnRaisedSurface, useNeutralColors } from '@/widgets/families/shared/neutralSurface';
+import { useNow } from '@/widgets/families/shared/now';
 import { themeMeasures, type TileGround } from '@/widgets/families/shared/SizeStages';
 import { useToneColors } from '@/widgets/families/shared/toneSurface';
 import type { HouseGardenCollectionContextProps } from '@/types';
 
+import { gardenMainAction } from './gardenMainAction';
 import GardenPicture from './GardenPicture';
 import { gardenView, type GardenView, type PlateTopic } from './gardenView';
 import { HOUSE_GARDEN_TYPE_NAME } from './houseGardenFields';
@@ -44,11 +51,15 @@ import {
 /** The symbol of each counter. */
 const COUNTER_ICONS: Readonly<Record<PlateTopic, ComponentType<SvgIconProps>>> = {
     soil: YardOutlined,
+    water: WaterDropOutlined,
     mower: AgricultureOutlined,
 };
 
 /** The night sky behind the tile, whatever the hour, and the colour of the text on it. */
 const TILE_SURFACE: TileGround['surface'] = { paint: 'rgb(10, 18, 40)', text: '#ffffff' };
+
+/** No beds, always the same ones. */
+const NO_BEDS: readonly BedSituation[] = [];
 
 /** The garden of a house; nothing without one. */
 const Picture = ({
@@ -170,9 +181,12 @@ export default function HouseGardenContent(): ReactElement {
     const { raised, hairline } = useNeutralColors();
     const alarm = useToneColors('störung');
     const house = useHouse();
-    const { silent } = useHouseOperation();
-    const view = gardenView(house, lang);
+    const { silent, garden, gardenState } = useHouseOperation();
+    const now = useNow('minute');
+    const overdue = useOverdueStops(house.kind === 'list' ? house.situation.garden.beds : NO_BEDS);
+    const view = gardenView(house, lang, { operated: gardenState, overdue, now: now?.at ?? 0 });
     const { line, chip, message, notes, counters, rooms } = view;
+    const main = gardenMainAction(view.beds, garden, lang);
     // What was chosen last; `null`: nothing, so the plates say names. Before the first choice the first counter is.
     const [chosen, setChosen] = useState<PlateTopic | null>();
     const topic = (chosen === undefined ? counters[0] : counters.find(counter => counter.topic === chosen))?.topic;
@@ -287,6 +301,17 @@ export default function HouseGardenContent(): ReactElement {
                                     ))}
                                 </OnRaisedSurface>
                             </Box>
+                        ) : null}
+                        {layout && main ? (
+                            <MainActionButton
+                                action={main}
+                                sizes={{
+                                    height: parts.action,
+                                    radius: parts.counterRadius,
+                                    padUnits: parts.actionPadUnits,
+                                    font: parts.actionText,
+                                }}
+                            />
                         ) : null}
                     </Box>
                 );

@@ -19,7 +19,7 @@ const shownAt = (width: number, height: number): string => {
 
 describe('the size stages of the widget „Garten“', () => {
     it.each<[string, number, number, string]>([
-        ['the start size', 608, 488, 'voll long row'],
+        ['the start size', 608, 544, 'voll long row'],
         ['the size of the draft', 656, 576, 'voll long row'],
         ['a tablet beside a menu', 560, 480, 'voll short row'],
         ['a telephone', 380, 520, 'voll short stacked'],
@@ -34,7 +34,7 @@ describe('the size stages of the widget „Garten“', () => {
     it('starts with the long words, with the largest Theme-Ecken and in the dialog', () => {
         const { size, dialogSize, shows } = HOUSE_GARDEN_START;
 
-        expect(size).toEqual({ width: 608, height: 488 });
+        expect(size).toEqual({ width: 608, height: 544 });
         expect(
             [ruleBoxOf(size), ruleBoxOf(size, LARGEST_CORNER_INSET), miniDialogAreaOf(dialogSize)].map(shows),
         ).toEqual([true, true, true]);

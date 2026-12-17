@@ -9,7 +9,8 @@
  * their text never gets smaller than a text may be, and is cut off before it reaches the next one. Read aloud, a bed
  * says everything its plate says, and more.
  *
- * A tap on the light of a place outside switches it; in the preview of „Haus einrichten“ a tap chooses the room.
+ * A tap on a bed waters it, and stops its water while it runs; one on the light of a place outside switches it. In the
+ * preview of „Haus einrichten“ a tap chooses the room.
  */
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
@@ -27,12 +28,15 @@ import RaisedBed from '@/widgets/families/house/shared/drawing/RaisedBed';
 import TapTarget, { tapOf, tappable, type Tap, type Tappable } from '@/widgets/families/house/shared/drawing/TapTarget';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import { outsideText } from '@/widgets/families/house/shared/outsideTexts';
+import { useStrayTaps } from '@/widgets/families/house/shared/useStrayTaps';
 
 import { PLANTS } from './BedPlants';
+import { bedAction, bedActionText, bedDeed } from './gardenMainAction';
 import GardenMowers, { drawnMowers } from './GardenMowers';
 import { GARDEN_SCENES, GARDEN_VIEW, NARROW_GARDEN_VIEW, type GardenScene } from './gardenScenes';
 import type { BedView, OutdoorRoom, PlateText, PlateTopic } from './gardenView';
 import type { MowerView } from './mowerView';
+import Sprinkler from './Sprinkler';
 
 /** How many beds the picture has room for. */
 export const BEDS_AT_ONCE = 3;
@@ -219,6 +223,43 @@ function Light({
     ) : null;
 }
 
+/**
+ * A bed with its tap. What the tap does changes as its valve reports, so one that was meant to stop the water never
+ * starts it ({@link useStrayTaps}).
+ */
+function Bed({ bed, x, tap }: { bed: BedView; x: number; tap: Tap | undefined }): ReactElement {
+    const { id, says, dry, plant, water } = bed;
+    const strayTaps = useStrayTaps(bedDeed(water) ?? '');
+    const Plants = PLANTS[plant % PLANTS.length];
+    return (
+        <g {...strayTaps}>
+            <TapTarget
+                says={says}
+                tap={tap}
+                area={{ x: x - 6, y: -26, width: 166, height: 96 }}
+                marks={{ 'data-garden-bed': id }}
+            >
+                <g transform={`translate(${x} ${BED.y})`}>
+                    <RaisedBed
+                        width={BED.width}
+                        height={BED.height}
+                        dry={dry}
+                    >
+                        <Plants
+                            width={BED.width}
+                            wilted={dry}
+                        />
+                        <Sprinkler
+                            width={BED.width}
+                            water={water}
+                        />
+                    </RaisedBed>
+                </g>
+            </TapTarget>
+        </g>
+    );
+}
+
 /** Props of {@link GardenPicture}. */
 export interface GardenPictureProps {
     readonly building: Building;
@@ -257,19 +298,33 @@ export default function GardenPicture({
     current,
     bare,
 }: GardenPictureProps): ReactElement {
-    const { socket } = useContext(CollectionContext);
-    const { room: lightOf, chooseRoom } = useHouseOperation();
+    const { socket, lang } = useContext(CollectionContext);
+    const { room: lightOf, garden, chooseRoom } = useHouseOperation();
     const [page, setPage] = useState(0);
     const last = Math.max(0, Math.ceil(beds.length / BEDS_AT_ONCE) - 1);
     // Beds may go from the list while the last of them are shown.
     const at = Math.min(page, last);
     const shown = beds.slice(at * BEDS_AT_ONCE, (at + 1) * BEDS_AT_ONCE);
+    const strayTaps = useStrayTaps(shown.map(({ id }) => id).join(' '));
     const scene = GARDEN_SCENES[building];
     const drawn = drawnMowers(mowers);
     /** In the preview a tap chooses the room of what is tapped. */
     const choosing = (id: string | undefined): Tap | undefined =>
         chooseRoom && id !== undefined ? tapOf({ does: 'choose' }, () => chooseRoom(id)) : undefined;
     const nameOn = (name: string): PlateText | undefined => (current ? { text: name, tone: 'quiet' } : undefined);
+    const tapOnBed = (bed: BedView): Tap | undefined => {
+        const action = chooseRoom ? undefined : bedAction(bed, garden);
+        return action
+            ? {
+                  hint: action.held ? undefined : bedActionText(action, bed, lang),
+                  held: !!action.held,
+                  onTap: action.run,
+              }
+            : choosing(bed.room);
+    };
+    /** The plate of a bed. One whose water may be running unseen says so whatever the others speak of. */
+    const plateOn = ({ name, water, plates }: BedView): PlateText | undefined =>
+        topic === undefined && water !== 'unclear' ? nameOn(name) : plates[water === 'unclear' ? 'water' : topic!];
 
     const lights = rooms.map(outdoors => {
         const { id } = outdoors.room;
@@ -296,8 +351,7 @@ export default function GardenPicture({
                             current={current}
                         >
                             {shown.map((bed, index) => {
-                                const plate =
-                                    topic === 'soil' ? bed.soil : topic === undefined ? nameOn(bed.name) : undefined;
+                                const plate = plateOn(bed);
                                 return plate ? (
                                     <Plate
                                         key={bed.id}
@@ -349,32 +403,16 @@ export default function GardenPicture({
                         mowers={drawn}
                         tapOn={({ room }) => choosing(room)}
                     />
-                    {shown.map(({ id, room, says, dry, plant }, index) => {
-                        const x = bedAt(index, shown.length);
-                        const Plants = PLANTS[plant % PLANTS.length];
-                        return (
-                            <TapTarget
-                                key={id}
-                                says={says}
-                                tap={choosing(room)}
-                                area={{ x: x - 6, y: -26, width: 166, height: 96 }}
-                                marks={{ 'data-garden-bed': id }}
-                            >
-                                <g transform={`translate(${x} ${BED.y})`}>
-                                    <RaisedBed
-                                        width={BED.width}
-                                        height={BED.height}
-                                        dry={dry}
-                                    >
-                                        <Plants
-                                            width={BED.width}
-                                            wilted={dry}
-                                        />
-                                    </RaisedBed>
-                                </g>
-                            </TapTarget>
-                        );
-                    })}
+                    <g {...strayTaps}>
+                        {shown.map((bed, index) => (
+                            <Bed
+                                key={bed.id}
+                                bed={bed}
+                                x={bedAt(index, shown.length)}
+                                tap={tapOnBed(bed)}
+                            />
+                        ))}
+                    </g>
                     {lights.filter(isInFront)}
                 </Scene>
             </DrawingStage>

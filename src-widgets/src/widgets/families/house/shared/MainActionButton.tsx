@@ -1,5 +1,5 @@
 /**
- * The one button of a widget that speaks of the whole house, as it stands there: „Alles aus“ and its undo.
+ * The one button of a widget, as it stands there: „Alles aus“ and its undo, or what is to be done in the garden.
  *
  * @module widgets/families/house/shared/MainActionButton
  * @remarks
@@ -10,12 +10,12 @@ import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import ActionButton, { type ActionButtonProps } from './ActionButton';
-import type { HouseMainAction } from './mainAction';
+import type { MainAction } from './mainAction';
 import { useStrayTaps } from './useStrayTaps';
 
 /** Props of {@link MainActionButton}. */
 export interface MainActionButtonProps extends Pick<ActionButtonProps, 'sizes' | 'sx'> {
-    readonly action: HouseMainAction;
+    readonly action: MainAction;
     /** What it does, in words, where its label does not say it: read aloud after „Alles aus“. */
     readonly does?: string;
 }
@@ -31,7 +31,7 @@ export interface MainActionButtonProps extends Pick<ActionButtonProps, 'sizes' |
  * @returns The button.
  */
 export default function MainActionButton({ action, does, sizes, sx }: MainActionButtonProps): ReactElement {
-    const { kind, label, run } = action;
+    const { kind, label, says, run } = action;
     const strayTaps = useStrayTaps(kind);
     return (
         <Box
@@ -41,7 +41,7 @@ export default function MainActionButton({ action, does, sizes, sx }: MainAction
             <ActionButton
                 data-house-action=""
                 label={label}
-                says={kind === 'off' && run && does ? `${label}: ${does}` : undefined}
+                says={says ?? (kind === 'off' && run && does ? `${label}: ${does}` : undefined)}
                 onPress={run}
                 sizes={sizes}
                 sx={{ flex: 1, minWidth: 0 }}

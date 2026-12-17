@@ -30,6 +30,7 @@ const MOVING = {
     '& .house-mower-drive': { animation: 'house-mower-drive 44s ease-in-out 4' },
     '& .house-mower-turn': { animation: 'house-mower-turn 44s step-end 4' },
     '& .house-mower-way': { animation: 'house-mower-way 1.6s linear 12' },
+    '& .house-water': { animation: 'house-water 0.7s linear 60' },
     '& .house-falling': { animation: 'house-fall var(--house-seconds) linear infinite' },
     '@keyframes house-sway': { to: { transform: 'skewX(16deg) scaleX(1.18)' } },
     '@keyframes house-blow': { to: { strokeDashoffset: -86 } },
@@ -41,6 +42,7 @@ const MOVING = {
     },
     '@keyframes house-mower-turn': { '25%': { transform: 'scaleX(-1)' }, '75%': { transform: 'none' } },
     '@keyframes house-mower-way': { to: { strokeDashoffset: -32 } },
+    '@keyframes house-water': { to: { strokeDashoffset: -12 } },
     // By one tile, so no seam and no jump is seen.
     '@keyframes house-fall': { to: { transform: 'translateY(var(--house-tile))' } },
 } as const;

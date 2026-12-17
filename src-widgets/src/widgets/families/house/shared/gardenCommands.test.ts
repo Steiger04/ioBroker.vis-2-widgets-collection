@@ -72,14 +72,14 @@ describe('watering a Beet', () => {
         ['in its steps below the most it takes', { unit: 's', max: 1000, step: 300 }, 60, 900],
         ['at least one step', { unit: 'min', step: 10 }, 5, 10],
     ])('writes the duration as the value: %s', (_name, duration, minutes, value) => {
-        expect(startOf(bed({ start: asValue(duration), minutes }), points(), [])).toEqual({
+        expect(startOf(bed({ start: asValue(duration), minutes }), points(), [])).toMatchObject({
             command: { command: { oid: 'demo.0.run', value } },
         });
     });
 
     it('writes the duration in the type of its data point', () => {
         expect(startOf(bed({ start: asValue() }), points({ 'demo.0.run': { type: 'string' } }), [])).toEqual({
-            command: { command: { oid: 'demo.0.run', value: '15' } },
+            command: { command: { oid: 'demo.0.run', value: '15' }, lasts: 15 },
         });
     });
 
@@ -94,7 +94,14 @@ describe('watering a Beet', () => {
             command: {
                 first: { oid: 'demo.0.minutes', value: 15 },
                 command: { oid: 'demo.0.run', value: true },
+                lasts: 15,
             },
+        });
+    });
+
+    it('knows how long the water runs where the device takes less than the list says', () => {
+        expect(startOf(bed({ start: asValue({ unit: 's', max: 600 }) }), points(), [])).toMatchObject({
+            command: { lasts: 10 },
         });
     });
 

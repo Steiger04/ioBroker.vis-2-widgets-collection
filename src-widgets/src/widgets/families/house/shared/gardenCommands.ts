@@ -34,6 +34,8 @@ export interface GardenCommand {
     /** Written before: without it the {@link command} is not sent. */
     readonly first?: DeviceCommand;
     readonly command: DeviceCommand;
+    /** How long the device runs by it (min), where it is told so: less than the list says where it takes no more. */
+    readonly lasts?: number;
 }
 
 /** Why a command that is bound can not be given. */
@@ -111,16 +113,18 @@ function durationNumber(minutes: number, { unit, max = Infinity, step }: Written
 const durationValue = (number: number, { written }: WrittenDuration): DeviceValue =>
     written === 'text' ? String(number) : number;
 
-/** The command that writes how long a device is to run. */
+/** The command that writes how long a device is to run, and how long that is (min). */
 function durationCommand(
     oid: string,
     minutes: number,
     written: WrittenDuration,
     place: CommandPlace,
-): DeviceCommand | undefined {
+): { readonly command: DeviceCommand; readonly lasts: number } | undefined {
     const number = durationNumber(minutes, written);
     const value = number === undefined ? undefined : arriving({ oid, value: durationValue(number, written) }, place);
-    return value === undefined ? undefined : { oid, value };
+    return number === undefined || value === undefined
+        ? undefined
+        : { command: { oid, value }, lasts: written.unit === 's' ? number / 60 : number };
 }
 
 /**
@@ -164,22 +168,26 @@ export function startOf(
         return { lacks };
     }
     let first: DeviceCommand | undefined;
-    let command: DeviceCommand | undefined;
+    let command: DeviceCommand;
+    let lasts: number | undefined;
     if (start.form === 'duration') {
-        command = durationCommand(start.oid, minutes, start.duration, place);
-        if (!command) {
+        const timed = durationCommand(start.oid, minutes, start.duration, place);
+        if (!timed) {
             return { lacks: 'duration' };
         }
+        ({ command, lasts } = timed);
     } else {
         const value = arriving(start, place);
         if (value === undefined || (own && [start.oid, stop?.oid, valve?.oid].includes(own.oid))) {
             return { lacks: 'value' };
         }
         command = { oid: start.oid, value };
-        first = own && durationCommand(own.oid, minutes, own, place);
-        if (own && !first) {
+        const timed = own && durationCommand(own.oid, minutes, own, place);
+        if (own && !timed) {
             return { lacks: 'duration' };
         }
+        first = timed?.command;
+        lasts = timed?.lasts;
     }
     const means = valveMeaning(bed, command);
     if (isSame(command, stop) || (means !== undefined && means !== 'open')) {
@@ -188,7 +196,9 @@ export function startOf(
     if (!valve?.mapping?.open?.length || !valve.mapping.closed?.length) {
         return { lacks: 'unreported' };
     }
-    return start.ends ? { command: { ...(first ? { first } : {}), command } } : { lacks: 'unsafe' };
+    return start.ends
+        ? { command: { ...(first ? { first } : {}), command, ...(lasts === undefined ? {} : { lasts }) } }
+        : { lacks: 'unsafe' };
 }
 
 /** Whether a value would water a Beet instead of stopping the water. */

@@ -170,7 +170,7 @@ describe('what is not known of a bed', () => {
         expect([...heard(container)].sort()).toEqual([
             'Broken: soil moisture not readable',
             'New: no data point',
-            'Valve: no soil moisture',
+            'Valve: no soil moisture, valve not readable',
         ]);
         // Nothing is said of the one that is not measured.
         expect([...plates(container)].sort()).toEqual(['No data point', 'Not readable']);

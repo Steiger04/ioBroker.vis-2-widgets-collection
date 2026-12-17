@@ -1,20 +1,21 @@
 /**
  * What the widget „Garten“ says of the garden: the Kartenkopf's line and chip, the counters, each bed as it is read
- * aloud and on its plate, and the tile. What it says of the mowers comes from `mowerView`.
+ * aloud and on its plate, and the tile. What it says of the water comes from `waterView`, of the mowers from `mowerView`.
  *
  * @module widgets/families/house/HouseGardenCollectionWidget/gardenView
  * @remarks
  * Guard rail „no false reassurance“: the Lage of the garden (`gardenSituation`) decides whether all is well; here it
- * only gets its words. A mower that needs somebody comes first, then what is dry, then what nobody knows, each with its
- * names; what the mowers are at stands behind it. What speaks of the house alone, such as a lock that is to be checked,
- * is left to the other widgets; smoke is not. Pure but for the translation.
+ * only gets its words. Water that may be running unseen comes first, then a mower that needs somebody, then the water
+ * that runs, then what is dry, then what nobody knows, each with its names; what the mowers are at stands behind it.
+ * What speaks of the house alone, such as a lock that is to be checked, is left to the other widgets; smoke is not. Pure
+ * but for the translation.
  */
 import { translate } from '@/core/util/translate';
 import type { CounterTexts } from '@/widgets/families/house/shared/Counter';
 import { BUILDING_PLANS, isOutdoors, roomsByPlace } from '@/widgets/families/house/shared/drawing/places';
 import type { HouseRoom } from '@/widgets/families/house/shared/deviceList';
 import { isDry, isMoist, urgentFirst, type BedSituation } from '@/widgets/families/house/shared/gardenSituation';
-import { soilNumber, soilState } from '@/widgets/families/house/shared/gardenTexts';
+import { gardenName, soilNumber, soilState } from '@/widgets/families/house/shared/gardenTexts';
 import type { House } from '@/widgets/families/house/shared/House';
 import { houseMessage, listNotes, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
 import type { HouseTile } from '@/widgets/families/house/shared/HouseSizeStages';
@@ -22,9 +23,12 @@ import { houseTexts } from '@/widgets/families/house/shared/houseTexts';
 import { roomSituations, type RoomSituation } from '@/widgets/families/house/shared/roomSituations';
 import { roomText } from '@/widgets/families/house/shared/roomTexts';
 import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
+import type { WaterStatus } from '@/widgets/families/house/shared/waterStatus';
+import { waterSaid } from '@/widgets/families/house/shared/waterTexts';
 import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 
 import { mowerCounter, mowerLine, mowerName, mowerViews, type MowerView } from './mowerView';
+import { waterCounter, wateredBeds, waterLine, waterPlate, type WateredBed, type WaterInput } from './waterView';
 
 /** A place outside with its room. */
 export interface OutdoorRoom {
@@ -47,6 +51,9 @@ export interface PlateText {
     readonly tone: 'quiet' | 'dry' | 'alarm' | 'unsure';
 }
 
+/** What the plates can speak of. */
+export type PlateTopic = 'soil' | 'water' | 'mower';
+
 /** A bed as it is shown. */
 export interface BedView {
     readonly id: string;
@@ -56,14 +63,17 @@ export interface BedView {
     readonly dry: boolean;
     /** The bed as it is read aloud. */
     readonly says: string;
-    /** Its soil on the plate; none where there is nothing to say of it. */
-    readonly soil: PlateText | undefined;
+    /** What its plate says of it by what the plates speak of; nothing where there is nothing to say. */
+    readonly plates: Readonly<Partial<Record<PlateTopic, PlateText>>>;
+    /** Where its water stands. */
+    readonly water: WaterStatus['kind'];
+    /** How long it is watered (min); none where that is not told to the device, or it can not be watered. */
+    readonly lasts?: number;
+    /** Whether stopping its water stops that of every bed of its device. */
+    readonly stopsAll: boolean;
     /** Which of the plants grows in it: it keeps them wherever it stands. */
     readonly plant: number;
 }
-
-/** What the plates can speak of. */
-export type PlateTopic = 'soil' | 'mower';
 
 /** What the widget says. */
 export interface GardenView {
@@ -87,7 +97,7 @@ export interface GardenView {
 
 type ListedHouse = Extract<House, { kind: 'list' }>;
 
-const nameOf = ({ device }: BedSituation): string => device.name || translate('house_setup_bed');
+const nameOf = ({ device }: BedSituation): string => gardenName(device);
 const namesOf = (beds: readonly BedSituation[]): string => beds.map(nameOf).join(', ');
 
 /** The soil of a bed on its plate. */
@@ -151,6 +161,9 @@ export function outdoorRoomsOf({ list, situation }: ListedHouse, lang: string): 
     });
 }
 
+/** Where the water of a bed stands while there is something to stop. */
+const TO_STOP: readonly WaterStatus['kind'][] = ['running', 'opening', 'closing', 'unclear'];
+
 /** The beds by what is to be said of them. */
 const groupsOf = (
     beds: readonly BedSituation[],
@@ -166,6 +179,8 @@ const groupsOf = (
 function saidOf(
     { situation }: ListedHouse,
     rooms: readonly OutdoorRoom[],
+    watered: readonly WateredBed[],
+    now: number,
     lang: string,
 ): Pick<GardenView, 'line' | 'chip' | 'tile'> {
     const { current, incomplete, loading } = situation;
@@ -184,26 +199,46 @@ function saidOf(
     }
     const { dry, unreadable, unbound, unjudged } = groupsOf(beds);
     const mowing = mowerLine(mowers, lang);
+    const water = waterLine(watered, { now, lang });
     const withoutPoint = [...unbound.map(nameOf), ...mowing.unbound.map(mowerName)];
     const doubts = [
         ...(unreadable.length ? [translate('house_boden_unlesbar_wo', namesOf(unreadable))] : []),
+        ...water.unreadable,
         ...mowing.unreadable,
         ...(withoutPoint.length ? [translate('house_ohne_datenpunkt_wo', withoutPoint.join(', '))] : []),
         ...(unjudged.length ? [translate('house_ohne_schwelle_wo', namesOf(unjudged))] : []),
     ];
     const tooDry = dry.length ? [translate('house_zu_trocken_wo', namesOf(dry))] : [];
-    if (mowing.stuck.length) {
-        const text = translate('house_maeher_fest_wo', mowing.stuck.map(mowerName).join(', '));
+    const stuck = mowing.stuck.length
+        ? [translate('house_maeher_fest_wo', mowing.stuck.map(mowerName).join(', '))]
+        : [];
+    const rest = [...water.goingOn, ...tooDry, ...doubts, ...mowing.goingOn];
+    if (water.unclear) {
         return {
-            line: [text, ...tooDry, ...doubts, ...mowing.goingOn].join(' · '),
+            line: [water.unclear, ...stuck, ...rest].join(' · '),
+            chip: { text: translate('house_chip_ventil'), tone: 'störung' },
+            tile: { value: translate('house_pruefen'), line: { text: water.unclear, message: 'störung' } },
+        };
+    }
+    if (stuck.length) {
+        const [text] = stuck;
+        return {
+            line: [text, ...rest].join(' · '),
             chip: { text: translate('house_chip_maeher_fest'), tone: 'hinweis' },
             tile: { value: translate('house_hilfe'), line: { text, message: 'hinweis' } },
+        };
+    }
+    if (water.chip) {
+        return {
+            line: rest.join(' · '),
+            chip: water.chip,
+            tile: { value: water.value, line: { text: water.goingOn[0] } },
         };
     }
     if (dry.length) {
         const [text] = tooDry;
         return {
-            line: [text, ...doubts, ...mowing.goingOn].join(' · '),
+            line: rest.join(' · '),
             chip: { text: translate('house_chip_trocken'), tone: 'heizt' },
             tile: { value: soilNumber(dry[0].soil, lang) ?? translate('house_chip_trocken'), line: { text } },
         };
@@ -211,8 +246,8 @@ function saidOf(
     const incompleteChip = { text: translate('house_unvollstaendig'), tone: 'hinweis' } as const;
     if (doubts.length) {
         return {
-            line: [...doubts, ...mowing.goingOn].join(' · '),
-            ...(unreadable.length + mowing.unreadable.length
+            line: rest.join(' · '),
+            ...(unreadable.length + water.unreadable.length + mowing.unreadable.length
                 ? { chip: { text: translate('house_nicht_lesbar'), tone: 'hinweis' } }
                 : incomplete
                   ? { chip: incompleteChip }
@@ -234,16 +269,18 @@ function saidOf(
     if (good) {
         // With no soil to speak of it is the mowers that say so.
         const said = beds.some(isMoist)
-            ? [translate('house_boden_alles_feucht'), ...mowing.goingOn]
-            : [mowing.all.join(' · ')];
+            ? [[translate('house_boden_alles_feucht'), ...water.off].join(' · '), ...mowing.goingOn]
+            : [[...water.off, ...mowing.all].join(' · ')];
         return {
             line: said.join(' · '),
             chip: { text: translate('house_alles_gut'), tone: 'neutral' },
             tile: { value: translate('house_gut'), line: { text: said[0] } },
         };
     }
-    // Nothing is measured and no mower at work: what is left is what they say, and the light outside.
-    const line = [...mowing.all, ...rooms.map(({ says }) => says)].join(' · ') || translate('house_keine_bodenfeuchte');
+    // Nothing is measured and no mower at work: what is left is what they and the valves say, and the light outside.
+    const line =
+        [...water.off, ...mowing.all, ...rooms.map(({ says }) => says)].join(' · ') ||
+        translate('house_keine_bodenfeuchte');
     return { line, tile: unknown(line) };
 }
 
@@ -272,6 +309,52 @@ function soilCounter(beds: readonly BedSituation[], current: boolean): CounterTe
     };
 }
 
+/**
+ * What to know before the water is stopped: which beds a command reaches that stops all of its device, as long as one of
+ * them is to be stopped.
+ */
+function stopNotes(beds: readonly BedView[], situations: readonly BedSituation[]): readonly string[] {
+    const runs = new Set(beds.filter(({ water }) => TO_STOP.includes(water)).map(({ id }) => id));
+    const devices = new Map<string, BedSituation[]>();
+    for (const bed of situations) {
+        const { stop } = bed.device;
+        if (stop?.stopsAll && bed.stop && 'command' in bed.stop) {
+            const key = `${stop.oid} ${JSON.stringify(stop.value)}`;
+            devices.set(key, [...(devices.get(key) ?? []), bed]);
+        }
+    }
+    return [...devices.values()]
+        .filter(those => those.some(({ device }) => runs.has(device.id)))
+        .map(those => translate('house_stoppt_alle', namesOf(those)));
+}
+
+/** A bed as it is shown. */
+function bedView(
+    bed: BedSituation,
+    plant: number,
+    { status, current, now, lang }: { status: WaterStatus; current: boolean; now: number; lang: string },
+): BedView {
+    const { device, room, start } = bed;
+    const soil = current ? plateOf(bed, lang) : undefined;
+    const water = current ? waterPlate(status, { now, lang }) : undefined;
+    const said = current
+        ? [soilSaid(bed, lang), waterSaid(status, { now, lang })].filter(Boolean).join(', ')
+        : translate('house_zustand_unbekannt');
+    const lasts = start && 'command' in start ? start.command.lasts : undefined;
+    return {
+        id: device.id,
+        name: nameOf(bed),
+        room: room?.id,
+        dry: current && isDry(bed),
+        says: `${nameOf(bed)}: ${said}`,
+        plates: { ...(soil ? { soil } : {}), ...(water ? { water } : {}) },
+        water: status.kind,
+        ...(lasts === undefined ? {} : { lasts }),
+        stopsAll: !!device.stop?.stopsAll,
+        plant,
+    };
+}
+
 /** What the widget says where nobody has set up a garden. */
 function noGarden(): Pick<GardenView, 'line' | 'message' | 'tile'> {
     const title = translate('house_kein_garten');
@@ -287,9 +370,10 @@ function noGarden(): Pick<GardenView, 'line' | 'message' | 'tile'> {
  *
  * @param house - The house.
  * @param lang - The language.
+ * @param input - What is known of the water beyond the Lage.
  * @returns The view.
  */
-export function gardenView(house: House, lang: string): GardenView {
+export function gardenView(house: House, lang: string, input: WaterInput): GardenView {
     const nothing = { notes: listNotes(house, lang), counters: [], beds: [], mowers: [], rooms: [], drawn: false };
     if (house.kind === 'missing') {
         return { ...nothing, ...noGarden() };
@@ -307,24 +391,31 @@ export function gardenView(house: House, lang: string): GardenView {
     const rooms = outdoorRoomsOf(house, lang);
     const isThere = garden.total > 0 || rooms.length > 0;
     const plantOf = new Map(garden.beds.map(({ device }, index) => [device.id, index]));
+    const watered = wateredBeds(garden.beds, input);
+    const statusOf = new Map(watered.map(({ bed, status }) => [bed.device.id, status]));
+    const beds = urgentFirst(garden.beds).map(bed =>
+        bedView(bed, plantOf.get(bed.device.id) ?? 0, {
+            status: statusOf.get(bed.device.id) ?? { kind: 'none' },
+            current,
+            now: input.now,
+            lang,
+        }),
+    );
+    const isUnclear = ({ water }: BedView): boolean => current && water === 'unclear';
     const soil = soilCounter(garden.beds, current);
+    const water = waterCounter(watered, current, lang);
     const mower = mowerCounter(garden.mowers, current, lang);
     const view: GardenView = {
         ...nothing,
-        ...(isThere || incomplete ? saidOf(house, rooms, lang) : noGarden()),
+        ...(isThere || incomplete ? saidOf(house, rooms, watered, input.now, lang) : noGarden()),
         counters: [
             ...(soil ? [{ topic: 'soil' as const, ...soil }] : []),
+            ...(water ? [{ topic: 'water' as const, ...water }] : []),
             ...(mower ? [{ topic: 'mower' as const, ...mower }] : []),
         ],
-        beds: urgentFirst(garden.beds).map(bed => ({
-            id: bed.device.id,
-            name: nameOf(bed),
-            room: bed.room?.id,
-            dry: current && isDry(bed),
-            says: `${nameOf(bed)}: ${current ? soilSaid(bed, lang) : translate('house_zustand_unbekannt')}`,
-            soil: current ? plateOf(bed, lang) : undefined,
-            plant: plantOf.get(bed.device.id) ?? 0,
-        })),
+        notes: [...nothing.notes, ...(current ? stopNotes(beds, garden.beds) : [])],
+        // A bed that is watered keeps its place: nothing moves away from under the finger that stops it.
+        beds: [...beds.filter(isUnclear), ...beds.filter(bed => !isUnclear(bed))],
         mowers: mowerViews(garden.mowers, current, lang),
         rooms,
         drawn: isThere,
