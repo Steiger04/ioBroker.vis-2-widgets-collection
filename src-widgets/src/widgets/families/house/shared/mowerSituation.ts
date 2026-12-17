@@ -8,16 +8,15 @@
  * the state, as not every „error“ of a device needs somebody: a break for the rain, an empty battery.
  *
  * Guard rail „no false reassurance“: what is not known is no state. One that idles and does not say where is `ready`,
- * never „in the station“. Where a data point takes the commands as well, only what the mower has confirmed counts, also
- * where nobody ever does: what it was told is no report.
+ * never „in the station“. What it was told is no report (`deviceWord`).
  *
  * Pure.
  */
 import optionalNumber from '@/core/util/optionalNumber';
-import type { DataPointState } from '@/widgets/families/shared/dataPointReading';
 import { neutralOfDeviceValue } from '@/widgets/families/shared/valueMapping';
 import type { HouseRoom, ListedDevice } from './deviceList';
-import { readState, type DeviceReport, type DeviceReports } from './deviceReports';
+import type { DeviceReports } from './deviceReports';
+import { wordOf } from './deviceWord';
 import type { Commanding } from './gardenCommands';
 import { GARDEN_STATES, gardenPointsOf, type MappedPoint, type MowerDevice, type MowerState } from './gardenDevices';
 import { dockOf, goOf } from './mowerCommands';
@@ -75,51 +74,32 @@ export interface MowerSituation extends ReportedMower {
     readonly order?: MowerOrder;
 }
 
-/** What a data point of a mower holds that comes from the mower itself; none where its object is gone. */
-function stateAt(
-    { go, dock }: MowerDevice,
-    oid: string,
-    { state, confirmed, exists }: DeviceReport,
-): ioBroker.State | null | undefined {
-    const isTold = [go?.oid, go?.duration?.oid, dock?.oid].includes(oid);
-    return !exists ? null : isTold && !state?.ack ? confirmed : state;
-}
-
-/** What a data point of a mower has reported. */
-const reportedAt = (device: MowerDevice, oid: string, report: DeviceReport): DataPointState =>
-    readState(oid, stateAt(device, oid, report));
-
 /** Since when the data points of a mower have said what they say now (ms). */
 function sinceOf(device: MowerDevice, reports: DeviceReports): number | undefined {
     const changes = [device.state, device.error].flatMap(point => {
-        const report = point && reports[point.oid];
-        return (report && stateAt(device, point.oid, report)?.lc) ?? [];
+        const word = point && wordOf(device, point.oid, reports);
+        return (word && word.kind !== 'pending' && word.said?.lc) || [];
     });
     return changes.length ? Math.max(...changes) : undefined;
 }
 
 /** What a data point says the mower does. */
 function saidAt(device: MowerDevice, { oid, mapping }: MappedPoint<MowerState>, reports: DeviceReports): Said {
-    const report = reports[oid];
-    if (!report) {
-        return { kind: 'pending' };
+    const word = wordOf(device, oid, reports);
+    if (word.kind !== 'reported') {
+        return { kind: word.kind === 'pending' ? 'pending' : 'unreadable' };
     }
-    const point = reportedAt(device, oid, report);
-    if (point.kind !== 'reported') {
-        return { kind: 'unreadable' };
-    }
-    const state = neutralOfDeviceValue(mapping, GARDEN_STATES.mower, point.value);
-    return state ? { kind: 'state', state } : { kind: 'unreadable', value: point.value };
+    const state = neutralOfDeviceValue(mapping, GARDEN_STATES.mower, word.value);
+    return state ? { kind: 'state', state } : { kind: 'unreadable', value: word.value };
 }
 
 /** What is known of the battery. */
 function batteryAt(device: MowerDevice, oid: string, reports: DeviceReports): MowerBattery {
-    const report = reports[oid];
-    if (!report) {
-        return { kind: 'pending' };
+    const word = wordOf(device, oid, reports);
+    if (word.kind === 'pending') {
+        return word;
     }
-    const point = reportedAt(device, oid, report);
-    const value = point.kind === 'reported' ? optionalNumber(point.value) : undefined;
+    const value = word.kind === 'reported' ? optionalNumber(word.value) : undefined;
     return value === undefined || value < 0 || value > 100
         ? { kind: 'unreadable' }
         : { kind: 'number', value: Math.floor(value) };

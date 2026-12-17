@@ -24,7 +24,8 @@ import {
     type SnowDepthUnit,
     type WeatherState,
 } from './deviceList';
-import { readState, type DeviceReport, type DeviceReports } from './deviceReports';
+import type { DeviceReports } from './deviceReports';
+import { wordOf } from './deviceWord';
 
 /** What a data point of the weather says. */
 export type Told<T> =
@@ -100,23 +101,19 @@ export const weatherStateOf = (weather: HouseWeather, value: DeviceValue): Weath
 function tell<T>(
     oid: string | undefined,
     reports: DeviceReports,
-    read: (value: DeviceValue, report: DeviceReport) => T | undefined,
+    read: (value: DeviceValue, unit: string | undefined) => T | undefined,
 ): Told<T> {
     if (!oid) {
         return { kind: 'unbound' };
     }
-    const report = reports[oid];
-    if (!report) {
-        return { kind: 'pending' };
+    const word = wordOf({ kind: 'weather' }, oid, reports);
+    if (word.kind !== 'reported') {
+        return { kind: word.kind };
     }
-    const point = readState(oid, report.state);
-    if (!report.exists || point.kind !== 'reported') {
-        return { kind: 'silent' };
-    }
-    const value = read(point.value, report);
+    const value = read(word.value, word.unit);
     return value === undefined
-        ? { kind: 'unclear', value: point.value }
-        : { kind: 'known', value, ...(point.lc === undefined ? {} : { since: point.lc }) };
+        ? { kind: 'unclear', value: word.value }
+        : { kind: 'known', value, ...(word.since === undefined ? {} : { since: word.since }) };
 }
 
 /**
@@ -129,16 +126,16 @@ function tell<T>(
 export function weatherReadings(weather: HouseWeather, reports: DeviceReports): WeatherReadings {
     return {
         condition: tell(weather.condition?.oid, reports, value => weatherStateOf(weather, value)),
-        snowDepth: tell(weather.snowDepth, reports, (value, report) => {
-            const unit = snowDepthUnitOf(report.unit) ?? weather.snowDepthUnit;
+        snowDepth: tell(weather.snowDepth, reports, (value, named) => {
+            const unit = snowDepthUnitOf(named) ?? weather.snowDepthUnit;
             const depth = optionalNumber(value);
             return unit === undefined || depth === undefined || depth < 0
                 ? undefined
                 : settled(depth * CENTIMETRES[unit]);
         }),
-        temperature: tell(weather.outdoorTemperature, reports, (value, report) => {
+        temperature: tell(weather.outdoorTemperature, reports, (value, unit) => {
             const degrees = optionalNumber(value);
-            return degrees === undefined ? undefined : inCelsius(degrees, report.unit);
+            return degrees === undefined ? undefined : inCelsius(degrees, unit);
         }),
     };
 }

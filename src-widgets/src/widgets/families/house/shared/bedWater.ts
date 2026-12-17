@@ -4,8 +4,7 @@
  * @module widgets/families/house/shared/bedWater
  * @remarks
  * Guard rail „water is never glossed over“: it is off only when the valve itself has reported that it is closed. What was
- * written to it is a command, also where nobody ever confirms a value: a data point of the user's own counts as the
- * valve's report only while the Beet is not told anything there. How long the water still runs is what the device says,
+ * written to it is a command (`deviceWord`). How long the water still runs is what the device says,
  * and only while the valve is open; nothing is counted down here.
  *
  * An adapter that waters one Beet after the other has some in its queue ({@link WaitingWater}): the valve is closed, and
@@ -18,7 +17,8 @@
  */
 import optionalNumber from '@/core/util/optionalNumber';
 import { neutralOfDeviceValue } from '@/widgets/families/shared/valueMapping';
-import { isOwnState, readState, type DeviceReports } from './deviceReports';
+import type { DeviceReports } from './deviceReports';
+import { toldAt, wordOf, type DeviceWord } from './deviceWord';
 import { GARDEN_STATES, type BedDevice } from './gardenDevices';
 
 /** When a valve reported. */
@@ -58,40 +58,19 @@ export type Water =
 /** A time as a clock shows it: „mm:ss“ or „h:mm:ss“. */
 const CLOCK = /^(?:(\d+):)?(\d+):(\d{1,2})$/;
 
-/** The data points a Beet is told something at. */
-const toldAt = ({ start, stop }: BedDevice): readonly (string | undefined)[] => [start?.oid, stop?.oid];
-
-/**
- * What a data point of a Beet itself has reported: never what it was told.
- *
- * @returns The state; `null` without one, `undefined` while it has not answered.
- */
-function reportedAt(oid: string, bed: BedDevice, reports: DeviceReports): ioBroker.State | null | undefined {
-    const report = reports[oid];
-    if (!report) {
-        return undefined;
-    }
-    const { state, confirmed, exists } = report;
-    if (!exists || !state) {
-        return null;
-    }
-    const counts = state.ack || (isOwnState(oid) && !toldAt(bed).includes(oid));
-    return counts ? state : (confirmed ?? null);
-}
-
 /** How long the water still runs (s); `undefined` where the device does not say. */
 function remainingOf(bed: BedDevice, reports: DeviceReports): number | undefined {
     const { remaining } = bed;
-    const point = remaining && readState(remaining.oid, reportedAt(remaining.oid, bed, reports));
-    if (!remaining?.form || point?.kind !== 'reported') {
+    const word = remaining && wordOf(bed, remaining.oid, reports);
+    if (!remaining?.form || word?.kind !== 'reported') {
         return undefined;
     }
     let seconds: number | undefined;
     if (remaining.form === 'clock') {
-        const [, hours = 0, minutes, rest] = CLOCK.exec(String(point.value).trim()) ?? [];
+        const [, hours = 0, minutes, rest] = CLOCK.exec(String(word.value).trim()) ?? [];
         seconds = (Number(hours) * 60 + Number(minutes)) * 60 + Number(rest);
     } else {
-        seconds = (optionalNumber(point.value) ?? 0) * (remaining.form === 'min' ? 60 : 1);
+        seconds = (optionalNumber(word.value) ?? 0) * (remaining.form === 'min' ? 60 : 1);
     }
     return seconds > 0 ? seconds : undefined;
 }
@@ -110,6 +89,9 @@ const latest = (...moments: readonly (number | undefined)[]): number | undefined
     return known.length ? Math.max(...known) : undefined;
 };
 
+/** When a device has said its word last (ms). */
+const saidAt = (word: DeviceWord): number | undefined => (word.kind === 'pending' ? undefined : word.said?.ts);
+
 /**
  * The water of a Beet whose valve is closed: off, or still to come.
  *
@@ -123,16 +105,15 @@ function closedWater(bed: BedDevice, valve: Reported, reports: DeviceReports): W
     if (!queue) {
         return { kind: 'closed', ...valve };
     }
-    const state = reportedAt(queue.oid, bed, reports);
-    if (state === undefined) {
-        return { kind: 'pending' };
+    const word = wordOf(bed, queue.oid, reports);
+    if (word.kind === 'pending') {
+        return word;
     }
-    const point = readState(queue.oid, state);
-    const waits = point.kind === 'reported' && !!neutralOfDeviceValue(queue.mapping, GARDEN_STATES.queue, point.value);
+    const waits = word.kind === 'reported' && !!neutralOfDeviceValue(queue.mapping, GARDEN_STATES.queue, word.value);
     // An adapter that was told to stop may leave the Beet in its queue and only confirm that it was told.
-    const told = waits ? toldAt(bed).map(oid => (oid ? reportedAt(oid, bed, reports)?.ts : undefined)) : [];
-    const at = latest(valve.at, state?.ts, ...told);
-    const since = waits ? point.lc : valve.since;
+    const told = waits ? toldAt(bed).map(oid => saidAt(wordOf(bed, oid, reports))) : [];
+    const at = latest(valve.at, saidAt(word), ...told);
+    const since = waits ? word.since : valve.since;
     return {
         kind: waits ? 'waiting' : 'closed',
         ...(since === undefined ? {} : { since }),
@@ -152,27 +133,24 @@ export function waterOf(bed: BedDevice, reports: DeviceReports): Water {
     if (!valve) {
         return { kind: start || stop ? 'unreadable' : 'none' };
     }
-    const state = reportedAt(valve.oid, bed, reports);
-    if (state === undefined) {
-        return { kind: 'pending' };
+    const word = wordOf(bed, valve.oid, reports);
+    if (word.kind !== 'reported') {
+        return { kind: word.kind === 'pending' ? 'pending' : 'unreadable' };
     }
-    const point = readState(valve.oid, state);
-    if (point.kind !== 'reported') {
-        return { kind: 'unreadable' };
-    }
-    const kind = neutralOfDeviceValue(valve.mapping, GARDEN_STATES.valve, point.value);
+    const kind = neutralOfDeviceValue(valve.mapping, GARDEN_STATES.valve, word.value);
     if (!kind) {
-        return { kind: 'unreadable', value: point.value };
+        return { kind: 'unreadable', value: word.value };
     }
+    const { since, said } = word;
     const reported = {
-        ...(point.lc === undefined ? {} : { since: point.lc }),
-        ...(state?.ts === undefined ? {} : { at: state.ts }),
+        ...(since === undefined ? {} : { since }),
+        ...(said.ts === undefined ? {} : { at: said.ts }),
     };
     if (kind === 'closed') {
         return closedWater(bed, reported, reports);
     }
     const remaining = remainingOf(bed, reports);
-    const told = toldToStop(bed, point.lc, reports);
+    const told = toldToStop(bed, since, reports);
     return {
         kind,
         ...reported,

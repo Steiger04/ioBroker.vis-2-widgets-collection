@@ -22,7 +22,8 @@ import { neutralOfDeviceValue } from '@/widgets/families/shared/valueMapping';
 import { barrelSituation, type BarrelSituation } from './barrelSituation';
 import { waterOf, type Water } from './bedWater';
 import { isGardenDevice, type HouseRoom, type ListedDevice } from './deviceList';
-import { PERCENT, readState, type DeviceReports } from './deviceReports';
+import { PERCENT, type DeviceReports } from './deviceReports';
+import { wordOf } from './deviceWord';
 import { NOTHING_TOLD, type GardenOrders } from './gardenActions';
 import { startOf, stopOf, type Commanding } from './gardenCommands';
 import { GARDEN_STATES, gardenPointsOf, type BedDevice } from './gardenDevices';
@@ -190,21 +191,17 @@ function soilOf(bed: BedDevice, reports: DeviceReports): Soil {
     if (!moisture) {
         return { kind: gardenPointsOf(bed).length ? 'unmeasured' : 'unbound' };
     }
-    const report = reports[moisture.oid];
-    if (!report) {
-        return { kind: 'pending' };
+    const word = wordOf(bed, moisture.oid, reports);
+    if (word.kind !== 'reported') {
+        return { kind: word.kind === 'pending' ? 'pending' : 'unreadable' };
     }
-    const point = readState(moisture.oid, report.state);
-    if (!report.exists || point.kind !== 'reported') {
-        return { kind: 'unreadable' };
-    }
-    const since = point.lc === undefined ? {} : { since: point.lc };
+    const since = word.since === undefined ? {} : { since: word.since };
     if (moisture.mapping) {
-        const rated = neutralOfDeviceValue(moisture.mapping, GARDEN_STATES.moisture, point.value);
-        return rated ? { kind: 'rated', dry: rated === 'dry', ...since } : { kind: 'unreadable', value: point.value };
+        const rated = neutralOfDeviceValue(moisture.mapping, GARDEN_STATES.moisture, word.value);
+        return rated ? { kind: 'rated', dry: rated === 'dry', ...since } : { kind: 'unreadable', value: word.value };
     }
-    const value = optionalNumber(point.value);
-    const unit = report.unit?.trim() ?? '';
+    const value = optionalNumber(word.value);
+    const unit = word.unit?.trim() ?? '';
     const isPercent = unit === PERCENT;
     if (value === undefined || (isPercent && (value < 0 || value > WETTEST_PERCENT))) {
         return { kind: 'unreadable' };

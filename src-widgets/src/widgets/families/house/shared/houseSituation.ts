@@ -11,11 +11,9 @@
  * the house is not calm either. A device without a data point, without a value, with a
  * value its Wertezuordnung does not know, or whose object is gone is `unreadable`.
  *
- * What a device says is what it confirms (`ack`). A value without it is a command somebody has given: the lock
- * stays as it has reported itself last, and one that has reported nothing yet is unreadable, however the command
- * reads. A lamp does the same, but one that has confirmed nothing is shown as it was told, so that it can be operated:
- * it is `unconfirmed`, and the house is not calm on its word. The data points of scripts and those a user keeps himself
- * are the exception: nobody confirms a value there, so it is the report.
+ * What a device says is what it confirms, not what it was told (`deviceWord`): the lock stays as it has reported itself
+ * last, and one that has reported nothing yet is unreadable, however the command reads. A lamp that has confirmed nothing
+ * is shown as it was told; it is `unconfirmed`, and the house is not calm on its word.
  *
  * A lamp that „stays on“ counts as a lamp, not as an open one.
  *
@@ -27,7 +25,6 @@
  * reports goes in with them. Pure.
  */
 import optionalNumber from '@/core/util/optionalNumber';
-import type { DataPointState } from '@/widgets/families/shared/dataPointReading';
 import { neutralOfDeviceValue, type DeviceValue } from '@/widgets/families/shared/valueMapping';
 import {
     DEVICE_STATES,
@@ -39,7 +36,8 @@ import {
     type HouseRoom,
     type MappedKind,
 } from './deviceList';
-import { isOwnState, readState, type DeviceReport, type DeviceReports, type PointCommon } from './deviceReports';
+import type { DeviceReport, DeviceReports, PointCommon } from './deviceReports';
+import { wordIn, wordOf } from './deviceWord';
 import { gardenPointsOf } from './gardenDevices';
 import type { DeviceAnswers } from './houseWatch';
 import {
@@ -154,38 +152,6 @@ export function deviceStateOf(device: HouseDevice, value: DeviceValue): DeviceSt
 }
 
 /**
- * What a device itself has reported: never a command it has not carried out.
- *
- * @param device - The device.
- * @param report - What its data point answered.
- * @param report.state - Its state.
- * @param report.confirmed - What the device has confirmed last.
- * @returns The state; `null` when the device has said nothing.
- */
-function reportedBy(
-    device: HouseDevice,
-    { state, confirmed }: Pick<DeviceReport, 'state' | 'confirmed'>,
-): ioBroker.State | null {
-    const { kind, oid } = device;
-    if (!state || state.ack) {
-        return state;
-    }
-    if (kind === 'lock') {
-        return confirmed ?? null;
-    }
-    return kind === 'light' && !isOwnState(oid) ? (confirmed ?? state) : state;
-}
-
-/** Whether and what the device itself has reported, with the state it is read from. */
-function readReport(
-    device: HouseDevice,
-    report: Pick<DeviceReport, 'state' | 'confirmed'>,
-): { readonly state: ioBroker.State | null; readonly point: DataPointState } {
-    const state = reportedBy(device, report);
-    return { state, point: readState(device.oid, state) };
-}
-
-/**
  * The neutral state a device had reported, for a report of any time: recorded ones are read like those of now.
  *
  * @param device - The device.
@@ -198,35 +164,35 @@ export function stateInReport(
     device: HouseDevice,
     report: Pick<DeviceReport, 'state' | 'confirmed'>,
 ): DeviceState | undefined {
-    const { point } = readReport(device, report);
-    return point.kind === 'reported' ? deviceStateOf(device, point.value) : undefined;
+    const word = wordIn(device, device.oid, report);
+    return word.kind === 'reported' ? deviceStateOf(device, word.value) : undefined;
 }
 
 /** Works out one device. */
 function situationOfDevice(device: HouseDevice, room: HouseRoom | undefined, reports: DeviceReports): DeviceSituation {
-    const report = reports[device.oid];
     const told = device.kind === 'lock' && device.command ? reports[device.command.oid] : undefined;
     const commandPoint = told?.exists && told.common ? { commandPoint: told.common } : {};
     if (!device.oid) {
         return { device, room, state: undefined };
     }
-    if (!report) {
+    const word = wordOf(device, device.oid, reports);
+    if (word.kind === 'pending') {
         return { device, room, state: undefined, pending: true };
     }
-    const { exists, unit, common } = report;
-    const { state, point } = readReport(device, report);
+    const { exists, common } = reports[device.oid] ?? {};
     const about = { ...(exists && common ? { common } : {}), ...commandPoint };
-    if (!exists || point.kind !== 'reported') {
+    if (word.kind !== 'reported') {
         return { device, room, state: undefined, ...about };
     }
+    const { value, since, unit, said, unconfirmed } = word;
     return {
         device,
         room,
         ...about,
-        ...(state ? { report: state } : {}),
-        ...(device.kind === 'light' && state?.ack === false && !isOwnState(device.oid) ? { unconfirmed: true } : {}),
-        state: deviceStateOf(device, point.value),
-        ...(point.lc === undefined ? {} : { since: point.lc }),
+        report: said,
+        ...(unconfirmed ? { unconfirmed } : {}),
+        state: deviceStateOf(device, value),
+        ...(since === undefined ? {} : { since }),
         ...(unit && device.kind === 'temperature' ? { unit } : {}),
     };
 }
