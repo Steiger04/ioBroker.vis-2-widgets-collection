@@ -43,7 +43,7 @@ One button always shows what matters most, in this order:
 1. **Close again**, if a valve does not answer.
 2. **Stop the water**, as long as water is running.
 3. During the winter break "The water is turned off", while it rains "The rain is watering". The button is then locked.
-4. **Water the flowers** waters the dry beds.
+4. **Water the dry beds**. If only one is dry, the button carries its name, such as **Water Salad**.
 5. **Water all beds**, if none of them is dry.
 
 - **Tapping a bed** waters it or stops its water. Stopping always works, also while it rains and during the winter break. Some devices can only stop all beds at once; the widget says so beforehand.

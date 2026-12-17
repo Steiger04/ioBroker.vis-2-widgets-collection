@@ -43,7 +43,7 @@ Ein Knopf zeigt immer das Wichtigste, in dieser Reihenfolge:
 1. **Nochmal schließen**, wenn ein Ventil nicht antwortet.
 2. **Wasser stoppen**, solange Wasser läuft.
 3. In der Winterpause „Wasser ist abgestellt“, bei Regen „Regen gießt“. Dann ist der Knopf gesperrt.
-4. **Blumen gießen** gießt die trockenen Beete.
+4. **Trockene Beete gießen**. Ist nur eines trocken, steht sein Name auf dem Knopf, etwa **Salat gießen**.
 5. **Alle Beete gießen**, wenn keines trocken ist.
 
 - **Ein Beet antippen** gießt es oder stoppt sein Wasser. Stoppen geht immer, auch bei Regen und in der Winterpause. Manche Geräte können nur alle Beete zugleich stoppen; das Widget sagt es vorher.

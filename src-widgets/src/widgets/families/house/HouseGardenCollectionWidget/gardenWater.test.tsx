@@ -440,7 +440,13 @@ describe('what the button does, the first thing that is to be done', () => {
         ],
         ['the winter break', [[[bed('herbs'), DRY], [bed('roses')]], rest], 'The water is turned off', []],
         ['rain', [[[bed('herbs'), DRY], [bed('roses')]], rain], 'The rain is watering', []],
-        ['dry beds', [[[bed('herbs'), DRY], [bed('roses')]]], 'Water the flowers', ['herbs.run 15']],
+        ['one dry bed', [[[bed('herbs'), DRY], [bed('roses')]]], 'Water Herbs', ['herbs.run 15']],
+        [
+            'several dry beds',
+            [[[bed('herbs'), DRY], [bed('roses'), DRY], [bed('tomatoes')]]],
+            'Water the dry beds',
+            ['herbs.run 15', 'roses.run 15'],
+        ],
         ['none of that', [[[bed('herbs')], [bed('roses')]]], 'Water all beds', ['herbs.run 15', 'roses.run 15']],
     ])('%s', async (_what, scene, label, written) => {
         const shown = await show(...scene);
@@ -550,11 +556,14 @@ describe('the winter break', () => {
 describe('the button', () => {
     it('waters the dry beds, then all of them', async () => {
         const dry = await show([[bed('herbs'), { soil: 9 }], [bed('roses')]]);
-        expect(dry.main()?.textContent).toBe('Water the flowers');
-        expect(dry.main()?.getAttribute('aria-label')).toBe('Water the flowers: Herbs');
+        expect(dry.main()?.textContent).toBe('Water Herbs');
+        expect(dry.main()?.getAttribute('aria-label')).toBeNull();
         await dry.tap(dry.main());
         await dry.pass(1_000);
         expect(dry.written()).toEqual(['herbs.run 15']);
+
+        const several = await show([[bed('herbs'), { soil: 9 }], [bed('roses'), { soil: 9 }], [bed('tomatoes')]]);
+        expect(several.main()?.getAttribute('aria-label')).toBe('Water the dry beds: Herbs, Roses');
 
         const all = await show([[bed('herbs')], [bed('roses')]]);
         expect(all.main()?.textContent).toBe('Water all beds');

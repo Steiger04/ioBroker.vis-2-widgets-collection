@@ -136,12 +136,18 @@ const barred: Rule = ({ beds, bar }) =>
         ? { kind: bar, label: translate(BARRED[bar]) }
         : undefined;
 
-/** Beds are dry: „Blumen gießen“. */
+/** Beds are dry: „Salat gießen“ for the one it waters, „Trockene Beete gießen“ for several, which are read aloud. */
 const waterDry: Rule = ({ beds, garden }) => {
     const action = garden('water', idsOf(beds.filter(({ dry }) => dry)));
-    const label = translate('house_blumen_giessen');
     const names = beds.filter(({ id }) => action?.ids.includes(id)).map(({ name }) => name);
-    return action && buttonOf('dry', label, action, `${label}: ${names.join(', ')}`);
+    if (!action) {
+        return undefined;
+    }
+    if (names.length === 1) {
+        return buttonOf('dry', translate('house_beet_giessen', names[0]), action);
+    }
+    const label = translate('house_trockene_beete_giessen');
+    return buttonOf('dry', label, action, `${label}: ${names.join(', ')}`);
 };
 
 /** None of those that can be watered is dry: „Alle Beete gießen“, or how many of them it waters. */
