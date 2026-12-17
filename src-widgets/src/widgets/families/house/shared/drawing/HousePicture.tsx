@@ -664,7 +664,11 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
                             window={state?.window}
                             smoke={state?.smoke}
                             hasLamp={!!room && withLamp.has(room.id)}
-                            says={free ? free.says(place.id) : room && roomText(room.name, state, lang)}
+                            says={
+                                free
+                                    ? free.says(place.id)
+                                    : room && roomText(room.name, state, lang, isOutdoors(place.opening))
+                            }
                             hint={free?.hint}
                             target={free ? place.id : room?.id}
                             {...tap}
