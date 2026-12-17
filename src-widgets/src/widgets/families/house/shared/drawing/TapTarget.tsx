@@ -3,10 +3,11 @@
  *
  * @module widgets/families/house/shared/drawing/TapTarget
  * @remarks
- * Read aloud as one thing: its state and, as long as a tap does something, what. It takes the tap on its whole area,
- * not only where something is drawn. With the keyboard it is a button like any
- * other: Enter or Space, a held key counts once. While a tap does nothing for the moment it stays a button, so the
- * focus is not lost; a part that has nothing to do any more keeps the focus it has, but is not reached by it.
+ * Read aloud as one thing: its state and, as long as a tap does something, what. It takes the tap on its whole area
+ * and nowhere else: what is drawn may reach over a neighbour, like the light around a window. With the keyboard it is
+ * a button like any other: Enter or Space, a held key counts once. While a tap does nothing for the moment it stays a
+ * button, so the focus is not lost; a part that has nothing to do any more keeps the focus it has, but is not reached
+ * by it.
  */
 import type { KeyboardEvent, ReactElement, ReactNode } from 'react';
 
@@ -60,6 +61,7 @@ export default function TapTarget({ says, tap, area, marks, children }: TapTarge
         return (
             <g
                 aria-hidden
+                pointerEvents="none"
                 {...marks}
             >
                 {children}
@@ -86,7 +88,7 @@ export default function TapTarget({ says, tap, area, marks, children }: TapTarge
             {...(tap ? { onClick: tap.onTap, onKeyDown } : {})}
             {...marks}
         >
-            {children}
+            <g pointerEvents="none">{children}</g>
             <rect
                 className="house-focus"
                 {...area}

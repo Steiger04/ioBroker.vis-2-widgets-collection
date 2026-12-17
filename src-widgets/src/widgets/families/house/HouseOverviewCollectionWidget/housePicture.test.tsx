@@ -53,6 +53,12 @@ const PLACED: DeviceList = {
     ],
 };
 
+/** The classes of what is drawn at a place and takes a tap. */
+const takingTaps = (container: HTMLElement, place: string): (string | null)[] =>
+    [...container.querySelector(`[data-house-place="${place}"]`)!.querySelectorAll('rect, ellipse, path, circle')]
+        .filter(one => !one.closest('[pointer-events="none"]'))
+        .map(one => one.getAttribute('class'));
+
 /** The widget with its picture. */
 interface Shown {
     container: HTMLElement;
@@ -225,6 +231,26 @@ describe('what a room says', () => {
             ).toBe(true);
         },
     );
+
+    it.each(BUILDINGS)(
+        '%s: takes a tap on its own area alone, not on the light that shines beyond it',
+        async building => {
+            const { container } = await show({
+                list: full(building),
+                values: Object.fromEntries(PLACES[building].map(place => [`demo.0.${place}`, true])),
+            });
+
+            for (const place of PLACES[building]) {
+                expect(takingTaps(container, place)).toEqual(['house-focus']);
+            }
+        },
+    );
+
+    it('takes no tap at a place without a room: its window reaches over the next one', async () => {
+        const { container } = await show({ list: PLACED });
+
+        expect(takingTaps(container, 'lowerRight')).toEqual([]);
+    });
 
     it('that the lamp which stays on is the one that burns: a tap turns the others on', async () => {
         const { container } = await show({
