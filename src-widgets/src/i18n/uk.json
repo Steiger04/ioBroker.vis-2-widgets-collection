@@ -2577,5 +2577,18 @@
     "house_lampen_unbestaetigt_few": "%s лампи нічого не підтвердили",
     "house_lampen_unbestaetigt_many": "%s ламп нічого не підтвердили",
     "house_lampen_unbestaetigt_other": "%s лампи нічого не підтвердили",
-    "house_unbestaetigt_wo": "Не підтверджено: %s"
+    "house_unbestaetigt_wo": "Не підтверджено: %s",
+    "house_alles_zu_und": "Усе зачинено, %s",
+    "house_rest_aus": "решта вимкнена",
+    "house_bleibt_an_one": "%s лишається ввімкненим",
+    "house_bleibt_an_few": "%s лишаються ввімкненими",
+    "house_bleibt_an_many": "%s лишаються ввімкненими",
+    "house_bleibt_an_other": "%s лишається ввімкненим",
+    "house_lichter_bleiben_an_one": "%s світильник лишається ввімкненим",
+    "house_lichter_bleiben_an_few": "%s світильники лишаються ввімкненими",
+    "house_lichter_bleiben_an_many": "%s світильників лишаються ввімкненими",
+    "house_lichter_bleiben_an_other": "%s світильника лишається ввімкненим",
+    "house_lampe_an": "%s: увімкнено",
+    "house_rest_ist_aus": "Решта вимкнена",
+    "house_spur_nicht_gezeigt": "Не показано: %s"
 }

@@ -28,8 +28,14 @@ export interface HouseCounter {
     readonly unsure: boolean;
 }
 
+/** What a counter counts. */
+interface Counted extends KindCount {
+    /** How many are on and stay so: not open, but „all off“ is not said of them. */
+    readonly staying: number;
+}
+
 /** No device of a Geräteart. */
-const NONE: KindCount = { total: 0, open: 0, unreadable: 0, unknown: 0, unconfirmed: 0 };
+const NONE: Counted = { total: 0, open: 0, unreadable: 0, unknown: 0, unconfirmed: 0, staying: 0 };
 
 /** The name of a counter. */
 const nameOf: Readonly<Record<OpenKind, (total: number) => string>> = {
@@ -47,11 +53,14 @@ const openCount: Readonly<Record<OpenKind, (count: KindCount, lang: string) => s
 };
 
 /** That all of a Geräteart are closed. */
-const closedCount: Readonly<Record<OpenKind, (total: number, lang: string) => string>> = {
-    window: (total, lang) => countedText('house_alle_zu', total, lang),
-    lock: (total, lang) =>
+const closedCount: Readonly<Record<OpenKind, (count: Counted, lang: string) => string>> = {
+    window: ({ total }, lang) => countedText('house_alle_zu', total, lang),
+    lock: ({ total }, lang) =>
         total === 1 ? translate('house_abgeschlossen') : countedText('house_alle_abgeschlossen', total, lang),
-    light: total => translate(total === 1 ? 'house_aus' : 'house_alle_aus'),
+    light: ({ total, staying }, lang) =>
+        staying
+            ? countedText('house_bleibt_an', staying, lang)
+            : translate(total === 1 ? 'house_aus' : 'house_alle_aus'),
 };
 
 /**
@@ -65,10 +74,16 @@ const openShort: Readonly<Record<OpenKind, (count: KindCount, lang: string) => s
 };
 
 /** That all of a Geräteart are closed, in a few letters. */
-const closedShort: Readonly<Record<OpenKind, (total: number, lang: string) => string>> = {
-    window: total => translate(total === 1 ? 'house_zu_kurz' : 'house_alle_zu_kurz'),
-    lock: total => translate(total === 1 ? 'house_abgeschlossen_kurz' : 'house_alle_abgeschlossen_kurz'),
-    light: closedCount.light,
+const closedShort: typeof closedCount = {
+    window: ({ total }) => translate(total === 1 ? 'house_zu_kurz' : 'house_alle_zu_kurz'),
+    lock: ({ total }) => translate(total === 1 ? 'house_abgeschlossen_kurz' : 'house_alle_abgeschlossen_kurz'),
+    light: (count, lang) => {
+        const { total, staying } = count;
+        if (!staying) {
+            return closedCount.light(count, lang);
+        }
+        return staying < total ? translate('house_rest_aus') : countedText('house_an', staying, lang);
+    },
 };
 
 /**
@@ -81,7 +96,7 @@ const closedShort: Readonly<Record<OpenKind, (total: number, lang: string) => st
  * @param lang - The language.
  * @returns The counter.
  */
-function counterOf(kind: OpenKind, count: KindCount, known: boolean, incomplete: boolean, lang: string): HouseCounter {
+function counterOf(kind: OpenKind, count: Counted, known: boolean, incomplete: boolean, lang: string): HouseCounter {
     const { total, open, unknown } = count;
     const doubts = doubtTexts({ ...count, incomplete });
     const name = nameOf[kind](total);
@@ -108,7 +123,7 @@ function counterOf(kind: OpenKind, count: KindCount, known: boolean, incomplete:
     if (!total) {
         return says(translate('house_kein_geraet'));
     }
-    return unknown ? says(UNKNOWN) : says(closedCount[kind](total, lang), closedShort[kind](total, lang));
+    return unknown ? says(UNKNOWN) : says(closedCount[kind](count, lang), closedShort[kind](count, lang));
 }
 
 /**
@@ -124,6 +139,17 @@ export function houseCounters(house: House, lang: string): HouseCounter[] {
     const known = isEmpty || (isList && house.situation.current);
     const incomplete = isList && house.situation.incomplete;
     return OPEN_KINDS.map(kind =>
-        counterOf(kind, (isList && house.situation.counts[kind]) || NONE, known, incomplete, lang),
+        counterOf(
+            kind,
+            isList
+                ? {
+                      ...house.situation.counts[kind],
+                      staying: kind === 'light' ? house.situation.staying.length : 0,
+                  }
+                : NONE,
+            known,
+            incomplete,
+            lang,
+        ),
     );
 }

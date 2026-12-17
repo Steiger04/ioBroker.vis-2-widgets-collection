@@ -14,7 +14,7 @@
  */
 import { translate } from '@/core/util/translate';
 import type { House } from '@/widgets/families/house/shared/House';
-import { doubtTexts, houseBrief, placesOf } from '@/widgets/families/house/shared/houseBrief';
+import { calmText, doubtTexts, houseBrief, noLightText, placesOf } from '@/widgets/families/house/shared/houseBrief';
 import { doorPlan } from '@/widgets/families/house/shared/houseActions';
 import {
     houseMessage,
@@ -26,6 +26,7 @@ import {
 import type { HouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import type { HouseSituation, OpenKind } from '@/widgets/families/house/shared/houseSituation';
 import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/houseTexts';
+import { allOffText } from '@/widgets/families/house/shared/mainAction';
 import { deedText, deviceName, silentText } from '@/widgets/families/house/shared/operationTexts';
 import { doorSituation, type DoorSituation } from '@/widgets/families/house/shared/roomSituations';
 import { doorText } from '@/widgets/families/house/shared/roomTexts';
@@ -49,16 +50,18 @@ const listed = (names: readonly string[], lang: string): string =>
     new Intl.ListFormat(lang, { type: 'conjunction' }).format(names);
 
 /** What can be said of a Geräteart when every device of it is closed or off. */
-const AT_REST: Readonly<Record<OpenKind, () => string>> = {
+const AT_REST: Readonly<Record<OpenKind, (situation: HouseSituation, lang: string) => string>> = {
     window: () => translate('house_spur_kein_fenster'),
-    light: () => translate('house_spur_kein_licht'),
+    light: noLightText,
     lock: () => doorText('locked'),
 };
 
 /** The words for a calm house: of the Gerätearten it has. */
-function calmText({ counts }: HouseSituation): string {
-    const kinds = (['window', 'light', 'lock'] as const).filter(kind => counts[kind].total);
-    return kinds.length === 3 ? translate('house_alles_zu') : kinds.map(kind => AT_REST[kind]()).join('. ');
+function restText(situation: HouseSituation, lang: string): string {
+    const kinds = (['window', 'light', 'lock'] as const).filter(kind => situation.counts[kind].total);
+    return kinds.length === 3
+        ? calmText(situation, lang)
+        : kinds.map(kind => AT_REST[kind](situation, lang)).join('. ');
 }
 
 /** What keeps one from going: who did not react, who is not readable, the windows, the lamps, the list itself. */
@@ -108,7 +111,7 @@ export function farewellOf(house: House, silent: HouseOperation['silent'], lang:
     }
     const { situation } = house;
     if (situation.calm) {
-        const line = calmText(situation);
+        const line = restText(situation, lang);
         const text = [line, ...uncheckedLocks(house)].join('. ');
         return { says: 'calm', word: translate('house_geh_ruhig'), text, line };
     }
@@ -229,7 +232,7 @@ export function farewellStep(house: House, operation: HouseOperation, lang: stri
         if (incomplete) {
             return translate('house_unvollstaendig');
         }
-        return translate(unknown ? 'house_wird_gelesen' : 'house_alles_ist_aus');
+        return unknown ? translate('house_wird_gelesen') : allOffText(house);
     };
     return doorStep('unlock') ?? rest(state ? doorLabel(state, true) : lampsSay());
 }

@@ -126,6 +126,17 @@ export const withUncheckedLock = (list: DeviceList): DeviceList => ({
     ),
 });
 
+/** A house whose reading lamp „stays on“, and burns. */
+export const withStayingLamp = (list: DeviceList = DEMO_HOUSE): Pick<HouseScene, 'list' | 'values'> => ({
+    list: {
+        ...list,
+        devices: list.devices.map(device =>
+            device.kind === 'light' && device.id === 'reading' ? { ...device, staysOn: true } : device,
+        ),
+    },
+    values: { 'demo.0.reading': 40 },
+});
+
 /** What the house is mounted with. */
 export interface HouseScene {
     /** The stored data of the widget; what is left out reads as the palette's default. */

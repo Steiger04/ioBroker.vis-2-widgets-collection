@@ -13,6 +13,7 @@ import {
     type HouseScene,
     type HouseServer,
     type MountedHouseWidget,
+    withStayingLamp,
 } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import type { DeviceList } from '@/widgets/families/house/shared/deviceList';
@@ -237,6 +238,12 @@ describe('an empty list', () => {
         const { text } = await show();
 
         expect(text('[data-house-empty="calm"]')).toBe('All quietEverything closed, everything off');
+    });
+
+    it('is „Ruhe“ with a lamp that stays on too, and says that it does', async () => {
+        const { text } = await show(withStayingLamp());
+
+        expect(text('[data-house-empty="calm"]')).toBe('All quietEverything closed, 1 light stays on');
     });
 
     it.each<[string, HouseScene, string]>([

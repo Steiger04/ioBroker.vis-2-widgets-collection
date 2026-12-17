@@ -2577,5 +2577,18 @@
     "house_lampen_unbestaetigt_few": "%s lámparas no han confirmado nada",
     "house_lampen_unbestaetigt_many": "%s lámparas no han confirmado nada",
     "house_lampen_unbestaetigt_other": "%s lámparas no han confirmado nada",
-    "house_unbestaetigt_wo": "Sin confirmar: %s"
+    "house_unbestaetigt_wo": "Sin confirmar: %s",
+    "house_alles_zu_und": "Todo cerrado, %s",
+    "house_rest_aus": "resto apagado",
+    "house_bleibt_an_one": "%s sigue encendida",
+    "house_bleibt_an_few": "%s siguen encendidas",
+    "house_bleibt_an_many": "%s siguen encendidas",
+    "house_bleibt_an_other": "%s siguen encendidas",
+    "house_lichter_bleiben_an_one": "%s luz sigue encendida",
+    "house_lichter_bleiben_an_few": "%s luces siguen encendidas",
+    "house_lichter_bleiben_an_many": "%s luces siguen encendidas",
+    "house_lichter_bleiben_an_other": "%s luces siguen encendidas",
+    "house_lampe_an": "%s: encendida",
+    "house_rest_ist_aus": "El resto está apagado",
+    "house_spur_nicht_gezeigt": "No se muestra: %s"
 }

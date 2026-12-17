@@ -14,6 +14,7 @@ import {
     withUncheckedLock,
     type HouseScene,
     type HouseServer,
+    withStayingLamp,
 } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import type { DeviceList, HouseDevice } from '@/widgets/families/house/shared/deviceList';
@@ -103,6 +104,13 @@ describe('„Sleep well“ and the full moon', () => {
         expect(line()).toBe('Everything closed, everything off');
         expect(lit()).toBe(1);
         expect(button().textContent).toBe('All is off');
+    });
+
+    it('stand there with a lamp that stays on too, which is named', async () => {
+        const { word, line, lit, button } = await show(withStayingLamp(HOUSE));
+
+        expect([word(), line(), lit()]).toEqual(['Sleep well', 'Everything closed, 1 light stays on', 1]);
+        expect(button().textContent).toBe('The rest is off');
     });
 
     it.each<[string, HouseScene, string, string | undefined]>([

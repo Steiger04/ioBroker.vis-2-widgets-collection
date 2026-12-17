@@ -15,6 +15,7 @@ import {
     type HouseScene,
     type HouseServer,
     type MountedHouseWidget,
+    withStayingLamp,
 } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import type { DeviceList } from '@/widgets/families/house/shared/deviceList';
@@ -278,20 +279,25 @@ describe('the narrow Voll', () => {
     const counters = (container: HTMLElement): string[] =>
         [...container.querySelectorAll('[data-house-counter]')].map(one => one.textContent ?? '');
 
-    it.each<[string, HouseScene['values'], string[]]>([
+    it.each<[string, HouseScene, string[]]>([
         ['closed', {}, ['Windowsclosed', 'Front doorlocked', 'Lightall off']],
         [
+            'closed, with a lamp that stays on',
+            withStayingLamp(HOUSE),
+            ['Windowsclosed', 'Front doorlocked', 'Lightrest off'],
+        ],
+        [
             'open',
-            { 'demo.0.skylight': true, 'demo.0.lock': 'UNLOCKED', 'demo.0.lantern': true },
+            { values: { 'demo.0.skylight': true, 'demo.0.lock': 'UNLOCKED', 'demo.0.lantern': true } },
             ['Windows1 open', 'Front doorunlocked', 'Light1 on'],
         ],
         [
             'not readable',
-            { 'demo.0.skylight': undefined, 'demo.0.porthole': 2, 'demo.0.lock': undefined },
+            { values: { 'demo.0.skylight': undefined, 'demo.0.porthole': 2, 'demo.0.lock': undefined } },
             ['Windows?1 open', 'Front door?–', 'Lightall off'],
         ],
-    ])('counts in few letters what is %s', async (_what, values, said) => {
-        const { container } = await mount({ box: NARROW, values });
+    ])('counts in few letters what is %s', async (_what, scene, said) => {
+        const { container } = await mount({ box: NARROW, ...scene });
 
         expect(stageOf(container)).toBe('voll');
         expect(counters(container)).toEqual(said);

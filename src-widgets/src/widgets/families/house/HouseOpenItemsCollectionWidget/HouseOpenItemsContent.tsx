@@ -74,7 +74,7 @@ function emptyText(house: House, { line, chip, message }: HouseTexts): EmptyText
         return message;
     }
     if (house.kind === 'list' && house.situation.calm) {
-        return { title: translate('house_ruhe'), text: translate('house_alles_zu'), calm: true };
+        return { title: translate('house_ruhe'), text: line, calm: true };
     }
     return nothingToWatch(house) ?? { title: line || (chip?.text ?? ''), text: '' };
 }

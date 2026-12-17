@@ -81,6 +81,29 @@ export const openText: Readonly<Record<OpenKind, (count: number, lang: string) =
     light: (count, lang) => countedText('house_lichter_an', count, lang),
 };
 
+/**
+ * That no lamp is on, or which ones stay on: „2 Lichter bleiben an“.
+ *
+ * @param situation - The Lage of a house without an open lamp.
+ * @param situation.staying - The lamps that burn all the same.
+ * @param lang - The language.
+ * @returns The text.
+ */
+export const noLightText = ({ staying }: HouseSituation, lang: string): string =>
+    staying.length ? countedText('house_lichter_bleiben_an', staying.length, lang) : translate('house_spur_kein_licht');
+
+/**
+ * That the house is calm: everything closed and off but for the lamps that stay on.
+ *
+ * @param situation - The Lage of a calm house.
+ * @param lang - The language.
+ * @returns The text.
+ */
+export const calmText = (situation: HouseSituation, lang: string): string =>
+    situation.staying.length
+        ? translate('house_alles_zu_und', noLightText(situation, lang))
+        : translate('house_alles_zu');
+
 /** Nothing can be said of the house. */
 const unknown = (text: string, message?: Hint['message']): HouseBrief => ({
     says: 'unknown',

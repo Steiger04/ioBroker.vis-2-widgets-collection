@@ -2577,5 +2577,18 @@
     "house_lampen_unbestaetigt_few": "%s lampen hebben niets bevestigd",
     "house_lampen_unbestaetigt_many": "%s lampen hebben niets bevestigd",
     "house_lampen_unbestaetigt_other": "%s lampen hebben niets bevestigd",
-    "house_unbestaetigt_wo": "Niet bevestigd: %s"
+    "house_unbestaetigt_wo": "Niet bevestigd: %s",
+    "house_alles_zu_und": "Alles dicht, %s",
+    "house_rest_aus": "rest uit",
+    "house_bleibt_an_one": "%s blijft aan",
+    "house_bleibt_an_few": "%s blijven aan",
+    "house_bleibt_an_many": "%s blijven aan",
+    "house_bleibt_an_other": "%s blijven aan",
+    "house_lichter_bleiben_an_one": "%s lamp blijft aan",
+    "house_lichter_bleiben_an_few": "%s lampen blijven aan",
+    "house_lichter_bleiben_an_many": "%s lampen blijven aan",
+    "house_lichter_bleiben_an_other": "%s lampen blijven aan",
+    "house_lampe_an": "%s aan",
+    "house_rest_ist_aus": "De rest is uit",
+    "house_spur_nicht_gezeigt": "Niet getoond: %s"
 }

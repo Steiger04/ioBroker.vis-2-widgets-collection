@@ -12,7 +12,7 @@ import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
 import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 import type { House } from './House';
-import { doubtfulDevices, doubtTexts } from './houseBrief';
+import { calmText, doubtfulDevices, doubtTexts } from './houseBrief';
 import { houseMessage, listNotes, smokeText, uncheckedLocks, type HouseMessage } from './houseMessages';
 import { OPEN_KINDS, type HouseSituation, type OpenKind } from './houseSituation';
 
@@ -68,7 +68,7 @@ function situationTexts(situation: HouseSituation, lang: string): Pick<HouseText
         return { line: '', chip: { text: translate('house_unvollstaendig'), tone: 'hinweis' } };
     }
     return calm
-        ? { line: translate('house_alles_zu'), chip: { text: translate('house_chip_alles_zu'), tone: 'neutral' } }
+        ? { line: calmText(situation, lang), chip: { text: translate('house_chip_alles_zu'), tone: 'neutral' } }
         : { line: '' };
 }
 

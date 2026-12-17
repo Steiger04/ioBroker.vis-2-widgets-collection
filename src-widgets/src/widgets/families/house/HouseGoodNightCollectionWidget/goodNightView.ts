@@ -14,7 +14,7 @@
 import { translate } from '@/core/util/translate';
 import type { House } from '@/widgets/families/house/shared/House';
 import { offPlan, type ActionPlan } from '@/widgets/families/house/shared/houseActions';
-import { doubtfulDevices, doubtTexts, openText, placesOf } from '@/widgets/families/house/shared/houseBrief';
+import { calmText, doubtfulDevices, doubtTexts, openText, placesOf } from '@/widgets/families/house/shared/houseBrief';
 import { houseMessage, nothingToWatch, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
 import { OPEN_KINDS, type DeviceSituation } from '@/widgets/families/house/shared/houseSituation';
 import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
@@ -111,7 +111,7 @@ function wordsOf(
         return same('house_nacht_unklar', translate('house_keine_verbindung'));
     }
     if (calm) {
-        return same('house_nacht_schlaf_gut', translate('house_alles_zu'));
+        return same('house_nacht_schlaf_gut', calmText(situation, lang));
     }
     const doubts = joined(
         ...doubtTexts({ unreadable: unreadable.length, unconfirmed: unconfirmed.length, incomplete }),

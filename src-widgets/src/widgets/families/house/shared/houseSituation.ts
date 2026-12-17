@@ -105,6 +105,8 @@ export interface HouseSituation {
     /** What is open: windows open or tilted, unlocked locks, lamps on — in this order. */
     readonly open: readonly DeviceSituation[];
     readonly counts: Readonly<Record<OpenKind, KindCount>>;
+    /** The lamps that burn and „stay on“: not open, but not off either. */
+    readonly staying: readonly DeviceSituation[];
     /** The smoke detectors that report smoke. */
     readonly smoke: readonly DeviceSituation[];
     /** The devices that report nothing readable. */
@@ -305,6 +307,7 @@ function workOut(reading: ListReading, reports: DeviceReports, current: boolean)
     };
     const open = OPEN_KINDS.flatMap(kind => ofKind(kind).filter(isOpen));
     const counts = { window: countOf('window'), lock: countOf('lock'), light: countOf('light') };
+    const staying = ofKind('light').filter(one => one.state === 'on' && !isOpen(one));
     const smoke = ofKind('smoke').filter(({ state }) => state === 'smoke');
     const unreadable = devices.filter(isUnreadable);
     const unconfirmed = devices.filter(isUnconfirmed);
@@ -314,6 +317,7 @@ function workOut(reading: ListReading, reports: DeviceReports, current: boolean)
         devices,
         open,
         counts,
+        staying,
         smoke,
         unreadable,
         unconfirmed,

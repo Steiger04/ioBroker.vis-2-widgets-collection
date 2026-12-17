@@ -34,6 +34,15 @@ function allIsOff(house: House): boolean {
 }
 
 /**
+ * That all is off; only the rest where a lamp stays on.
+ *
+ * @param house - The house.
+ * @returns The text.
+ */
+export const allOffText = (house: House): string =>
+    translate(house.kind === 'list' && house.situation.staying.length ? 'house_rest_ist_aus' : 'house_alles_ist_aus');
+
+/**
  * What the button says and does: „Alles aus“ in the words of the widget, then „Rückgängig“ while that is possible. While
  * there is smoke the light stays on.
  *
@@ -58,7 +67,7 @@ export function mainAction(
     }
     const action = off('house');
     if (!action && !running && allIsOff(house)) {
-        return { kind: 'rest', label: translate('house_alles_ist_aus') };
+        return { kind: 'rest', label: allOffText(house) };
     }
     return { kind: 'off', label, ...(action && !action.held ? { run: action.run } : {}) };
 }

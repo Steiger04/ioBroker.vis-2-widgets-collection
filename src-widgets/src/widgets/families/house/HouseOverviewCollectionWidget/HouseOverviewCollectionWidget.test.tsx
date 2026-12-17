@@ -5,7 +5,13 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DEMO_HOUSE, mountHouseWidget, type HouseScene, type MountedHouseWidget } from '@/testing/houseScene';
+import {
+    DEMO_HOUSE,
+    mountHouseWidget,
+    type HouseScene,
+    type MountedHouseWidget,
+    withStayingLamp,
+} from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import { HOUSE_STATE_ID } from '@/widgets/families/house/shared/deviceList';
 
@@ -49,6 +55,15 @@ describe('what the house says', () => {
             ['Front door', 'locked'],
             ['Light', 'all off'],
         ]);
+    });
+
+    it('names the lamp that stays on, and is calm all the same', async () => {
+        const { container } = await mount(withStayingLamp());
+
+        expect(line(container)).toBe('Everything closed, 1 light stays on');
+        expect(chips(container)).toEqual(['All closed']);
+        expect(counters(container)[2]).toEqual(['Light', '1 stays on']);
+        expect(textOf(container, '[data-house-action]')).toBe('The rest is off');
     });
 
     it('names what is open, in the line and in the counters', async () => {

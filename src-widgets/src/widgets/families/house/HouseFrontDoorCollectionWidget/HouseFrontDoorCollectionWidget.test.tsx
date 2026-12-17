@@ -11,6 +11,7 @@ import {
     withUncheckedLock,
     type HouseScene,
     type HouseServer,
+    withStayingLamp,
 } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import type { DeviceList, HouseDevice } from '@/widgets/families/house/shared/deviceList';
@@ -81,6 +82,12 @@ describe('„Geh ruhig“', () => {
 
         expect(farewell()).toEqual(['calm', 'You can go', 'Everything closed, everything off']);
         expect([second(), chip()]).toEqual(['Locked', 'All closed']);
+    });
+
+    it('names the lamp that stays on, and lets one go all the same', async () => {
+        const { farewell } = await show(withStayingLamp());
+
+        expect(farewell()).toEqual(['calm', 'You can go', 'Everything closed, 1 light stays on']);
     });
 
     it.each<[string, HouseScene, string]>([
@@ -193,6 +200,13 @@ describe('a house without a lock', () => {
         expect([second(), chip()]).toEqual([undefined, undefined]);
         expect(next()!.textContent).toBe('All is off');
         expect(entry().getAttribute('aria-label')).toBeNull();
+    });
+
+    it('does not call a lamp that stays on off', async () => {
+        const { farewell, next } = await show(withStayingLamp(NO_LOCK));
+
+        expect(farewell()).toEqual(['calm', 'You can go', 'No window open. 1 light stays on']);
+        expect(next()!.textContent).toBe('The rest is off');
     });
 
     it('turns the lamps off and ends there', async () => {
