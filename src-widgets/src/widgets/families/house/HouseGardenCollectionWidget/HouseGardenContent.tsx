@@ -77,7 +77,7 @@ const Picture = ({
             barrels={view.barrels}
             rooms={view.rooms}
             topic={topic}
-            current={house.situation.current}
+            current={house.situation.garden.current}
             bare={bare}
         />
     ) : null;

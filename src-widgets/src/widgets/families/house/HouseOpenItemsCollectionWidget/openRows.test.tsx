@@ -76,7 +76,10 @@ function rowsOf(all: readonly Reporting[], input: Partial<OpenRowsInput> = {}, c
         devices: all.map(({ device }) => device),
         weather: { snowHours: 12 },
     };
-    const situation = houseSituation({ kind: 'list', list, newer: false, dropped: 0 }, reports, current);
+    const situation = houseSituation(
+        { kind: 'list', list, newer: false, dropped: 0 },
+        { reports, current, allCurrent: current },
+    );
     return openRows(
         { list, situation },
         { now: NOW, lang: 'en-GB', silent: new Set(), lingering: new Set(), ...input },

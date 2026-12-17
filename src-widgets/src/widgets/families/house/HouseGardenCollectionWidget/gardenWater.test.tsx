@@ -259,6 +259,16 @@ describe('a tap on a bed', () => {
         expect(written()).toEqual([]);
     });
 
+    it('stops the water after a lost connection as soon as its valve has answered, whatever the soil does', async () => {
+        const { main, tap, server, written, pass } = await show([[bed('herbs'), { valve: true }]]);
+        server.silence('demo.0.herbs.soil');
+        await server.disconnect();
+        await server.reconnect();
+        await pass(1_000);
+        await tap(main());
+        expect(written()).toEqual(['herbs.halt true']);
+    });
+
     it('shows no water without a connection: nobody knows whether it still runs', async () => {
         const { container, server, heard } = await show([[bed('herbs'), { valve: true, left: 5 }]]);
         expect(container.querySelector('[data-garden-water="running"]')).not.toBeNull();

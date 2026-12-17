@@ -196,8 +196,8 @@ function saidOf(
     { now, operated }: WaterInput,
     lang: string,
 ): Pick<GardenView, 'line' | 'chip' | 'tile'> {
-    const { current, incomplete, loading } = situation;
-    const { beds, mowers, barrels, bar, good, loading: gardenLoading } = situation.garden;
+    const { incomplete, loading } = situation;
+    const { beds, mowers, barrels, bar, good, current, loading: gardenLoading } = situation.garden;
     const rains = bar === 'rain';
     const unknown = (text: string, message?: 'hinweis'): HouseTile => ({
         value: UNKNOWN,
@@ -457,7 +457,8 @@ export function gardenView(house: House, lang: string, input: WaterInput): Garde
         return { ...nothing, line, ...(chip && { chip }), ...(message && { message }), tile };
     }
     const { situation } = house;
-    const { garden, current, incomplete, smoke } = situation;
+    const { garden, incomplete, smoke } = situation;
+    const { current } = garden;
     const rooms = outdoorRoomsOf(house, lang);
     const isThere = garden.total > 0 || rooms.length > 0;
     const plantOf = new Map(garden.beds.map(({ device }, index) => [device.id, index]));

@@ -83,6 +83,8 @@ export interface GardenSituation {
     readonly barrels: readonly BarrelSituation[];
     /** What keeps the Beete from being watered; missing where nothing does. */
     readonly bar?: WateringBar;
+    /** Whether the answers of all its devices are of now; those of the valves alone are so sooner, with the house. */
+    readonly current: boolean;
     /** Whether a data point that is shown has not answered yet. */
     readonly loading: boolean;
     /**
@@ -204,6 +206,7 @@ export function gardenSituation(
         total: devices.filter(isGardenDevice).length,
         beds,
         mowers,
+        current,
         valves: valvesOf(beds, NOTHING_TOLD, NOTHING_LATE),
         barrels,
         ...(winterBreak ? { bar: 'winter' } : {}),

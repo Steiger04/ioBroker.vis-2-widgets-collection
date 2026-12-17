@@ -39,6 +39,7 @@ import {
 } from './deviceList';
 import { isOwnState, readState, type DeviceReport, type DeviceReports, type PointCommon } from './deviceReports';
 import { gardenPointsOf } from './gardenDevices';
+import type { DeviceAnswers } from './houseWatch';
 import { gardenSituation, type GardenSituation } from './gardenSituation';
 import { valvesOf, type LateWater } from './valves';
 import type { OperatedWater } from './waterStatus';
@@ -111,7 +112,10 @@ export interface HouseSituation {
     readonly incomplete: boolean;
     /** Whether a device has not answered yet; of the garden only the valves count. */
     readonly loading: boolean;
-    /** Whether the answers are of now; without a connection they are the last ones known. */
+    /**
+     * Whether the answers are of now; without a connection they are the last ones known. What the garden shows beyond its
+     * valves holds nothing up: that is in `garden.current`.
+     */
     readonly current: boolean;
     /** Whether everything is closed and off, as every device of the house has said, and no valve is in trouble. */
     readonly calm: boolean;
@@ -274,7 +278,7 @@ type ListReading = Extract<DeviceListReading, { kind: 'list' }>;
 /** The Lage worked out last for some answers, with the list and the moment it is of. */
 const workedOut = new WeakMap<
     DeviceReports,
-    { readonly reading: ListReading; readonly current: boolean; readonly situation: HouseSituation }
+    Omit<DeviceAnswers, 'reports'> & { readonly reading: ListReading; readonly situation: HouseSituation }
 >();
 
 /**
@@ -282,22 +286,22 @@ const workedOut = new WeakMap<
  * operates it hear the same.
  *
  * @param reading - The device list as it was read.
- * @param reports - What its data points have answered so far.
- * @param current - Whether the answers are of now: the connection stands and all were read since.
+ * @param answers - What its data points have answered so far.
  * @returns The Lage.
  */
-export function houseSituation(reading: ListReading, reports: DeviceReports, current: boolean): HouseSituation {
+export function houseSituation(reading: ListReading, answers: DeviceAnswers): HouseSituation {
+    const { reports, current, allCurrent } = answers;
     const known = workedOut.get(reports);
-    if (known?.reading === reading && known.current === current) {
+    if (known?.reading === reading && known.current === current && known.allCurrent === allCurrent) {
         return known.situation;
     }
-    const situation = workOut(reading, reports, current);
-    workedOut.set(reports, { reading, current, situation });
+    const situation = workOut(reading, answers);
+    workedOut.set(reports, { reading, current, allCurrent, situation });
     return situation;
 }
 
 /** The Lage of a list with what its data points have answered. */
-function workOut(reading: ListReading, reports: DeviceReports, current: boolean): HouseSituation {
+function workOut(reading: ListReading, { reports, current, allCurrent }: DeviceAnswers): HouseSituation {
     const { list, newer, dropped } = reading;
     const rooms = new Map(list.rooms.map(room => [room.id, room]));
     const gardenPoints = new Set(list.devices.filter(isGardenDevice).flatMap(gardenPointsOf));
@@ -332,7 +336,7 @@ function workOut(reading: ListReading, reports: DeviceReports, current: boolean)
     const unconfirmed = devices.filter(isUnconfirmed);
     const incomplete = newer || dropped > 0;
     const garden = gardenSituation(list.devices, rooms, reports, {
-        current,
+        current: allCurrent,
         incomplete,
         winterBreak: list.winterBreak,
     });

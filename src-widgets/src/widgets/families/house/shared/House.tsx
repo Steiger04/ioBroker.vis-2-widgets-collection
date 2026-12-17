@@ -24,7 +24,7 @@ import {
     type RefObject,
 } from 'react';
 
-import { pointsOf, type DeviceListReading } from './deviceList';
+import { asideOf, pointsOf, type DeviceListReading } from './deviceList';
 import { inRain, type BedSituation } from './gardenSituation';
 import { createGardenOperator, GARDEN_IDLE, type GardenOperator } from './gardenOperator';
 import { ChoosingRooms, OperatedHouseProvider, type Vacancy } from './HouseOperation';
@@ -79,10 +79,11 @@ function useFollowedHouse(
     operator?: RefObject<HearsAnswers | null>,
 ): House {
     const devices = list?.kind === 'list' ? list.list.devices : [];
-    const { reports, current } = useAnswers(
+    const answers = useAnswers(
         connection,
         devices.flatMap(device => pointsOf(device)),
         operator,
+        asideOf(devices),
     );
 
     const reported = useMemo((): House => {
@@ -92,9 +93,9 @@ function useFollowedHouse(
         if (list.kind !== 'list') {
             return list;
         }
-        const situation = houseSituation(list, reports, current);
+        const situation = houseSituation(list, answers);
         return { ...list, situation: { ...situation, garden: inRain(situation.garden, rains) } };
-    }, [list, reports, current, rains]);
+    }, [list, answers, rains]);
 
     const late = useLateWater(reported.kind === 'list' ? reported.situation.garden.beds : NO_BEDS);
     return useMemo(

@@ -29,7 +29,7 @@ import { GARDEN_DEEDS, REPORT_MS, type DeedReport, type GardenDeed } from './gar
 import { inRain, type GardenSituation } from './gardenSituation';
 import { PACE_MS, REPEAT_MS, type DeviceWrite } from './houseOperator';
 import { houseSituation } from './houseSituation';
-import type { DeviceAnswers, StoredDeviceList } from './houseWatch';
+import { NO_ANSWERS, type DeviceAnswers, type StoredDeviceList } from './houseWatch';
 import { inTime, NO_ANSWER } from './inTime';
 
 /** How long ioBroker may take to take a value (ms). */
@@ -121,7 +121,7 @@ export function createGardenOperator(
     onState: (state: GardenOperatorState) => void,
 ): GardenOperator {
     let read: StoredDeviceList | undefined;
-    let answers: DeviceAnswers = { reports: {}, current: true };
+    let answers = NO_ANSWERS;
     let rains = false;
     /** The garden as it is now; missing without a list. */
     let garden: GardenSituation | undefined;
@@ -209,17 +209,17 @@ export function createGardenOperator(
         return own;
     };
 
+    /** Whether what is known for something to do is of now: to stop water nothing but its valve is needed. */
+    const isCurrent = (deed: GardenDeed): boolean => (GARDEN_DEEDS[deed].urgent ? answers.current : answers.allCurrent);
+
     /** Takes in what holds now: who did as told, and who has answered after all. */
     const observe = (): void => {
-        garden =
-            read?.kind === 'list'
-                ? inRain(houseSituation(read, answers.reports, answers.current).garden, rains)
-                : undefined;
+        garden = read?.kind === 'list' ? inRain(houseSituation(read, answers).garden, rains) : undefined;
         for (const { id, deed, before, settle } of [...orders.values()]) {
             const now = reportOf(deed, id);
             if (now?.point !== before.point) {
                 settle();
-            } else if (answers.current && now.done && isNew(before, now)) {
+            } else if (isCurrent(deed) && now.done && isNew(before, now)) {
                 settle('done');
             }
         }
@@ -227,7 +227,7 @@ export function createGardenOperator(
         for (const [id, { deed, before }] of [...silent]) {
             const now = reportOf(deed, id);
             // That it still runs is no answer to a stop. To anything else whatever a device says is one: it tells.
-            const answered = now && answers.current && isNew(before, now) && (now.done || !GARDEN_DEEDS[deed].urgent);
+            const answered = now && isCurrent(deed) && isNew(before, now) && (now.done || !GARDEN_DEEDS[deed].urgent);
             if (now?.point !== before.point || answered) {
                 silent.delete(id);
                 changed = true;
@@ -262,7 +262,7 @@ export function createGardenOperator(
         const { id, deed, settle } = own;
         const isWanted = (): boolean => orders.get(id) === own;
         const commandNow = (): ReturnType<(typeof GARDEN_DEEDS)[GardenDeed]['of']> =>
-            garden && answers.current ? GARDEN_DEEDS[deed].of(garden, id) : undefined;
+            garden && isCurrent(deed) ? GARDEN_DEEDS[deed].of(garden, id) : undefined;
         const command = commandNow();
         const text = JSON.stringify(command);
         let written = command && out.get(text);
@@ -344,7 +344,7 @@ export function createGardenOperator(
             const { of, reaches, urgent } = GARDEN_DEEDS[does];
             const here = garden;
             const now = performance.now();
-            if (!here || !answers.current || lasts || (sequences && !urgent)) {
+            if (!here || !isCurrent(does) || lasts || (sequences && !urgent)) {
                 return;
             }
             const able = ids.filter(id => of(here, id) && orders.get(id)?.deed !== does);

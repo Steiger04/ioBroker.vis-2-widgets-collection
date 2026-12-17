@@ -63,7 +63,7 @@ const situationOf = (
             { state: { val, ack: true, q: 0 } as ioBroker.State, exists: true },
         ]),
     );
-    return houseSituation({ kind: 'list', list, newer: false, dropped: 0 }, reports, current);
+    return houseSituation({ kind: 'list', list, newer: false, dropped: 0 }, { reports, current, allCurrent: current });
 };
 const galleyOf = (...args: Parameters<typeof situationOf>): unknown =>
     roomSituations(situationOf(...args)).get('galley');

@@ -33,7 +33,7 @@ import { commandOf, type CommandedState } from './deviceCommands';
 import { pointsOf, type HouseDevice } from './deviceList';
 import { hindranceOf, type ActionPlan, type Deed, type OperatedHouse } from './houseActions';
 import { houseSituation, type DeviceSituation, type DeviceState, type HouseSituation } from './houseSituation';
-import type { DeviceAnswers, StoredDeviceList } from './houseWatch';
+import { NO_ANSWERS, type DeviceAnswers, type StoredDeviceList } from './houseWatch';
 
 /** How long a device may take to report what it was told (ms): a lock has a motor to turn. */
 export const REACTION_MS = { light: 5_000, lock: 20_000 } as const;
@@ -172,7 +172,7 @@ export function createHouseOperator(write: DeviceWrite, onState: (state: Operato
     let house: OperatedHouse | undefined;
     let read: StoredDeviceList | undefined;
     let readText = '';
-    let answers: DeviceAnswers = { reports: {}, current: true };
+    let answers = NO_ANSWERS;
 
     let running = false;
     /** When the last sequence was through. */
@@ -223,10 +223,7 @@ export function createHouseOperator(write: DeviceWrite, onState: (state: Operato
 
     /** Takes in what holds now: who did as told, what can be undone, whether the question still stands. */
     const observe = (): void => {
-        house =
-            read?.kind === 'list'
-                ? { list: read.list, situation: houseSituation(read, answers.reports, answers.current) }
-                : undefined;
+        house = read?.kind === 'list' ? { list: read.list, situation: houseSituation(read, answers) } : undefined;
         const current = !!house?.situation.current;
         for (const [id, { to, before, settle }] of [...told]) {
             const device = deviceOf(id);

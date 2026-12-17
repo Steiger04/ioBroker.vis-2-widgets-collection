@@ -93,6 +93,22 @@ describe.each(CALMING)('the widget %s', (name, type, said) => {
         expect(calmTextsIn(tile.container)).toContain(IN_TILES[name]);
     });
 
+    it('waits after a lost connection for the valve, not for what else the garden has', async () => {
+        const { container, server } = await show(type, {});
+        ['demo.0.soil', 'demo.0.level', 'demo.0.mower'].forEach(id => server.silence(id));
+        await server.disconnect();
+        expect(calmTextsIn(container)).toEqual([]);
+        await server.reconnect();
+        await pass(200);
+        expect(calmTextsIn(container)).toContain(said[0]);
+
+        server.silence('demo.0.valve');
+        await server.disconnect();
+        await server.reconnect();
+        await pass(200);
+        expect(calmTextsIn(container)).toEqual([]);
+    });
+
     it.each<[string, HouseScene, string]>([
         ['reports nothing readable', { values: { 'demo.0.valve': 'x' } }, '1 not readable'],
         ['reports nothing', { values: { 'demo.0.valve': undefined } }, '1 not readable'],
