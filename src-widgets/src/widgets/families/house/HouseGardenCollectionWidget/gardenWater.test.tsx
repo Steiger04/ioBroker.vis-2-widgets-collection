@@ -13,7 +13,9 @@ import {
     type HouseServer,
     type MountedHouseWidget,
 } from '@/testing/houseScene';
+import { DEMO_WEATHER } from '@/testing/houseWeather';
 import { speak } from '@/testing/hostLanguage';
+import type { DeviceList } from '@/widgets/families/house/shared/deviceList';
 import type { BedDevice } from '@/widgets/families/house/shared/gardenDevices';
 
 import HouseGardenCollectionWidget from './HouseGardenCollectionWidget';
@@ -77,18 +79,31 @@ interface Shown extends MountedHouseWidget {
 
 async function show(
     beds: readonly (readonly [BedDevice, Reported?])[],
-    { box = VOLL, before }: { box?: typeof VOLL; before?: (server: HouseServer) => void } = {},
+    {
+        box = VOLL,
+        before,
+        winterBreak,
+        weather = 'clear',
+    }: {
+        box?: typeof VOLL;
+        before?: (server: HouseServer) => void;
+        winterBreak?: DeviceList['winterBreak'];
+        weather?: string;
+    } = {},
 ): Promise<Shown> {
     const mounted = await mountHouseWidget(HouseGardenCollectionWidget, {
         box,
-        list: { ...DEMO_HOUSE, devices: beds.map(([device]) => device) },
-        values: Object.fromEntries(
-            beds.flatMap(([{ id }, { soil = 42, valve = false, left = 0 } = {}]) => [
-                [`demo.0.${id}.soil`, soil],
-                [`demo.0.${id}.valve`, valve],
-                [`demo.0.${id}.left`, left],
-            ]),
-        ),
+        list: { ...DEMO_HOUSE, devices: beds.map(([device]) => device), weather: DEMO_WEATHER, winterBreak },
+        values: {
+            [DEMO_WEATHER.condition!.oid]: weather,
+            ...Object.fromEntries(
+                beds.flatMap(([{ id }, { soil = 42, valve = false, left = 0 } = {}]) => [
+                    [`demo.0.${id}.soil`, soil],
+                    [`demo.0.${id}.valve`, valve],
+                    [`demo.0.${id}.left`, left],
+                ]),
+            ),
+        },
         before: server => {
             for (const [{ id }] of beds) {
                 server.holdObject(`demo.0.${id}.soil`, { type: 'number', unit: '%' });
@@ -294,6 +309,151 @@ describe('a valve that does not answer', () => {
             before: server => server.hold('demo.0.herbs.halt', true, { ack: false, ts: NOW - 3 * MINUTE }),
         });
         expect(tile.text()).toContain('Valve unclear: Herbs');
+    });
+});
+
+/** A valve that was told to close three minutes ago and has not answered. */
+const unanswered = (id: string) => (server: HouseServer) =>
+    server.hold(`demo.0.${id}.halt`, true, { ack: false, ts: NOW - 3 * MINUTE });
+
+describe('what the button does, the first thing that is to be done', () => {
+    const DRY = { soil: 9 };
+    const RUNS = { valve: true };
+    const rest = { winterBreak: true, weather: 'rain' } as const;
+    const rain = { weather: 'rain' } as const;
+
+    it.each<[string, Parameters<typeof show>, string, string[]]>([
+        [
+            'a valve that does not answer',
+            [
+                [
+                    [bed('herbs'), DRY],
+                    [bed('roses'), RUNS],
+                    [bed('tomatoes'), RUNS],
+                ],
+                { ...rest, before: unanswered('tomatoes') },
+            ],
+            'Close again',
+            ['tomatoes.halt true'],
+        ],
+        [
+            'water that runs',
+            [
+                [
+                    [bed('herbs'), DRY],
+                    [bed('roses'), RUNS],
+                ],
+                rest,
+            ],
+            'Stop the water',
+            ['roses.halt true'],
+        ],
+        ['the winter break', [[[bed('herbs'), DRY], [bed('roses')]], rest], 'The water is turned off', []],
+        ['rain', [[[bed('herbs'), DRY], [bed('roses')]], rain], 'The rain is watering', []],
+        ['dry beds', [[[bed('herbs'), DRY], [bed('roses')]]], 'Water the flowers', ['herbs.run 15']],
+        ['none of that', [[[bed('herbs')], [bed('roses')]]], 'Water all beds', ['herbs.run 15', 'roses.run 15']],
+    ])('%s', async (_what, scene, label, written) => {
+        const shown = await show(...scene);
+        expect(shown.main()?.textContent).toBe(label);
+        await shown.tap(shown.main());
+        await shown.pass(1_000);
+        expect(shown.written()).toEqual(written);
+    });
+
+    it.each([['winter', rest] as const, ['rain', rain] as const])(
+        'is not there in %s where nothing could be watered anyway',
+        async (_what, scene) => {
+            const { main } = await show([[unsafe('herbs'), DRY]], scene);
+            expect(main()).toBeNull();
+        },
+    );
+});
+
+describe('rain', () => {
+    it('is said, and asks nobody to water: not the chip, not the button, not the bed', async () => {
+        const { text, tap, bedOf, written, heard } = await show([[bed('herbs'), { soil: 9 }], [bed('roses')]], {
+            weather: 'rain',
+        });
+        expect(text()).toContain('It is raining · Too dry: Herbs');
+        expect(text()).toContain('1 dry');
+        expect(heard()[0]).toBe('Herbs: soil moisture 9%, dry, water off');
+        await tap(bedOf('herbs'));
+        expect(written()).toEqual([]);
+
+        const good = await show([[bed('herbs')]], { weather: 'rain' });
+        expect(good.text()).toContain('It is raining · Soil moist enough · Water off');
+        expect(good.text()).not.toContain('All is well');
+    });
+
+    it('never hides water that runs, a valve or a sensor nobody can read', async () => {
+        const runs = await show([[bed('herbs'), { valve: true, left: 5 }]], { weather: 'rain' });
+        expect(runs.text()).toContain('Watering: Herbs · It is raining');
+        expect(runs.container.querySelector('[data-garden-water="running"]')).not.toBeNull();
+
+        const silent = await show([[bed('herbs'), { valve: 'stuck' }]], { weather: 'rain' });
+        expect(silent.text()).toContain('It is raining · Valve not readable: Herbs');
+        expect(silent.text()).toContain('Not readable');
+    });
+
+    it('comes and goes with the weather', async () => {
+        const { text, main, server, pass } = await show([[bed('herbs')]]);
+        expect(text()).not.toContain('raining');
+        await server.report(DEMO_WEATHER.condition!.oid, 'rain');
+        expect(main()?.textContent).toBe('The rain is watering');
+        await server.report(DEMO_WEATHER.condition!.oid, 'clouds');
+        await pass(1_000);
+        expect(main()?.textContent).toBe('Water all beds');
+    });
+
+    it('stands in the tile instead of a call to water', async () => {
+        const { text } = await show([[bed('herbs'), { soil: 9 }]], { weather: 'rain', box: TILE });
+        expect(text()).toContain('Rain');
+        expect(text()).toContain('Too dry: Herbs');
+    });
+});
+
+describe('the winter break', () => {
+    const winter = { winterBreak: true } as const;
+
+    it('is said in place of what the soil wants, and nothing starts water', async () => {
+        const { text, plates, tap, bedOf, written, container } = await show(
+            [
+                [bed('herbs'), { soil: 9 }],
+                [bed('roses'), { soil: -1 }],
+            ],
+            winter,
+        );
+        expect(text()).toContain('Winter break · Water turned off');
+        expect(text()).not.toMatch(/dry|All is well|Soil moisture not readable/);
+        expect(counter(container, 'soil').textContent).toContain('resting');
+        // What the sensors say stays to be seen.
+        expect(plates()).toEqual(['9%', 'Not readable']);
+        await tap(bedOf('herbs'));
+        expect(written()).toEqual([]);
+    });
+
+    it('shows water that runs all the same, and stops it', async () => {
+        const { text, tap, main, written } = await show([[bed('herbs'), { valve: true, left: 5 }]], winter);
+        expect(text()).toContain('Watering: Herbs · Winter break');
+        expect(text()).not.toContain('turned off');
+        await tap(main());
+        expect(written()).toEqual(['herbs.halt true']);
+    });
+
+    it('says nothing of the water where a valve does not', async () => {
+        const unread = await show([[bed('herbs')], [bed('roses'), { valve: 'stuck' }]], winter);
+        expect(unread.text()).toContain('Winter break · Valve not readable: Roses');
+        expect(unread.text()).not.toContain('Water turned off');
+
+        const unclear = await show([[bed('herbs'), { valve: true }]], { ...winter, before: unanswered('herbs') });
+        expect(unclear.text()).toContain('valve does not answer');
+        expect(unclear.main()?.textContent).toBe('Close again');
+    });
+
+    it('stands in the tile', async () => {
+        const { text } = await show([[bed('herbs'), { soil: 9 }]], { ...winter, box: TILE });
+        expect(text()).toContain('Break');
+        expect(text()).toContain('Water turned off');
     });
 });
 
