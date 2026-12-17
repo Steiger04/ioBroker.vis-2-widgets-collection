@@ -6,7 +6,12 @@
  * Fills the positioned element around it: the house as large as its view fits, standing on the lower edge, the
  * garden and the sky to every edge. Names are shortened to their slot and never smaller than a text may be; read
  * aloud they are whole (`roomTexts`). Smoke and a highlight keep the names of their rooms only. A place without a room
- * stays dark and says nothing. Where two rooms name the same place the first has it.
+ * stays dark and says nothing; outside the walls it is not there at all. Where two rooms name the same place the first
+ * has it.
+ *
+ * What lies beside the house makes the picture reach further. Where the names of the rooms would go for it
+ * ({@link LEAST_UNIT_WITH_NAMES}) the house stands there alone, and of what is beside it only a name that has to be
+ * read stays, above the house.
  *
  * What the house around it can operate is tapped here (`HouseOperation`): a room switches its light, the front door locks
  * or, where that is allowed, asks whether to unlock. In a preview a tap chooses the room instead, and while a room is
@@ -22,7 +27,7 @@ import { memo, useCallback, useContext, useEffect, useMemo, useRef, type ReactEl
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
-import type { DeviceList } from '../deviceList';
+import { BUILDINGS, type Building as BuildingForm, type DeviceList } from '../deviceList';
 import type { Deed } from '../houseActions';
 import { useHouseOperation, type HouseAction } from '../HouseOperation';
 import type { HouseSituation } from '../houseSituation';
@@ -30,29 +35,34 @@ import { deedText } from '../operationTexts';
 import { doorSituation, roomSituations } from '../roomSituations';
 import { outsideText } from '../outsideTexts';
 import { doorText, roomText } from '../roomTexts';
+import Balcony from './Balcony';
 import { BeforeWindows, Building } from './Building';
 import FrontDoor, { Entrance } from './FrontDoor';
 import GarageGate from './GarageGate';
 import { Garden } from './Garden';
 import Outdoors from './Outdoors';
+import type { OutdoorLook } from './outdoorParts';
 import { useDrawnOutside, type Outside } from './outside';
 import { usePaint } from './paints';
 import { path } from './pathText';
 import {
-    BUILDING_PLANS,
     doorAreaOf,
+    drawnPlan,
+    isOutdoors,
     LEAST_UNIT_WITH_NAMES,
     needsItsName,
     roomsByPlace,
     tapAreaOf,
     type BuildingPlan,
     type LabelSlot,
+    type OutdoorArea,
     type Place,
     type Rect,
     type Spill,
 } from './places';
-import RoomWindow, { type RoomLook } from './RoomWindow';
+import RoomWindow from './RoomWindow';
 import TapTarget, { TAP_FOCUS_SX, type Tap } from './TapTarget';
+import Terrace from './Terrace';
 
 /** What stands out in the picture. */
 export interface Highlight {
@@ -78,7 +88,11 @@ const LABEL_TEXT = 17;
 const ALONE = 260;
 
 /** The slot of a name that stands alone: as wide as the picture leaves it. */
-const aloneIn = ({ view }: BuildingPlan, slot: LabelSlot): LabelSlot => {
+const aloneIn = (
+    { view: whole, house }: BuildingPlan,
+    { label: slot, beside }: Pick<Place, 'label' | 'beside'>,
+): LabelSlot => {
+    const view = beside ? whole : (house ?? whole);
     const left = slot.x - view.x;
     return { ...slot, width: Math.max(slot.width, Math.min(ALONE, 2 * left, 2 * (view.width - left))) };
 };
@@ -86,9 +100,10 @@ const aloneIn = ({ view }: BuildingPlan, slot: LabelSlot): LabelSlot => {
 /** The sky around a small house: to each side, and above it. */
 const FREE_SKY = { side: 150, above: 520 } as const;
 
-/** The plans of the small house: the same buildings with more sky around them. */
+/** The plans of the small house: the same buildings with more sky around them, and nothing outside their walls. */
 const SMALL_PLANS = Object.fromEntries(
-    Object.entries(BUILDING_PLANS).map(([form, plan]) => {
+    BUILDINGS.map(form => {
+        const plan = drawnPlan(form, () => false);
         const { x, y, width, height } = plan.view;
         const { side, above } = FREE_SKY;
         return [
@@ -96,22 +111,50 @@ const SMALL_PLANS = Object.fromEntries(
             { ...plan, view: { x: x - side, y: y - above, width: width + 2 * side, height: height + above } },
         ];
     }),
-) as unknown as typeof BUILDING_PLANS;
+) as unknown as Readonly<Record<BuildingForm, BuildingPlan>>;
 
 /** A measure of the drawing on the page; the stage names its unit. */
 const units = (count: number): string => `calc(var(--house-unit) * ${count})`;
+
+/** The unit at which a part of the drawing just fits the box around the stage. */
+const unitOf = ({ width, height }: Rect): string => `calc(min(100cqw, 100cqh * ${width / height}) / ${width})`;
+
+/** Holds while a part of the drawing is drawn at a smaller unit than the names need, less an amount of px. */
+const tooSmallFor = ({ width, height }: Rect, less = 0): string =>
+    `@container (max-width: ${width * LEAST_UNIT_WITH_NAMES - less}px) or (max-height: ${height * LEAST_UNIT_WITH_NAMES - less}px)`;
+
+/**
+ * The house alone, where the box has no room for what lies beside it: the stage keeps its drawing and is moved and
+ * enlarged until the house fills the box.
+ */
+const houseAloneSx = ({ view, house }: BuildingPlan): object =>
+    house
+        ? {
+              // Just below the least unit: at it the names still stand.
+              [tooSmallFor(view, 0.01)]: {
+                  '--house-unit': unitOf(house),
+                  left: `calc(50% + ${units(view.x + view.width / 2 - house.x - house.width / 2)})`,
+                  '& [data-house-beside="gone"]': { display: 'none' },
+                  '& [data-house-beside="moved"]': {
+                      left: 'var(--house-alone-left) !important',
+                      top: 'var(--house-alone-top) !important',
+                      maxWidth: 'var(--house-alone-width) !important',
+                  },
+              },
+          }
+        : {};
 
 /**
  * The stage: the view of a Bauform as large as it fits. Its unit comes from the box around it by container units, so
  * no size is measured.
  */
-const stageSx = ({ view: { width, height } }: BuildingPlan): object => ({
-    '--house-unit': `calc(min(100cqw, 100cqh * ${width / height}) / ${width})`,
+const stageSx = (plan: BuildingPlan): object => ({
+    '--house-unit': unitOf(plan.view),
     position: 'absolute',
     bottom: 0,
     left: '50%',
-    width: units(width),
-    height: units(height),
+    width: units(plan.view.width),
+    height: units(plan.view.height),
     transform: 'translateX(-50%)',
     '& > svg': {
         position: 'absolute',
@@ -140,12 +183,12 @@ const stageSx = ({ view: { width, height } }: BuildingPlan): object => ({
         '& > span': { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' },
     },
     ...TAP_FOCUS_SX,
-    [`@container (max-width: ${width * LEAST_UNIT_WITH_NAMES}px) or (max-height: ${height * LEAST_UNIT_WITH_NAMES}px)`]:
-        {
-            '& [data-house-label="quiet"]': { display: 'none' },
-            // Nothing for a pointer: the front door is next to it, and no tap meant for the room may reach the lock.
-            '& [data-house-narrow]': { pointerEvents: 'none' },
-        },
+    ...houseAloneSx(plan),
+    [tooSmallFor(plan.house ?? plan.view)]: {
+        '& [data-house-label="quiet"]': { display: 'none' },
+        // Nothing for a pointer: the front door is next to it, and no tap meant for the room may reach the lock.
+        '& [data-house-narrow]': { pointerEvents: 'none' },
+    },
 });
 
 /** Props of {@link Stage}. */
@@ -239,7 +282,21 @@ interface LabelProps {
     readonly target: string;
     /** Takes a tap on it; none where there is nothing to do. */
     readonly onTap?: (target: string) => void;
+    /** Where it stands while the house is alone in the picture; for the name of a place beside it. */
+    readonly alone?: LabelSlot;
+    /** Whether the place is a free one. */
+    readonly free?: boolean;
 }
+
+/** Where a name stands, in shares of the picture. */
+const standing = ({ x, y, width }: LabelSlot, view: Rect): Record<'left' | 'top' | 'width', string> => ({
+    left: `${((x - view.x) / view.width) * 100}%`,
+    top: `${((y - view.y) / view.height) * 100}%`,
+    width: `${(width / view.width) * 100}%`,
+});
+
+/** Marks what lies beside the house with what becomes of it while the house is alone in the picture. */
+const beside = (then: 'gone' | 'moved'): { 'data-house-beside': string } => ({ 'data-house-beside': then });
 
 /** A name in the picture. */
 const Label = memo(function Label({
@@ -250,20 +307,30 @@ const Label = memo(function Label({
     unsure,
     target,
     onTap,
+    alone,
+    free = false,
 }: LabelProps): ReactElement {
+    const { left, top, width: maxWidth } = standing(slot, view);
+    const other = alone && standing(alone, view);
     return (
         <div
             aria-hidden
             className="house-label"
             data-house-label={tone}
             {...(onTap ? { 'data-house-tap': '', onClick: () => onTap(target) } : {})}
+            {...(other ? beside(tone === 'quiet' || free ? 'gone' : 'moved') : {})}
             style={{
-                left: `${((slot.x - view.x) / view.width) * 100}%`,
-                top: `${((slot.y - view.y) / view.height) * 100}%`,
-                maxWidth: `${(slot.width / view.width) * 100}%`,
+                left,
+                top,
+                maxWidth,
                 fontWeight: tone === 'quiet' ? undefined : 600,
                 zIndex: tone === 'quiet' ? undefined : 1,
                 ...LABEL_COLORS[tone],
+                ...(other && {
+                    '--house-alone-left': other.left,
+                    '--house-alone-top': other.top,
+                    '--house-alone-width': other.width,
+                }),
             }}
         >
             <span>{name}</span>
@@ -288,7 +355,7 @@ const SpilledLight = memo(function SpilledLight({ spill, lit }: { spill: Spill; 
 });
 
 /** Props of {@link RoomInPlace}. */
-interface RoomInPlaceProps extends RoomLook, Tappable {
+interface RoomInPlaceProps extends OutdoorLook, Tappable {
     readonly place: Place;
     readonly plan: BuildingPlan;
     /** The room as it is read aloud; none for a place without one, unless it takes one. */
@@ -298,6 +365,26 @@ interface RoomInPlaceProps extends RoomLook, Tappable {
     /** What a tap is about, given to `onTap`: the id of the room, or of a free place. */
     readonly target?: string;
     readonly onTap: (target: string) => void;
+}
+
+/** A place outside the walls, from its upper left corner. */
+function OutdoorPlace({ area: { make, width, height }, ...look }: OutdoorLook & { area: OutdoorArea }): ReactElement {
+    return make === 'balcony' ? (
+        <Balcony
+            width={width}
+            height={height}
+            {...look}
+        />
+    ) : (
+        // From the wall to the left.
+        <g transform={`translate(${width} ${height}) scale(-1 1)`}>
+            <Terrace
+                width={width}
+                height={height}
+                {...look}
+            />
+        </g>
+    );
 }
 
 /** A place with what its room shows. */
@@ -310,6 +397,7 @@ const RoomInPlace = memo(function RoomInPlace({
     does,
     held,
     onTap,
+    hasLamp,
     ...look
 }: RoomInPlaceProps): ReactElement | null {
     const { opening } = place;
@@ -323,12 +411,19 @@ const RoomInPlace = memo(function RoomInPlace({
             marks={{
                 'data-house-place': place.id,
                 ...(needsItsName(area) ? { 'data-house-narrow': '' } : {}),
+                ...(place.beside ? beside('gone') : {}),
             }}
         >
             <g transform={`translate(${at.x} ${at.y})`}>
                 {opening === 'gate' ? (
                     <GarageGate
                         garage={at}
+                        {...look}
+                    />
+                ) : isOutdoors(opening) ? (
+                    <OutdoorPlace
+                        area={opening}
+                        hasLamp={hasLamp}
                         {...look}
                     />
                 ) : (
@@ -407,12 +502,19 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
     const { socket, lang } = useContext(CollectionContext);
     const { building } = list;
     const small = !!atNight;
-    const plan = (small ? SMALL_PLANS : BUILDING_PLANS)[building];
     const taken = useMemo(() => roomsByPlace(list), [list]);
     const states = useMemo(() => situation && roomSituations(situation), [situation]);
     const door = situation && doorSituation(situation);
+    const withLamp = new Set(situation?.devices.flatMap(({ device }) => (device.kind === 'light' ? device.room : [])));
 
     const operation = useHouseOperation();
+    // Too small to find a place in.
+    const vacancy = small ? undefined : operation.vacancy;
+    const placing = !!vacancy;
+    const plan = useMemo(
+        () => (small ? SMALL_PLANS[building] : drawnPlan(building, place => placing || taken.has(place))),
+        [small, building, placing, taken],
+    );
     // The parts are drawn anew only when they change: what they call stays the same.
     const latest = useRef(operation);
     useEffect(() => {
@@ -430,8 +532,6 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
     const tapDoor = useCallback(() => latest.current.door?.run(), []);
     const doorTap = tappable(operation.door);
 
-    // Too small to find a place in.
-    const vacancy = small ? undefined : operation.vacancy;
     const rooms = plan.places.map(place => {
         const room = taken.get(place.id);
         if (!room && vacancy) {
@@ -470,6 +570,8 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
                                         unsure={false}
                                         target={place.id}
                                         onTap={takePlace}
+                                        alone={place.beside?.label}
+                                        free
                                     />
                                 );
                             }
@@ -479,19 +581,20 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
                                 <Label
                                     key={place.id}
                                     name={room.name}
-                                    slot={alone ? aloneIn(plan, place.label) : place.label}
+                                    slot={alone ? aloneIn(plan, place) : place.label}
                                     plan={plan}
                                     tone={alarm ? 'alarm' : marked ? 'marked' : 'quiet'}
                                     unsure={!!(state?.unreadable || state?.unconfirmed)}
                                     target={room.id}
                                     onTap={tap.does && !tap.held ? tapRoom : undefined}
+                                    alone={place.beside?.label}
                                 />
                             ) : null;
                         })}
                         {doorMarked || (door === 'unreadable' && quiet) ? (
                             <Label
                                 name={translate('house_haustuer')}
-                                slot={doorMarked ? aloneIn(plan, plan.doorLabel) : plan.doorLabel}
+                                slot={doorMarked ? aloneIn(plan, { label: plan.doorLabel }) : plan.doorLabel}
                                 plan={plan}
                                 tone={doorMarked ? 'marked' : 'quiet'}
                                 unsure={door === 'unreadable'}
@@ -512,7 +615,10 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
                     small={small}
                 >
                     {atNight?.(plan.view)}
-                    <Garden form={building} />
+                    <Garden
+                        form={building}
+                        terrace={plan.places.some(({ id }) => id === 'terrace')}
+                    />
                     {rooms.map(({ place, state }) =>
                         place.spill ? (
                             <SpilledLight
@@ -541,6 +647,7 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
                             light={state?.light}
                             window={state?.window}
                             smoke={state?.smoke}
+                            hasLamp={!!room && withLamp.has(room.id)}
                             says={free ? free.says(place.id) : room && roomText(room.name, state, lang)}
                             hint={free?.hint}
                             target={free ? place.id : room?.id}

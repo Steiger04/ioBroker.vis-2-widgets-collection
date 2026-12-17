@@ -5,6 +5,8 @@
  * @module widgets/families/house/shared/drawing/InGarden
  * @remarks
  * Where snow lies it covers everything but the snowman, who stands only in winter. Without a season there is nothing.
+ * A terrace takes the place of the parasol and of the snowman: he stands before the house then, smaller, where no name
+ * is.
  */
 import { memo, type ReactElement } from 'react';
 
@@ -102,6 +104,9 @@ const Parasol = (): ReactElement => (
     </g>
 );
 
+/** Where he stands before the house: between the pot beside the front door and the name of the garage. */
+const BEFORE_HOUSE: Readonly<Record<Building, number>> = { house: 120, bungalow: 142, flat: 120 };
+
 /** A snowman; his white is the snow around him. */
 const Snowman = ({ x, size }: { x: number; size: number }): ReactElement => (
     <g
@@ -143,9 +148,10 @@ const Snowman = ({ x, size }: { x: number; size: number }): ReactElement => (
  *
  * @param props - Component props.
  * @param props.form - The Bauform the garden lies around.
+ * @param props.terrace - Whether a terrace lies at its left side.
  * @returns Its things; nothing without a season.
  */
-const InGarden = memo(function InGarden({ form }: { form: Building }): ReactElement | null {
+const InGarden = memo(function InGarden({ form, terrace }: { form: Building; terrace: boolean }): ReactElement | null {
     const outside = useDrawnOutside();
     const { season, snow } = outside;
     const { view, middle } = BUILDING_PLANS[form];
@@ -153,8 +159,8 @@ const InGarden = memo(function InGarden({ form }: { form: Building }): ReactElem
     if (snow) {
         return season === 'winter' ? (
             <Snowman
-                x={view.x + (low ? 34 : 46)}
-                size={low ? 0.66 : 1}
+                x={terrace ? BEFORE_HOUSE[form] : view.x + (low ? 34 : 46)}
+                size={low || terrace ? 0.66 : 1}
             />
         ) : null;
     }
@@ -167,7 +173,7 @@ const InGarden = memo(function InGarden({ form }: { form: Building }): ReactElem
                 />
             ) : null}
             {season === 'summer' ? <Scattered spots={MEADOW} /> : null}
-            {season === 'summer' && !isOvercast(outside) ? <Parasol /> : null}
+            {season === 'summer' && !terrace && !isOvercast(outside) ? <Parasol /> : null}
             {season === 'autumn' ? <Scattered spots={FALLEN} /> : null}
         </g>
     );

@@ -15,7 +15,12 @@ import { CollectionContext } from '@/core/state/CollectionContext';
 import type { DeviceList, HouseRoom } from '@/widgets/families/house/shared/deviceList';
 import Outdoors from '@/widgets/families/house/shared/drawing/Outdoors';
 import { useDrawnOutside } from '@/widgets/families/house/shared/drawing/outside';
-import { BUILDING_PLANS, type Interior, type WindowShape } from '@/widgets/families/house/shared/drawing/places';
+import {
+    BUILDING_PLANS,
+    isOutdoors,
+    type Interior,
+    type WindowShape,
+} from '@/widgets/families/house/shared/drawing/places';
 import RoomWindow from '@/widgets/families/house/shared/drawing/RoomWindow';
 import Wall from '@/widgets/families/house/shared/drawing/Wall';
 import { outsideText } from '@/widgets/families/house/shared/outsideTexts';
@@ -36,7 +41,7 @@ const IN_WOOD: ReadonlySet<Interior> = new Set<Interior>(['study', 'children', '
 /** What is seen behind the window of a room: that of its place, behind the gate of the garage its shelves. */
 function interiorOf(room: HouseRoom, building: DeviceList['building']): Interior {
     const place = BUILDING_PLANS[building].places.find(({ id }) => id === room.places[building]);
-    if (!place) {
+    if (!place || isOutdoors(place.opening)) {
         return 'living';
     }
     return place.opening === 'gate' ? 'laundry' : place.opening.interior;

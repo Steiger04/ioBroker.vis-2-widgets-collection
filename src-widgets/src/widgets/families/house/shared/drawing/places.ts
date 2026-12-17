@@ -7,6 +7,10 @@
  * (`HouseRoom.places`) and stays from the first release on. Its window, its interior and its light on the ground are
  * drawn for it; the name of its room stands in a slot of its own, wide enough that two names never meet.
  *
+ * A place outside the walls is there only with a room: the terrace beside the house, the balcony of the flat. A dark
+ * window belongs to a house, a terrace nobody has does not. What a picture draws of a Bauform, and how far it reaches,
+ * says {@link drawnPlan}; {@link BUILDING_PLANS} names every place there can be.
+ *
  * Measures are units of the drawing: the ground lies at 0, upwards is negative. Pure.
  */
 import type { Building, DeviceList, HouseRoom } from '../deviceList';
@@ -31,6 +35,14 @@ export interface WindowShape extends Rect {
     readonly interior: Interior;
 }
 
+/** A place outside the walls: the ground it takes. */
+export interface OutdoorArea extends Rect {
+    /** What it is; a balcony is the terrace of a flat. */
+    readonly outdoors: 'terrace';
+    /** `pergola`: a deck on the ground, its right end at the wall; `balcony`: on the railing of the flat. */
+    readonly make: 'pergola' | 'balcony';
+}
+
 /** Where the name of a room stands: the middle of its upper edge and the most it may take. */
 export interface LabelSlot {
     readonly x: number;
@@ -50,9 +62,16 @@ export interface Spill {
 /** A place of a Bauform. */
 export interface Place {
     readonly id: string;
-    /** Its window, or the gate of the garage. */
-    readonly opening: WindowShape | 'gate';
+    /** Its window, the gate of the garage, or the ground it takes outside. */
+    readonly opening: WindowShape | 'gate' | OutdoorArea;
     readonly label: LabelSlot;
+    /** What lies beside the house. */
+    readonly beside?: {
+        /** How far to its side the picture reaches for it. */
+        readonly edge: number;
+        /** Where its name stands while the picture shows the house alone, when it has to be read all the same. */
+        readonly label: LabelSlot;
+    };
     /** None where no light reaches the ground. */
     readonly spill?: Spill;
 }
@@ -61,6 +80,8 @@ export interface Place {
 export interface BuildingPlan {
     /** The part of the drawing every picture shows. */
     readonly view: Rect;
+    /** The part a picture shows that is too small for what lies beside the house; none where nothing does. */
+    readonly house?: Rect;
     /** The middle of the building and its width, which the garden stands around. */
     readonly middle: number;
     readonly places: readonly Place[];
@@ -167,6 +188,13 @@ const win = (
 
 const slot = (x: number, y: number, width: number): LabelSlot => ({ x, y, width });
 
+/** A place outside the walls. */
+const outdoors = (
+    area: OutdoorArea['outdoors'],
+    make: OutdoorArea['make'],
+    [x, y, width, height]: readonly [number, number, number, number],
+): OutdoorArea => ({ outdoors: area, make, x, y, width, height });
+
 const spill = (x: number, width: number, y: number, length: number, opacity = 1): Spill => ({
     x,
     width,
@@ -214,6 +242,12 @@ export const BUILDING_PLANS: Readonly<Record<Building, BuildingPlan>> = {
                 spill: spill(-196, 74, 6, 84),
             },
             { id: 'garage', opening: 'gate', label: slot(235, 4, 150), spill: spill(188, 98, 2, 90) },
+            {
+                id: 'terrace',
+                opening: outdoors('terrace', 'pergola', [-390, -120, 168, 122]),
+                label: slot(-312, 20, 150),
+                beside: { edge: -420, label: slot(-223, -342, 150) },
+            },
         ],
     },
     bungalow: {
@@ -255,6 +289,12 @@ export const BUILDING_PLANS: Readonly<Record<Building, BuildingPlan>> = {
                 spill: spill(104, 74, 4, 120),
             },
             { id: 'garage', opening: 'gate', label: slot(254, 4, 140), spill: spill(206, 96, 2, 90) },
+            {
+                id: 'terrace',
+                opening: outdoors('terrace', 'pergola', [-454, -100, 150, 104]),
+                label: slot(-379, 20, 150),
+                beside: { edge: -480, label: slot(-271, -270, 150) },
+            },
         ],
     },
     flat: {
@@ -289,9 +329,45 @@ export const BUILDING_PLANS: Readonly<Record<Building, BuildingPlan>> = {
                 label: slot(182, -224, 112),
                 spill: spill(136, 92, 4, 120, 0.5),
             },
+            {
+                id: 'balcony',
+                opening: outdoors('terrace', 'balcony', [126, -132, 118, 24]),
+                label: slot(182, -108, 130),
+            },
         ],
     },
 };
+
+/**
+ * Whether a place lies outside the walls.
+ *
+ * @param opening - What the place is.
+ * @returns Whether it does.
+ */
+export const isOutdoors = (opening: Place['opening']): opening is OutdoorArea =>
+    opening !== 'gate' && 'outdoors' in opening;
+
+/**
+ * The plan a picture is drawn by: the places in the house, those outside that are asked for, and the view as wide as
+ * they need it. Without one outside it is the house alone.
+ *
+ * @param building - The Bauform.
+ * @param isThere - Whether the place outside with this id is drawn.
+ * @returns The plan.
+ */
+export function drawnPlan(building: Building, isThere: (place: string) => boolean): BuildingPlan {
+    const plan = BUILDING_PLANS[building];
+    const places = plan.places.filter(({ id, opening }) => !isOutdoors(opening) || isThere(id));
+    const { view } = plan;
+    const edges = places.flatMap(({ beside }) => (beside ? [beside.edge] : []));
+    const left = Math.min(view.x, ...edges);
+    const right = Math.max(view.x + view.width, ...edges);
+    return {
+        ...plan,
+        places,
+        ...(edges.length ? { view: { ...view, x: left, width: right - left }, house: view } : {}),
+    };
+}
 
 /**
  * The rooms by their place. A place the Bauform does not have, such as „Nicht im Bild“, is none.

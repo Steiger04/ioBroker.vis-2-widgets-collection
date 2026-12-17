@@ -27,7 +27,7 @@ const at = (place: string): Element => preview().querySelector(`[data-house-plac
 const says = (place: string): string | null => at(place).getAttribute('aria-label');
 const field = (): string | null | undefined =>
     dialog()!.querySelector(`[role="combobox"][aria-label="${FIELD}"]`)?.textContent;
-/** Opens a room; the one open before is gone with its field once it is folded. */
+/** Opens a room with a press; the one open before is gone with its field once it is folded. */
 async function openRoom(name: string): Promise<void> {
     await press(name);
     await vi.waitFor(() =>
@@ -60,6 +60,7 @@ describe('the field of a room', () => {
             'Lower right (free)',
             'Cellar (free)',
             'Garage (free)',
+            'Terrace beside the house (free)',
         ]);
     });
 
@@ -164,7 +165,7 @@ describe('a room without a place', () => {
         expect(at('cellar').getAttribute('role')).toBeNull();
 
         await openRoom('Porch');
-        expect(free()).toBe(7);
+        expect(free()).toBe(8);
         expect(says('cellar')).toBe('Cellar (free). Put Porch here');
         expect(preview().textContent).toContain('Tap “Free” in the house to put Porch there.');
 
@@ -197,7 +198,7 @@ describe('a room without a place', () => {
             building: 'flat',
             rooms: [
                 ...DEMO_HOUSE.rooms,
-                ...['farLeft', 'left', 'middle', 'right', 'farRight'].map(place => ({
+                ...['farLeft', 'left', 'middle', 'right', 'farRight', 'balcony'].map(place => ({
                     id: place,
                     name: `Room ${place}`,
                     places: { flat: place },
@@ -218,6 +219,43 @@ describe('a room without a place', () => {
         expect(preview().textContent).toContain(
             'There is no free place left in the picture. Room middle still counts.',
         );
+    });
+
+    it('is offered the terrace beside the house only while it is open, and takes it with a tap', async () => {
+        const { server } = await open({ list: PLACED });
+        expect(at('terrace')).toBeNull();
+
+        await openRoom('Porch');
+        expect(says('terrace')).toBe('Terrace beside the house (free). Put Porch here');
+        await tap(at('terrace'));
+        expect(says('terrace')).toMatch(/^Porch:/);
+        expect(field()).toBe('Terrace beside the house');
+        expect(free()).toBe(0);
+
+        await openRoom('Galley');
+        await choose(FIELD, 'Terrace beside the house (now Porch)');
+        expect(says('terrace')).toMatch(/^Galley:/);
+        expect(says('lowerLeft')).toMatch(/^Porch:/);
+        await choose(FIELD, 'Not in the picture');
+        expect(free()).toBe(8);
+        await press('Apply');
+        expect(storedIn(server).rooms.map(({ places }) => places.house)).toEqual(['none', 'attic', 'lowerLeft']);
+    });
+
+    it('finds the terrace by its name; of two such rooms the window names the other', async () => {
+        await open({ list: PLACED });
+        await openRoom('Porch');
+        type('Name of the room', 'Terrace south');
+        expect(field()).toBe('Terrace beside the house');
+
+        await openRoom('Galley');
+        await choose(FIELD, 'Not in the picture');
+        expect(says('terrace')).toMatch(/^Terrace south:/);
+        await openRoom('Add a room');
+        type('Name of the room', 'Balcony');
+        // The name that says nothing else goes first.
+        expect(says('terrace')).toMatch(/^Balcony:/);
+        expect(dialog()!.textContent).toContain('Not in the picture: Galley, Terrace south.');
     });
 
     it('can be one ioBroker offers: it is in the list with its place', async () => {
@@ -270,7 +308,7 @@ describe('the preview of „Noch offen“', () => {
         await press('Still open', preview());
         await openRoom('Porch');
 
-        expect(free()).toBe(7);
+        expect(free()).toBe(8);
         await press('Still open', preview());
         expect(rows()).toHaveLength(2);
     });

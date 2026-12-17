@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { BUILDINGS } from '../deviceList';
-import { BUILDING_PLANS, doorAreaOf, LEAST_UNIT_WITH_NAMES, tapAreaOf, type LabelSlot, type Rect } from './places';
+import {
+    BUILDING_PLANS,
+    doorAreaOf,
+    drawnPlan,
+    LEAST_UNIT_WITH_NAMES,
+    tapAreaOf,
+    type LabelSlot,
+    type Rect,
+} from './places';
 
 describe('the places of the Bauformen', () => {
     it('are named by where they lie; the names are stored in the device list', () => {
@@ -18,9 +26,10 @@ describe('the places of the Bauformen', () => {
             'lowerRight',
             'cellar',
             'garage',
+            'terrace',
         ]);
-        expect(idsOf('bungalow')).toEqual(['farLeft', 'left', 'middle', 'besideDoor', 'right', 'garage']);
-        expect(idsOf('flat')).toEqual(['farLeft', 'left', 'middle', 'right', 'farRight']);
+        expect(idsOf('bungalow')).toEqual(['farLeft', 'left', 'middle', 'besideDoor', 'right', 'garage', 'terrace']);
+        expect(idsOf('flat')).toEqual(['farLeft', 'left', 'middle', 'right', 'farRight', 'balcony']);
     });
 
     it.each(BUILDINGS)('no two names of the %s meet, however long they are', building => {
@@ -55,7 +64,9 @@ describe('the places of the Bauformen', () => {
     });
 
     it.each(BUILDINGS)('a finger hits every room of the %s in the smallest picture', building => {
-        const plan = BUILDING_PLANS[building];
+        // The house alone: a terrace beside it is not in so small a picture.
+        const { house, ...plan } = drawnPlan(building, id => id === 'balcony');
+        expect(house).toBeUndefined();
         // The least picture of a widget: 240 × 200 px.
         const unit = Math.min(240 / plan.view.width, 200 / plan.view.height);
         const narrow = plan.places
@@ -65,5 +76,36 @@ describe('the places of the Bauformen', () => {
 
         // The window beside the door is a slit between two others: it takes no tap there, see `needsItsName`.
         expect(narrow).toEqual(building === 'flat' ? [] : ['besideDoor']);
+    });
+});
+
+describe('a place outside the walls', () => {
+    const idsIn = (building: (typeof BUILDINGS)[number], taken: readonly string[]): string[] =>
+        drawnPlan(building, id => taken.includes(id)).places.map(({ id }) => id);
+    const OUTSIDE = ['terrace', 'balcony'];
+
+    it.each(BUILDINGS)('of the %s is drawn only where it is asked for, the places in the house always', building => {
+        const all = BUILDING_PLANS[building].places.map(({ id }) => id);
+        const inside = all.filter(id => !OUTSIDE.includes(id));
+
+        expect(idsIn(building, [])).toEqual(inside);
+        expect(idsIn(building, inside)).toEqual(inside);
+        expect(idsIn(building, OUTSIDE)).toEqual(all);
+    });
+
+    it.each([
+        ['house', 'terrace', { x: -420, y: -496, width: 782, height: 556 }],
+        ['bungalow', 'terrace', { x: -480, y: -440, width: 834, height: 500 }],
+        // The balcony lies before the wall.
+        ['flat', 'balcony', { x: -314, y: -484, width: 628, height: 544 }],
+    ] as const)('the picture of the %s reaches as far as the %s, and no further', (building, place, view) => {
+        expect(drawnPlan(building, () => false).view).toEqual(BUILDING_PLANS[building].view);
+        expect(drawnPlan(building, id => id === place).view).toEqual(view);
+    });
+
+    it.each(BUILDINGS)('of the %s leaves the picture of the house alone where the names would go', building => {
+        const { view } = BUILDING_PLANS[building];
+        expect(drawnPlan(building, () => false).house).toBeUndefined();
+        expect(drawnPlan(building, () => true).house).toEqual(building === 'flat' ? undefined : view);
     });
 });

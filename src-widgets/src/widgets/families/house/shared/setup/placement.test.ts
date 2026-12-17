@@ -91,9 +91,34 @@ describe('a room finds its Platz by its name', () => {
     });
 
     it('not where the word is only a part of another, or where the name says two things', () => {
-        expect(
-            placesFor(['Gästebad', 'Badminton', 'Terrasse', 'Flur Keller', 'Schlafzimmer Dachgeschoss', '']),
-        ).toEqual(Array(6).fill(undefined));
+        expect(placesFor(['Gästebad', 'Badminton', 'Garten', 'Flur Keller', 'Küche Terrasse', ''])).toEqual(
+            Array(6).fill(undefined),
+        );
+    });
+
+    it.each([
+        ['en', ['Terrace', 'Balcony', 'Patio']],
+        ['de', ['Terrasse', 'Balkon', 'Dachterrasse']],
+        ['nl', ['Terras', 'Balkon', 'Dakterras']],
+        ['fr', ['Terrasse', 'Balcon', 'Terrasse sud']],
+        ['it', ['Terrazza', 'Balcone', 'Terrazzo']],
+        ['es', ['Terraza', 'Balcón', 'Azotea']],
+        ['pt', ['Terraço', 'Varanda', 'Sacada']],
+        ['pl', ['Taras', 'Balkon', 'Taras południowy']],
+        ['ru', ['Терраса', 'Балкон', 'Лоджия']],
+        ['uk', ['Тераса', 'Балкон', 'Лоджія']],
+        ['zh-cn', ['露台', '阳台', '南阳台']],
+    ])('outside, in the words of %s: a terrace and a balcony are the same Platz', (language, names) => {
+        expect(placesFor(names, language)).toEqual(Array(3).fill('terrace'));
+        expect(placesFor(names, language, 'bungalow')).toEqual(Array(3).fill('terrace'));
+        expect(placesFor(names, language, 'flat')).toEqual(Array(3).fill('balcony'));
+    });
+
+    it('outside, one of several rooms: the others have none', () => {
+        expect(placesIn(withPlacesByName(houseOf({ 'Balkon Süd': undefined, Terrasse: undefined }), 'de'))).toEqual([
+            undefined,
+            'terrace',
+        ]);
     });
 
     it('of the Bauform: without a cellar there is no Platz for one', () => {

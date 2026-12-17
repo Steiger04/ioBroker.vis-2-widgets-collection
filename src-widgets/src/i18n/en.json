@@ -2496,6 +2496,8 @@
     "house_setup_place_lower_right": "Lower right",
     "house_setup_place_cellar": "Cellar",
     "house_setup_place_garage": "Garage",
+    "house_setup_place_terrace": "Terrace beside the house",
+    "house_setup_place_balcony": "Balcony",
     "house_setup_place_far_left": "Far left",
     "house_setup_place_left": "Left",
     "house_setup_place_middle": "Middle",

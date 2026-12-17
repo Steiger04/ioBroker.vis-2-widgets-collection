@@ -48,6 +48,9 @@ const FIRS = [
     [2.85, 0.66],
 ] as const;
 
+/** How far from the middle the left tree stands behind a terrace, so neither hides the other. */
+const ASIDE: Readonly<Record<Building, number>> = { house: 560, bungalow: 590, flat: 438 };
+
 /** The leaves of a tree, from the back to the light: middle and radius, for a tree 330 high. */
 const LEAVES = [
     [
@@ -166,9 +169,10 @@ function Tree({ x, y, h }: { x: number; y: number; h: number }): ReactElement {
  *
  * @param props - Component props.
  * @param props.form - The Bauform.
+ * @param props.terrace - Whether a terrace lies at its left side.
  * @returns The land.
  */
-export const Garden = memo(function Garden({ form }: { form: Building }): ReactElement {
+export const Garden = memo(function Garden({ form, terrace }: { form: Building; terrace: boolean }): ReactElement {
     const paint = usePaint();
     const { middle } = BUILDING_PLANS[form];
     // Around the low house nothing towers.
@@ -193,7 +197,7 @@ export const Garden = memo(function Garden({ form }: { form: Building }): ReactE
                 />
             ))}
             <Tree
-                x={middle - 438}
+                x={middle - (terrace ? ASIDE[form] : 438)}
                 y={6}
                 h={tree * 0.76}
             />
@@ -206,7 +210,10 @@ export const Garden = memo(function Garden({ form }: { form: Building }): ReactE
                 d={`M${-EDGE} 14Q-900-16 ${middle}-1T${EDGE} 14V900H${-EDGE}z`}
                 fill={paint('ground')}
             />
-            <InGarden form={form} />
+            <InGarden
+                form={form}
+                terrace={terrace}
+            />
         </>
     );
 });
