@@ -56,7 +56,7 @@ function MoistureReading({
                     label={translate('house_setup_moisture_reads')}
                     value={moisture.mapping ? 'rated' : 'number'}
                     options={[
-                        ['number', translate('house_setup_moisture_number')],
+                        ['number', translate('house_setup_a_number')],
                         ['rated', translate('house_setup_moisture_rated')],
                     ]}
                     onChange={reads =>
@@ -86,7 +86,7 @@ function MoistureReading({
                         placeholder={standard === undefined ? undefined : String(DRY_BELOW_PERCENT)}
                         placeholderTitle={
                             standard === undefined
-                                ? translate('house_setup_dry_below_unset')
+                                ? translate('house_setup_not_set')
                                 : translate('house_setup_dry_below_standard', String(DRY_BELOW_PERCENT))
                         }
                         onChange={dryBelow => onChange(one => withMoistureNumber(one, dryBelow), `dryBelow:${bed.id}`)}

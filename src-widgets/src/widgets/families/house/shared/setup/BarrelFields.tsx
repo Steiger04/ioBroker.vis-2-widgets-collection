@@ -85,7 +85,7 @@ export default function BarrelFields({ barrel, onChange, connection, theme }: Ba
             <OptionalNumberField
                 label={unit ? translate(inUnit, unit) : translate(plain)}
                 value={value}
-                placeholderTitle={translate('house_setup_dry_below_unset')}
+                placeholderTitle={translate('house_setup_not_set')}
                 onChange={next =>
                     onChange(
                         one => (one.level ? { ...one, level: withEnd(one.level, end, next) } : one),

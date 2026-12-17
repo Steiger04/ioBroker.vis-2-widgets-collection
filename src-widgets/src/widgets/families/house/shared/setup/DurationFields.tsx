@@ -60,7 +60,7 @@ export default function DurationFields({ duration, common, onChange }: DurationF
                     label={translate('house_setup_duration_written')}
                     value={duration.written}
                     options={[
-                        ['number', translate('house_setup_moisture_number')],
+                        ['number', translate('house_setup_a_number')],
                         ['text', translate('house_setup_duration_text')],
                     ]}
                     onChange={written => onChange({ written: written as WrittenDuration['written'] })}
