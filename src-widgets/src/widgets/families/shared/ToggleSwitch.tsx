@@ -78,6 +78,7 @@ export default function ToggleSwitch({ on, locked, name, says, onToggle }: Toggl
                     borderRadius: 1,
                     opacity: locked ? 0.38 : 1,
                     cursor: locked ? 'default' : 'pointer',
+                    '&.Mui-focusVisible': { outline: '2px solid', outlineColor: accent.line, outlineOffset: 2 },
                 }}
             >
                 <Box
