@@ -2493,5 +2493,21 @@
     "house_spur_anhalten": "Stop",
     "house_spur_stunde_weiter": "One hour on",
     "house_spur_nichts": "Nothing to trace",
-    "house_spur_nichts_text": "The device list holds no lamp, no window and no lock. Add them under “Set up house” in the attributes."
+    "house_spur_nichts_text": "The device list holds no lamp, no window and no lock. Add them under “Set up house” in the attributes.",
+    "house_room_collection_widget": "Room",
+    "house_room_collection_widget_help": "Shows one room as its window, with light, weather, temperature and one switch for all its lamps.",
+    "house_room_collection_widget_ai_guide": "Shows one room of the house as its window from outside, with light, the weather and the time of day, whether a window is open, the temperature of the room and one switch for all its lamps, a type of the widget set \"vis-2-widgets-collection-house\". It only switches light and does not regulate the heating; for that use the room thermostat of the heating set. It needs no state ID and takes none: the devices and their rooms stand in one device list for the whole installation, which the user sets up in the window \"Set up house\", opened from the attributes of this widget. Never look for devices for it and never write that list. \"raum\" says which room it shows: the internal id of a room in that list, never its name and never an ioBroker room such as \"enum.rooms.kitchen\". You cannot know that id, so leave \"raum\" empty and tell the user to choose the room under \"Room\" in the attributes of the widget; until then it shows \"No room chosen\", and \"Not set up yet\" while there is no device. For several rooms insert one widget for each. Set only what the user asks for and leave out every other field. \"bezeichnung\" is the name in its head; left empty, it shows the name of the room. Leave \"header\" and \"footer\" empty unless the user explicitly asks for them. \"ansicht\" \"einfach\" keeps the widget in its simple layout, the window beside the name, the temperature and the switch, \"voll\" (the default) allows all of them. \"inhaltsabstand\" is the space inside the card around the content, in the theme's spacing units from 0 to 4 (1.5 when unset); set it only when the user asks for more or less space. Insert it at its start size of 360 × 384 px (width × height): on a page without sections give its style this width and height; at a smaller size it changes to its simpler layout, and below about 300 × 180 px to a tile with the temperature, which opens the whole widget in a dialog. Set the frame fields \"noHeader\", \"noFooter\", \"noCard\", \"outlined\", \"outlinedFrame\", \"basePadding\" and \"baseElevation\" only when the user explicitly asks for them on this widget; left unset, they follow the theme of the widget collection, which sets the frame of all widgets (tplCollectionThemeWizard). When asked, the five on/off fields take true or false as their names say (\"noCard\": true removes the card), \"basePadding\" a number from 0 to 10 and \"baseElevation\" a whole number from 0 to 24.",
+    "house_raumkarte_raum": "Room",
+    "house_raumkarte_kein_raum": "No room chosen",
+    "house_raumkarte_kein_raum_text": "Choose one under “Room” in the attributes of this widget.",
+    "house_raumkarte_raum_weg": "Room no longer there",
+    "house_raumkarte_raum_weg_text": "The device list does not hold this room any more. Choose another one under “Room” in the attributes of this widget.",
+    "house_raumkarte_keine_raeume": "There is no room yet. Create the rooms under “Set up house”.",
+    "house_raumkarte_rauchmelder": "Smoke detector alarm",
+    "house_raumkarte_licht_an": "Light on",
+    "house_raumkarte_licht_aus": "Light off",
+    "house_raumkarte_fenster_offen": "Window open",
+    "house_raumkarte_fenster_gekippt": "Window tilted",
+    "house_raumkarte_fenster_zu": "Window closed",
+    "house_raumkarte_schalter": "Light %s"
 }

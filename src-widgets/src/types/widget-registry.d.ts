@@ -294,6 +294,7 @@ export interface WidgetFieldMappings {
      * `commonObject` for type compatibility only: its devices stand in the device list of the installation.
      */
     tplHouseLightTraceCollectionWidget: ['base', 'common', 'commonObject', 'houseLightTrace'];
+    tplHouseRoomCollectionWidget: ['base', 'common', 'commonObject', 'houseRoom'];
 
     /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme

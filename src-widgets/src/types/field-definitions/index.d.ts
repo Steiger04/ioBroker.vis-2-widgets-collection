@@ -33,6 +33,7 @@ import type { DateTimeAlarmFieldsRxData } from './date-time-alarm-fields';
 import type { DateTimePeriodFieldsRxData } from './date-time-period-fields';
 import type { DateTimeSunMoonFieldsRxData } from './date-time-sun-moon-fields';
 import type { HouseLightTraceFieldsRxData } from './house-light-trace-fields';
+import type { HouseRoomFieldsRxData } from './house-room-fields';
 import type { HouseOverviewFieldsRxData } from './house-overview-fields';
 
 /**
@@ -198,6 +199,7 @@ export interface FieldDefinitions {
 
     /** Lichtspur field types (the widget's own; its devices stand in the installation's device list) */
     houseLightTrace: HouseLightTraceFieldsRxData;
+    houseRoom: HouseRoomFieldsRxData;
 }
 
 /**

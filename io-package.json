@@ -209,7 +209,8 @@
         "bundlerType": "module",
         "components": [
           "HouseOverviewCollectionWidget",
-          "HouseLightTraceCollectionWidget"
+          "HouseLightTraceCollectionWidget",
+          "HouseRoomCollectionWidget"
         ]
       }
     },
