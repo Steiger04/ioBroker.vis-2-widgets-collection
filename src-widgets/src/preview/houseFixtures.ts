@@ -10,9 +10,9 @@
  * What the picture depends on can be asked for in the address of the page, to see the same house in every light:
  * `building=house|bungalow|flat`, `time=day|evening|night`, `state=open|calm|smoke|offline|empty`, `location=none`,
  * `season=spring|summer|autumn|winter`, `weather=clear|clouds|rain|snow|hail`, `snow=<centimetres>`, `names=long`,
- * `lamps=<number>` more lamps in the hall, `unlock=yes` the front door may be unlocked, `outdoors=yes` a terrace beside
- * the house or a balcony at the flat, `outdoors=bare` one without a device, `leaf=1|2` its door tilted or open,
- * `fire=<room>` where the smoke is, `mute=<room>` a lamp that does not react, `unrecorded=<rooms>` and
+ * `lamps=<number>` more lamps in the hall, `unlock=yes` the front door may be unlocked, `outdoors=terrace,garden` the
+ * rooms outside (the terrace of a flat is its balcony), `bare=yes` without a device there, `leaf=1|2` their doors
+ * tilted or open, `fire=<room>` where the smoke is, `mute=<room>` a lamp that does not react, `unrecorded=<rooms>` and
  * `refused=<rooms>` rooms whose devices are not recorded or whose recording cannot be read, `answer=<ms>` the time a
  * recording takes. The devices do what they are told.
  */
@@ -73,6 +73,9 @@ const room = (id: string, name: string, ...[house, bungalow, flat]: (string | un
     places: { ...(house && { house }), ...(bungalow && { bungalow }), ...(flat && { flat }) },
 });
 
+/** The rooms outside the walls. */
+const outdoors = asked.get('outdoors')?.split(',') ?? [];
+
 const ROOMS: readonly HouseRoom[] = [
     room('study', 'Study', 'attic'),
     room('bath', 'Bathroom', 'upperLeft', 'left', 'left'),
@@ -83,9 +86,10 @@ const ROOMS: readonly HouseRoom[] = [
     room('living', 'Living room', 'lowerRight', 'right', 'farRight'),
     room('laundry', 'Laundry', 'cellar'),
     room('garage', 'Garage', 'garage', 'garage'),
-    ...(asked.has('outdoors')
-        ? [room('terrace', building === 'flat' ? 'Balcony' : 'Terrace', 'terrace', 'terrace', 'balcony')]
-        : []),
+    ...[
+        room('terrace', building === 'flat' ? 'Balcony' : 'Terrace', 'terrace', 'terrace', 'balcony'),
+        room('garden', 'Garden', 'garden', 'garden'),
+    ].filter(({ id }) => outdoors.includes(id)),
 ];
 
 /** The temperature of each room that has a sensor, in °C. */
@@ -99,7 +103,7 @@ const TEMPERATURES: Readonly<Record<string, number>> = {
     laundry: 15.2,
 };
 
-const DEVICES: readonly HouseDevice[] = ROOMS.filter(({ id }) => id !== 'terrace' || asked.get('outdoors') !== 'bare')
+const DEVICES: readonly HouseDevice[] = ROOMS.filter(({ id }) => !(asked.has('bare') && outdoors.includes(id)))
     .flatMap(({ id }): HouseDevice[] => [
         {
             id: `${id}-light`,
@@ -181,8 +185,12 @@ const OPEN: Readonly<Record<string, ioBroker.StateValue>> = {
     'demo.0.laundry.light': true,
     'demo.0.bedroom.window': 2,
     'demo.0.bath.window': 1,
-    'demo.0.terrace.light': true,
-    'demo.0.terrace.window': Number(asked.get('leaf')) || 0,
+    ...Object.fromEntries(
+        outdoors.flatMap(id => [
+            [`demo.0.${id}.light`, true],
+            [`demo.0.${id}.window`, Number(asked.get('leaf')) || 0],
+        ]),
+    ),
     'demo.0.door': false,
 };
 const SMOKE: Readonly<Record<string, ioBroker.StateValue>> = {
