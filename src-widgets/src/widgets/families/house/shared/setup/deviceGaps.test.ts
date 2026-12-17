@@ -18,6 +18,7 @@ const barrel = (level?: BarrelDevice['level']): BarrelDevice => ({
     kind: 'barrel',
     ...(level ? { level } : {}),
 });
+const LOCK = { ...BASE, kind: 'lock', oid: 'a', mapping: { locked: [1], unlocked: [0] } } as const;
 const UNIT = { unit: 's', written: 'number' } as const;
 
 const NO_POINT = 'house_setup_no_data_point';
@@ -37,8 +38,16 @@ describe('what a device still lacks', () => {
         ],
         ['a temperature, which needs no values', { ...BASE, kind: 'temperature', oid: 'a' }, undefined],
 
+        ['a lock without a command of its own', LOCK, undefined],
+        ['a lock whose command has no values', { ...LOCK, command: { oid: 'b' } }, UNSAID],
+        ['a lock that is set up', { ...LOCK, command: { oid: 'b', mapping: { locked: [true] } } }, undefined],
+
         ['a Beet without anything', bed({}), NO_POINT],
-        ['a moisture that is a number', bed({ moisture: { oid: 'a' } }), undefined],
+        ['a moisture in percent, which has a limit of its own', bed({ moisture: { oid: 'a' } }), undefined, '%'],
+        ['a moisture in millivolts, which has none', bed({ moisture: { oid: 'a' } }), UNSAID, 'mV'],
+        ['a moisture in millivolts with its limit', bed({ moisture: { oid: 'a', dryBelow: 300 } }), undefined, 'mV'],
+        ['a moisture whose object nobody has read', bed({ moisture: { oid: 'a' } }), undefined],
+        ['a moisture that says dry', bed({ moisture: { oid: 'a', mapping: { dry: [true] } } }), undefined, ''],
         ['a moisture that only says dry, without its values', bed({ moisture: { oid: 'a', mapping: {} } }), UNASSIGNED],
         ['a valve without its values', bed({ valve: { oid: 'a' } }), UNASSIGNED],
         [

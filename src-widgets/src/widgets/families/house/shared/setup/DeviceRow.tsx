@@ -24,7 +24,7 @@ import { KIND_LOOKS } from '../kindLooks';
 import BarrelFields from './BarrelFields';
 import BedFields from './BedFields';
 import DataPointBrowser from './DataPointBrowser';
-import { gapOf } from './deviceGaps';
+import { gapOf, numberOf } from './deviceGaps';
 import { boundTo, withDeviceChanged, withDeviceIn, withoutDevice } from './houseDraft';
 import HouseDeviceFields from './HouseDeviceFields';
 import MowerFields from './MowerFields';
@@ -41,8 +41,7 @@ function PointsLine({
     readonly connection: Connection;
 }): ReactElement {
     const points = pointsOf(device);
-    // Only of the level of a Regentonne it hangs on the object whether something is missing.
-    const common = useCommon(connection, (device.kind === 'barrel' && device.level?.oid) || '');
+    const common = useCommon(connection, numberOf(device) ?? '');
     const missing = gapOf(device, common ? unitOf(common) : undefined);
     return (
         <Typography

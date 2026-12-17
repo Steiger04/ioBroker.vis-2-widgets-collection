@@ -16,11 +16,12 @@ import type { ListedDevice } from '../deviceList';
 import { GARDEN_STATES, type BedDevice, type BedMoisture, type GardenStateOf } from '../gardenDevices';
 import { dryBelowOf, DRY_BELOW_PERCENT } from '../gardenSituation';
 import DataPointField from './DataPointField';
+import { lacksDryBelow } from './deviceGaps';
 import { isOnlyRated, withMoistureFrom, withMoistureNumber, withMoistureRating, withoutBedPart } from './gardenDraft';
 import { readWarning } from './pointWarnings';
 import ReportedNow from './ReportedNow';
 import SetupField from './SetupField';
-import { useCommon } from './useCommon';
+import { unitOf, useCommon } from './useCommon';
 import WaterFields from './WaterFields';
 
 /** The name of each state of the soil above its values (literal keys, complete by type). */
@@ -46,9 +47,8 @@ function MoistureReading({
     readonly moisture: BedMoisture;
     readonly common: ioBroker.StateCommon | null;
 }): ReactElement {
-    const unit = common?.unit?.trim() ?? '';
+    const unit = common ? unitOf(common) : '';
     const standard = dryBelowOf({}, unit);
-    const missing = !moisture.mapping && dryBelowOf(bed, unit) === undefined;
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {!isOnlyRated(common) && (
@@ -91,7 +91,7 @@ function MoistureReading({
                         }
                         onChange={dryBelow => onChange(one => withMoistureNumber(one, dryBelow), `dryBelow:${bed.id}`)}
                     />
-                    {missing && (
+                    {lacksDryBelow(bed, unit) && (
                         <InfoBox
                             tone="warning"
                             text={translate('house_setup_dry_below_missing')}
