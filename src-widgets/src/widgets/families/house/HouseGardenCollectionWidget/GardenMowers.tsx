@@ -13,6 +13,7 @@ import type { ReactElement } from 'react';
 
 import TapTarget, { type Tap } from '@/widgets/families/house/shared/drawing/TapTarget';
 import { path } from '@/widgets/families/house/shared/drawing/pathText';
+import { useStrayTaps } from '@/widgets/families/house/shared/useStrayTaps';
 
 import Mower, { MowerStation, type MowerLook } from './Mower';
 import type { MowerView } from './mowerView';
@@ -141,11 +142,41 @@ const WayHome = ({ from: [x, y], to }: { from: Point; to: Point }): ReactElement
     />
 );
 
+/** What a tap on a mower does. */
+export interface MowerTap extends Tap {
+    /** The deed: what was meant for another one does nothing. */
+    readonly does: string;
+}
+
+/**
+ * A mower with its tap. What the tap does changes as the mower reports, so one that was meant to send it off never sends
+ * it back ({@link useStrayTaps}).
+ */
+function TappedMower({ mower, look, tap }: Pick<DrawnMower, 'mower' | 'look'> & { tap?: MowerTap }): ReactElement {
+    const strayTaps = useStrayTaps(tap?.does ?? '');
+    return (
+        <g {...strayTaps}>
+            <TapTarget
+                says={mower.says}
+                tap={tap}
+                area={AREA}
+                marks={{ 'data-garden-mower': look }}
+            >
+                <g transform={`scale(${SIZE})`}>
+                    <g className={look === 'mowing' ? 'house-mower-turn' : undefined}>
+                        <Mower look={look} />
+                    </g>
+                </g>
+            </TapTarget>
+        </g>
+    );
+}
+
 /** Props of {@link GardenMowers}. */
 export interface GardenMowersProps {
     readonly mowers: readonly DrawnMower[];
     /** What a tap on a mower does; none where there is nothing to do. */
-    readonly tapOn: (mower: MowerView) => Tap | undefined;
+    readonly tapOn: (mower: MowerView) => MowerTap | undefined;
 }
 
 /**
@@ -180,18 +211,11 @@ export default function GardenMowers({ mowers, tapOn }: GardenMowersProps): Reac
                             className={look === 'mowing' ? 'house-mower-drive' : undefined}
                             style={{ '--house-reach': `${reach}px` } as React.CSSProperties}
                         >
-                            <TapTarget
-                                says={mower.says}
+                            <TappedMower
+                                mower={mower}
+                                look={look}
                                 tap={tapOn(mower)}
-                                area={AREA}
-                                marks={{ 'data-garden-mower': look }}
-                            >
-                                <g transform={`scale(${SIZE})`}>
-                                    <g className={look === 'mowing' ? 'house-mower-turn' : undefined}>
-                                        <Mower look={look} />
-                                    </g>
-                                </g>
-                            </TapTarget>
+                            />
                         </g>
                     </g>
                 </g>

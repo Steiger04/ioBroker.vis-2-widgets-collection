@@ -180,7 +180,7 @@ function saidOf(
     { situation }: ListedHouse,
     rooms: readonly OutdoorRoom[],
     watered: readonly WateredBed[],
-    now: number,
+    { now, operated }: WaterInput,
     lang: string,
 ): Pick<GardenView, 'line' | 'chip' | 'tile'> {
     const { current, incomplete, loading } = situation;
@@ -198,13 +198,14 @@ function saidOf(
         };
     }
     const { dry, unreadable, unbound, unjudged } = groupsOf(beds);
-    const mowing = mowerLine(mowers, lang);
+    const mowing = mowerLine(mowers, operated, lang);
     const water = waterLine(watered, { now, lang });
     const withoutPoint = [...unbound.map(nameOf), ...mowing.unbound.map(mowerName)];
     const doubts = [
         ...(unreadable.length ? [translate('house_boden_unlesbar_wo', namesOf(unreadable))] : []),
         ...water.unreadable,
         ...mowing.unreadable,
+        ...mowing.silent,
         ...(withoutPoint.length ? [translate('house_ohne_datenpunkt_wo', withoutPoint.join(', '))] : []),
         ...(unjudged.length ? [translate('house_ohne_schwelle_wo', namesOf(unjudged))] : []),
     ];
@@ -407,7 +408,7 @@ export function gardenView(house: House, lang: string, input: WaterInput): Garde
     const mower = mowerCounter(garden.mowers, current, lang);
     const view: GardenView = {
         ...nothing,
-        ...(isThere || incomplete ? saidOf(house, rooms, watered, input.now, lang) : noGarden()),
+        ...(isThere || incomplete ? saidOf(house, rooms, watered, input, lang) : noGarden()),
         counters: [
             ...(soil ? [{ topic: 'soil' as const, ...soil }] : []),
             ...(water ? [{ topic: 'water' as const, ...water }] : []),
@@ -416,7 +417,7 @@ export function gardenView(house: House, lang: string, input: WaterInput): Garde
         notes: [...nothing.notes, ...(current ? stopNotes(beds, garden.beds) : [])],
         // A bed that is watered keeps its place: nothing moves away from under the finger that stops it.
         beds: [...beds.filter(isUnclear), ...beds.filter(bed => !isUnclear(bed))],
-        mowers: mowerViews(garden.mowers, current, lang),
+        mowers: mowerViews(garden.mowers, current, input.operated, lang),
         rooms,
         drawn: isThere,
     };
