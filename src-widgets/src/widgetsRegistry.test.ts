@@ -98,6 +98,7 @@ const PUBLISHED_EXPOSE_KEYS = [
     './HouseOpenItemsCollectionWidget',
     './HouseLightTraceCollectionWidget',
     './HouseRoomCollectionWidget',
+    './HouseFrontDoorCollectionWidget',
     './HouseGoodNightCollectionWidget',
     './translations',
 ];

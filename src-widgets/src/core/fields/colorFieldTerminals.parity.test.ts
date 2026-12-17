@@ -101,6 +101,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     HouseOpenItemsCollectionWidget: 'HouseOpenItemsCollection',
     HouseLightTraceCollectionWidget: 'HouseLightTraceCollection',
     HouseRoomCollectionWidget: 'HouseRoomCollection',
+    HouseFrontDoorCollectionWidget: 'HouseFrontDoorCollection',
     HouseGoodNightCollectionWidget: 'HouseGoodNightCollection',
 };
 for (const name of widgets) {

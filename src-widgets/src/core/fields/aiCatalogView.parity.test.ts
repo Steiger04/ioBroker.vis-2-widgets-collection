@@ -131,6 +131,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     HouseOpenItemsCollectionWidget: 'HouseOpenItemsCollection',
     HouseLightTraceCollectionWidget: 'HouseLightTraceCollection',
     HouseRoomCollectionWidget: 'HouseRoomCollection',
+    HouseFrontDoorCollectionWidget: 'HouseFrontDoorCollection',
     HouseGoodNightCollectionWidget: 'HouseGoodNightCollection',
 };
 for (const name of PLACEABLE_TYPES) {
@@ -324,8 +325,8 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
     });
 
     it('checks every type of the registry: the placeable widgets and the order', () => {
-        expect(PLACEABLE_TYPES).toHaveLength(34);
-        expect(PLACEABLE_WIDGETS).toHaveLength(33);
+        expect(PLACEABLE_TYPES).toHaveLength(35);
+        expect(PLACEABLE_WIDGETS).toHaveLength(34);
         expect(Object.keys(ORDER_TYPES)).toEqual(['ThemeConfigWizard']);
     });
 

@@ -1,0 +1,222 @@
+/**
+ * What the widget „Haustür“ says to who goes (ADR-0147): whether one can, what is still open, and the next step of the
+ * farewell — first the lamps, then the lock.
+ *
+ * @module widgets/families/house/HouseFrontDoorCollectionWidget/farewell
+ * @remarks
+ * Guard rail „no false reassurance“: only the Lage des Hauses decides that one can go; what is not confirmed or not
+ * readable is named and keeps the word back. Of a Geräteart the list has no device of nothing is said, so without a
+ * lock there is no word about the door.
+ *
+ * Guard rail „the front door never opens unintentionally“: a step is an action of the family (`HouseOperation`), which
+ * does what it says or nothing, and asks before it unlocks. Unlocking comes last: after every lamp, also one that did
+ * not react. Pure but for the translation.
+ */
+import { translate } from '@/core/util/translate';
+import type { House } from '@/widgets/families/house/shared/House';
+import { houseBrief, placesOf } from '@/widgets/families/house/shared/houseBrief';
+import { houseMessage, listNotes, nothingToWatch, smokeText } from '@/widgets/families/house/shared/houseMessages';
+import type { HouseOperation } from '@/widgets/families/house/shared/HouseOperation';
+import type { HouseSituation, OpenKind } from '@/widgets/families/house/shared/houseSituation';
+import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/houseTexts';
+import { deedText, deviceName, silentText } from '@/widgets/families/house/shared/operationTexts';
+import { doorSituation, type DoorSituation } from '@/widgets/families/house/shared/roomSituations';
+import { doorText } from '@/widgets/families/house/shared/roomTexts';
+import { STATE_LABELS } from '@/widgets/families/house/shared/stateLabels';
+import { countedText } from '@/widgets/families/shared/countedText';
+
+/** What is said to who goes. */
+export interface Farewell {
+    /** Whether one can go; `message`: there is nothing to say of the house, the title says why. */
+    readonly says: 'calm' | 'wait' | 'smoke' | 'message';
+    /** The word; the title of a message. */
+    readonly word: string;
+    /** What is open, where, and who is not readable; may be empty. */
+    readonly text: string;
+    /** The same in brief. */
+    readonly line: string;
+}
+
+/** Several names as the language lists them: „Schlafzimmer und Bad“. */
+const listed = (names: readonly string[], lang: string): string =>
+    new Intl.ListFormat(lang, { type: 'conjunction' }).format(names);
+
+/** What can be said of a Geräteart when every device of it is closed or off. */
+const AT_REST: Readonly<Record<OpenKind, () => string>> = {
+    window: () => translate('house_spur_kein_fenster'),
+    light: () => translate('house_spur_kein_licht'),
+    lock: () => doorText('locked'),
+};
+
+/** The words for a calm house: of the Gerätearten it has. */
+function calmText({ counts }: HouseSituation): string {
+    const kinds = (['window', 'light', 'lock'] as const).filter(kind => counts[kind].total);
+    return kinds.length === 3 ? translate('house_alles_zu') : kinds.map(kind => AT_REST[kind]()).join('. ');
+}
+
+/** What keeps one from going: who did not react, who is not readable, the windows, the lamps, the list itself. */
+function waitText(house: Extract<House, { kind: 'list' }>, silent: HouseOperation['silent'], lang: string): string {
+    const { open, unreadable, counts } = house.situation;
+    const ofKind = (kind: OpenKind): string[] => placesOf(open.filter(({ device }) => device.kind === kind));
+    const said = [
+        ...(silent.length ? [silentText(silent)] : []),
+        ...(unreadable.length ? [translate('house_nicht_lesbar_wo', listed(unreadable.map(deviceName), lang))] : []),
+        ...(counts.window.open ? [translate('house_spur_fenster', listed(ofKind('window'), lang))] : []),
+        ...(counts.light.open ? [translate('house_licht_an_wo', listed(ofKind('light'), lang))] : []),
+        ...listNotes(house, lang),
+    ];
+    return (said.length ? said : [translate('house_nur_noch_abschliessen')]).join('. ');
+}
+
+/**
+ * What is said to who goes.
+ *
+ * @param house - The house.
+ * @param silent - The devices that did not do what they were told.
+ * @param lang - The language.
+ * @returns The word and the text to it.
+ */
+export function farewellOf(house: House, silent: HouseOperation['silent'], lang: string): Farewell {
+    const brief = houseBrief(house, lang).line.text;
+    if (house.kind === 'list' && house.situation.smoke.length) {
+        const where = smokeText(house.situation.smoke);
+        const call = translate('house_ruf_draussen', house.list.emergencyNumber);
+        // Where there is room for a line or two the number is not the part that is cut off.
+        return {
+            says: 'smoke',
+            word: translate('house_raus_hier'),
+            text: `${where}. ${call}`,
+            line: `${call} ${where}`,
+        };
+    }
+    const message = houseMessage(house) ?? nothingToWatch(house);
+    if (message) {
+        return { says: 'message', word: message.title, text: message.text, line: message.text };
+    }
+    const texts = houseTexts(house, lang);
+    if (house.kind !== 'list' || !house.situation.current) {
+        return { says: 'message', word: texts.line, text: '', line: '' };
+    }
+    const { situation, newer, dropped } = house;
+    if (situation.calm) {
+        const text = calmText(situation);
+        return { says: 'calm', word: translate('house_geh_ruhig'), text, line: text };
+    }
+    if (!situation.open.length && !situation.unreadable.length && !newer && !dropped) {
+        return { says: 'message', word: translate('house_wird_gelesen'), text: '', line: '' };
+    }
+    const incomplete = newer || dropped ? [translate('house_unvollstaendig')] : [];
+    return {
+        says: 'wait',
+        word: translate('house_moment_noch'),
+        text: waitText(house, silent, lang),
+        line: situation.open.length ? [texts.line, ...incomplete].join(' · ') : brief,
+    };
+}
+
+/** The state of the front door as a word of its own. */
+const doorLabel = (door: DoorSituation, current: boolean): string => {
+    if (door === 'unknown') {
+        return translate(current ? 'house_wird_gelesen' : 'house_chip_keine_verbindung');
+    }
+    return translate(door === 'unreadable' ? 'house_nicht_lesbar' : STATE_LABELS[door]);
+};
+
+/**
+ * What the Kartenkopf says: of the door, and the Lage des Hauses as its chip.
+ *
+ * @param house - The house.
+ * @param lang - The language.
+ * @returns The second line, none without a lock, and the chip; a house without a lock is not called closed.
+ */
+export function farewellHead(house: House, lang: string): { readonly second?: string } & Pick<HouseTexts, 'chip'> {
+    const { chip } = houseTexts(house, lang);
+    const door = house.kind === 'list' ? doorSituation(house.situation) : undefined;
+    if (house.kind !== 'list' || !door) {
+        return house.kind === 'list' && house.situation.calm ? {} : { chip };
+    }
+    return { second: doorLabel(door, house.situation.current), chip };
+}
+
+/** The next step of the farewell. */
+export interface FarewellStep {
+    /** What the button stands for: a tap meant for one never does another. `rest`: there is nothing to do. */
+    readonly kind: 'lights' | 'lock' | 'unlock' | 'rest';
+    readonly label: string;
+    /** Does it; none while it can not be done. */
+    readonly run?: () => void;
+}
+
+/**
+ * The next step of the farewell.
+ *
+ * @param house - The house.
+ * @param operation - What can be operated.
+ * @param lang - The language.
+ * @returns The step; none where there is neither a lamp nor a lock.
+ */
+export function farewellStep(house: House, operation: HouseOperation, lang: string): FarewellStep | undefined {
+    if (house.kind !== 'list') {
+        return undefined;
+    }
+    const { list, situation } = house;
+    const { counts, current, smoke, devices } = situation;
+    const { device, off, running, silent } = operation;
+    const state = doorSituation(situation);
+    if (!counts.light.total && !state) {
+        return undefined;
+    }
+    const preview = !!operation.chooseRoom;
+    const rest = (label: string): FarewellStep => ({ kind: 'rest', label });
+    if (!current) {
+        return rest(translate('house_chip_keine_verbindung'));
+    }
+    const doorStep = (kind: 'lock' | 'unlock'): FarewellStep | undefined => {
+        const door = preview
+            ? { does: state === 'locked' ? 'unlock' : 'lock', held: 'busy', run: () => undefined }
+            : operation.door;
+        return door?.does === kind && state && (kind === 'lock' || !preview || list.unlockAllowed)
+            ? { kind, label: deedText(kind), ...(door.held ? {} : { run: door.run }) }
+            : undefined;
+    };
+    if (smoke.length) {
+        // The way out: who comes to help may have to come in.
+        return (
+            doorStep('unlock') ??
+            rest(counts.light.total ? translate('house_licht_bleibt_an') : doorLabel(state!, true))
+        );
+    }
+    const burning = devices.filter(
+        ({ device: lamp, state: is }) =>
+            lamp.kind === 'light' && is === 'on' && (preview ? !lamp.staysOn : device(lamp.id)?.does === 'off'),
+    );
+    const left = new Set(silent.map(({ device: { id } }) => id));
+    // Who still fades out or did not react does not keep anyone from locking the door.
+    const fresh = burning.filter(({ device: { id } }) => !left.has(id) && (running || !device(id)?.held));
+    const lights = off('lights');
+    const lightStep = (): FarewellStep => ({
+        kind: 'lights',
+        label: countedText('house_lichter_ausschalten', burning.length, lang),
+        ...(lights && !lights.held ? { run: lights.run } : {}),
+    });
+    if (fresh.length) {
+        return lightStep();
+    }
+    const lock = doorStep('lock');
+    if (lock) {
+        return lock;
+    }
+    if (burning.length) {
+        return lightStep();
+    }
+    return (
+        doorStep('unlock') ??
+        rest(
+            state
+                ? doorLabel(state, true)
+                : counts.light.unreadable || counts.light.open
+                  ? houseTexts(house, lang).line
+                  : translate(counts.light.unknown ? 'house_wird_gelesen' : 'house_alles_ist_aus'),
+        )
+    );
+}

@@ -68,6 +68,7 @@ export const houseWidgets = [
     'HouseOpenItemsCollectionWidget',
     'HouseLightTraceCollectionWidget',
     'HouseRoomCollectionWidget',
+    'HouseFrontDoorCollectionWidget',
     'HouseGoodNightCollectionWidget',
 ] as const;
 

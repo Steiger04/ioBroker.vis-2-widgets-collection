@@ -70,6 +70,14 @@ describe('countTilePlan: the footer line as soon as it fits at its least Maßsta
         expect(plan.mainFont).toBeCloseTo(24.4, 1);
     });
 
+    it('never draws the footer larger than the design below a word that has given way to the width', () => {
+        // 10 characters need 192 px at 32 px; the height alone would hold Maßstab 1.5.
+        const plan = countTilePlan(tileArea({ width: 148, height: 120 }), { text: says('One moment'), word: true });
+
+        expect(plan.mainFont).toBeCloseTo(148 / 6, 1);
+        expect(plan.footer?.font).toBeCloseTo(12, 1);
+    });
+
     it('draws at most at Maßstab 2.0', () => {
         const plan = countTilePlan(tileArea({ width: 1000, height: 1000 }), { text: says('2 of 6') });
 

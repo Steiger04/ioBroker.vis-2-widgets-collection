@@ -9,25 +9,24 @@
  * false reassurance“: „Ruhe“ stands there only when the Lage des Hauses is calm; an empty list for any other reason
  * says which.
  *
- * Nothing moves under the finger: what comes to rest keeps its row for a moment (`useLingering`), and for
- * {@link REPEAT_MS} after the rows have changed no tap in the list counts. A key always does: it meets what it is on.
+ * Nothing moves under the finger: what comes to rest keeps its row for a moment (`useLingering`), and just after the
+ * rows have changed no tap in the list counts ({@link useStrayTaps}). A key always does: it meets what it is on.
  */
 import MeetingRoomOutlined from '@mui/icons-material/MeetingRoomOutlined';
 import OpenInFull from '@mui/icons-material/OpenInFull';
 import { Box, ButtonBase, useTheme } from '@mui/material';
-import { useContext, useLayoutEffect, useRef, type MouseEvent, type ReactElement } from 'react';
+import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
 import { useHouse, type House } from '@/widgets/families/house/shared/House';
 import { houseBrief, unreadableCount } from '@/widgets/families/house/shared/houseBrief';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
-import { REPEAT_MS } from '@/widgets/families/house/shared/houseOperator';
 import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/HouseSizeStages';
-import type { HouseMessage } from '@/widgets/families/house/shared/houseMessages';
+import { nothingToWatch, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
 import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
-import { OPEN_KINDS } from '@/widgets/families/house/shared/houseSituation';
 import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/houseTexts';
+import { useStrayTaps } from '@/widgets/families/house/shared/useStrayTaps';
 import { countedText } from '@/widgets/families/shared/countedText';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { UNSEEN } from '@/widgets/families/shared/LiveRegion';
@@ -48,7 +47,7 @@ import {
     type HouseOpenItemsPartSizes,
 } from './openItemsPlan';
 import OpenItemRow from './OpenItemRow';
-import { openRows, type OpenRow } from './openRows';
+import { openRows } from './openRows';
 import { useLingering } from './useLingering';
 
 const NONE: readonly string[] = [];
@@ -76,16 +75,10 @@ function emptyText(house: House, { line, chip, message }: HouseTexts): EmptyText
     if (message) {
         return message;
     }
-    if (house.kind === 'list') {
-        const { calm, current, counts } = house.situation;
-        if (calm) {
-            return { title: translate('house_ruhe'), text: translate('house_alles_zu'), calm: true };
-        }
-        if (current && OPEN_KINDS.every(kind => !counts[kind].total)) {
-            return { title: translate('house_nichts_eingerichtet'), text: translate('house_einrichten_weg') };
-        }
+    if (house.kind === 'list' && house.situation.calm) {
+        return { title: translate('house_ruhe'), text: translate('house_alles_zu'), calm: true };
     }
-    return { title: line || (chip?.text ?? ''), text: '' };
+    return nothingToWatch(house) ?? { title: line || (chip?.text ?? ''), text: '' };
 }
 
 /**
@@ -192,31 +185,6 @@ function More({
 }
 
 /**
- * Takes no tap for a moment after the rows have changed: the finger was on its way to another one.
- *
- * @param rows - The rows.
- * @returns What ends such a tap, for the list to capture.
- */
-function useSteadyRows(rows: readonly OpenRow[]): (event: MouseEvent) => void {
-    const order = rows.map(({ id }) => id).join('\n');
-    const shown = useRef<string>(undefined);
-    const movedAt = useRef(-Infinity);
-    useLayoutEffect(() => {
-        if (shown.current !== undefined && shown.current !== order) {
-            movedAt.current = performance.now();
-        }
-        shown.current = order;
-    }, [order]);
-    return event => {
-        // A key clicks without `detail`: it meets what has the focus, wherever that has moved.
-        if (event.detail > 0 && performance.now() - movedAt.current < REPEAT_MS) {
-            event.preventDefault();
-            event.stopPropagation();
-        }
-    };
-}
-
-/**
  * The content of the widget „Noch offen“.
  *
  * @returns The content (empty before the first measurement).
@@ -236,7 +204,8 @@ export default function HouseOpenItemsContent(): ReactElement {
         house.kind === 'list'
             ? openRows(house, { now, lang, silent: new Set(silent.map(({ device }) => device.id)), lingering })
             : [];
-    const endStrayTap = useSteadyRows(rows);
+    // The finger was on its way to another row when they moved.
+    const strayTaps = useStrayTaps(rows.map(({ id }) => id).join('\n'), { keysCount: true });
     const { label } = useNeutralColors();
     const texts = houseTexts(house, lang);
     const smoke = rows.filter(({ because }) => because === 'smoke');
@@ -309,7 +278,7 @@ export default function HouseOpenItemsContent(): ReactElement {
                             role="group"
                             aria-label={name ?? typeName}
                             tabIndex={voll && rows.length * parts.row > room ? 0 : -1}
-                            onClickCapture={endStrayTap}
+                            {...strayTaps}
                             sx={{
                                 display: 'flex',
                                 flexDirection: 'column',
