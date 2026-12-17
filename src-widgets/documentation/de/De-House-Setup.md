@@ -68,13 +68,13 @@ Die Räume kommen aus den Räumen von ioBroker; eigene kannst du anlegen. Das Fe
 
 Ein Raum nimmt beliebig viele Geräte auf. Zu jedem Gerät gehören ein Name und ein Datenpunkt; darunter steht, was er gerade meldet.
 
-| Gerät       | Zustände                      | Besonderheit                                                                                  |
-| ----------- | ----------------------------- | --------------------------------------------------------------------------------------------- |
-| Licht       | an, aus                       | Bei einem Dimmer ist alles über 0 an. **Bleibt an** nimmt eine Lampe von allem aus, was folgt |
-| Fenster     | zu, gekippt, offen            | Gekippt zählt als offen                                                                       |
-| Rauchmelder | kein Rauch, Rauch             | Rauch steht in jedem Haus-Widget vor allem anderen                                            |
-| Schloss     | abgeschlossen, aufgeschlossen | siehe [Schloss](#schloss)                                                                     |
-| Temperatur  | eine Zahl                     | Mehrere in einem Raum zeigt das Widget [Raum](De-House-Room-Widget.md) als Mittelwert         |
+| Gerät       | Zustände                           | Besonderheit                                                                                  |
+| ----------- | ---------------------------------- | --------------------------------------------------------------------------------------------- |
+| Licht       | an, aus                            | Bei einem Dimmer ist alles über 0 an. **Bleibt an** nimmt eine Lampe von allem aus, was folgt |
+| Fenster     | zu, gekippt, offen                 | Gekippt zählt als offen                                                                       |
+| Rauchmelder | kein Rauch, Rauch                  | Rauch steht in jedem Haus-Widget vor allem anderen                                            |
+| Schloss     | abgeschlossen, nicht abgeschlossen | siehe [Schloss](#schloss)                                                                     |
+| Temperatur  | eine Zahl                          | Mehrere in einem Raum zeigt das Widget [Raum](De-House-Room-Widget.md) als Mittelwert         |
 
 - **Bleibt an** ist für Lampen, die brennen sollen, etwa ein Nachtlicht: Sie werden nicht mit den anderen ausgeschaltet und zählen nicht als vergessen.
 - **Werte zuordnen:** Ist klar, was die Werte eines Datenpunkts bedeuten, ist die Zuordnung vorbelegt. Sonst steht dort „Werte nicht zugeordnet“, und du ordnest sie zu. Bis dahin zählt das Gerät als nicht lesbar.
