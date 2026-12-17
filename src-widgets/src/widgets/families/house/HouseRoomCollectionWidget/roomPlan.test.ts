@@ -6,11 +6,15 @@ import type { MeasuredBox } from '@/widgets/families/shared/stageRule';
 
 import { ROOM_START, roomDialogHeight, roomPlan, roomStage } from './roomPlan';
 
-/** What a widget of an outer size shows: its stage, in Voll with or without the symbol. */
+/** What a widget of an outer size shows: its stage, in Voll with its layout. */
 const shownAt = (width: number, height: number): string => {
     const box = ruleBoxOf({ width, height });
     const stage = roomStage(box);
-    return stage === 'voll' && roomPlan(stage, box).symbol ? 'voll symbol' : stage;
+    if (stage !== 'voll') {
+        return stage;
+    }
+    const { symbol, labels } = roomPlan(stage, box).layout!;
+    return [stage, ...(symbol ? ['symbol'] : []), ...(labels ? [] : ['no labels'])].join(' ');
 };
 
 describe('the size stages of the widget „Raum“', () => {
@@ -18,7 +22,8 @@ describe('the size stages of the widget „Raum“', () => {
         ['a wide board', 600, 520, 'voll symbol'],
         ['the board of the design', 320, 380, 'voll'],
         ['a column of a telephone', 344, 320, 'voll'],
-        ['a low box', 320, 180, 'einfach'],
+        ['the narrow board of the design', 250, 320, 'voll no labels'],
+        ['a low box', 320, 188, 'einfach'],
         ['a strip', 900, 80, 'mini'],
         ['two columns on a telephone', 170, 170, 'mini'],
         ['the board of the tile', 180, 130, 'mini'],

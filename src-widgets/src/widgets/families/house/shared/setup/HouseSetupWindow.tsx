@@ -372,6 +372,7 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
                                     connection={connection}
                                     theme={theme}
                                     house={house}
+                                    room={place.room}
                                     {...(editable ? { onRoom: showRoom, ...choosing } : undefined)}
                                     {...(search.view && { note: translate('house_setup_search_preview') })}
                                 />

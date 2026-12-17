@@ -16,6 +16,8 @@ export interface HouseMessageTextProps {
     readonly sizes: { readonly title: number; readonly text: number };
     /** The padding across, in spacing units. */
     readonly padding: number;
+    /** Whether the title ends with an ellipsis, where a long one would push the text out of the box. */
+    readonly oneLine?: boolean;
 }
 
 /**
@@ -25,9 +27,10 @@ export interface HouseMessageTextProps {
  * @param props.message - The message.
  * @param props.sizes - The fonts.
  * @param props.padding - The padding across.
+ * @param props.oneLine - Whether the title keeps to one line.
  * @returns The message.
  */
-export default function HouseMessageText({ message, sizes, padding }: HouseMessageTextProps): ReactElement {
+export default function HouseMessageText({ message, sizes, padding, oneLine }: HouseMessageTextProps): ReactElement {
     const { label } = useNeutralColors();
     const werttext = useWerttext();
     const { title, text, alarm } = message;
@@ -43,7 +46,17 @@ export default function HouseMessageText({ message, sizes, padding }: HouseMessa
                 overflowWrap: 'anywhere',
             }}
         >
-            <Box sx={{ fontSize: sizes.title, fontWeight: 600, color: alarm ? 'inherit' : werttext }}>{title}</Box>
+            <Box
+                title={oneLine ? title : undefined}
+                sx={{
+                    ...(oneLine ? { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } : {}),
+                    fontSize: sizes.title,
+                    fontWeight: 600,
+                    color: alarm ? 'inherit' : werttext,
+                }}
+            >
+                {title}
+            </Box>
             <Box sx={{ fontSize: alarm ? sizes.title : sizes.text, color: alarm ? 'inherit' : label }}>{text}</Box>
         </Box>
     );

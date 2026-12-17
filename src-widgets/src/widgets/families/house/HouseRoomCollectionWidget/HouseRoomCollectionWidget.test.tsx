@@ -94,6 +94,17 @@ describe('what the widget says of its room', () => {
         expect(pictureOf(container)).toBe('Galley: no smoke, light on, window tilted');
     });
 
+    it('is in Einfach its window alone: the light stands at its switch', async () => {
+        const { container } = await mount({
+            box: EINFACH,
+            values: { 'demo.0.lantern': true, 'demo.0.detector': undefined },
+        });
+
+        expect(stageOf(container)).toBe('einfach');
+        expect([nameOf(container), lineOf(container)]).toEqual(['Galley', '1 not readable · Window closed']);
+        expect(switchOf(container)?.getAttribute('aria-checked')).toBe('true');
+    });
+
     it('is that the window is closed when it has said so', async () => {
         const { container } = await mount();
 
@@ -242,6 +253,18 @@ describe('what is not certain', () => {
         expect(pictureOf(container)).not.toMatch(/closed/i);
     });
 
+    it('is said in the line where a narrow widget has no chip', async () => {
+        const { container } = await mount({
+            box: inside(250, 320),
+            values: { 'demo.0.porthole': undefined, 'demo.0.lantern': true },
+        });
+
+        expect(stageOf(container)).toBe('voll');
+        expect([lineOf(container), chipOf(container)]).toEqual(['1 not readable · Light on', undefined]);
+        expect(textOf(container, '[data-house-light-label]')).toBeUndefined();
+        expect(switchOf(container)?.getAttribute('aria-label')).toBe('Light Galley');
+    });
+
     it('is said of one of two windows too, while the other is closed', async () => {
         const second = { ...DEMO_HOUSE.devices[0], id: 'hatch', name: 'Hatch', oid: 'demo.0.hatch' } as HouseDevice;
         const { container } = await mount({ list: withDevices(second), values: { 'demo.0.hatch': undefined } });
@@ -285,12 +308,15 @@ describe('smoke', () => {
         }
     });
 
-    it.each(SIZES)('in another room stands before everything in %s, with the name of that room', async (_stage, box) => {
-        const { container } = await mount({ box, values: { 'demo.0.detector': true } }, 'library');
+    it.each(SIZES)(
+        'in another room stands before everything in %s, with the name of that room',
+        async (_stage, box) => {
+            const { container } = await mount({ box, values: { 'demo.0.detector': true } }, 'library');
 
-        expect(container.querySelector('[role="alert"]')?.textContent).toContain('Galley');
-        expect(container.textContent).not.toMatch(/closed/i);
-    });
+            expect(container.querySelector('[role="alert"]')?.textContent).toContain('Galley');
+            expect(container.textContent).not.toMatch(/closed/i);
+        },
+    );
 
     it.each(SIZES)('is told in %s by a widget without a room too', async (_stage, box) => {
         const { container } = await mount({ box, values: { 'demo.0.detector': true } }, '');
@@ -395,10 +421,12 @@ describe('the tile', () => {
     it.each<[string, string, HouseScene['values'], (string | undefined)[]]>([
         ['the temperature and the line', 'library', { 'demo.0.reading': 30 }, ['20.5°', 'Light on · Window closed']],
         ['the window where there is no temperature', 'galley', { 'demo.0.porthole': 1 }, ['Tilted', 'Window tilted']],
-        ['no number where the temperature is not readable', 'library', { 'demo.0.sensor': 'warm' }, [
-            '–',
-            '1 not readable · Window closed',
-        ]],
+        [
+            'no number where the temperature is not readable',
+            'library',
+            { 'demo.0.sensor': 'warm' },
+            ['–', '1 not readable · Window closed'],
+        ],
     ])('says %s', async (_what, room, values, said) => {
         const { container } = await mount({ box: TILE, values }, room);
 

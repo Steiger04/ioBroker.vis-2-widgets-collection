@@ -4,7 +4,8 @@
  *
  * @module widgets/families/house/HouseRoomCollectionWidget/roomPlan
  * @remarks
- * Voll gives up the symbol of the Kartenkopf, nothing else. Einfach is the window beside the name, the temperature and
+ * Voll gives up the symbol of the Kartenkopf, then its chip and the label of the switch: the line says what the chip
+ * does, and the switch is named all the same. Einfach is the window beside the name, the temperature and
  * the switch. The window takes what the others leave; the plan counts the least one it keeps. The switch has the size
  * of a finger at every Maßstab. Measures named `…Units` are in the theme's spacing units, the others in px. Pure; no
  * component.
@@ -65,7 +66,7 @@ export interface RoomSizes {
 
 /** What the window keeps at the least Maßstab and at the design, in px. */
 const PICTURE = {
-    voll: { least: { width: 200, height: 120 }, design: { width: 240, height: 220 } },
+    voll: { least: { width: 180, height: 120 }, design: { width: 240, height: 220 } },
     einfach: { least: { width: 110, height: 84 }, design: { width: 150, height: 108 } },
 } as const;
 
@@ -115,21 +116,37 @@ const pictureAt = (stage: keyof typeof PICTURE, scale: number): MeasuredBox => {
     return { width: at('width'), height: at('height') };
 };
 
-/** An arrangement of Voll. */
-interface VollArrangement extends Arrangement {
+/** How the parts of Voll stand. */
+export interface RoomLayout {
     /** Whether the Kartenkopf has its symbol. */
     readonly symbol: boolean;
+    /** Whether the Kartenkopf has its chip and the switch its label. */
+    readonly labels: boolean;
 }
+
+/** An arrangement of Voll. */
+interface VollArrangement extends Arrangement {
+    readonly layout: RoomLayout;
+}
+
+/** The layout a placed widget starts with. */
+const START_LAYOUT: RoomLayout = { symbol: false, labels: true };
+
+/** The layout of the narrowest box. */
+const NARROWEST_LAYOUT: RoomLayout = { symbol: false, labels: false };
+
+/** The layouts of Voll in ranks: an earlier one gives up less. */
+const LAYOUTS: readonly RoomLayout[] = [{ symbol: true, labels: true }, START_LAYOUT, NARROWEST_LAYOUT];
 
 /** The Kartenkopf of a window that is tilted, unshortened: its name and line ({@link ROOM_START_HEAD}) and its chip. */
 const UNSHORTENED_CHIP = 'x'.repeat(9);
 
-/** Voll with or without the symbol, which stands only where it takes nothing from the lines beside it. */
+/** Voll in a layout. The symbol stands only where it takes nothing from the lines beside it. */
 const vollArrangement = (
-    symbol: boolean,
+    { symbol, labels }: RoomLayout,
     { headLines = symbol ? ROOM_START_HEAD : undefined, measures = STANDARD_THEME_MEASURES }: RoomInput,
 ): VollArrangement => ({
-    symbol,
+    layout: { symbol, labels },
     least: LEAST,
     need: scale => {
         const { head, parts } = sizesAt(scale);
@@ -137,7 +154,13 @@ const vollArrangement = (
         const picture = pictureAt('voll', scale);
         const kartenkopf = kartenkopfNeed(
             head,
-            { form: 'zeile', symbol, secondLine: true, chips: [headLines ? UNSHORTENED_CHIP : null], lines: headLines },
+            {
+                form: 'zeile',
+                symbol,
+                secondLine: true,
+                chips: labels ? [headLines ? UNSHORTENED_CHIP : null] : [],
+                lines: headLines,
+            },
             measures,
         );
         return {
@@ -147,7 +170,7 @@ const vollArrangement = (
                 textWidth(CHARS.temperature, parts.temperature) +
                     2 * parts.unit +
                     gap +
-                    textWidth(CHARS.light, parts.light) +
+                    (labels ? textWidth(CHARS.light, parts.light) : 0) +
                     SWITCH_WIDTH,
             ),
             height: kartenkopf.height + gap + picture.height + gap + Math.max(parts.temperature, CONTROL_EDGE),
@@ -155,9 +178,8 @@ const vollArrangement = (
     },
 });
 
-/** The arrangements of Voll in ranks: an earlier one gives up less. */
 const vollArrangements = (input: RoomInput): VollArrangement[][] =>
-    [true, false].map(symbol => [vollArrangement(symbol, input)]);
+    LAYOUTS.map(layout => [vollArrangement(layout, input)]);
 
 /**
  * The width the column beside the window keeps in Einfach: a short name, the temperature with the switch.
@@ -183,7 +205,7 @@ const einfachArrangement = ({ measures = STANDARD_THEME_MEASURES }: RoomInput): 
             width: picture.width + parts.simpleGapUnits * spacing + simpleColumn(parts, spacing),
             height: Math.max(
                 picture.height,
-                (parts.simpleName + parts.simpleLine) * textLine + Math.max(parts.simpleTemperature, CONTROL_EDGE),
+                (parts.simpleName + 2 * parts.simpleLine) * textLine + Math.max(parts.simpleTemperature, CONTROL_EDGE),
             ),
         };
     },
@@ -202,8 +224,8 @@ export const roomStage = (box: MeasuredBox, input: RoomInput = {}): SizeStage =>
 /** The plan of a drawn stage. */
 export interface RoomPlan {
     readonly sizes: RoomSizes;
-    /** Whether the Kartenkopf of Voll has its symbol. */
-    readonly symbol: boolean;
+    /** How the parts of Voll stand; none in Einfach. */
+    readonly layout?: RoomLayout;
 }
 
 /**
@@ -218,11 +240,11 @@ export interface RoomPlan {
 export function roomPlan(stage: DrawnStage, box: MeasuredBox, input: RoomInput = {}): RoomPlan {
     if (stage === 'einfach') {
         const einfach = einfachArrangement(input);
-        return { sizes: sizesAt(chooseArrangement([[einfach]], box, einfach).scale), symbol: false };
+        return { sizes: sizesAt(chooseArrangement([[einfach]], box, einfach).scale) };
     }
-    const floor = vollArrangement(false, input);
+    const floor = vollArrangement(NARROWEST_LAYOUT, input);
     const { arrangement, scale } = chooseArrangement(vollArrangements(input), box, floor);
-    return { sizes: sizesAt(scale), symbol: arrangement.symbol };
+    return { sizes: sizesAt(scale), layout: arrangement.layout };
 }
 
 /**
@@ -232,12 +254,12 @@ export function roomPlan(stage: DrawnStage, box: MeasuredBox, input: RoomInput =
  * @returns The height in px.
  */
 export const roomDialogHeight = (input: RoomInput = {}): number =>
-    Math.ceil(arrangementLeastBox(vollArrangement(false, input)).height);
+    Math.ceil(arrangementLeastBox(vollArrangement(NARROWEST_LAYOUT, input)).height);
 
 /** How much higher the window of a placed widget is than the least one, in px. */
 const START_WINDOW = 28;
 
-const HEAD_UNSHORTENED = vollArrangement(false, { headLines: ROOM_START_HEAD });
+const HEAD_UNSHORTENED = vollArrangement(START_LAYOUT, { headLines: ROOM_START_HEAD });
 
 /** Voll with the Kartenkopf unshortened and a window to look at. */
 const START: Arrangement = {
@@ -258,6 +280,6 @@ export const ROOM_START: StartArrangement = startArrangementOf({
             box,
             { stage: roomStage, plan: (inBox, input) => roomPlan('voll', inBox, input) },
             { counted: { headLines: ROOM_START_HEAD }, drawn: {} },
-            () => true,
+            ({ layout }) => layout?.labels === true,
         ),
 });

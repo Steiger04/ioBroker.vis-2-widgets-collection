@@ -36,6 +36,8 @@ export interface RoomView {
     readonly chip?: KartenkopfChip;
     /** What line and chip say together, for the places without a chip. */
     readonly brief: Hint;
+    /** The same without the light where its switch stands beside it: the window is what counts there. */
+    readonly short: string;
     /** What stands in place of the window, or above it. */
     readonly message?: HouseMessage;
     /** What is to know of the device list itself. */
@@ -97,17 +99,18 @@ function ofRoom(
     state: RoomSituation,
     doubts: readonly string[],
     reading: boolean,
-): Pick<RoomView, 'line' | 'chip' | 'brief'> {
+): Pick<RoomView, 'line' | 'chip' | 'brief' | 'short'> {
     const states = statesOf(state, reading);
     const { window } = state;
     const all = [...doubts, ...states].join(' · ');
+    const short = window ? [...doubts, translate(WINDOW_TEXTS[window])].join(' · ') : all;
     const brief: Hint = { text: all, ...(doubts.length ? { message: 'hinweis' } : {}) };
     if (window && window !== 'closed') {
-        return { line: all, chip: { text: translate(STATE_LABELS[window]), tone: 'kühl' }, brief };
+        return { line: all, chip: { text: translate(STATE_LABELS[window]), tone: 'kühl' }, brief, short };
     }
     return doubts.length
-        ? { line: states.join(' · '), chip: { text: doubts.join(' · '), tone: 'hinweis' }, brief }
-        : { line: all, brief };
+        ? { line: states.join(' · '), chip: { text: doubts.join(' · '), tone: 'hinweis' }, brief, short }
+        : { line: all, brief, short };
 }
 
 /** Why there is no room to show, and the way to one. */
@@ -156,7 +159,7 @@ function ofHouse(
     house: House,
     state: RoomSituation,
     lang: string,
-): Pick<RoomView, 'line' | 'chip' | 'brief' | 'tile'> | undefined {
+): Pick<RoomView, 'line' | 'chip' | 'brief' | 'short' | 'tile'> | undefined {
     const { says, line: brief } = houseBrief(house, lang);
     const situation: HouseSituation | undefined = house.kind === 'list' ? house.situation : undefined;
     if (situation && says === 'smoke') {
@@ -165,6 +168,7 @@ function ofHouse(
             line,
             chip: { text: translate('house_rauch'), tone: 'störung' },
             brief: { text: line, message: 'störung' },
+            short: line,
             tile: { value: translate('house_rauch'), line: brief, alarm: true },
         };
     }
@@ -176,6 +180,7 @@ function ofHouse(
         line: situation && !situation.current ? translate('house_keine_verbindung') : brief.text,
         ...(chip ? { chip } : {}),
         brief,
+        short: brief.text,
         tile: { value: UNKNOWN, line: brief },
     };
 }
@@ -201,7 +206,15 @@ export function roomView(house: House, chosen: string, lang: string): RoomView {
     if (!found.room) {
         const none = noRoom(chosen);
         const brief: Hint = { text: none.title, ...(chosen ? { message: 'hinweis' } : {}) };
-        return { ...found, line: '', brief, notes, message: none, tile: { value: UNKNOWN, line: brief } };
+        return {
+            ...found,
+            line: '',
+            brief,
+            short: none.title,
+            notes,
+            message: none,
+            tile: { value: UNKNOWN, line: brief },
+        };
     }
     const gaps = house.kind === 'list' && (house.newer || house.dropped > 0);
     const texts = ofRoom(state, doubtsOf(state, gaps), reading);

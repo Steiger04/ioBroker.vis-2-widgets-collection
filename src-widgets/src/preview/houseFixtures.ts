@@ -82,6 +82,17 @@ const ROOMS: readonly HouseRoom[] = [
     room('garage', 'Garage', 'garage', 'garage'),
 ];
 
+/** The temperature of each room that has a sensor, in °C. */
+const TEMPERATURES: Readonly<Record<string, number>> = {
+    study: 21,
+    bath: 20.1,
+    bedroom: 16.8,
+    children: 20.4,
+    kitchen: 20.9,
+    living: 21.5,
+    laundry: 15.2,
+};
+
 const DEVICES: readonly HouseDevice[] = ROOMS.flatMap(({ id }): HouseDevice[] => [
     {
         id: `${id}-light`,
@@ -107,6 +118,17 @@ const DEVICES: readonly HouseDevice[] = ROOMS.flatMap(({ id }): HouseDevice[] =>
         oid: `demo.0.${id}.smoke`,
         mapping: { clear: [false], smoke: [true] },
     },
+    ...(id in TEMPERATURES
+        ? [
+              {
+                  id: `${id}-temperature`,
+                  room: id,
+                  name: 'Sensor',
+                  kind: 'temperature',
+                  oid: `demo.0.${id}.temperature`,
+              } as const,
+          ]
+        : []),
 ]).concat(
     Array.from({ length: Number(asked.get('lamps')) || 0 }, (_, index) => ({
         id: `lamp-${index}`,
@@ -237,6 +259,9 @@ const valueOf = (id: string): ioBroker.StateValue => {
     if (id === 'demo.0.snow') {
         return Number(snowDepth);
     }
+    if (id.endsWith('.temperature')) {
+        return TEMPERATURES[roomOf(id)];
+    }
     const reported = { open: OPEN, smoke: SMOKE, calm: {}, offline: OPEN, empty: {} }[state] as typeof OPEN;
     return reported[id] ?? (id === 'demo.0.door' ? true : id.endsWith('.window') ? 0 : false);
 };
@@ -311,6 +336,7 @@ export const houseSocket = (): Record<string, unknown> => ({
             type: 'state',
             common: {
                 name: id,
+                ...(id.endsWith('.temperature') ? { unit: '°C' } : {}),
                 ...(unrecorded.includes(roomOf(id)) ? {} : { custom: { 'history.0': { enabled: true } } }),
             },
             native: {},

@@ -41,6 +41,14 @@ import { roomView, type RoomView } from './roomView';
 /** One line that ends with an ellipsis. */
 const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
 
+/** Two lines that end with an ellipsis. */
+const TWO_LINES = {
+    display: '-webkit-box',
+    WebkitLineClamp: 2,
+    WebkitBoxOrient: 'vertical',
+    overflow: 'hidden',
+} as const;
+
 /** Digits that do not jump as the number changes. */
 const NUMBER = {
     fontWeight: 300,
@@ -165,6 +173,7 @@ function PicturePlace({ house, view, notes, parts, radius, sx, withWindow }: Pic
                 {message ? (
                     <HouseMessageText
                         message={message}
+                        oneLine={!withWindow}
                         sizes={parts}
                         padding={parts.gapUnits}
                     />
@@ -205,7 +214,7 @@ interface SimpleProps extends Omit<LightSwitchProps, 'light'> {
 function Simple({ house, view, name, action, silent, parts, spacing }: SimpleProps): ReactElement {
     const { label } = useNeutralColors();
     const werttext = useWerttext();
-    const { room, message, light, temperature, brief } = view;
+    const { room, message, light, temperature, short } = view;
     const toggle = room && light ? <LightSwitch {...{ name, light, action }} /> : null;
     const place = { house, view, notes: [], parts, radius: parts.simpleRadius, withWindow: false };
     const title = (
@@ -235,7 +244,7 @@ function Simple({ house, view, name, action, silent, parts, spacing }: SimplePro
             </Box>
         );
     }
-    const said = silent ?? brief.text;
+    const said = silent ?? short;
     return (
         <Box sx={{ display: 'flex', gap: parts.simpleGapUnits, width: '100%', height: '100%', minHeight: 0 }}>
             <PicturePlace
@@ -256,7 +265,7 @@ function Simple({ house, view, name, action, silent, parts, spacing }: SimplePro
                     <Box
                         data-heating-head-second=""
                         title={said}
-                        sx={{ ...ONE_LINE, fontSize: parts.simpleLine, lineHeight: 1.5, color: label }}
+                        sx={{ ...TWO_LINES, fontSize: parts.simpleLine, lineHeight: 1.5, color: label }}
                     >
                         {said}
                     </Box>
@@ -310,9 +319,9 @@ export default function HouseRoomContent(): ReactElement {
             dialogContentHeight={() => roomDialogHeight({ measures })}
             tile={tile}
             renderStage={(stage, box) => {
-                const { sizes, symbol } = roomPlan(stage, box, { measures });
+                const { sizes, layout } = roomPlan(stage, box, { measures });
                 const { head, parts } = sizes;
-                if (stage === 'einfach') {
+                if (!layout) {
                     return (
                         <Simple
                             {...{ house, view, action, silent, parts }}
@@ -335,10 +344,10 @@ export default function HouseRoomContent(): ReactElement {
                     >
                         <Kartenkopf
                             name={name ?? typeName}
-                            secondLine={line}
-                            chips={chip ? [chip] : []}
+                            secondLine={layout.labels ? line : view.brief.text}
+                            chips={chip && layout.labels ? [chip] : []}
                             form="zeile"
-                            symbol={symbol ? <MeetingRoomOutlined sx={{ fontSize: head.icon }} /> : undefined}
+                            symbol={layout.symbol ? <MeetingRoomOutlined sx={{ fontSize: head.icon }} /> : undefined}
                             sizes={head}
                         />
                         <PicturePlace
@@ -371,16 +380,18 @@ export default function HouseRoomContent(): ReactElement {
                                 )}
                                 {light ? (
                                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
-                                        <Box
-                                            data-house-light-label=""
-                                            sx={{ fontSize: parts.light, color: label, textAlign: 'end' }}
-                                        >
-                                            {translate(
-                                                action?.held === 'smoke'
-                                                    ? 'house_licht_bleibt_an'
-                                                    : 'house_zaehler_licht',
-                                            )}
-                                        </Box>
+                                        {layout.labels ? (
+                                            <Box
+                                                data-house-light-label=""
+                                                sx={{ fontSize: parts.light, color: label, textAlign: 'end' }}
+                                            >
+                                                {translate(
+                                                    action?.held === 'smoke'
+                                                        ? 'house_licht_bleibt_an'
+                                                        : 'house_zaehler_licht',
+                                                )}
+                                            </Box>
+                                        ) : null}{' '}
                                         <LightSwitch {...{ name: name ?? typeName, light, action }} />
                                     </Box>
                                 ) : null}
