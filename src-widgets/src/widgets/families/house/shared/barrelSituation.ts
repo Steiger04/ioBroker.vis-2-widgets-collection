@@ -44,6 +44,8 @@ export interface BarrelSituation {
  * What a Regentonne reports when it is empty and when it is full.
  *
  * @param level - How its level is read.
+ * @param level.empty - What it reports when it is empty.
+ * @param level.full - What it reports when it is full.
  * @returns The two values; `undefined` without both, or where they do not tell empty from full.
  */
 export const rangeOf = ({

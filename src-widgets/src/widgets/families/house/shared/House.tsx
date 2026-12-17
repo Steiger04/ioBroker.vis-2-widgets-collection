@@ -73,7 +73,7 @@ function useFollowedHouse(
     operator?: RefObject<HearsAnswers | null>,
 ): House {
     const devices = list?.kind === 'list' ? list.list.devices : [];
-    const answers = useAnswers(
+    const { reports, current } = useAnswers(
         connection,
         devices.flatMap(device => pointsOf(device)),
         operator,
@@ -86,9 +86,9 @@ function useFollowedHouse(
         if (list.kind !== 'list') {
             return list;
         }
-        const situation = houseSituation(list, answers.reports, answers.current);
+        const situation = houseSituation(list, reports, current);
         return { ...list, situation: { ...situation, garden: inRain(situation.garden, rains) } };
-    }, [list, answers, rains]);
+    }, [list, reports, current, rains]);
 }
 
 /** Props of {@link HouseOfList}. */
