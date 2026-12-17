@@ -25,7 +25,7 @@ import {
 } from 'react';
 
 import { pointsOf, type DeviceListReading } from './deviceList';
-import type { BedSituation } from './gardenSituation';
+import { inRain, type BedSituation } from './gardenSituation';
 import { createGardenOperator, GARDEN_IDLE, type GardenOperator } from './gardenOperator';
 import { ChoosingRooms, OperatedHouseProvider, type Vacancy } from './HouseOperation';
 import { createHouseOperator, IDLE, type DeviceWrite, type HouseOperator } from './houseOperator';
@@ -33,6 +33,7 @@ import { houseSituation, withWater, type HouseSituation } from './houseSituation
 import { followDeviceList, type HouseConnection, type StoredDeviceList } from './houseWatch';
 import { useAnswers, type HearsAnswers } from './useAnswers';
 import { useLateWater } from './useLateWater';
+import { useRain } from './useRain';
 import { NOTHING_TOLD, type OperatedWater } from './waterStatus';
 
 /** A list that could be read, with what its devices report. */
@@ -65,6 +66,7 @@ const NO_BEDS: readonly BedSituation[] = [];
  *
  * @param connection - The host's connection.
  * @param list - The list as it was read; `undefined` while it has not been.
+ * @param rains - Whether it rains on the garden.
  * @param operated - What the valves were told.
  * @param operator - Who operates them: hears every answer at once, and may need them a little longer than the widget.
  * @returns The house.
@@ -72,11 +74,12 @@ const NO_BEDS: readonly BedSituation[] = [];
 function useFollowedHouse(
     connection: HouseConnection,
     list: StoredDeviceList | undefined,
+    rains: boolean,
     operated: OperatedWater = NOTHING_TOLD,
     operator?: RefObject<HearsAnswers | null>,
 ): House {
     const devices = list?.kind === 'list' ? list.list.devices : [];
-    const answers = useAnswers(
+    const { reports, current } = useAnswers(
         connection,
         devices.flatMap(device => pointsOf(device)),
         operator,
@@ -86,19 +89,21 @@ function useFollowedHouse(
         if (!list) {
             return { kind: 'loading' };
         }
-        return list.kind === 'list'
-            ? { ...list, situation: houseSituation(list, answers.reports, answers.current) }
-            : list;
-    }, [list, answers]);
+        if (list.kind !== 'list') {
+            return list;
+        }
+        const situation = houseSituation(list, reports, current);
+        return { ...list, situation: { ...situation, garden: inRain(situation.garden, rains) } };
+    }, [list, reports, current, rains]);
 
     const late = useLateWater(reported.kind === 'list' ? reported.situation.garden.beds : NO_BEDS);
-    return useMemo(() => {
-        if (reported.kind !== 'list') {
-            return reported;
-        }
-        const situation = withWater(reported.situation, operated, late);
-        return situation === reported.situation ? reported : { ...reported, situation };
-    }, [reported, operated, late]);
+    return useMemo(
+        () =>
+            reported.kind === 'list'
+                ? { ...reported, situation: withWater(reported.situation, operated, late) }
+                : reported,
+        [reported, operated, late],
+    );
 }
 
 /** Props of {@link HouseOfList}. */
@@ -126,7 +131,8 @@ export interface HouseOfListProps {
  * @returns The children with their house.
  */
 export function HouseOfList({ connection, list, onRoom, vacancy, children }: HouseOfListProps): ReactElement {
-    const house = useFollowedHouse(connection, list);
+    const rains = useRain(connection, list?.kind === 'list' ? list.list : undefined);
+    const house = useFollowedHouse(connection, list, rains);
 
     return (
         <HouseContext.Provider value={house}>
@@ -193,7 +199,9 @@ export function StoredHouse({ connection, write, children }: StoredHouseProps): 
         });
         return () => end(stop);
     }, [connection]);
-    const house = useFollowedHouse(connection, list, gardenState, both);
+    const rains = useRain(connection, list?.kind === 'list' ? list.list : undefined);
+    useEffect(() => gardener.current?.takeRain(rains), [connection, rains]);
+    const house = useFollowedHouse(connection, list, rains, gardenState, both);
 
     return (
         <HouseContext.Provider value={house}>

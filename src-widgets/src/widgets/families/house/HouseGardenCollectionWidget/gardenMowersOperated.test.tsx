@@ -59,10 +59,10 @@ interface Shown extends MountedHouseWidget {
     written: () => string[];
 }
 
-async function show(state: State, device = mower()): Promise<Shown> {
+async function show(state: State, device = mower(), winterBreak?: true): Promise<Shown> {
     const mounted = await mountHouseWidget(HouseGardenCollectionWidget, {
         box: VOLL,
-        list: { ...DEMO_HOUSE, devices: [HERBS, device] },
+        list: { ...DEMO_HOUSE, devices: [HERBS, device], winterBreak },
         values: { 'demo.0.dolly.state': VALUES[state], 'demo.0.soil': 42 },
         before: server => {
             server.holdObject('demo.0.soil', { type: 'number', unit: '%' });
@@ -182,6 +182,14 @@ describe('a tap on a mower', () => {
 });
 
 describe('a mower that does not react', () => {
+    it('is named in the winter break as well: it is the water that rests', async () => {
+        const { tap, text, pass } = await show('docked', mower(), true);
+        expect(text()).toContain('Winter break');
+        await tap();
+        await pass(2 * MINUTE);
+        expect(text()).toContain('Winter break · Water turned off · No response: Dolly');
+    });
+
     it('is named, is not called well, and can be told again', async () => {
         const { tap, heard, look, plates, text, pass, written } = await show('docked');
         expect(text()).toContain('All is well');

@@ -142,15 +142,6 @@ export const unreadableCount = ({ unreadable, garden }: Pick<HouseSituation, 'un
     unreadable.length + garden.valves.unreadable.length;
 
 /**
- * Whether there is something to say of the house: a device, a list known only in part, or a valve nobody may overlook.
- *
- * @param situation - The Lage des Hauses.
- * @returns Whether there is.
- */
-export const isToldOf = (situation: HouseSituation): boolean =>
-    situation.devices.length > 0 || situation.incomplete || hasValveTrouble(situation);
-
-/**
  * Whether a valve does not answer, runs too long or can not be read.
  *
  * @param situation - The Lage des Hauses.
@@ -160,6 +151,15 @@ export const isToldOf = (situation: HouseSituation): boolean =>
  */
 export const hasValveTrouble = ({ garden: { valves } }: Pick<HouseSituation, 'garden'>): boolean =>
     valves.open.length + valves.unreadable.length > 0;
+
+/**
+ * Whether there is something to say of the house: a device, a list known only in part, or a valve nobody may overlook.
+ *
+ * @param situation - The Lage des Hauses.
+ * @returns Whether there is.
+ */
+export const isToldOf = (situation: HouseSituation): boolean =>
+    situation.devices.length > 0 || situation.incomplete || hasValveTrouble(situation);
 
 /** The state of each Geräteart that is not open. */
 const CLOSED: Readonly<Record<OpenKind, DeviceState>> = { window: 'closed', lock: 'locked', light: 'off' };
@@ -331,7 +331,11 @@ function workOut(reading: ListReading, reports: DeviceReports, current: boolean)
     const unreadable = devices.filter(isUnreadable);
     const unconfirmed = devices.filter(isUnconfirmed);
     const incomplete = newer || dropped > 0;
-    const garden = gardenSituation(list.devices, rooms, reports, { current, incomplete });
+    const garden = gardenSituation(list.devices, rooms, reports, {
+        current,
+        incomplete,
+        winterBreak: list.winterBreak,
+    });
     const loading = devices.some(({ pending }) => pending) || garden.beds.some(({ water }) => water.kind === 'pending');
     return {
         devices,

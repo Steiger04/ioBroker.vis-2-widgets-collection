@@ -15,9 +15,10 @@
  */
 import optionalNumber from '@/core/util/optionalNumber';
 import { neutralOfDeviceValue } from '@/widgets/families/shared/valueMapping';
+import { barrelSituation, type BarrelSituation } from './barrelSituation';
 import { waterOf, type Water } from './bedWater';
 import { isGardenDevice, type HouseRoom, type ListedDevice } from './deviceList';
-import { readState, type DeviceReports } from './deviceReports';
+import { PERCENT, readState, type DeviceReports } from './deviceReports';
 import { startOf, stopOf, type Commanding } from './gardenCommands';
 import { GARDEN_STATES, gardenPointsOf, type BedDevice } from './gardenDevices';
 import { isAtWork, isAwaited, isInDoubt, isStuck, mowerSituation, type MowerSituation } from './mowerSituation';
@@ -26,9 +27,6 @@ import { NOTHING_TOLD } from './waterStatus';
 
 /** Below which moisture a Beet is dry while the user has said nothing else (%). */
 export const DRY_BELOW_PERCENT = 20;
-
-/** The unit of a percentage, as the objects of data points name it. */
-export const PERCENT = '%';
 
 /** What is known of the soil of a Beet. */
 export type Soil =
@@ -65,6 +63,12 @@ export interface BedSituation {
     readonly stop?: Commanding;
 }
 
+/**
+ * What keeps the Beete from being watered: the user has turned the water off for the winter, or it rains. It keeps
+ * nobody from stopping water, and says nothing of what a schedule of the device does.
+ */
+export type WateringBar = 'winter' | 'rain';
+
 /** The Lage of the garden. */
 export interface GardenSituation {
     /** How many garden devices the list has, those that are not shown yet too. */
@@ -75,11 +79,16 @@ export interface GardenSituation {
     readonly mowers: readonly MowerSituation[];
     /** The valves nobody may overlook: what does not answer, runs too long or can not be read. */
     readonly valves: ValvesSituation;
+    /** The Regentonnen, in the order of the list. */
+    readonly barrels: readonly BarrelSituation[];
+    /** What keeps the Beete from being watered; missing where nothing does. */
+    readonly bar?: WateringBar;
     /** Whether a data point that is shown has not answered yet. */
     readonly loading: boolean;
     /**
      * Whether all is well, as every Beet that is measured and every mower has said: at least one Beet is moist enough or
-     * one mower does its work, none is stuck, and no soil, no valve and no mower is in doubt. Water may run.
+     * one mower does its work, none is stuck, and no soil, no valve, no mower and no level of a Regentonne is in doubt.
+     * Water may run.
      */
     readonly good: boolean;
 }
@@ -169,13 +178,18 @@ function situationOfBed(
  * @param known - What is known of the list and its answers.
  * @param known.current - Whether the answers are of now.
  * @param known.incomplete - Whether the list is known only in part.
- * @returns The Lage.
+ * @param known.winterBreak - Whether the user has turned the water off for the winter.
+ * @returns The Lage, before anything is known of the rain ({@link inRain}).
  */
 export function gardenSituation(
     devices: readonly ListedDevice[],
     rooms: ReadonlyMap<string, HouseRoom>,
     reports: DeviceReports,
-    { current, incomplete }: { readonly current: boolean; readonly incomplete: boolean },
+    {
+        current,
+        incomplete,
+        winterBreak,
+    }: { readonly current: boolean; readonly incomplete: boolean; readonly winterBreak?: boolean },
 ): GardenSituation {
     const beds = devices
         .filter(device => device.kind === 'bed')
@@ -183,23 +197,40 @@ export function gardenSituation(
     const mowers = devices
         .filter(device => device.kind === 'mower')
         .map(device => mowerSituation(device, rooms.get(device.room), reports, devices));
+    const barrels = devices
+        .filter(device => device.kind === 'barrel')
+        .map(device => barrelSituation(device, rooms.get(device.room), reports));
     return {
         total: devices.filter(isGardenDevice).length,
         beds,
         mowers,
         valves: valvesOf(beds, NOTHING_TOLD, NOTHING_LATE),
+        barrels,
+        ...(winterBreak ? { bar: 'winter' } : {}),
         loading:
             beds.some(({ soil, water }) => soil.kind === 'pending' || water.kind === 'pending') ||
-            mowers.some(isAwaited),
+            mowers.some(isAwaited) ||
+            barrels.some(({ level }) => level.kind === 'pending'),
         good:
             current &&
             !incomplete &&
             (beds.some(isMoist) || mowers.some(isAtWork)) &&
             beds.every(bed => isMoist(bed) || bed.soil.kind === 'unmeasured') &&
             beds.every(({ water }) => water.kind !== 'unreadable' && water.kind !== 'pending') &&
-            !mowers.some(mower => isStuck(mower) || isInDoubt(mower)),
+            !mowers.some(mower => isStuck(mower) || isInDoubt(mower)) &&
+            barrels.every(({ level }) => level.kind === 'percent'),
     };
 }
+
+/**
+ * The Lage of a garden with the rain, which is followed apart from its devices (`useRain`).
+ *
+ * @param garden - The Lage.
+ * @param rains - Whether it rains.
+ * @returns The Lage; the winter break goes before the rain.
+ */
+export const inRain = (garden: GardenSituation, rains: boolean): GardenSituation =>
+    rains && !garden.bar ? { ...garden, bar: 'rain' } : garden;
 
 /** How urgent a Beet is: the lower, the sooner it is shown. */
 const urgencyOf = (bed: BedSituation): number =>

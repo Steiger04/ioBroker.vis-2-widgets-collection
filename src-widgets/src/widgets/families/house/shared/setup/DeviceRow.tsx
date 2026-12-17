@@ -19,8 +19,9 @@ import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
 import { hostLanguage } from '@/widgets/families/shared/objectName';
 import { isGardenDevice, pointsOf, type HouseDevice, type HouseRoom, type ListedDevice } from '../deviceList';
-import type { BedDevice, MowerDevice } from '../gardenDevices';
+import type { BarrelDevice, BedDevice, MowerDevice } from '../gardenDevices';
 import { KIND_LOOKS } from '../kindLooks';
+import BarrelFields from './BarrelFields';
 import BedFields from './BedFields';
 import DataPointBrowser from './DataPointBrowser';
 import { boundTo, withDeviceChanged, withDeviceIn, withoutDevice } from './houseDraft';
@@ -246,6 +247,16 @@ export default function DeviceRow({
                             theme={theme}
                             onChange={(next, coalesceKey) =>
                                 change(current => next(current as MowerDevice), coalesceKey)
+                            }
+                        />
+                    )}
+                    {device.kind === 'barrel' && (
+                        <BarrelFields
+                            barrel={device}
+                            connection={connection}
+                            theme={theme}
+                            onChange={(next, coalesceKey) =>
+                                change(current => next(current as BarrelDevice), coalesceKey)
                             }
                         />
                     )}

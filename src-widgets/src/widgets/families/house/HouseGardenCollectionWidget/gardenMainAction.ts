@@ -5,11 +5,12 @@
  * @remarks
  * Nothing is decided here about whether water may run: an action is there only where `gardenActions` has a command for it,
  * so neither the tap nor the button is a way around a missing safe end. The button goes through {@link RULES} and takes
- * the first that has something to say: what may be running unseen, then what runs, then what wants water. Pure but for
- * the translation.
+ * the first that has something to say: what may be running unseen, then what runs, then why nothing is watered now, then
+ * what wants water. Pure but for the translation.
  */
 import { translate } from '@/core/util/translate';
 import type { GardenDeed } from '@/widgets/families/house/shared/gardenActions';
+import type { WateringBar } from '@/widgets/families/house/shared/gardenSituation';
 import type { GardenAction, HouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import type { MainAction } from '@/widgets/families/house/shared/mainAction';
 import type { WaterStatus } from '@/widgets/families/house/shared/waterStatus';
@@ -20,6 +21,8 @@ export interface OperatedBed {
     readonly id: string;
     readonly name: string;
     readonly dry: boolean;
+    /** Whether it could be watered, but for what keeps all of them from it and where its water stands. */
+    readonly hasStart: boolean;
     /** Where its water stands. */
     readonly water: WaterStatus['kind'];
 }
@@ -87,6 +90,8 @@ export function bedActionText(
 interface ButtonInput {
     readonly beds: readonly OperatedBed[];
     readonly garden: HouseOperation['garden'];
+    /** What keeps the beds from being watered. */
+    readonly bar: WateringBar | undefined;
     readonly lang: string;
 }
 
@@ -119,6 +124,18 @@ const stopWater: Rule = ({ beds, garden }) => {
     return closes ? { kind: 'closing', label: translate('house_chip_schliesst') } : undefined;
 };
 
+/** What the button says while something keeps the beds from being watered (literal keys, complete by type). */
+const BARRED: Readonly<Record<WateringBar, string>> = {
+    winter: 'house_wasser_ist_abgestellt',
+    rain: 'house_regen_giesst',
+};
+
+/** The winter break or the rain: it says so and does nothing, where a bed could be watered but for it. */
+const barred: Rule = ({ beds, bar }) =>
+    bar && beds.some(({ hasStart, water }) => hasStart && water === 'off')
+        ? { kind: bar, label: translate(BARRED[bar]) }
+        : undefined;
+
 /** Beds are dry: „Blumen gießen“. */
 const waterDry: Rule = ({ beds, garden }) => {
     const action = garden('water', idsOf(beds.filter(({ dry }) => dry)));
@@ -136,24 +153,18 @@ const waterAll: Rule = ({ beds, garden, lang }) => {
     return action && buttonOf('all', label, action);
 };
 
-/** What the button can stand for, what is more urgent first. What keeps beds from being watered belongs before them. */
-const RULES: readonly Rule[] = [closeAgain, stopWater, waterDry, waterAll];
+/** What the button can stand for, what is more urgent first. */
+const RULES: readonly Rule[] = [closeAgain, stopWater, barred, waterDry, waterAll];
 
 /**
  * The button of the widget.
  *
- * @param beds - The beds.
- * @param garden - What the garden can be had do.
- * @param lang - The language.
+ * @param input - What it is chosen from.
  * @returns The button; `undefined` where there is nothing to operate.
  */
-export function gardenMainAction(
-    beds: readonly OperatedBed[],
-    garden: HouseOperation['garden'],
-    lang: string,
-): MainAction | undefined {
+export function gardenMainAction(input: ButtonInput): MainAction | undefined {
     for (const rule of RULES) {
-        const action = rule({ beds, garden, lang });
+        const action = rule(input);
         if (action) {
             return action;
         }

@@ -43,9 +43,6 @@ export const HOUSE_KINDS: readonly HouseKind[] = ['light', 'window', 'smoke', 'l
 /** All Gerätearten in the order they are named. */
 export const DEVICE_KINDS: readonly DeviceKind[] = [...HOUSE_KINDS, ...GARDEN_KINDS];
 
-/** Those that can be added by hand: the window has the fields to bind them. */
-export const ADDED_KINDS: readonly DeviceKind[] = [...HOUSE_KINDS, 'bed', 'mower'];
-
 /** A room of ioBroker. */
 export interface OfferedRoom {
     /** The id of its enum. */
@@ -295,6 +292,18 @@ export const toldAt = (lock: LockDevice, oid: string, common: ioBroker.StateComm
  */
 export const withCommandMapping = (lock: LockDevice, mapping: LockCommand['mapping']): LockDevice =>
     lock.command ? { ...lock, command: commandAt(lock.command.oid, mapping) } : lock;
+
+/**
+ * The list with the Winterpause turned on or off.
+ *
+ * @param list - The device list.
+ * @param rests - Whether the water is turned off.
+ * @returns The new list.
+ */
+export function withWinterBreak(list: DeviceList, rests: boolean): DeviceList {
+    const { winterBreak: _before, ...rest } = list;
+    return rests ? { ...rest, winterBreak: true } : rest;
+}
 
 /**
  * The list with its weather changed.

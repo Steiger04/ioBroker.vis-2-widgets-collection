@@ -1,6 +1,6 @@
 /**
- * The picture of the widget „Garten“: the beds with their plates before the house, the mowers on the lawn behind them,
- * and the light outside.
+ * The picture of the widget „Garten“: the beds with their plates before the house, the mowers on the lawn and the
+ * Regentonnen behind them, and the light outside.
  *
  * @module widgets/families/house/HouseGardenCollectionWidget/GardenPicture
  * @remarks
@@ -30,8 +30,10 @@ import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperatio
 import { outsideText } from '@/widgets/families/house/shared/outsideTexts';
 import { useStrayTaps } from '@/widgets/families/house/shared/useStrayTaps';
 
+import type { BarrelView } from './barrelView';
 import { PLANTS } from './BedPlants';
 import { bedAction, bedActionText, bedDeed } from './gardenMainAction';
+import GardenBarrels, { drawnBarrels } from './GardenBarrels';
 import GardenMowers, { drawnMowers, type MowerTap } from './GardenMowers';
 import { GARDEN_SCENES, GARDEN_VIEW, NARROW_GARDEN_VIEW, type GardenScene } from './gardenScenes';
 import type { BedView, OutdoorRoom, PlateText, PlateTopic } from './gardenView';
@@ -278,6 +280,7 @@ export interface GardenPictureProps {
     /** The beds in the order they are gone through. */
     readonly beds: readonly BedView[];
     readonly mowers: readonly MowerView[];
+    readonly barrels: readonly BarrelView[];
     /** The places outside that have a room. */
     readonly rooms: readonly OutdoorRoom[];
     /** What the plates speak of; without one they say the names of what they stand at. */
@@ -295,6 +298,7 @@ export interface GardenPictureProps {
  * @param props.building - The Bauform: a flat has a balcony.
  * @param props.beds - The beds.
  * @param props.mowers - The mowers.
+ * @param props.barrels - The Regentonnen.
  * @param props.rooms - The places outside with their rooms.
  * @param props.topic - What the plates say.
  * @param props.current - Whether it is of now.
@@ -305,6 +309,7 @@ export default function GardenPicture({
     building,
     beds,
     mowers,
+    barrels,
     rooms,
     topic,
     current,
@@ -320,6 +325,7 @@ export default function GardenPicture({
     const strayTaps = useStrayTaps(shown.map(({ id }) => id).join(' '));
     const scene = GARDEN_SCENES[building];
     const drawn = drawnMowers(mowers);
+    const standing = drawnBarrels(barrels);
     /** In the preview a tap chooses the room of what is tapped. */
     const choosing = (id: string | undefined): Tap | undefined =>
         chooseRoom && id !== undefined ? tapOf({ does: 'choose' }, () => chooseRoom(id)) : undefined;
@@ -385,6 +391,22 @@ export default function GardenPicture({
                                     />
                                 ) : null;
                             })}
+                            {standing.map(({ barrel, plate: at }) => {
+                                // They hold water and speak with it.
+                                const plate =
+                                    topic === 'water'
+                                        ? barrel.plate
+                                        : topic === undefined
+                                          ? nameOn(barrel.name)
+                                          : undefined;
+                                return plate ? (
+                                    <Plate
+                                        key={barrel.id}
+                                        plate={plate}
+                                        {...at}
+                                    />
+                                ) : null;
+                            })}
                             {drawn.map(({ mower, plate: at }) => {
                                 const plate =
                                     topic === 'mower' || mower.urgent
@@ -421,6 +443,10 @@ export default function GardenPicture({
                 <Scene>
                     <scene.Ground />
                     {lights.filter((light, index) => !isInFront(light, index))}
+                    <GardenBarrels
+                        barrels={standing}
+                        tapOn={({ room }) => choosing(room)}
+                    />
                     <GardenMowers
                         mowers={drawn}
                         tapOn={tapOnMower}

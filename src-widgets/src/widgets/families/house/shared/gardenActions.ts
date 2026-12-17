@@ -105,7 +105,7 @@ export const GARDEN_DEEDS: Readonly<Record<GardenDeed, DeedRules>> = {
     water: {
         of: (garden, id) => {
             const bed = bedOf(garden, id);
-            return bed?.water.kind === 'closed' ? commandIn(bed.start) : undefined;
+            return bed?.water.kind === 'closed' && !garden.bar ? commandIn(bed.start) : undefined;
         },
         report: valveReport('open'),
     },

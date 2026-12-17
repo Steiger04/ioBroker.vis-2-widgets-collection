@@ -7,8 +7,9 @@
  * sensor without that unit is none of it. Pure but for the translation.
  */
 import { translate } from '@/core/util/translate';
+import { PERCENT } from './deviceReports';
 import type { GardenDevice, GardenKind } from './gardenDevices';
-import { PERCENT, type Soil } from './gardenSituation';
+import type { Soil } from './gardenSituation';
 
 /** What a garden device without a name is called. */
 const KIND_NAMES: Readonly<Record<GardenKind, string>> = {

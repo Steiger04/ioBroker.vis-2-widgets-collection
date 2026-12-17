@@ -74,6 +74,7 @@ const Picture = ({
             building={house.list.building}
             beds={view.beds}
             mowers={view.mowers}
+            barrels={view.barrels}
             rooms={view.rooms}
             topic={topic}
             current={house.situation.current}
@@ -182,7 +183,12 @@ export default function HouseGardenContent(): ReactElement {
     const { overdue } = house.kind === 'list' ? house.situation.garden.valves.late : NOTHING_LATE;
     const view = gardenView(house, lang, { operated: gardenState, overdue, now: now?.at ?? 0 });
     const { line, chip, message, notes, counters, rooms } = view;
-    const main = gardenMainAction(view.beds, garden, lang);
+    const main = gardenMainAction({
+        beds: view.beds,
+        garden,
+        bar: house.kind === 'list' ? house.situation.garden.bar : undefined,
+        lang,
+    });
     // What was chosen last; `null`: nothing, so the plates say names. Before the first choice the first counter is.
     const [chosen, setChosen] = useState<PlateTopic | null>();
     const topic = (chosen === undefined ? counters[0] : counters.find(counter => counter.topic === chosen))?.topic;
