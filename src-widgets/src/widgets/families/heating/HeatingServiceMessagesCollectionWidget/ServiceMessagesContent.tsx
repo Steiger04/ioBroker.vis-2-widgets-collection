@@ -43,7 +43,7 @@ import { useContext, useState, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { useClock } from '@/widgets/families/heating/shared/clock';
-import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
+import { countTileContent } from '@/widgets/families/shared/CountTileContent';
 import EntryDialog from '@/widgets/families/heating/shared/EntryDialog';
 import { CENTRAL_SWITCH } from '@/widgets/families/heating/shared/centralServiceMessagesFields';
 import { ListedFindingsContext, useListedFindings } from '@/widgets/families/heating/shared/useDeviceFinding';
@@ -56,7 +56,7 @@ import {
     QUIET_DEVICES_SWITCH,
     SERVICE_MESSAGES_ENTRIES,
 } from '@/widgets/families/heating/shared/serviceMessagesFields';
-import HeatingSizeStages from '@/widgets/families/heating/shared/HeatingSizeStages';
+import TileStages from '@/widgets/families/shared/TileStages';
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
 import type { DrawnStage, MeasuredBox } from '@/widgets/families/shared/stageRule';
 import { readMeaning } from '@/widgets/families/heating/shared/zoneReading';
@@ -328,7 +328,7 @@ export default function ServiceMessagesContent(): ReactElement {
 
     return (
         <>
-            <HeatingSizeStages
+            <TileStages
                 rule={serviceMessagesStage}
                 data={shape}
                 ansicht={data.ansicht}

@@ -10,6 +10,7 @@ import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
 import { HOUSE_STATE_ID } from './deviceList';
 import type { House } from './House';
+import { smokePlaces } from './houseBrief';
 import type { DeviceSituation } from './houseSituation';
 
 /** A message that stands in for what a widget shows, or over it. */
@@ -27,8 +28,8 @@ export interface HouseMessage {
  * @returns The text: „Rauch: Küche“.
  */
 export const smokeText = (smoke: readonly DeviceSituation[]): string => {
-    const places = new Set(smoke.map(({ room, device }) => room?.name || device.name).filter(Boolean));
-    return places.size ? translate('house_rauch_in', [...places].join(', ')) : translate('house_rauch');
+    const places = smokePlaces(smoke);
+    return places ? translate('house_rauch_in', places) : translate('house_rauch');
 };
 
 /**

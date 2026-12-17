@@ -1,10 +1,11 @@
 /**
- * The size stages of the heating family: the shared ones (`widgets/families/shared/SizeStages`) with the
- * family's tile (ADR-0122 Nr. 5, Nachtrag 2026-12-04 shared parts).
+ * The size stages with the tile of the types that have a name and a status: the shared ones
+ * (`widgets/families/shared/SizeStages`) with a tile of head row, main value and footer line (ADR-0122 Nr. 5,
+ * Nachtrag 2026-12-04 shared parts).
  *
- * @module widgets/families/heating/shared/HeatingSizeStages
+ * @module widgets/families/shared/TileStages
  * @remarks
- * Interface: that of the shared size stages, but a heating type names its status (`status`: the
+ * Interface: that of the shared size stages, but a type names its status (`status`: the
  * chip's tone or a Meldung) and fills its tile (`renderTile`: main value, line, optional controls)
  * in the area below the head row and its gap (`TileArea`, with the gaps between the type's parts and
  * the head row's height — computed, not measured again; Nachtrag K3). The type may name a damped
@@ -16,20 +17,20 @@
  * the area's arithmetic reads them from the theme it draws in): the name, the open symbol and the
  * status sign — the warning triangle in the Meldungsfarbe for a Meldung (Störung full, Hinweis
  * tinted), else no sign (ADR-0124 Nr. 4, Nachtrag 2 2026-11-27: no dots) — and the status in the
- * tile's accessible name. The tap surface, the keyboard, the dialog and the focus are the shared
+ * tile's accessible name. On a ground of the type's own (`tileGround`) they take its text colour. The tap surface, the keyboard, the dialog and the focus are the shared
  * module's.
  */
 import OpenInFull from '@mui/icons-material/OpenInFull';
 import { Box, Typography, useTheme, type Theme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
+import useCardSurface from '@/core/widget/useCardSurface';
 import { cssLengthPx, lineHeightFactor, rootFontPx, themeSpacingPx } from '@/core/theme/themeSpacing';
-import { Raised } from './EntrySurface';
-import SizeStages, { TILE_ROW_GAP, type SizeStagesProps } from '@/widgets/families/shared/SizeStages';
-import type { MeasuredBox } from '@/widgets/families/shared/stageRule';
-import { neutralColors } from '@/widgets/families/shared/neutralColors';
-import WarningTriangle from '@/widgets/families/shared/WarningTriangle';
-import { messageSignColor, type Tone } from '@/widgets/families/shared/tones';
+import SizeStages, { ABOVE_TAP_SURFACE, TILE_ROW_GAP, type SizeStagesProps } from './SizeStages';
+import type { MeasuredBox } from './stageRule';
+import { neutralColors } from './neutralColors';
+import WarningTriangle from './WarningTriangle';
+import { messageSignColor, type Tone } from './tones';
 
 /** The status a type names for its tile: the chip's tone, a Meldung over it, and its words. */
 export interface TileStatus {
@@ -168,6 +169,7 @@ export interface TileContent {
  */
 function StatusSign({ status, factor }: { status: TileStatus; factor: number }): ReactElement | null {
     const theme = useTheme();
+    const surface = useCardSurface();
 
     if (status.message) {
         return (
@@ -175,7 +177,7 @@ function StatusSign({ status, factor }: { status: TileStatus; factor: number }):
                 width={STATUS_SIGN.width * factor}
                 height={STATUS_SIGN.height * factor}
                 // A Störung fills the triangle, a Hinweis tints it.
-                color={messageSignColor(theme, status.message)}
+                color={surface?.text ?? messageSignColor(theme, status.message)}
                 data-heating-status="triangle"
                 data-tone={status.message}
             />
@@ -192,7 +194,7 @@ interface TileRowsProps {
 }
 
 /**
- * The rows of a heating tile: the head row over the type's content.
+ * The rows of the tile: the head row over the type's content.
  *
  * @param props - Component props.
  * @param props.content - What the type puts into the tile.
@@ -202,6 +204,7 @@ interface TileRowsProps {
  */
 function TileRows({ content, name, status }: TileRowsProps): ReactElement {
     const theme = useTheme();
+    const surface = useCardSurface();
     const factor = content.headScale ?? 1;
     const hasControls = content.start != null || content.end != null;
 
@@ -227,7 +230,11 @@ function TileRows({ content, name, status }: TileRowsProps): ReactElement {
                 <OpenInFull
                     data-heating-open=""
                     aria-hidden
-                    sx={{ fontSize: OPEN_SYMBOL_SIZE * factor, flex: 'none', color: neutralColors(theme).label }}
+                    sx={{
+                        fontSize: OPEN_SYMBOL_SIZE * factor,
+                        flex: 'none',
+                        color: surface?.text ?? neutralColors(theme).label,
+                    }}
                 />
             </Box>
             <Box
@@ -239,17 +246,17 @@ function TileRows({ content, name, status }: TileRowsProps): ReactElement {
                     minWidth: 0,
                 }}
             >
-                <Raised>{content.start}</Raised>
+                {content.start == null ? null : <Box sx={ABOVE_TAP_SURFACE}>{content.start}</Box>}
                 {content.main}
-                <Raised>{content.end}</Raised>
+                {content.end == null ? null : <Box sx={ABOVE_TAP_SURFACE}>{content.end}</Box>}
             </Box>
             {content.line == null ? null : <Box sx={{ minWidth: 0 }}>{content.line}</Box>}
         </>
     );
 }
 
-/** Props of {@link HeatingSizeStages}: a heating tile always opens a dialog (no `tap`). */
-export interface HeatingSizeStagesProps<Data> extends Omit<SizeStagesProps<Data>, 'renderTile' | 'statusText' | 'tap'> {
+/** Props of {@link TileStages}: this tile always opens a dialog (no `tap`). */
+export interface TileStagesProps<Data> extends Omit<SizeStagesProps<Data>, 'renderTile' | 'statusText' | 'tap'> {
     /** Fills the tile in the area below its head row. */
     renderTile: (area: TileArea) => TileContent;
     /** The status of the tile's sign and accessible name. */
@@ -257,18 +264,14 @@ export interface HeatingSizeStagesProps<Data> extends Omit<SizeStagesProps<Data>
 }
 
 /**
- * The content of a heating type by its size stage.
+ * The content of a type by its size stage.
  *
- * @param props - Component props, see {@link HeatingSizeStagesProps}.
+ * @param props - Component props, see {@link TileStagesProps}.
  * @param props.renderTile - Fills the tile in the area below its head row.
  * @param props.status - The tile's status.
- * @returns The shared size stages with the heating tile.
+ * @returns The shared size stages with this tile.
  */
-export default function HeatingSizeStages<Data>({
-    renderTile,
-    status,
-    ...stages
-}: HeatingSizeStagesProps<Data>): ReactElement {
+export default function TileStages<Data>({ renderTile, status, ...stages }: TileStagesProps<Data>): ReactElement {
     const theme = useTheme();
 
     return (

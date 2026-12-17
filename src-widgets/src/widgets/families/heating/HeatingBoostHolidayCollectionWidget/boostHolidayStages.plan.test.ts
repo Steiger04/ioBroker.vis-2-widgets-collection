@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 
 import { textWidth } from '@/widgets/families/shared/kartenkopfSizes';
 import { SCALE_BOUNDS } from '@/widgets/families/shared/scaleRule';
-import { tileArea } from '@/widgets/families/heating/shared/HeatingSizeStages';
+import { tileArea } from '@/widgets/families/shared/TileStages';
 import { LARGEST_CORNER_INSET, ruleBoxOf } from '@/widgets/families/shared/standardFrame';
 import { miniDialogAreaOf } from '@/widgets/families/shared/startArrangement';
 import { BOOST_PILL_MINUTES } from './boostSurfaceModel';

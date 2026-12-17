@@ -24,19 +24,19 @@
  * - **Einfach:** the Kartenkopf as a row (name and chip) above two rows „Boost · …“ and „Urlaub · …“,
  *   each with its button; it holds while all of it fits at the least Maßstab and draws at the largest
  *   Maßstab its box holds. A box too small for it (floored in the dialog) draws at the least Maßstab.
- * - **Mini:** the count tile (`widgets/families/heating/shared/countTile`): the running Übersteuerung, or that there is
+ * - **Mini:** the count tile (`widgets/families/shared/countTile`): the running Übersteuerung, or that there is
  *   none, and its footer line.
  *
  * What the content shows comes from what it draws (Nachtrag 2026-11-29 K7: data, no sizes). Measures
  * named `…Units` are in the theme's spacing units, the others in px. Pure; no component.
  */
-import { countTilePlan, type CountTilePlan, type CountTileText } from '@/widgets/families/heating/shared/countTile';
+import { countTilePlan, type CountTilePlan, type CountTileText } from '@/widgets/families/shared/countTile';
 import {
     HINT_LINE_DESIGN,
     hintLineHeight,
     type HintKind,
     type HintLineSizes,
-} from '@/widgets/families/heating/shared/HintLine';
+} from '@/widgets/families/shared/HintLine';
 import { kartenkopfNeed, type KartenkopfChipText, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
 import {
     KARTENKOPF_DESIGN,
@@ -47,7 +47,7 @@ import {
 import { STEPPER_KEY_MIN } from '@/widgets/families/heating/shared/partSizes';
 import { PILL_DESIGN, pillSizes, type PillSizes } from '@/widgets/families/shared/pillSizes';
 import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';
-import type { TileArea } from '@/widgets/families/heating/shared/HeatingSizeStages';
+import type { TileArea } from '@/widgets/families/shared/TileStages';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '@/widgets/families/shared/SizeStages';
 import {
     arrangementLeastBox,

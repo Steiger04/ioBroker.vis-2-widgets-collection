@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { BUILDINGS } from '../deviceList';
-import { BUILDING_PLANS, doorAreaOf, tapAreaOf, type LabelSlot, type Rect } from './places';
+import { BUILDING_PLANS, doorAreaOf, LEAST_UNIT_WITH_NAMES, tapAreaOf, type LabelSlot, type Rect } from './places';
 
 describe('the places of the Bauformen', () => {
     it('are named by where they lie; the names are stored in the device list', () => {
@@ -24,9 +24,9 @@ describe('the places of the Bauformen', () => {
     });
 
     it.each(BUILDINGS)('no two names of the %s meet, however long they are', building => {
-        // A line of 11 px, the least size of a name, at the least height of the picture (300 px).
-        const { view, places, doorLabel } = BUILDING_PLANS[building];
-        const height = (11 * 1.5 * view.height) / 300;
+        // A line of 11 px, the least size of a name, at the least unit that shows the names of all rooms.
+        const { places, doorLabel } = BUILDING_PLANS[building];
+        const height = (11 * 1.5) / LEAST_UNIT_WITH_NAMES;
         const meet = (a: LabelSlot, b: LabelSlot): boolean =>
             Math.abs(a.x - b.x) < (a.width + b.width) / 2 && Math.abs(a.y - b.y) < height;
         const slots = [...places.map(({ id, label }) => ({ id, label })), { id: 'door', label: doorLabel }];
@@ -52,5 +52,18 @@ describe('the places of the Bauformen', () => {
         );
 
         expect(meeting).toEqual([]);
+    });
+
+    it.each(BUILDINGS)('a finger hits every room of the %s in the smallest picture', building => {
+        const plan = BUILDING_PLANS[building];
+        // The least picture of a widget: 240 × 200 px.
+        const unit = Math.min(240 / plan.view.width, 200 / plan.view.height);
+        const narrow = plan.places
+            .map(place => ({ id: place.id, area: tapAreaOf(plan, place) as Rect }))
+            .filter(({ area }) => Math.min(area.width, area.height) * unit < 24)
+            .map(({ id }) => id);
+
+        // The window beside the door is a slit between two others.
+        expect(narrow).toEqual(building === 'flat' ? [] : ['besideDoor']);
     });
 });

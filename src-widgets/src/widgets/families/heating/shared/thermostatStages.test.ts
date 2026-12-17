@@ -23,7 +23,7 @@ import {
     type ThermostatTilePlan,
 } from './thermostatStages';
 import { headScale } from '@/widgets/families/shared/scaleRule';
-import { tileArea } from './HeatingSizeStages';
+import { tileArea } from '@/widgets/families/shared/TileStages';
 
 /**
  * The drawn sizes the fit counts with, measured in the browser (acceptance, vis-2 :3000): the

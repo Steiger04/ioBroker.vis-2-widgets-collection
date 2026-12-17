@@ -3,7 +3,7 @@
  * Anordnungswahl“ Nr. 9): a count („2 of 6“) as the main value and a footer line, in the area the
  * size-stage module's hull leaves the tile (`tileArea`).
  *
- * @module widgets/families/heating/shared/countTile.test
+ * @module widgets/families/shared/countTile.test
  * @remarks
  * Worked at the design: the count at 32 px in a 1.2 line, 0.6 em a character („2 of 6“: 6 characters,
  * 115.2 px wide); the footer line at 12 px in the theme's 1.5 line (18 px), a Meldung's with 2 × 2 px
@@ -12,8 +12,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { countTilePlan, type CountTileText } from './countTile';
-import { headScale } from '@/widgets/families/shared/scaleRule';
-import { tileArea } from './HeatingSizeStages';
+import { headScale } from './scaleRule';
+import { tileArea } from './TileStages';
 
 /** What a tile says: the count and a quiet footer line. */
 const says = (main: string): CountTileText => ({ main, line: { text: 'heating' } });
@@ -57,6 +57,17 @@ describe('countTilePlan: the footer line as soon as it fits at its least Maßsta
         const plan = countTilePlan(tileArea({ width: 150, height: 300 }), { text: says('12 von 14') });
 
         expect(plan.scale).toBeCloseTo(0.868, 3);
+    });
+
+    it('draws a word smaller before its footer goes', () => {
+        const area = tileArea({ width: 132, height: 82 });
+        const text = says('All quiet');
+
+        expect(countTilePlan(area, { text }).footer).toBeUndefined();
+        const plan = countTilePlan(area, { text, word: true });
+        expect(plan.footer?.font).toBeGreaterThanOrEqual(11);
+        // 9 characters of 0.6 em in 132 px.
+        expect(plan.mainFont).toBeCloseTo(24.4, 1);
     });
 
     it('draws at most at Maßstab 2.0', () => {

@@ -26,7 +26,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { tileArea } from '@/widgets/families/heating/shared/HeatingSizeStages';
+import { tileArea } from '@/widgets/families/shared/TileStages';
 import {
     FLOOR_HEATING_START_SHAPE,
     floorHeatingLeastBox,

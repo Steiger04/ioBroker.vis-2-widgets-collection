@@ -25,7 +25,7 @@ const houseOverviewScene: PreviewScene = {
     size: { width: Number(asked.get('width')) || start.width, height: Number(asked.get('height')) || start.height },
     now: HOUSE_NOW,
     context: {
-        widget: { data: { ...PREVIEW_FRAME }, style: {} },
+        widget: { data: { ...PREVIEW_FRAME, ansicht: asked.get('view') ?? 'voll' }, style: {} },
         values: {},
         socket: houseSocket(),
         mode: 'light',

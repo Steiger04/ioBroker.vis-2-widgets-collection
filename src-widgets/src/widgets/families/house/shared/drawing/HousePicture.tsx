@@ -38,6 +38,7 @@ import { path } from './pathText';
 import {
     BUILDING_PLANS,
     doorAreaOf,
+    LEAST_UNIT_WITH_NAMES,
     roomsByPlace,
     tapAreaOf,
     type BuildingPlan,
@@ -68,11 +69,14 @@ const LEAST_TEXT = 11;
 /** The size of a name in units of the drawing. */
 const LABEL_TEXT = 17;
 
-/** The least unit (px) at which the names of all rooms stand: below, a name is little more than its first letter. */
-const LEAST_UNIT_WITH_NAMES = 0.42;
-
-/** What the name of the door may take where it stands alone. */
+/** What a name may take where it stands alone. */
 const ALONE = 260;
+
+/** The slot of a name that stands alone: as wide as the picture leaves it. */
+const aloneIn = ({ view }: BuildingPlan, slot: LabelSlot): LabelSlot => {
+    const left = slot.x - view.x;
+    return { ...slot, width: Math.max(slot.width, Math.min(ALONE, 2 * left, 2 * (view.width - left))) };
+};
 
 /** A measure of the drawing on the page; the stage names its unit. */
 const units = (count: number): string => `calc(var(--house-unit) * ${count})`;
@@ -407,6 +411,9 @@ export default function HousePicture({ list, situation, highlight }: HousePictur
     const doorMarked = !!highlight?.door;
     // While something stands out, the other names give way.
     const quiet = !highlight && !situation?.smoke.length;
+    const speaks = ({ room, state }: (typeof rooms)[number]): boolean =>
+        state?.smoke === 'smoke' || (!!room && !!highlight?.rooms.has(room.id));
+    const alone = !doorMarked && rooms.filter(speaks).length === 1;
     const current = situation?.current !== false;
     return (
         <Outdoors
@@ -437,7 +444,7 @@ export default function HousePicture({ list, situation, highlight }: HousePictur
                             <Label
                                 key={place.id}
                                 name={room.name}
-                                slot={place.label}
+                                slot={alone ? aloneIn(plan, place.label) : place.label}
                                 plan={plan}
                                 tone={alarm ? 'alarm' : marked ? 'marked' : 'quiet'}
                                 unsure={!!state?.unreadable}
@@ -449,7 +456,7 @@ export default function HousePicture({ list, situation, highlight }: HousePictur
                     {doorMarked || (door === 'unreadable' && quiet) ? (
                         <Label
                             name={translate('house_haustuer')}
-                            slot={doorMarked ? { ...plan.doorLabel, width: ALONE } : plan.doorLabel}
+                            slot={doorMarked ? aloneIn(plan, plan.doorLabel) : plan.doorLabel}
                             plan={plan}
                             tone={doorMarked ? 'marked' : 'quiet'}
                             unsure={door === 'unreadable'}

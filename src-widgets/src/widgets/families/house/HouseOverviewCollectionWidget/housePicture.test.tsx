@@ -228,6 +228,15 @@ describe('smoke', () => {
         expect(names('quiet')).toEqual([]);
     });
 
+    it('gives the name of the one room all the room there is', async () => {
+        const widthOf = ({ container }: { container: HTMLElement }): number =>
+            parseFloat(container.querySelector<HTMLElement>('[data-house-label="alarm"]')!.style.maxWidth);
+        const alone = widthOf(await show({ values: { 'demo.0.detector': true } }));
+
+        // 260 of 668 units, where its slot beside the other names has 116.
+        expect(alone).toBeCloseTo(38.9, 1);
+    });
+
     it('stands in the message above the picture too, so a room without a place is not lost', async () => {
         const { container, names } = await show({ list: DEMO_HOUSE, values: { 'demo.0.detector': true } });
 

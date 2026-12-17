@@ -19,7 +19,7 @@
  *   fit (at most 2.0), never below the least.
  * - **Einfach:** the Kartenkopf as a row (name and chip), the first row and „und n weitere“. It holds
  *   while all three fit at the least Maßstab.
- * - **Mini:** the family's count tile (`widgets/families/heating/shared/countTile`): the number of the open Meldungen,
+ * - **Mini:** the family's count tile (`widgets/families/shared/countTile`): the number of the open Meldungen,
  *   its footer line in the tone of the worst where it keeps 11 px.
  *
  * With the Homematic-Zusatz on, every row reserves its „Quittieren“ and the footer shows (its
@@ -29,7 +29,7 @@
  * named `…Units` are in the theme's spacing units, the others in px; the plan counts the units with
  * the theme's spacing (`ThemeMeasures`). Pure; no component.
  */
-import { countTilePlan, type CountTilePlan, type CountTileText } from '@/widgets/families/heating/shared/countTile';
+import { countTilePlan, type CountTilePlan, type CountTileText } from '@/widgets/families/shared/countTile';
 import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
@@ -38,7 +38,7 @@ import {
     type KartenkopfSizes,
 } from '@/widgets/families/shared/kartenkopfSizes';
 import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';
-import type { TileArea } from '@/widgets/families/heating/shared/HeatingSizeStages';
+import type { TileArea } from '@/widgets/families/shared/TileStages';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '@/widgets/families/shared/SizeStages';
 import {
     arrangementHolds,

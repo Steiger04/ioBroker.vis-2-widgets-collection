@@ -1,10 +1,10 @@
 /**
- * The Hinweiszeile of the heating family (ADR-0123 Nr. 2, Nachtrag 2026-11-29 K2; ADR-0124 Nr. 2).
+ * The Hinweiszeile of the widget families (ADR-0123 Nr. 2, Nachtrag 2026-11-29 K2; ADR-0124 Nr. 2).
  *
- * @module widgets/families/heating/shared/HintLine
+ * @module widgets/families/shared/HintLine
  * @remarks
- * One line for the whole family: the Raumthermostat's, a list entry's short line and a Haus-Typ
- * tile's bottom line. What it says is the status rule's (`zoneStatus`). Quiet in the Neutralstufe's
+ * One line for every type that has one: the Raumthermostat's, a list entry's short line, a count tile's
+ * bottom line. What it says is the type's (the heating's: its status rule). Quiet in the Neutralstufe's
  * label colour (ADR-0124 Nachtrag 2); only a Meldung tones it — a Störung filled, a Hinweis tinted,
  * both with the warning triangle — in the colours of the tone module, whose surface and text keep at
  * least 4.5:1 for any theme colour. The triangle is the outlined warning icon on purpose, not the
@@ -16,9 +16,17 @@ import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
-import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
-import { useToneColors } from '@/widgets/families/shared/toneSurface';
-import type { ZoneHint } from './zoneStatus';
+import useCardSurface from '@/core/widget/useCardSurface';
+import { useNeutralColors } from './neutralSurface';
+import { useToneColors } from './toneSurface';
+import type { Tone } from './tones';
+
+/** What a Hinweiszeile says. */
+export interface Hint {
+    readonly text: string;
+    /** The Meldung it reports; none for a quiet line. */
+    readonly message?: Extract<Tone, 'störung' | 'hinweis'>;
+}
 
 /** The sizes of the Hinweiszeile. */
 export interface HintLineSizes {
@@ -74,7 +82,7 @@ export function hintLineHeight(
 /** Props of {@link HintLine}. */
 export interface HintLineProps {
     /** Its text and Meldung. */
-    hint: ZoneHint;
+    hint: Hint;
     /** Its sizes, from the plan. */
     sizes: HintLineSizes;
     /** Centred across the width (Voll) or at the start in its own width (Einfach, entry, tile). */
@@ -94,6 +102,7 @@ export default function HintLine({ hint, sizes, align = 'center' }: HintLineProp
     // On an entry card the toned line is mixed over the card's surface, not against the paper.
     const colors = useToneColors(hint.message);
     const quiet = useNeutralColors();
+    const surface = useCardSurface();
 
     return (
         <Box
@@ -110,7 +119,7 @@ export default function HintLine({ hint, sizes, align = 'center' }: HintLineProp
                 boxSizing: 'border-box',
                 fontSize: sizes.font,
                 fontWeight: colors ? 600 : 400,
-                color: colors ? colors.text : quiet.label,
+                color: colors ? colors.text : (surface?.text ?? quiet.label),
                 ...(colors
                     ? {
                           bgcolor: colors.surface,
