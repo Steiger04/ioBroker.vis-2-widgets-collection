@@ -42,6 +42,9 @@ export type GardenStateOf<Part extends keyof typeof GARDEN_STATES> = (typeof GAR
 export const WATERING_MINUTES = { min: 1, max: 240, standard: 15 } as const;
 export const TOO_LONG_MINUTES = { min: 1, max: 1440, standard: 60 } as const;
 
+/** How long a mower mows that has to be told (min): what the window offers, and the default. */
+export const MOWING_MINUTES = { min: 1, max: 720, standard: 60 } as const;
+
 /** What every garden device has. */
 interface GardenDeviceBase {
     readonly id: string;

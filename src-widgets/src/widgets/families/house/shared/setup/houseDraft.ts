@@ -44,7 +44,7 @@ export const HOUSE_KINDS: readonly HouseKind[] = ['light', 'window', 'smoke', 'l
 export const DEVICE_KINDS: readonly DeviceKind[] = [...HOUSE_KINDS, ...GARDEN_KINDS];
 
 /** Those that can be added by hand: the window has the fields to bind them. */
-export const ADDED_KINDS: readonly DeviceKind[] = [...HOUSE_KINDS, 'bed'];
+export const ADDED_KINDS: readonly DeviceKind[] = [...HOUSE_KINDS, 'bed', 'mower'];
 
 /** A room of ioBroker. */
 export interface OfferedRoom {

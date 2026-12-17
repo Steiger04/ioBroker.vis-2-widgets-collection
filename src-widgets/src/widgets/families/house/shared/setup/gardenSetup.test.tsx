@@ -165,25 +165,24 @@ describe('a Beet in the window', () => {
 
 describe('garden devices the window has no fields for', () => {
     it('stand in their room by name, can be moved and stay whole', async () => {
-        const mower = {
-            id: 'mower',
+        const barrel = {
+            id: 'barrel',
             room: 'galley',
-            name: 'Dolly',
-            kind: 'mower',
-            state: { oid: 'demo.0.mower', mapping: { mowing: [1] } },
-            battery: 'demo.0.battery',
+            name: 'Butt',
+            kind: 'barrel',
+            level: { oid: 'demo.0.level', empty: 80, full: 5 },
         } as const;
-        const { server } = await open({ list: { ...DEMO_HOUSE, devices: [...DEMO_HOUSE.devices, mower] } });
+        const { server } = await open({ list: { ...DEMO_HOUSE, devices: [...DEMO_HOUSE.devices, barrel] } });
         await press('Galley');
-        expect(pressable('Dolly')!.textContent).toContain('2 data points');
-        await press('Dolly');
+        expect(pressable('Butt')!.textContent).toContain('demo.0.level');
+        await press('Butt');
         expect(choices('Room').length).toBeGreaterThan(1);
         act(() => [...document.querySelectorAll<HTMLElement>('[role="option"]')].at(-1)!.click());
         await settled();
         await press('Apply');
 
-        const { room: _room, ...rest } = storedIn(server).devices.find(({ id }) => id === 'mower')!;
-        const { room: _before, ...kept } = mower;
+        const { room: _room, ...rest } = storedIn(server).devices.find(({ id }) => id === 'barrel')!;
+        const { room: _before, ...kept } = barrel;
         expect(rest).toEqual(kept);
     });
 });
