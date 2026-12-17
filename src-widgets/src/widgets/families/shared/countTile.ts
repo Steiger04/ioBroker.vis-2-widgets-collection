@@ -49,7 +49,7 @@ export interface CountTileInput {
     readonly text: CountTileText;
     /**
      * Whether the main value is a word of any length (the house family): rather than the footer line goes, it is
-     * drawn smaller than the Maßstab gives it. Left out: a count, which keeps its size.
+     * drawn smaller than the Maßstab gives it, and the line no larger than its design then. Left out: a count, which keeps its size.
      */
     readonly word?: boolean;
     /** The theme's measures; the standard theme's where left out. */
@@ -118,7 +118,9 @@ function countFits(
         ? area.rowGap + hintLineHeight(scaled(design.footer, scale), line.message ? 'message' : 'line', measures)
         : 0;
     const height = area.height - area.head * (tileHeadScale(scale) - 1) - footerHeight;
-    return main.length * COUNT_EM * font <= area.width && design.mainLine * font <= height;
+    // A word that has given way holds the Maßstab back too: the line below it would outgrow it.
+    const keepsStep = scale <= 1 || font === design.main * scale;
+    return keepsStep && main.length * COUNT_EM * font <= area.width && design.mainLine * font <= height;
 }
 
 /**
