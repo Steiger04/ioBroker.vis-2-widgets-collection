@@ -18,7 +18,7 @@
  * - **Einfach:** the head row (the Kartenkopf's name, beside it „Ist jetzt“ with the reported Ist, as
  *   the canvas sets them) above today's curve of Ist without axes, which fills the rest. It holds
  *   while the head row and the least curve fit at the least Maßstab.
- * - **Mini:** the family's value tile (`widgets/families/heating/shared/countTile`): the reported Ist, the footer line
+ * - **Mini:** the family's value tile (`widgets/families/shared/countTile`): the reported Ist, the footer line
  *   „Ist jetzt“ where it keeps 11 px.
  *
  * The bounds are the family's (`SCALE_BOUNDS`: no font below 11 px, at most 2.0); the axis labels stay
@@ -28,7 +28,7 @@
  * not fit end with an ellipsis. Measures named `…Units` are in the theme's spacing units, the others
  * in px; the plan counts the units with the theme's spacing (`ThemeMeasures`). Pure; no component.
  */
-import { countTilePlan, type CountTilePlan, type CountTileText } from '@/widgets/families/heating/shared/countTile';
+import { countTilePlan, type CountTilePlan, type CountTileText } from '@/widgets/families/shared/countTile';
 import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
@@ -44,7 +44,7 @@ import {
     type SegmentSizes,
 } from '@/widgets/families/heating/shared/partSizes';
 import { headScale, leastScale, SCALE_BOUNDS, scaled } from '@/widgets/families/shared/scaleRule';
-import type { TileArea } from '@/widgets/families/heating/shared/HeatingSizeStages';
+import type { TileArea } from '@/widgets/families/shared/TileStages';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '@/widgets/families/shared/SizeStages';
 import {
     arrangementLeastBox,

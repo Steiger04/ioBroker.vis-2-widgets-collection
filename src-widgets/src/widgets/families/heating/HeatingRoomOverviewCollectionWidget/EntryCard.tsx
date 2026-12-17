@@ -4,7 +4,7 @@
  * @module widgets/families/heating/HeatingRoomOverviewCollectionWidget/EntryCard
  * @remarks
  * Name and status chip in one row (the Kartenkopf in its row form, the chip by the status rule), the
- * short line (the Hinweiszeile in short form, `widgets/families/heating/shared/HintLine`), the actual temperature with its unit and the humidity where it
+ * short line (the Hinweiszeile in short form, `widgets/families/shared/HintLine`), the actual temperature with its unit and the humidity where it
  * is bound, and the set-point in its Stepper-Leiste (`widgets/families/heating/shared/StepperBar`, ADR-0124 Nachtrag
  * 2026-11-29 design review: − and + as bare Bedienakzent signs at its ends). Every value reads through the
  * entry's Heizzonen-Lesung: „–“ while bound and not reported, nothing for an unbound Bedeutung —
@@ -31,7 +31,7 @@ import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
 import EntrySurface, { Raised } from '@/widgets/families/heating/shared/EntrySurface';
-import HintLine from '@/widgets/families/heating/shared/HintLine';
+import HintLine from '@/widgets/families/shared/HintLine';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { formatReading, NO_VALUE, readingText } from '@/widgets/families/heating/shared/readingFormat';
 import { useReducedMotion } from '@/widgets/families/shared/motion';

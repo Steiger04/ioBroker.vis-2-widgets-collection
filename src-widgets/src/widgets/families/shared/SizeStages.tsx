@@ -217,6 +217,9 @@ export interface SizeStagesProps<Data> {
  */
 const UNDER_TAP_SURFACE = { position: 'relative', isolation: 'isolate' } as const;
 
+/** The layer of a control that stands above a tap surface: tapping it never opens the dialog. */
+export const ABOVE_TAP_SURFACE = { position: 'relative', zIndex: 1, display: 'flex', flex: 'none' } as const;
+
 /** Props of {@link TapSurface}. */
 interface TapSurfaceProps {
     /** The accessible name. */

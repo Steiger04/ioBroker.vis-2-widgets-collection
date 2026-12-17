@@ -1,7 +1,7 @@
 /**
  * The family's Hinweiszeile at its interface (ADR-0123 Nachtrag 2026-11-29 K2, ADR-0124 Nr. 2).
  *
- * @module widgets/families/heating/shared/HintLine.test
+ * @module widgets/families/shared/HintLine.test
  * @remarks
  * Pinned: the quiet line in the Neutralstufe's label colour without a surface or triangle; a Meldung
  * toned — Störung filled, Hinweis tinted — with the outlined triangle; the alignment (centred across
@@ -17,9 +17,9 @@ import { ThemeProvider } from '@mui/material';
 import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';
 import { createTestRoot } from '@/testing/testRoots';
 import HintLine, { hintLineHeight, type HintLineProps, type HintLineSizes } from './HintLine';
-import { OnRaisedSurface } from '@/widgets/families/shared/neutralSurface';
-import { neutralColors } from '@/widgets/families/shared/neutralColors';
-import { toneColors } from '@/widgets/families/shared/tones';
+import { OnRaisedSurface } from './neutralSurface';
+import { neutralColors } from './neutralColors';
+import { toneColors } from './tones';
 
 const theme = resolveCollectionTheme(Theme('light'), undefined, {});
 

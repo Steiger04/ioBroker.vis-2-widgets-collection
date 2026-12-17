@@ -44,10 +44,15 @@ import {
 } from '@/widgets/families/shared/kartenkopfSizes';
 import { SEGMENT_DESIGN, segmentSizes, segmentWidth, type SegmentSizes } from './partSizes';
 import { PILL_DESIGN, pillSizes, type PillSizes } from '@/widgets/families/shared/pillSizes';
-import { HINT_LINE_DESIGN, hintLineHeight, type HintKind, type HintLineSizes } from './HintLine';
+import {
+    HINT_LINE_DESIGN,
+    hintLineHeight,
+    type HintKind,
+    type HintLineSizes,
+} from '@/widgets/families/shared/HintLine';
 import { kartenkopfNeed, type KartenkopfShown } from '@/widgets/families/shared/Kartenkopf';
 import { fittingScale, headScale, leastScale, SCALE_BOUNDS, scaled } from '@/widgets/families/shared/scaleRule';
-import type { TileArea } from './HeatingSizeStages';
+import type { TileArea } from '@/widgets/families/shared/TileStages';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '@/widgets/families/shared/SizeStages';
 import {
     arrangementLeastBox,

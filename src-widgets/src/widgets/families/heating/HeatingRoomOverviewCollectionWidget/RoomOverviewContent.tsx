@@ -33,11 +33,11 @@ import { Box, useTheme } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
-import type { CountTileText } from '@/widgets/families/heating/shared/countTile';
-import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
+import type { CountTileText } from '@/widgets/families/shared/countTile';
+import { countTileContent } from '@/widgets/families/shared/CountTileContent';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { NO_VALUE } from '@/widgets/families/heating/shared/readingFormat';
-import HeatingSizeStages from '@/widgets/families/heating/shared/HeatingSizeStages';
+import TileStages from '@/widgets/families/shared/TileStages';
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
 import { ROOM_OVERVIEW_ENTRIES } from './roomOverviewFields';
 import { useHouseType } from '@/widgets/families/heating/shared/useHouseType';
@@ -203,7 +203,7 @@ export default function RoomOverviewContent(): ReactElement {
 
     return (
         <>
-            <HeatingSizeStages
+            <TileStages
                 rule={roomOverviewStage}
                 data={shape}
                 ansicht={data.ansicht}

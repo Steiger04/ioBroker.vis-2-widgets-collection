@@ -39,6 +39,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { OnRaisedSurface } from '@/widgets/families/shared/neutralSurface';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
+import { ABOVE_TAP_SURFACE } from '@/widgets/families/shared/SizeStages';
 import { dimmedSx } from './zoneStatus';
 
 /** Props of {@link EntrySurface}. */
@@ -146,10 +147,6 @@ export default function EntrySurface({
 export function Raised({ children, dimmed = false }: { children: ReactNode; dimmed?: boolean }): ReactElement | null {
     const reducedMotion = useReducedMotion();
     return children == null ? null : (
-        <Box
-            sx={{ position: 'relative', zIndex: 1, display: 'flex', flex: 'none', ...dimmedSx(dimmed, reducedMotion) }}
-        >
-            {children}
-        </Box>
+        <Box sx={{ ...ABOVE_TAP_SURFACE, ...dimmedSx(dimmed, reducedMotion) }}>{children}</Box>
     );
 }

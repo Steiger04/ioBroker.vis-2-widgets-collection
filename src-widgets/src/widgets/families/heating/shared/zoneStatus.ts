@@ -52,7 +52,8 @@ import { formatReading, formatSince, formatUntil, NO_VALUE } from './readingForm
 import { translate } from '@/core/util/translate';
 import { durationClockText } from '@/widgets/families/shared/timeFormat';
 import { zoneOff } from './zoneOff';
-import type { TileStatus } from './HeatingSizeStages';
+import type { Hint } from '@/widgets/families/shared/HintLine';
+import type { TileStatus } from '@/widgets/families/shared/TileStages';
 import type { NeutralKey } from './meaningCatalog';
 import type { Tone } from '@/widgets/families/shared/tones';
 import type { ZoneReading } from './zoneReading';
@@ -95,11 +96,7 @@ export interface ZoneChip {
 }
 
 /** The hint line. */
-export interface ZoneHint {
-    readonly text: string;
-    /** The Meldung it reports; none for a quiet line. */
-    readonly message?: ZoneMessage;
-}
+export type ZoneHint = Hint;
 
 /** The status of one Heizzone. */
 export interface ZoneStatus {

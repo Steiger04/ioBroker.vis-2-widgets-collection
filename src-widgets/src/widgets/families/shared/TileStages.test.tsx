@@ -1,7 +1,7 @@
 /**
  * The size-stage module in the body scene, with a stand-in type (ADR-0122 Nr. 3, 5; ADR-0124 Nr. 4).
  *
- * @module widgets/families/heating/shared/HeatingSizeStages.test
+ * @module widgets/families/shared/TileStages.test
  * @remarks
  * A stand-in type hands the module its rule, its stages, its tile and its status through the
  * interface — no Raumthermostat logic. The scene injects the Content-Box the frame publishes.
@@ -36,9 +36,9 @@ import useData from '@/core/state/useData';
 import type { ContentBox } from '@/core/widget/useContentBox';
 import { clearDraftTheme, setDraftTheme } from '@/core/theme/draftThemeStore';
 import type { UserTheme } from '@/core/theme/themeTypes';
-import SizeStages, { type TileStatus } from './HeatingSizeStages';
-import type { StageDialog } from '@/widgets/families/shared/SizeStages';
-import type { MeasuredBox, SizeStage } from '@/widgets/families/shared/stageRule';
+import SizeStages, { type TileStatus } from './TileStages';
+import type { StageDialog } from './SizeStages';
+import type { MeasuredBox, SizeStage } from './stageRule';
 
 /** The box the ResizeObserver fake reports for the Mini-Dialog's content area; `undefined` reports nothing. */
 let dialogBox: MeasuredBox | undefined;

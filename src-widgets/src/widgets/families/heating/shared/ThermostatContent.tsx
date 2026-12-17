@@ -16,7 +16,7 @@
  * them, Mini is the module's tile filled with the set-point. The parts: the Kartenkopf
  * (`widgets/families/shared/Kartenkopf`: symbol, Bezeichnung, Unterzeile and status chip in Groß; name and chip
  * in Mittel and Kompakt; stacked in Quer), the set-point in the dial and big set-point places, the
- * actual temperature below it in the dial, the Hinweiszeile (`widgets/families/heating/shared/HintLine`: always in Groß, only for a
+ * actual temperature below it in the dial, the Hinweiszeile (`widgets/families/shared/HintLine`: always in Groß, only for a
  * Meldung in Mittel; in Quer, Kompakt and the tile's footer a Meldung replaces the actual
  * temperature) and the readings bar of Groß (`ThermostatReadings`). The status (`widgets/families/heating/shared/zoneStatus`)
  * also names the tile's sign; an unreachable device is drawn dimmed and stays operable. Every value
@@ -52,7 +52,7 @@ import PillRow, { type Pill } from '@/widgets/families/shared/PillRow';
 import Segment, { type SegmentPart, type SegmentSymbol } from './Segment';
 import { setpointScale } from './setpointScale';
 import { stepSetpoint, type SetpointStepKey } from './setpointSteps';
-import HeatingSizeStages from './HeatingSizeStages';
+import TileStages from '@/widgets/families/shared/TileStages';
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
 import { SetpointStepButton } from './SetpointStepButton';
 import { readZone } from './zoneReading';
@@ -60,7 +60,7 @@ import { dimmedSx, zoneStatus } from './zoneStatus';
 import { translate } from '@/core/util/translate';
 import ThermostatStage, { thermostatTileContent, type ThermostatParts } from './ThermostatStage';
 import { ActualTemperature, actualTemperatureText, ReadingsBar, thermostatReadings } from './ThermostatReadings';
-import HintLine from './HintLine';
+import HintLine from '@/widgets/families/shared/HintLine';
 import { SetpointDial } from './SetpointControls';
 import { thermostatActions, type ModeKey, type ThermostatAction } from './thermostatActions';
 import { useThermostatWrites } from './useThermostatWrites';
@@ -396,7 +396,7 @@ function ThermostatContent({ entry }: ThermostatContentProps): ReactElement {
     };
 
     return (
-        <HeatingSizeStages
+        <TileStages
             rule={thermostatStage}
             data={shape}
             ansicht={widgetData.ansicht}
