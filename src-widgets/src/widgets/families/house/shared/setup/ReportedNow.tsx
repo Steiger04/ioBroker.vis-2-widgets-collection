@@ -12,6 +12,8 @@ import { useMemo, type ReactElement } from 'react';
 
 import { translate } from '@/core/util/translate';
 import { hostLanguage } from '@/widgets/families/shared/objectName';
+import type { BarrelSituation } from '../barrelSituation';
+import { barrelText } from '../barrelTexts';
 import { HouseOfList, useHouse } from '../House';
 import type { ListedDevice } from '../deviceList';
 import type { MowerDevice } from '../gardenDevices';
@@ -74,6 +76,18 @@ function mowerSays(mower: MowerSituation, lang: string): string {
         : translate('house_setup_reports', said);
 }
 
+/** What the level of a Regentonne reports, as the widgets take it. */
+function levelSays(barrel: BarrelSituation, lang: string): string {
+    const { level } = barrel;
+    if (level.kind === 'percent') {
+        return translate('house_setup_reports', barrelText(barrel, lang));
+    }
+    const value = level.kind === 'unreadable' ? level.value : undefined;
+    return value === undefined || value === null
+        ? translate('house_setup_reports_nothing')
+        : translate('house_setup_reports_no_level', String(value));
+}
+
 /** What the one device of the house around it reports, in words; nothing before it has answered. */
 function ReportedText({ part }: Pick<ReportedNowProps, 'part'>): ReactElement | null {
     const house = useHouse();
@@ -86,6 +100,7 @@ function ReportedText({ part }: Pick<ReportedNowProps, 'part'>): ReactElement | 
         garden: {
             beds: [bed],
             mowers: [mower],
+            barrels: [barrel],
         },
     } = house.situation;
     const lang = hostLanguage();
@@ -95,9 +110,11 @@ function ReportedText({ part }: Pick<ReportedNowProps, 'part'>): ReactElement | 
           ? deviceText(device, lang)
           : mower
             ? mowerSays(mower, lang)
-            : part === 'valve'
-              ? waterSays(bed, lang)
-              : soilText(bed.soil, lang);
+            : barrel
+              ? levelSays(barrel, lang)
+              : part === 'valve'
+                ? waterSays(bed, lang)
+                : soilText(bed.soil, lang);
     return (
         <Typography
             variant="body2"
@@ -114,8 +131,8 @@ export interface ReportedNowProps {
     /** The host's connection; it is only read over. */
     readonly connection: Connection;
     /** The device as it stands in the working copy; it has a data point. */
-    readonly device: Exclude<ListedDevice, { kind: 'barrel' }>;
-    /** Which data point of a garden device is asked for; it has several. Of a Beet it is the moisture if left out. */
+    readonly device: ListedDevice;
+    /** Which data point of a garden device is asked for, where it has several. Of a Beet it is the moisture if left out. */
     readonly part?: 'state' | 'error' | 'battery' | 'valve';
 }
 

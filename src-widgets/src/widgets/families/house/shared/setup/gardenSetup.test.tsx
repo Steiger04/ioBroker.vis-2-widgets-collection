@@ -163,8 +163,8 @@ describe('a Beet in the window', () => {
     });
 });
 
-describe('garden devices the window has no fields for', () => {
-    it('stand in their room by name, can be moved and stay whole', async () => {
+describe('a garden device in its room', () => {
+    it('stands there by name, can be moved and stays whole', async () => {
         const barrel = {
             id: 'barrel',
             room: 'galley',

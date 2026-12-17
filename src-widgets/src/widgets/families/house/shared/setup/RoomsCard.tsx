@@ -21,7 +21,6 @@ import { KIND_LOOKS } from '../kindLooks';
 import { devicesText, isBound } from './deviceKinds';
 import DeviceRow from './DeviceRow';
 import {
-    ADDED_KINDS,
     DEVICE_KINDS,
     newId,
     roomEntriesOf,
@@ -238,7 +237,7 @@ function RoomPanel({
                             >
                                 {translate('house_setup_by_hand')}
                             </Typography>
-                            {ADDED_KINDS.map(kind => (
+                            {DEVICE_KINDS.map(kind => (
                                 <Button
                                     key={kind}
                                     size="small"

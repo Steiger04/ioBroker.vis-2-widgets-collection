@@ -47,6 +47,7 @@ import { HOUSE_STATE_ID } from '../deviceList';
 import type { StoreFailure } from '../deviceListWriter';
 import BuildingCard from './BuildingCard';
 import { isBound } from './deviceKinds';
+import GardenCard from './GardenCard';
 import HousePreview from './HousePreview';
 import RoomsCard, { NO_ROOM, type RoomsPlace } from './RoomsCard';
 import { withPlacesByName } from './placement';
@@ -346,6 +347,10 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
                                         onExpandedChange={setRoomsOpen}
                                         onSearch={startSearch}
                                         searched={searched}
+                                    />
+                                    <GardenCard
+                                        list={list}
+                                        edit={edit}
                                     />
                                     <WeatherCard
                                         list={list}
