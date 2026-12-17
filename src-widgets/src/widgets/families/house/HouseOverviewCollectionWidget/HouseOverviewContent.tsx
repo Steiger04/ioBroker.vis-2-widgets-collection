@@ -29,7 +29,7 @@ import { roomsByPlace } from '@/widgets/families/house/shared/drawing/places';
 import { useHouse, type House } from '@/widgets/families/house/shared/House';
 import type { HouseMessage } from '@/widgets/families/house/shared/houseMessages';
 import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
-import { houseBrief, unreadableCount } from '@/widgets/families/house/shared/houseBrief';
+import { doubtTexts, houseBrief } from '@/widgets/families/house/shared/houseBrief';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import type { OpenKind } from '@/widgets/families/house/shared/houseSituation';
@@ -128,9 +128,12 @@ function leftOutIn(house: House, { line, chip }: HouseTexts): string[] {
     if (!chip) {
         return line ? [line] : [];
     }
-    const { unreadable, smoke, open, current } =
-        house.kind === 'list' ? house.situation : { unreadable: [], smoke: [], open: [], current: false };
-    return unreadable.length && (smoke.length || (current && open.length)) ? [unreadableCount(unreadable.length)] : [];
+    if (house.kind !== 'list') {
+        return [];
+    }
+    const { unreadable, unconfirmed, smoke, open, current } = house.situation;
+    const doubts = doubtTexts({ unreadable: unreadable.length, unconfirmed: unconfirmed.length });
+    return doubts.length && (smoke.length || (current && open.length)) ? [doubts.join(' · ')] : [];
 }
 
 /**
@@ -195,7 +198,7 @@ function PicturePlace({
 }
 
 /**
- * What a counter speaks of, as far as it is in the picture: what is open and what is not readable.
+ * What a counter speaks of, as far as it is in the picture: what is open and what can not be relied on.
  *
  * @param house - The house.
  * @param kind - The Geräteart of the counter.
@@ -205,8 +208,8 @@ function highlightOf(house: House, kind: OpenKind): Highlight | undefined {
     if (house.kind !== 'list' || !house.situation.current) {
         return undefined;
     }
-    const { open, unreadable } = house.situation;
-    const about = [...open, ...unreadable].filter(({ device }) => device.kind === kind);
+    const { open, unreadable, unconfirmed } = house.situation;
+    const about = [...open, ...unreadable, ...unconfirmed].filter(({ device }) => device.kind === kind);
     if (kind === 'lock') {
         return about.length ? { rooms: new Set(), door: true } : undefined;
     }

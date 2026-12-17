@@ -2570,5 +2570,12 @@
     "house_setup_lock_command_readonly": "Questo punto dati non è scrivibile, quindi i widget della casa non azionano la serratura.",
     "house_setup_lock_command_latch": "Un valore che apre il chiavistello non viene offerto: i widget della casa non lo scrivono mai.",
     "house_setup_lock_command_check": "Il punto dati non indica questa assegnazione. Se i valori sono scambiati, “Blocca” sblocca la porta. Imposta entrambi i valori una volta nell'elenco oggetti di ioBroker e controlla alla porta cosa fanno.",
-    "house_setup_lock_command_checked": "Controllato alla porta: i comandi sono corretti"
+    "house_setup_lock_command_checked": "Controllato alla porta: i comandi sono corretti",
+    "house_nicht_bestaetigt": "Non confermato",
+    "house_n_unbestaetigt": "Non confermati: %s",
+    "house_lampen_unbestaetigt_one": "%s lampada non ha confermato nulla",
+    "house_lampen_unbestaetigt_few": "%s lampade non hanno confermato nulla",
+    "house_lampen_unbestaetigt_many": "%s lampade non hanno confermato nulla",
+    "house_lampen_unbestaetigt_other": "%s lampade non hanno confermato nulla",
+    "house_unbestaetigt_wo": "Non confermato: %s"
 }

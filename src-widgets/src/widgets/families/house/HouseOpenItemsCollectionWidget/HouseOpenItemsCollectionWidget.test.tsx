@@ -212,6 +212,17 @@ describe('a list that is not certain', () => {
         expect(text('[data-house-empty]')).toBeUndefined();
     });
 
+    it('names a lamp that has confirmed nothing in a row of its own', async () => {
+        const { titles, row, button, text } = await show({
+            before: server => server.hold('demo.0.lantern', false, { ack: false }),
+        });
+
+        expect(titles()).toEqual(['Galley light']);
+        expect(row('Galley light').textContent).toBe('Galley lightOff · Not confirmed');
+        expect(button('Galley light')).toBeNull();
+        expect(text('[data-house-empty]')).toBeUndefined();
+    });
+
     it('says below its rows what is wrong with the device list', async () => {
         const { text } = await show({ list: { ...DEMO_HOUSE, version: 2 }, values: LAMPS_ON });
 

@@ -2570,5 +2570,12 @@
     "house_setup_lock_command_readonly": "此数据点无法写入，因此房屋小部件不会操作该门锁。",
     "house_setup_lock_command_latch": "不提供用于打开门闩的值：房屋小部件绝不会写入该值。",
     "house_setup_lock_command_check": "该数据点本身未指明此分配。如果值被调换，“上锁”会打开门锁。请在 ioBroker 的对象列表中一次性设置这两个值，并在门口检查它们的作用。",
-    "house_setup_lock_command_checked": "已在门口检查：命令正确"
+    "house_setup_lock_command_checked": "已在门口检查：命令正确",
+    "house_nicht_bestaetigt": "未确认",
+    "house_n_unbestaetigt": "%s 个未确认",
+    "house_lampen_unbestaetigt_one": "%s 盏灯未确认",
+    "house_lampen_unbestaetigt_few": "%s 盏灯未确认",
+    "house_lampen_unbestaetigt_many": "%s 盏灯未确认",
+    "house_lampen_unbestaetigt_other": "%s 盏灯未确认",
+    "house_unbestaetigt_wo": "未确认：%s"
 }

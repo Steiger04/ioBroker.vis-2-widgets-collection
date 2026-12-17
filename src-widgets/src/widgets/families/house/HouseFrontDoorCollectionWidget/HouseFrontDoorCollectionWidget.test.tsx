@@ -104,6 +104,11 @@ describe('„Geh ruhig“', () => {
             'Not readable: Lock (Porch). Light on: Galley',
         ],
         [
+            'a lamp that has confirmed nothing',
+            { before: server => server.hold('demo.0.lantern', false, { ack: false }) },
+            'Not confirmed: Lantern (Galley)',
+        ],
+        [
             'a smoke detector that says nothing',
             { values: { 'demo.0.detector': undefined } },
             'Not readable: Detector (Galley)',
@@ -205,6 +210,15 @@ describe('a house without a lock', () => {
 
         expect(farewell()).toEqual(['calm', 'You can go', 'No window open']);
         expect(next()).toBeNull();
+    });
+
+    it('does not say that all is off while a lamp has confirmed nothing', async () => {
+        const { next } = await show({
+            list: NO_LOCK,
+            before: server => server.hold('demo.0.lantern', false, { ack: false }),
+        });
+
+        expect(next()!.textContent).toBe('1 lamp has confirmed nothing');
     });
 
     it('does not say that all is off while a lamp is not readable', async () => {

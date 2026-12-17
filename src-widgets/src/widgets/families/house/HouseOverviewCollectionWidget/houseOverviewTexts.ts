@@ -10,7 +10,7 @@
 import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
 import type { House } from '@/widgets/families/house/shared/House';
-import { unreadableCount } from '@/widgets/families/house/shared/houseBrief';
+import { doubtTexts } from '@/widgets/families/house/shared/houseBrief';
 import { OPEN_KINDS, type KindCount, type OpenKind } from '@/widgets/families/house/shared/houseSituation';
 
 /** A counter: its label and what it counts. */
@@ -23,7 +23,7 @@ export interface HouseCounter {
     readonly value: string;
     /** The value where there is room for a few letters only. */
     readonly short: string;
-    /** Whether a device of it is not readable, which the short value leaves out. */
+    /** Whether a device of it can not be relied on, which the short value leaves out. */
     readonly unsure: boolean;
 }
 
@@ -31,7 +31,7 @@ export interface HouseCounter {
 const UNKNOWN = '–';
 
 /** No device of a Geräteart. */
-const NONE: KindCount = { total: 0, open: 0, unreadable: 0, unknown: 0 };
+const NONE: KindCount = { total: 0, open: 0, unreadable: 0, unknown: 0, unconfirmed: 0 };
 
 /** The name of a counter. */
 const nameOf: Readonly<Record<OpenKind, (total: number) => string>> = {
@@ -83,7 +83,8 @@ const closedShort: Readonly<Record<OpenKind, (total: number, lang: string) => st
  * @returns The counter.
  */
 function counterOf(kind: OpenKind, count: KindCount, known: boolean, lang: string): HouseCounter {
-    const { total, open, unreadable, unknown } = count;
+    const { total, open, unknown } = count;
+    const doubts = doubtTexts(count);
     const name = nameOf[kind](total);
     const says = (value: string, short = value): HouseCounter => ({
         kind,
@@ -102,11 +103,11 @@ function counterOf(kind: OpenKind, count: KindCount, known: boolean, lang: strin
     if (open) {
         return {
             ...says(openCount[kind](count, lang), openShort[kind](count, lang)),
-            ...(unreadable ? { label: `${name} · ${unreadableCount(unreadable)}`, unsure: true } : {}),
+            ...(doubts.length ? { label: [name, ...doubts].join(' · '), unsure: true } : {}),
         };
     }
-    if (unreadable) {
-        return { ...says(unreadableCount(unreadable), UNKNOWN), unsure: true };
+    if (doubts.length) {
+        return { ...says(doubts.join(' · '), UNKNOWN), unsure: true };
     }
     return unknown ? says(UNKNOWN) : says(closedCount[kind](total, lang), closedShort[kind](total, lang));
 }

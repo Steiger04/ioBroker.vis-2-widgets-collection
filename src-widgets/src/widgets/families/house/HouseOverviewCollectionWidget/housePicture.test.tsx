@@ -147,6 +147,12 @@ describe('what a room says', () => {
         expect(says('lowerLeft')).toBe(said);
     });
 
+    it('that a lamp has confirmed nothing', async () => {
+        const { says } = await show({ before: server => server.hold('demo.0.lantern', false, { ack: false }) });
+
+        expect(says('lowerLeft')).toBe('Galley: no smoke, light off, window closed, 1 not confirmed');
+    });
+
     it.each<[string, ioBroker.StateValue[], string]>([
         ['one of three lamps is on', [false, true, false], 'Galley: light on'],
         ['all lamps are off', [false, false, false], 'Galley: light off'],

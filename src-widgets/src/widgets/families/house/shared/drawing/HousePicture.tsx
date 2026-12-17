@@ -476,7 +476,7 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
                                     slot={alone ? aloneIn(plan, place.label) : place.label}
                                     plan={plan}
                                     tone={alarm ? 'alarm' : marked ? 'marked' : 'quiet'}
-                                    unsure={!!state?.unreadable}
+                                    unsure={!!(state?.unreadable || state?.unconfirmed)}
                                     target={room.id}
                                     onTap={tap.does && !tap.held ? tapRoom : undefined}
                                 />

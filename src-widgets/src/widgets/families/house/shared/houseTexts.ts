@@ -12,7 +12,7 @@ import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
 import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 import type { House } from './House';
-import { unreadableCount } from './houseBrief';
+import { doubtfulDevices, doubtTexts } from './houseBrief';
 import { houseMessage, listNotes, smokeText, uncheckedLocks, type HouseMessage } from './houseMessages';
 import { OPEN_KINDS, type HouseSituation, type OpenKind } from './houseSituation';
 
@@ -34,11 +34,8 @@ const openText: Readonly<Record<OpenKind, (count: number, lang: string) => strin
 };
 
 /** The line and the chip of a house whose devices are known. */
-function situationTexts(
-    { current, smoke, open, counts, unreadable, loading, calm }: HouseSituation,
-    complete: boolean,
-    lang: string,
-): Pick<HouseTexts, 'line' | 'chip'> {
+function situationTexts(situation: HouseSituation, complete: boolean, lang: string): Pick<HouseTexts, 'line' | 'chip'> {
+    const { current, smoke, open, counts, unreadable, unconfirmed, loading, calm } = situation;
     if (smoke.length) {
         return { line: smokeText(smoke), chip: { text: translate('house_rauch'), tone: 'störung' } };
     }
@@ -48,20 +45,20 @@ function situationTexts(
             chip: { text: translate('house_chip_keine_verbindung'), tone: 'hinweis' },
         };
     }
-    const silent = unreadable.length;
+    const doubts = doubtTexts({ unreadable: unreadable.length, unconfirmed: unconfirmed.length });
     if (open.length) {
         return {
             line: [
                 ...OPEN_KINDS.filter(kind => counts[kind].open).map(kind => openText[kind](counts[kind].open, lang)),
-                ...(silent ? [unreadableCount(silent)] : []),
+                ...doubts,
             ].join(' · '),
             chip: { text: translate('house_noch', String(open.length)), tone: 'heizt' },
         };
     }
-    if (silent) {
+    if (doubts.length) {
         return {
-            line: countedText('house_geraete_unlesbar', silent, lang),
-            chip: { text: unreadableCount(silent), tone: 'hinweis' },
+            line: doubtfulDevices(situation, lang).join(' · '),
+            chip: { text: doubts[0], tone: 'hinweis' },
         };
     }
     if (loading) {

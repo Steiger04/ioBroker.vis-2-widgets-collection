@@ -2570,5 +2570,12 @@
     "house_setup_lock_command_readonly": "Este ponto de dados não pode ser gravado, por isso os widgets da casa não operam a fechadura.",
     "house_setup_lock_command_latch": "Não é oferecido um valor que abre o trinco: os widgets da casa nunca o gravam.",
     "house_setup_lock_command_check": "O ponto de dados não indica esta atribuição. Se os valores estiverem trocados, “Trancar” destranca a porta. Defina ambos os valores uma vez na lista de objetos do ioBroker e verifique na porta o que fazem.",
-    "house_setup_lock_command_checked": "Verificado na porta: os comandos estão corretos"
+    "house_setup_lock_command_checked": "Verificado na porta: os comandos estão corretos",
+    "house_nicht_bestaetigt": "Não confirmado",
+    "house_n_unbestaetigt": "Não confirmados: %s",
+    "house_lampen_unbestaetigt_one": "%s lâmpada não confirmou nada",
+    "house_lampen_unbestaetigt_few": "%s lâmpadas não confirmaram nada",
+    "house_lampen_unbestaetigt_many": "%s lâmpadas não confirmaram nada",
+    "house_lampen_unbestaetigt_other": "%s lâmpadas não confirmaram nada",
+    "house_unbestaetigt_wo": "Não confirmado: %s"
 }

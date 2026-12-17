@@ -2570,5 +2570,12 @@
     "house_setup_lock_command_readonly": "Dit datapunt kan niet worden beschreven, dus de huiswidgets bedienen het slot niet.",
     "house_setup_lock_command_latch": "Een waarde die de dagschoot opent wordt niet aangeboden: de huiswidgets schrijven die nooit.",
     "house_setup_lock_command_check": "Het datapunt geeft deze toewijzing zelf niet aan. Als de waarden verwisseld zijn, ontgrendelt “Vergrendelen” de deur. Stel beide waarden eenmalig in de objectenlijst van ioBroker in en controleer bij de deur wat ze doen.",
-    "house_setup_lock_command_checked": "Bij de deur gecontroleerd: de commando's kloppen"
+    "house_setup_lock_command_checked": "Bij de deur gecontroleerd: de commando's kloppen",
+    "house_nicht_bestaetigt": "Niet bevestigd",
+    "house_n_unbestaetigt": "%s niet bevestigd",
+    "house_lampen_unbestaetigt_one": "%s lamp heeft niets bevestigd",
+    "house_lampen_unbestaetigt_few": "%s lampen hebben niets bevestigd",
+    "house_lampen_unbestaetigt_many": "%s lampen hebben niets bevestigd",
+    "house_lampen_unbestaetigt_other": "%s lampen hebben niets bevestigd",
+    "house_unbestaetigt_wo": "Niet bevestigd: %s"
 }

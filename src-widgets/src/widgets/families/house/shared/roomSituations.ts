@@ -19,6 +19,8 @@ export interface RoomSituation {
     readonly smoke?: DeviceStateOf<'smoke'>;
     /** How many of its devices report nothing readable. */
     readonly unreadable: number;
+    /** How many of its lamps are off on nobody's word but the command. */
+    readonly unconfirmed?: number;
     /** How many devices it has. */
     readonly devices: number;
 }
@@ -53,10 +55,11 @@ export function together<State extends DeviceState>(
  *
  * @param situation - The Lage des Hauses.
  * @param situation.devices - Its devices.
+ * @param situation.unconfirmed - The lamps that have confirmed nothing.
  * @param situation.current - Whether what they say is of now.
  * @returns The rooms that have a device, by their id.
  */
-export function roomSituations({ devices, current }: HouseSituation): ReadonlyMap<string, RoomSituation> {
+export function roomSituations({ devices, unconfirmed, current }: HouseSituation): ReadonlyMap<string, RoomSituation> {
     const byRoom = new Map<string, DeviceSituation[]>();
     for (const device of devices) {
         if (device.room) {
@@ -71,11 +74,13 @@ export function roomSituations({ devices, current }: HouseSituation): ReadonlyMa
         const window = current ? together(ofKind('window'), SHOWN_FIRST.window) : undefined;
         const alarm = together(ofKind('smoke'), SHOWN_FIRST.smoke);
         const smoke = current || alarm === 'smoke' ? alarm : undefined;
+        const doubtful = current ? all.filter(one => unconfirmed.includes(one)).length : 0;
         return {
             ...(light && { light }),
             ...(window && { window }),
             ...(smoke && { smoke }),
             unreadable: current ? all.filter(({ state, pending }) => state === undefined && !pending).length : 0,
+            ...(doubtful && { unconfirmed: doubtful }),
             devices: all.length,
         };
     };

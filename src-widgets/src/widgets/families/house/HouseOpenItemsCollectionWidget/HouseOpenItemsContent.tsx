@@ -20,7 +20,7 @@ import { useContext, type ReactElement } from 'react';
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
 import { useHouse, type House } from '@/widgets/families/house/shared/House';
-import { houseBrief, unreadableCount } from '@/widgets/families/house/shared/houseBrief';
+import { doubtTexts, houseBrief } from '@/widgets/families/house/shared/houseBrief';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import { nothingToWatch, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
@@ -47,7 +47,7 @@ import {
     type HouseOpenItemsPartSizes,
 } from './openItemsPlan';
 import OpenItemRow from './OpenItemRow';
-import { openRows } from './openRows';
+import { openRows, type OpenRow } from './openRows';
 import { useLingering } from './useLingering';
 
 const NONE: readonly string[] = [];
@@ -237,10 +237,14 @@ export default function HouseOpenItemsContent(): ReactElement {
                 const incomplete = house.kind === 'list' && (house.newer || house.dropped > 0);
                 const shown = rows.slice(0, voll ? rows.length : rowsInEinfach(parts, room, rows.length, incomplete));
                 const left = rows.slice(shown.length);
-                const silentLeft = left.filter(({ because }) => because === 'unreadable').length;
+                const leftOut = (why: OpenRow['because']): number =>
+                    left.filter(({ because }) => because === why).length;
                 const more = [
-                    ...(silentLeft ? [unreadableCount(silentLeft)] : []),
-                    ...(incomplete ? [translate('house_unvollstaendig')] : []),
+                    ...doubtTexts({
+                        unreadable: leftOut('unreadable'),
+                        unconfirmed: leftOut('unconfirmed'),
+                        incomplete,
+                    }),
                     ...(left.length ? [countedText('house_weitere', left.length, lang)] : []),
                 ].join(' · ');
                 return (

@@ -128,9 +128,9 @@ describe('houseSituation', () => {
         expect(situation.open).toEqual([]);
         expect(situation.unreadable).toEqual([]);
         expect(situation.counts).toEqual({
-            window: { total: 1, open: 0, unreadable: 0, unknown: 0 },
-            lock: { total: 1, open: 0, unreadable: 0, unknown: 0 },
-            light: { total: 1, open: 0, unreadable: 0, unknown: 0 },
+            window: { total: 1, open: 0, unreadable: 0, unknown: 0, unconfirmed: 0 },
+            lock: { total: 1, open: 0, unreadable: 0, unknown: 0, unconfirmed: 0 },
+            light: { total: 1, open: 0, unreadable: 0, unknown: 0, unconfirmed: 0 },
         });
     });
 
@@ -181,7 +181,7 @@ describe('houseSituation', () => {
         expect(situation.loading).toBe(true);
         expect(situation.calm).toBe(false);
         expect(situation.unreadable).toEqual([]);
-        expect(situation.counts.lock).toEqual({ total: 1, open: 0, unreadable: 0, unknown: 1 });
+        expect(situation.counts.lock).toEqual({ total: 1, open: 0, unreadable: 0, unknown: 1, unconfirmed: 0 });
         expect(situation.counts.window.unknown).toBe(0);
     });
 
@@ -196,7 +196,7 @@ describe('houseSituation', () => {
         });
 
         expect(situation.open.map(({ device }) => device.id)).toEqual(['w1', 'w2', 'k1', 'l1']);
-        expect(situation.counts.window).toEqual({ total: 2, open: 2, unreadable: 0, unknown: 0 });
+        expect(situation.counts.window).toEqual({ total: 2, open: 2, unreadable: 0, unknown: 0, unconfirmed: 0 });
         expect(situation.calm).toBe(false);
     });
 
@@ -204,7 +204,7 @@ describe('houseSituation', () => {
         const tank: HouseDevice = { ...LAMP, id: 'l2', oid: 'demo.0.tank', staysOn: true };
 
         const lit = situationOf([...ALL, tank], { ...QUIET, 'demo.0.tank': report(true) });
-        expect(lit.counts.light).toEqual({ total: 2, open: 0, unreadable: 0, unknown: 0 });
+        expect(lit.counts.light).toEqual({ total: 2, open: 0, unreadable: 0, unknown: 0, unconfirmed: 0 });
         expect(lit.calm).toBe(true);
 
         const silent = situationOf([...ALL, tank], { ...QUIET, 'demo.0.tank': { state: null, exists: true } });
@@ -266,6 +266,24 @@ describe('a command nobody has carried out yet', () => {
 
     it('leaves a lamp as it has reported itself last', () => {
         expect(stateOf(LAMP, ordered(false, true))).toEqual({ state: 'on', since: SINCE });
+    });
+
+    it('of a lamp that has confirmed nothing is shown, but the house is not calm on it', () => {
+        const situation = situationOf(ALL, { ...QUIET, [LAMP.oid]: ordered(false) });
+
+        expect(situation.devices[1].state).toBe('off');
+        expect(situation.unconfirmed.map(({ device }) => device)).toEqual([LAMP]);
+        expect(situation.counts.light).toEqual({ total: 1, open: 0, unreadable: 0, unknown: 0, unconfirmed: 1 });
+        expect(situation.calm).toBe(false);
+        // One that is on is open, whoever says so.
+        expect(situationOf(ALL, { ...QUIET, [LAMP.oid]: ordered(true) }).unconfirmed).toEqual([]);
+    });
+
+    it.each(['0_userdata.0.lamp', 'javascript.0.lamp'])('is the word of a data point of the user: %s', oid => {
+        const situation = situationOf([{ ...LAMP, oid }], { [oid]: ordered(false) });
+
+        expect(situation.unconfirmed).toEqual([]);
+        expect(situation.calm).toBe(true);
     });
 
     it('counts for a lamp that never confirms anything', () => {

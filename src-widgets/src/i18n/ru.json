@@ -2570,5 +2570,12 @@
     "house_setup_lock_command_readonly": "В эту точку данных нельзя писать, поэтому виджеты дома не управляют замком.",
     "house_setup_lock_command_latch": "Значение, открывающее защёлку, не предлагается: виджеты дома никогда его не записывают.",
     "house_setup_lock_command_check": "Точка данных сама не указывает это назначение. Если значения перепутаны, «Запереть» отпирает дверь. Один раз задайте оба значения в списке объектов ioBroker и проверьте у двери, что они делают.",
-    "house_setup_lock_command_checked": "Проверено у двери: команды правильные"
+    "house_setup_lock_command_checked": "Проверено у двери: команды правильные",
+    "house_nicht_bestaetigt": "Не подтверждено",
+    "house_n_unbestaetigt": "Не подтверждено: %s",
+    "house_lampen_unbestaetigt_one": "%s лампа ничего не подтвердила",
+    "house_lampen_unbestaetigt_few": "%s лампы ничего не подтвердили",
+    "house_lampen_unbestaetigt_many": "%s ламп ничего не подтвердили",
+    "house_lampen_unbestaetigt_other": "Ламп, ничего не подтвердивших: %s",
+    "house_unbestaetigt_wo": "Не подтверждено: %s"
 }

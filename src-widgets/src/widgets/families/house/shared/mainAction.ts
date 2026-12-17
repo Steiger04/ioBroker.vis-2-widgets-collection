@@ -27,7 +27,9 @@ function allIsOff(house: House): boolean {
     const { light, lock } = house.situation.counts;
     return (
         light.total + lock.total > 0 &&
-        [light, lock].every(({ open, unreadable, unknown }) => open + unreadable + unknown === 0)
+        [light, lock].every(
+            ({ open, unreadable, unknown, unconfirmed }) => !(open + unreadable + unknown + unconfirmed),
+        )
     );
 }
 

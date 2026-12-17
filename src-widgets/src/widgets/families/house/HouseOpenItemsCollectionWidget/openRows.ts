@@ -1,6 +1,6 @@
 /**
- * The rows of the widget „Noch offen“: smoke first, then what is open in the order of the family, last what reports
- * nothing readable.
+ * The rows of the widget „Noch offen“: smoke first, then what is open in the order of the family, last what can
+ * not be relied on.
  *
  * @module widgets/families/house/HouseOpenItemsCollectionWidget/openRows
  * @remarks
@@ -21,7 +21,7 @@ export interface OpenRow {
     readonly id: string;
     readonly kind: DeviceKind;
     /** What it is in the list for; `settled`: no longer open, it lingers. */
-    readonly because: 'smoke' | 'open' | 'unreadable' | 'settled';
+    readonly because: 'smoke' | 'open' | 'unreadable' | 'unconfirmed' | 'settled';
     readonly title: string;
     readonly detail: string;
     /** The id of its room. */
@@ -125,7 +125,7 @@ function stateSince({ state, since }: DeviceSituation, now: number, lang: string
  * @returns The rows.
  */
 export function openRows({ list, situation }: ListedHouse, { now, lang, silent, lingering }: OpenRowsInput): OpenRow[] {
-    const { devices, open, smoke, unreadable } = situation;
+    const { devices, open, smoke, unreadable, unconfirmed } = situation;
     const names = rowNames(devices);
     const rowOf = (one: DeviceSituation, because: OpenRow['because'], state: string): OpenRow => {
         const { id, kind } = one.device;
@@ -158,10 +158,13 @@ export function openRows({ list, situation }: ListedHouse, { now, lang, silent, 
             if (open.includes(one)) {
                 return [rowOf(one, 'open', stateSince(one, now, lang))];
             }
-            return lingering.has(one.device.id) && one.state !== undefined
+            return lingering.has(one.device.id) && !unconfirmed.includes(one) && one.state !== undefined
                 ? [rowOf(one, 'settled', translate(STATE_LABELS[one.state as keyof typeof STATE_LABELS]))]
                 : [];
         }),
         ...unreadable.map(one => rowOf(one, 'unreadable', translate('house_nichts_lesbares'))),
+        ...unconfirmed.map(one =>
+            rowOf(one, 'unconfirmed', [translate(STATE_LABELS.off), translate('house_nicht_bestaetigt')].join(' · ')),
+        ),
     ];
 }

@@ -12,10 +12,9 @@
  * preview says the same as the canvas. Pure but for the translation.
  */
 import { translate } from '@/core/util/translate';
-import { countedText } from '@/widgets/families/shared/countedText';
 import type { House } from '@/widgets/families/house/shared/House';
 import { offPlan, type ActionPlan } from '@/widgets/families/house/shared/houseActions';
-import { openText, placesOf, unreadableCount } from '@/widgets/families/house/shared/houseBrief';
+import { doubtfulDevices, doubtTexts, openText, placesOf } from '@/widgets/families/house/shared/houseBrief';
 import { houseMessage, nothingToWatch, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
 import { OPEN_KINDS, type DeviceSituation } from '@/widgets/families/house/shared/houseSituation';
 import { UNKNOWN } from '@/widgets/families/house/shared/HouseSizeStages';
@@ -66,12 +65,16 @@ function moonShare(house: House): number {
         return 0;
     }
     const { newer, dropped, situation } = house;
-    const { calm, current, smoke, open, unreadable, devices } = situation;
+    const { calm, current, smoke, open, unreadable, unconfirmed, devices } = situation;
     if (calm) {
         return 1;
     }
     const left =
-        open.length + unreadable.length + devices.filter(({ pending }) => pending).length + (newer || dropped ? 1 : 0);
+        open.length +
+        unreadable.length +
+        unconfirmed.length +
+        devices.filter(({ pending }) => pending).length +
+        (newer || dropped ? 1 : 0);
     if (!current || smoke.length || !left) {
         return 0;
     }
@@ -94,7 +97,7 @@ function wordsOf(
     { newer, dropped, situation }: Extract<House, { kind: 'list' }>,
     { plan, countdown, busy, lang }: { plan: ActionPlan | undefined; countdown: string; busy: boolean; lang: string },
 ): GoodNightWords {
-    const { calm, current, open, unreadable, loading } = situation;
+    const { calm, current, open, unreadable, unconfirmed, loading } = situation;
     const same = (word: string, line: string): GoodNightWords => ({ word: translate(word), line, short: line });
     if (!current) {
         return same('house_nacht_unklar', translate('house_keine_verbindung'));
@@ -102,9 +105,10 @@ function wordsOf(
     if (calm) {
         return same('house_nacht_schlaf_gut', translate('house_alles_zu'));
     }
-    const silent = unreadable.length;
-    const incomplete = newer || dropped ? translate('house_unvollstaendig') : undefined;
-    const doubts = joined(silent ? unreadableCount(silent) : undefined, incomplete);
+    const incomplete = newer || dropped > 0;
+    const doubts = joined(
+        ...doubtTexts({ unreadable: unreadable.length, unconfirmed: unconfirmed.length, incomplete }),
+    );
     const tap = busy ? undefined : tapTexts(plan)?.line;
     const tapShort = tap && translate('house_nacht_tipp_kurz');
     if (plan?.targets.some(({ device }) => device.state === 'on')) {
@@ -126,10 +130,9 @@ function wordsOf(
         };
     }
     if (doubts) {
-        const who = silent ? countedText('house_geraete_unlesbar', silent, lang) : undefined;
         return {
             word: translate('house_nacht_unklar'),
-            line: joined(who, incomplete, tap),
+            line: joined(...doubtfulDevices(situation, lang), ...doubtTexts({ unreadable: 0, incomplete }), tap),
             short: joined(doubts, tapShort),
         };
     }

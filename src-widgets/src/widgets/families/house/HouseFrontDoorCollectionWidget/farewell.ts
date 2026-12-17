@@ -63,11 +63,12 @@ function calmText({ counts }: HouseSituation): string {
 
 /** What keeps one from going: who did not react, who is not readable, the windows, the lamps, the list itself. */
 function waitText(house: Extract<House, { kind: 'list' }>, silent: HouseOperation['silent'], lang: string): string {
-    const { open, unreadable, counts } = house.situation;
+    const { open, unreadable, unconfirmed, counts } = house.situation;
     const ofKind = (kind: OpenKind): string[] => placesOf(open.filter(({ device }) => device.kind === kind));
     const said = [
         ...(silent.length ? [silentText(silent)] : []),
         ...(unreadable.length ? [translate('house_nicht_lesbar_wo', listed(unreadable.map(deviceName), lang))] : []),
+        ...(unconfirmed.length ? [translate('house_unbestaetigt_wo', listed(unconfirmed.map(deviceName), lang))] : []),
         ...(counts.window.open ? [translate('house_spur_fenster', listed(ofKind('window'), lang))] : []),
         ...(counts.light.open ? [translate('house_licht_an_wo', listed(ofKind('light'), lang))] : []),
         ...listNotes(house, lang),
@@ -111,7 +112,8 @@ export function farewellOf(house: House, silent: HouseOperation['silent'], lang:
         const text = [line, ...uncheckedLocks(house)].join('. ');
         return { says: 'calm', word: translate('house_geh_ruhig'), text, line };
     }
-    if (!situation.open.length && !situation.unreadable.length && !newer && !dropped) {
+    const { open, unreadable, unconfirmed } = situation;
+    if (!open.length && !unreadable.length && !unconfirmed.length && !newer && !dropped) {
         return { says: 'message', word: translate('house_wird_gelesen'), text: '', line: '' };
     }
     const incomplete = newer || dropped ? [translate('house_unvollstaendig')] : [];
@@ -119,7 +121,7 @@ export function farewellOf(house: House, silent: HouseOperation['silent'], lang:
         says: 'wait',
         word: translate('house_moment_noch'),
         text: waitText(house, silent, lang),
-        line: situation.open.length ? [texts.line, ...incomplete].join(' · ') : brief,
+        line: open.length ? [texts.line, ...incomplete].join(' · ') : brief,
     };
 }
 
@@ -222,7 +224,7 @@ export function farewellStep(house: House, operation: HouseOperation, lang: stri
         rest(
             state
                 ? doorLabel(state, true)
-                : counts.light.unreadable || counts.light.open
+                : counts.light.unreadable || counts.light.unconfirmed || counts.light.open
                   ? houseTexts(house, lang).line
                   : translate(counts.light.unknown ? 'house_wird_gelesen' : 'house_alles_ist_aus'),
         )

@@ -13,8 +13,9 @@
  *
  * What a device says is what it confirms (`ack`). A value without it is a command somebody has given: the lock
  * stays as it has reported itself last, and one that has reported nothing yet is unreadable, however the command
- * reads. A lamp does the same, but one that never confirms anything is believed at its word: the data points of
- * scripts and those a user keeps himself work that way.
+ * reads. A lamp does the same, but one that has confirmed nothing is shown as it was told, so that it can be operated:
+ * it is `unconfirmed`, and the house is not calm on its word. The data points of scripts and those a user keeps himself
+ * are the exception: nobody confirms a value there, so it is the report.
  *
  * A lamp that „stays on“ counts as a lamp, not as an open one. Pure.
  */
@@ -65,6 +66,8 @@ export interface DeviceSituation {
     readonly state: DeviceState | undefined;
     /** Whether its data point has not answered yet. */
     readonly pending?: true;
+    /** Whether its state is only what the lamp was told: it has confirmed nothing. */
+    readonly unconfirmed?: true;
     /** When its value last changed (ms). */
     readonly since?: number;
     /** The unit of a temperature. */
@@ -83,12 +86,16 @@ export const OPEN_KINDS = ['window', 'lock', 'light'] as const;
 /** A Geräteart that can be open. */
 export type OpenKind = (typeof OPEN_KINDS)[number];
 
-/** How many devices of a Geräteart there are, are open, report nothing readable and have not answered yet. */
+/**
+ * How many devices of a Geräteart there are, are open, report nothing readable, have not answered yet, and are off on
+ * nobody's word but the command.
+ */
 export interface KindCount {
     readonly total: number;
     readonly open: number;
     readonly unreadable: number;
     readonly unknown: number;
+    readonly unconfirmed: number;
 }
 
 /** The Lage des Hauses. */
@@ -102,6 +109,8 @@ export interface HouseSituation {
     readonly smoke: readonly DeviceSituation[];
     /** The devices that report nothing readable. */
     readonly unreadable: readonly DeviceSituation[];
+    /** The lamps that were told to be off and have confirmed nothing; not those that „stay on“. */
+    readonly unconfirmed: readonly DeviceSituation[];
     /** Whether a device has not answered yet. */
     readonly loading: boolean;
     /** Whether the answers are of now; without a connection they are the last ones known. */
@@ -149,8 +158,11 @@ export function readState(oid: string, state: ioBroker.State | null | undefined)
     return readDataPoint(values, oid);
 }
 
-/** Where users keep states of their own: no adapter confirms a value there. */
-const OWN_STATES = '0_userdata.';
+/** Where users and scripts keep states of their own: nobody confirms a value there. */
+const OWN_STATES = ['0_userdata.', 'javascript.'] as const;
+
+/** Whether a data point is one of the user's own. */
+const isOwnState = (oid: string): boolean => OWN_STATES.some(start => oid.startsWith(start));
 
 /**
  * What a device itself has reported: never a command it has not carried out.
@@ -172,7 +184,7 @@ function reportedBy(
     if (kind === 'lock') {
         return confirmed ?? null;
     }
-    return kind === 'light' && !oid.startsWith(OWN_STATES) ? (confirmed ?? state) : state;
+    return kind === 'light' && !isOwnState(oid) ? (confirmed ?? state) : state;
 }
 
 /** Whether and what the device itself has reported, with the state it is read from. */
@@ -223,6 +235,7 @@ function situationOfDevice(device: HouseDevice, room: HouseRoom | undefined, rep
         room,
         ...about,
         ...(state ? { report: state } : {}),
+        ...(device.kind === 'light' && state?.ack === false && !isOwnState(device.oid) ? { unconfirmed: true } : {}),
         state: deviceStateOf(device, point.value),
         ...(point.lc === undefined ? {} : { since: point.lc }),
         ...(unit && device.kind === 'temperature' ? { unit } : {}),
@@ -254,6 +267,9 @@ export function houseSituation(
     const devices = list.devices.map(device => situationOfDevice(device, rooms.get(device.room), reports));
     const isUnreadable = ({ state, pending }: DeviceSituation): boolean => state === undefined && !pending;
 
+    const isUnconfirmed = (one: DeviceSituation): boolean =>
+        !!one.unconfirmed && one.state === 'off' && !(one.device.kind === 'light' && one.device.staysOn);
+
     const ofKind = (kind: DeviceKind): DeviceSituation[] => devices.filter(({ device }) => device.kind === kind);
     const countOf = (kind: OpenKind): KindCount => {
         const all = ofKind(kind);
@@ -262,12 +278,14 @@ export function houseSituation(
             open: all.filter(isOpen).length,
             unreadable: all.filter(isUnreadable).length,
             unknown: all.filter(({ pending }) => pending).length,
+            unconfirmed: all.filter(isUnconfirmed).length,
         };
     };
     const open = OPEN_KINDS.flatMap(kind => ofKind(kind).filter(isOpen));
     const counts = { window: countOf('window'), lock: countOf('lock'), light: countOf('light') };
     const smoke = ofKind('smoke').filter(({ state }) => state === 'smoke');
     const unreadable = devices.filter(isUnreadable);
+    const unconfirmed = devices.filter(isUnconfirmed);
     const loading = devices.some(({ pending }) => pending);
     return {
         devices,
@@ -275,6 +293,7 @@ export function houseSituation(
         counts,
         smoke,
         unreadable,
+        unconfirmed,
         loading,
         current,
         calm:
@@ -283,6 +302,7 @@ export function houseSituation(
             !dropped &&
             !loading &&
             !unreadable.length &&
+            !unconfirmed.length &&
             !smoke.length &&
             !open.length &&
             OPEN_KINDS.some(kind => counts[kind].total > 0),

@@ -4,10 +4,11 @@
  * @module widgets/families/house/shared/roomTexts
  * @remarks
  * The picture says with light and colour what stands here in words: smoke first, then the light and the window, and
- * how many devices are not readable. Nothing is said of a Geräteart the room has no device of. Pure but for the
+ * how many devices can not be relied on. Nothing is said of a Geräteart the room has no device of. Pure but for the
  * translation.
  */
 import { translate } from '@/core/util/translate';
+import { doubtTexts } from './houseBrief';
 import type { DoorSituation, RoomSituation } from './roomSituations';
 
 /** The states of a room in words. */
@@ -43,12 +44,12 @@ export function roomText(name: string, room: RoomSituation | undefined): string 
     if (!room) {
         return said(name, translate('house_kein_geraet'));
     }
-    const { smoke, light, window, unreadable } = room;
+    const { smoke, light, window } = room;
     const states = [
         ...(smoke ? [translate(STATE_TEXTS.smoke[smoke])] : []),
         ...(light ? [translate(STATE_TEXTS.light[light])] : []),
         ...(window ? [translate(STATE_TEXTS.window[window])] : []),
-        ...(unreadable ? [translate('house_n_nicht_lesbar', String(unreadable))] : []),
+        ...doubtTexts(room),
     ];
     return said(name, ...(states.length ? states : [translate('house_zustand_unbekannt')]));
 }

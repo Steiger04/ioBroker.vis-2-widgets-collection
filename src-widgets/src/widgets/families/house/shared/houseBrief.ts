@@ -11,7 +11,7 @@ import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
 import type { Hint } from '@/widgets/families/shared/HintLine';
 import type { House } from './House';
-import { OPEN_KINDS, type DeviceSituation, type OpenKind } from './houseSituation';
+import { OPEN_KINDS, type DeviceSituation, type HouseSituation, type OpenKind } from './houseSituation';
 
 /** The Lage in brief. */
 export interface HouseBrief {
@@ -26,8 +26,44 @@ export interface HouseBrief {
     readonly line: Hint;
 }
 
-/** „n nicht lesbar“. */
-export const unreadableCount = (count: number): string => translate('house_n_nicht_lesbar', String(count));
+/** What keeps the good end of some devices from being certain. */
+export interface Doubts {
+    /** How many report nothing readable. */
+    readonly unreadable: number;
+    /** How many lamps have confirmed nothing. */
+    readonly unconfirmed?: number;
+    /** Whether the list itself has gaps. */
+    readonly incomplete?: boolean;
+}
+
+/**
+ * What can not be relied on, in brief.
+ *
+ * @param doubts - What there is of it.
+ * @param doubts.unreadable - How many devices report nothing readable.
+ * @param doubts.unconfirmed - How many lamps have confirmed nothing.
+ * @param doubts.incomplete - Whether the list has gaps.
+ * @returns The parts of the line: „n nicht lesbar“, „n nicht bestätigt“, „Unvollständig“.
+ */
+export const doubtTexts = ({ unreadable, unconfirmed, incomplete }: Doubts): string[] => [
+    ...(unreadable ? [translate('house_n_nicht_lesbar', String(unreadable))] : []),
+    ...(unconfirmed ? [translate('house_n_unbestaetigt', String(unconfirmed))] : []),
+    ...(incomplete ? [translate('house_unvollstaendig')] : []),
+];
+
+/**
+ * The devices of the house that can not be relied on, in full.
+ *
+ * @param situation - The Lage des Hauses.
+ * @param situation.unreadable - Those that report nothing readable.
+ * @param situation.unconfirmed - The lamps that have confirmed nothing.
+ * @param lang - The language.
+ * @returns The parts of the line.
+ */
+export const doubtfulDevices = ({ unreadable, unconfirmed }: HouseSituation, lang: string): string[] => [
+    ...(unreadable.length ? [countedText('house_geraete_unlesbar', unreadable.length, lang)] : []),
+    ...(unconfirmed.length ? [countedText('house_lampen_unbestaetigt', unconfirmed.length, lang)] : []),
+];
 
 /** Where some devices are: the rooms, each once, for a device without one its name. */
 export const placesOf = (some: readonly DeviceSituation[]): string[] => [
@@ -55,7 +91,7 @@ const unknown = (text: string, message?: Hint['message']): HouseBrief => ({
 /** The Lage of a house whose devices are known. */
 function briefOf(house: Extract<House, { kind: 'list' }>, lang: string): HouseBrief {
     const { list, newer, dropped, situation } = house;
-    const { smoke, current, open, counts, unreadable, loading, calm } = situation;
+    const { smoke, current, open, counts, unreadable, unconfirmed, loading, calm } = situation;
     const incomplete = newer || dropped > 0;
     if (!list.devices.length && !incomplete) {
         return unknown(translate('house_nicht_eingerichtet'));
@@ -67,10 +103,7 @@ function briefOf(house: Extract<House, { kind: 'list' }>, lang: string): HouseBr
     if (!current) {
         return unknown(translate('house_chip_keine_verbindung'), 'hinweis');
     }
-    const doubts = [
-        ...(unreadable.length ? [unreadableCount(unreadable.length)] : []),
-        ...(incomplete ? [translate('house_unvollstaendig')] : []),
-    ];
+    const doubts = doubtTexts({ unreadable: unreadable.length, unconfirmed: unconfirmed.length, incomplete });
     const first = OPEN_KINDS.find(kind => counts[kind].open);
     if (first) {
         return {

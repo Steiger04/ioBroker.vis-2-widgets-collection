@@ -2570,5 +2570,12 @@
     "house_setup_lock_command_readonly": "No se puede escribir en este punto de datos, por lo que los widgets de la casa no manejan la cerradura.",
     "house_setup_lock_command_latch": "No se ofrece ningún valor que abra el pestillo: los widgets de la casa nunca lo escriben.",
     "house_setup_lock_command_check": "El punto de datos no indica esta asignación por sí mismo. Si los valores están intercambiados, «Bloquear» desbloquea la puerta. Defina ambos valores una vez en la lista de objetos de ioBroker y compruebe en la puerta qué hacen.",
-    "house_setup_lock_command_checked": "Comprobado en la puerta: los comandos son correctos"
+    "house_setup_lock_command_checked": "Comprobado en la puerta: los comandos son correctos",
+    "house_nicht_bestaetigt": "Sin confirmar",
+    "house_n_unbestaetigt": "Sin confirmar: %s",
+    "house_lampen_unbestaetigt_one": "%s lámpara no ha confirmado nada",
+    "house_lampen_unbestaetigt_few": "%s lámparas no han confirmado nada",
+    "house_lampen_unbestaetigt_many": "%s lámparas no han confirmado nada",
+    "house_lampen_unbestaetigt_other": "%s lámparas no han confirmado nada",
+    "house_unbestaetigt_wo": "Sin confirmar: %s"
 }

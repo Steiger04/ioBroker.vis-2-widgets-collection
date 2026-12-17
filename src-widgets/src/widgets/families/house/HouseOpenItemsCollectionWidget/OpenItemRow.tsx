@@ -30,7 +30,7 @@ const toneOf = ({ because, kind }: OpenRow): Tone => {
     if (because === 'smoke') {
         return 'störung';
     }
-    if (because === 'unreadable') {
+    if (because === 'unreadable' || because === 'unconfirmed') {
         return 'hinweis';
     }
     return because === 'open' && kind === 'window' ? 'kühl' : 'neutral';

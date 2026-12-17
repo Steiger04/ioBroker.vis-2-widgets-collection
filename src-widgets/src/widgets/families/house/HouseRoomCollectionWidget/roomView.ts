@@ -14,7 +14,7 @@
 import { translate } from '@/core/util/translate';
 import type { HouseRoom } from '@/widgets/families/house/shared/deviceList';
 import type { House } from '@/widgets/families/house/shared/House';
-import { houseBrief, unreadableCount } from '@/widgets/families/house/shared/houseBrief';
+import { doubtTexts, houseBrief } from '@/widgets/families/house/shared/houseBrief';
 import { houseMessage, listNotes, smokeText, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
 import { UNKNOWN, type HouseTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import type { HouseSituation } from '@/widgets/families/house/shared/houseSituation';
@@ -144,11 +144,8 @@ function inList(
     };
 }
 
-/** What can not be relied on: devices that are not readable, entries that are missing. */
-const doubtsOf = ({ unreadable }: RoomSituation, gaps: boolean): readonly string[] => [
-    ...(unreadable ? [unreadableCount(unreadable)] : []),
-    ...(gaps ? [translate('house_unvollstaendig')] : []),
-];
+/** What can not be relied on: devices that are not readable, lamps that have confirmed nothing, entries that are missing. */
+const doubtsOf = (state: RoomSituation, gaps: boolean): readonly string[] => doubtTexts({ ...state, incomplete: gaps });
 
 /**
  * What the widget says while it speaks of the house and not of its room: smoke, no connection, no house.

@@ -117,6 +117,17 @@ describe('no false reassurance', () => {
         expect(counters(container)[0]).toEqual(['Windows', '1 not readable']);
     });
 
+    it('does not say that all is off on a command no lamp has confirmed', async () => {
+        const { container } = await mount({
+            before: server => server.hold('demo.0.lantern', false, { ack: false }),
+        });
+
+        expect(line(container)).toBe('1 lamp has confirmed nothing');
+        expect(chips(container)).toEqual(['1 not confirmed']);
+        expect(counters(container)[2]).toEqual(['Light', '1 not confirmed']);
+        expect(container.querySelector('[data-house-action]')!.textContent).toBe('All off');
+    });
+
     it('names what is not readable beside what is open', async () => {
         const { container } = await mount({ values: { 'demo.0.skylight': undefined, 'demo.0.porthole': 2 } });
 

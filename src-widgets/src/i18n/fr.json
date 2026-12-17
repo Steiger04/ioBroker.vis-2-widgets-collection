@@ -2570,5 +2570,12 @@
     "house_setup_lock_command_readonly": "Ce point de données ne peut pas être écrit, donc les widgets de la maison ne commandent pas la serrure.",
     "house_setup_lock_command_latch": "Une valeur qui ouvre le loquet n'est pas proposée : les widgets de la maison ne l'écrivent jamais.",
     "house_setup_lock_command_check": "Le point de données ne nomme pas lui-même cette attribution. Si les valeurs sont inversées, « Verrouiller » déverrouille la porte. Définissez une fois les deux valeurs dans la liste des objets d'ioBroker et vérifiez à la porte ce qu'elles font.",
-    "house_setup_lock_command_checked": "Vérifié à la porte : les commandes sont correctes"
+    "house_setup_lock_command_checked": "Vérifié à la porte : les commandes sont correctes",
+    "house_nicht_bestaetigt": "Non confirmé",
+    "house_n_unbestaetigt": "Non confirmés : %s",
+    "house_lampen_unbestaetigt_one": "%s lampe n'a rien confirmé",
+    "house_lampen_unbestaetigt_few": "%s lampes n'ont rien confirmé",
+    "house_lampen_unbestaetigt_many": "%s lampes n'ont rien confirmé",
+    "house_lampen_unbestaetigt_other": "%s lampes n'ont rien confirmé",
+    "house_unbestaetigt_wo": "Non confirmé : %s"
 }

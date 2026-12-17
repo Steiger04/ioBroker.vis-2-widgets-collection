@@ -130,6 +130,12 @@ describe('„Sleep well“ and the full moon', () => {
             '–',
             'Reading the devices …',
         ],
+        [
+            'a lamp that has confirmed nothing',
+            { before: server => server.hold('demo.0.lantern', false, { ack: false }) },
+            'Not certain',
+            '1 lamp has confirmed nothing',
+        ],
         ['a list of a newer version', { list: { ...HOUSE, version: 2 } }, 'Not certain', 'Incomplete'],
         [
             'a list with an entry that is no device',
@@ -464,6 +470,11 @@ describe('the tile', () => {
         ['everything is closed and off', {}, ['Sleep well', 'All closed']],
         ['something is open', { values: ALL_OPEN }, ['5 left', '2 windows open']],
         ['a device is not readable', { values: { 'demo.0.porthole': undefined } }, ['–', '1 not readable']],
+        [
+            'a lamp has confirmed nothing',
+            { before: server => server.hold('demo.0.lantern', false, { ack: false }) },
+            ['–', '1 not confirmed'],
+        ],
         ['there is smoke', { values: { 'demo.0.detector': true } }, ['Smoke', 'Galley']],
     ])('while %s', async (_case, scene, said) => {
         const { text } = await show({ box: { width: 156, height: 106 }, ...scene });

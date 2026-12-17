@@ -2570,5 +2570,12 @@
     "house_setup_lock_command_readonly": "У цю точку даних не можна записувати, тому віджети дому не керують замком.",
     "house_setup_lock_command_latch": "Значення, що відкриває клямку, не пропонується: віджети дому ніколи його не записують.",
     "house_setup_lock_command_check": "Сама точка даних не вказує цього призначення. Якщо значення поміняні місцями, «Замкнути» відімкне двері. Один раз задайте обидва значення в списку об'єктів ioBroker і перевірте біля дверей, що вони роблять.",
-    "house_setup_lock_command_checked": "Перевірено біля дверей: команди правильні"
+    "house_setup_lock_command_checked": "Перевірено біля дверей: команди правильні",
+    "house_nicht_bestaetigt": "Не підтверджено",
+    "house_n_unbestaetigt": "Не підтверджено: %s",
+    "house_lampen_unbestaetigt_one": "%s лампа нічого не підтвердила",
+    "house_lampen_unbestaetigt_few": "%s лампи нічого не підтвердили",
+    "house_lampen_unbestaetigt_many": "%s ламп нічого не підтвердили",
+    "house_lampen_unbestaetigt_other": "%s лампи нічого не підтвердили",
+    "house_unbestaetigt_wo": "Не підтверджено: %s"
 }

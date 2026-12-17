@@ -94,6 +94,16 @@ describe('what the widget says of its room', () => {
         expect(pictureOf(container)).toBe('Galley: no smoke, light on, window tilted');
     });
 
+    it('is that its lamp has confirmed nothing, and it can be operated all the same', async () => {
+        const { container } = await mount({
+            before: server => server.hold('demo.0.lantern', false, { ack: false }),
+        });
+
+        expect(lineOf(container)).toBe('Window closed');
+        expect(chipOf(container)).toBe('1 not confirmed');
+        expect(switchOf(container)?.getAttribute('aria-checked')).toBe('false');
+    });
+
     it('is in Einfach its window alone: the light stands at its switch', async () => {
         const { container } = await mount({
             box: EINFACH,

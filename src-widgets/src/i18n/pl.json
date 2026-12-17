@@ -2570,5 +2570,12 @@
     "house_setup_lock_command_readonly": "Ten punkt danych nie może być zapisywany, więc widgety domu nie obsługują zamka.",
     "house_setup_lock_command_latch": "Wartość otwierająca zatrzask nie jest oferowana: widgety domu nigdy jej nie zapisują.",
     "house_setup_lock_command_check": "Punkt danych sam nie podaje tego przypisania. Jeśli wartości są zamienione, „Zarygluj” odryglowuje drzwi. Ustaw obie wartości raz na liście obiektów ioBroker i sprawdź przy drzwiach, co robią.",
-    "house_setup_lock_command_checked": "Sprawdzono przy drzwiach: polecenia są prawidłowe"
+    "house_setup_lock_command_checked": "Sprawdzono przy drzwiach: polecenia są prawidłowe",
+    "house_nicht_bestaetigt": "Niepotwierdzone",
+    "house_n_unbestaetigt": "Niepotwierdzone: %s",
+    "house_lampen_unbestaetigt_one": "%s lampa nie potwierdziła niczego",
+    "house_lampen_unbestaetigt_few": "%s lampy nie potwierdziły niczego",
+    "house_lampen_unbestaetigt_many": "%s lamp nie potwierdziło niczego",
+    "house_lampen_unbestaetigt_other": "%s lampy nie potwierdziły niczego",
+    "house_unbestaetigt_wo": "Niepotwierdzone: %s"
 }
