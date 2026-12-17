@@ -11,6 +11,7 @@
  * that draws larger is taken. The picture takes the height the others leave; the plan counts the least one it keeps.
  * Measures named `…Units` are in the theme's spacing units, the others in px. Pure; no component.
  */
+import { pictureAt, type PictureNeed } from '@/widgets/families/house/shared/pictureNeed';
 import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
@@ -66,12 +67,6 @@ export interface HouseOverviewSizes {
     readonly scale: number;
     readonly head: KartenkopfSizes;
     readonly parts: HouseOverviewPartSizes;
-}
-
-/** What a picture keeps at the least Maßstab and at the design, in px. */
-interface PictureNeed {
-    readonly least: MeasuredBox;
-    readonly design: MeasuredBox;
 }
 
 /**
@@ -132,14 +127,6 @@ const sizesAt = (scale: number): HouseOverviewSizes => ({
     parts: scaled(HOUSE_OVERVIEW_DESIGN, scale),
 });
 
-/** The size a picture keeps at a Maßstab: from its least to its design, then growing with the Maßstab. */
-const pictureAt = ({ least, design }: PictureNeed, scale: number): MeasuredBox => {
-    const share = (scale - LEAST) / (1 - LEAST);
-    const at = (key: keyof MeasuredBox): number =>
-        scale < 1 ? least[key] + (design[key] - least[key]) * share : design[key] * scale;
-    return { width: at('width'), height: at('height') };
-};
-
 /** An arrangement of Voll. */
 interface VollArrangement extends Arrangement {
     readonly layout: HouseOverviewLayout;
@@ -157,7 +144,7 @@ const vollArrangement = (
         const { spacing } = measures;
         const { action, counters, words, symbol } = layout;
         const gap = parts.gapUnits * spacing;
-        const picture = pictureAt(words === 'long' ? LARGE_PICTURE : SMALL_PICTURE, scale);
+        const picture = pictureAt(words === 'long' ? LARGE_PICTURE : SMALL_PICTURE, scale, LEAST);
         const kartenkopf = kartenkopfNeed(
             head,
             { form: 'zeile', symbol, secondLine: true, chips: [null], lines: headLines },
@@ -212,7 +199,7 @@ const einfachArrangement = ({ measures = STANDARD_THEME_MEASURES }: HouseOvervie
     least: LEAST,
     need: scale => {
         const { head, parts } = sizesAt(scale);
-        const picture = pictureAt(SMALL_PICTURE, scale);
+        const picture = pictureAt(SMALL_PICTURE, scale, LEAST);
         const kartenkopf = kartenkopfNeed(head, { form: 'zeile', chips: [null] }, measures);
         return {
             width: Math.max(kartenkopf.width, picture.width),

@@ -23,7 +23,7 @@ import { useContext, useState, type ReactElement, type ReactNode } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
-import { BUILDINGS } from '@/widgets/families/house/shared/deviceList';
+import { NOT_SET_UP } from '@/widgets/families/house/shared/deviceList';
 import HousePicture from '@/widgets/families/house/shared/drawing/HousePicture';
 import Outdoors from '@/widgets/families/house/shared/drawing/Outdoors';
 import { TAP_FOCUS_SX, type Tap } from '@/widgets/families/house/shared/drawing/TapTarget';
@@ -36,6 +36,7 @@ import { houseTexts } from '@/widgets/families/house/shared/houseTexts';
 import { mainAction } from '@/widgets/families/house/shared/mainAction';
 import MainActionButton from '@/widgets/families/house/shared/MainActionButton';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
+import { ONE_LINE } from '@/widgets/families/house/shared/textLines';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { OnRaisedSurface, useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
@@ -56,9 +57,6 @@ import {
 } from './houseGoodNightPlan';
 import Moon, { type MoonProps } from './Moon';
 
-/** One line that ends with an ellipsis. */
-const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
-
 /** Two lines that end with an ellipsis. */
 const TWO_LINES = {
     display: '-webkit-box',
@@ -70,9 +68,6 @@ const TWO_LINES = {
 
 /** The large word. */
 const WORD = { fontWeight: 300, lineHeight: WORD_LINE, letterSpacing: '-0.03em' } as const;
-
-/** The house of an installation that has none yet. */
-const NOT_SET_UP = { rooms: [], building: BUILDINGS[0] } as const;
 
 /** Where the moon stands above the small house, and its radius, as shares of the height of the picture. */
 const ABOVE_HOUSE = { middle: 0.31, radius: 0.17 } as const;

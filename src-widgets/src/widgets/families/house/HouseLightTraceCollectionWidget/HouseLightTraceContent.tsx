@@ -23,6 +23,7 @@ import { useHouseLocation } from '@/widgets/families/house/shared/houseLocation'
 import { houseMessage, listNotes, smokeText, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
 import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
 import HouseSizeStages from '@/widgets/families/house/shared/HouseSizeStages';
+import { ONE_LINE } from '@/widgets/families/house/shared/textLines';
 import { useAccentColors } from '@/widgets/families/shared/accentSurface';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import LiveRegion, { DialogLiveRegion, type Announcement } from '@/widgets/families/shared/LiveRegion';
@@ -48,9 +49,6 @@ import { useMomentOfDay, type MomentOfDay } from './useMomentOfDay';
 
 /** The day while there is none to show. */
 const NO_DAY = { start: 0, end: 0 } as const;
-
-/** One line that ends with an ellipsis. */
-const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
 
 /**
  * The second line of the Kartenkopf: what the lanes say of the moment, or why they say nothing.

@@ -1,5 +1,5 @@
 /**
- * The names of the neutral states, in „Haus einrichten“ and in a list of devices.
+ * The names of the neutral states, in „Haus einrichten“ and in a list of devices, and what stands for one nobody knows.
  *
  * @module widgets/families/house/shared/stateLabels
  */
@@ -17,3 +17,6 @@ export const STATE_LABELS: Readonly<Record<DeviceStateOf<MappedKind>, string>> =
     locked: 'house_setup_state_locked',
     unlocked: 'house_setup_state_unlocked',
 };
+
+/** What stands for a value nobody knows. */
+export const UNKNOWN = '–';

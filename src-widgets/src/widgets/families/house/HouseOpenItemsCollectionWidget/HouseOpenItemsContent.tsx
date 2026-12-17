@@ -27,6 +27,7 @@ import { nothingToWatch, type HouseMessage } from '@/widgets/families/house/shar
 import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
 import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/houseTexts';
 import { useStrayTaps } from '@/widgets/families/house/shared/useStrayTaps';
+import { ONE_LINE } from '@/widgets/families/house/shared/textLines';
 import { countedText } from '@/widgets/families/shared/countedText';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { UNSEEN } from '@/widgets/families/shared/LiveRegion';
@@ -51,9 +52,6 @@ import { openRows, type OpenRow } from './openRows';
 import { useLingering } from './useLingering';
 
 const NONE: readonly string[] = [];
-
-/** One line that ends with an ellipsis. */
-const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
 
 /** What an empty list says: a word and a line to it. */
 interface EmptyText extends Omit<HouseMessage, 'alarm'> {

@@ -23,8 +23,10 @@ import { translate } from '@/core/util/translate';
 import { useHouse, type House } from '@/widgets/families/house/shared/House';
 import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
 import { useHouseOperation, type HouseOperation } from '@/widgets/families/house/shared/HouseOperation';
-import HouseSizeStages, { UNKNOWN } from '@/widgets/families/house/shared/HouseSizeStages';
+import HouseSizeStages from '@/widgets/families/house/shared/HouseSizeStages';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
+import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
+import { ONE_LINE } from '@/widgets/families/house/shared/textLines';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { OnRaisedSurface, useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
@@ -37,9 +39,6 @@ import RoomPicture from './RoomPicture';
 import { ROOM_START, roomDialogHeight, roomPlan, roomStage, simpleColumn, type RoomPartSizes } from './roomPlan';
 import { shortTemperature, type RoomTemperature } from './roomTemperature';
 import { roomView, type RoomView } from './roomView';
-
-/** One line that ends with an ellipsis. */
-const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
 
 /** Two lines that end with an ellipsis. */
 const TWO_LINES = {

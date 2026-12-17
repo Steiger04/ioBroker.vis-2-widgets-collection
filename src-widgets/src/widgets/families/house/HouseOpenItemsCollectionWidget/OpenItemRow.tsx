@@ -16,7 +16,7 @@ import ActionButton from '@/widgets/families/house/shared/ActionButton';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import KeepsFocus from '@/widgets/families/house/shared/KeepsFocus';
 import { deedText } from '@/widgets/families/house/shared/operationTexts';
-import { KIND_LOOKS } from '@/widgets/families/house/shared/setup/deviceKinds';
+import { KIND_LOOKS } from '@/widgets/families/house/shared/kindLooks';
 import ListEntry from '@/widgets/families/shared/ListEntry';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import type { Tone } from '@/widgets/families/shared/tones';

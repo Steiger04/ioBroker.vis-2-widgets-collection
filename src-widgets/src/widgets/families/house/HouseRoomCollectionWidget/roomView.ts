@@ -16,7 +16,7 @@ import type { HouseRoom } from '@/widgets/families/house/shared/deviceList';
 import type { House } from '@/widgets/families/house/shared/House';
 import { doubtTexts, houseBrief } from '@/widgets/families/house/shared/houseBrief';
 import { houseMessage, listNotes, smokeText, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
-import { UNKNOWN, type HouseTile } from '@/widgets/families/house/shared/HouseSizeStages';
+import type { HouseTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import type { HouseSituation } from '@/widgets/families/house/shared/houseSituation';
 import {
     roomSituations,
@@ -24,7 +24,7 @@ import {
     together,
     type RoomSituation,
 } from '@/widgets/families/house/shared/roomSituations';
-import { STATE_LABELS } from '@/widgets/families/house/shared/stateLabels';
+import { STATE_LABELS, UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
 import type { Hint } from '@/widgets/families/shared/HintLine';
 import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 

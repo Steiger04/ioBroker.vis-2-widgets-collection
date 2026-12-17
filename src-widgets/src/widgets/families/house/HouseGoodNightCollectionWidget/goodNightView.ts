@@ -17,7 +17,7 @@ import { offPlan, type ActionPlan } from '@/widgets/families/house/shared/houseA
 import { doubtfulDevices, doubtTexts, openText, placesOf } from '@/widgets/families/house/shared/houseBrief';
 import { houseMessage, nothingToWatch, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
 import { OPEN_KINDS, type DeviceSituation } from '@/widgets/families/house/shared/houseSituation';
-import { UNKNOWN } from '@/widgets/families/house/shared/HouseSizeStages';
+import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
 import { houseTexts } from '@/widgets/families/house/shared/houseTexts';
 
 /** The large word with its line. */
@@ -44,6 +44,13 @@ export interface GoodNightView {
 /** The parts of a line. */
 const joined = (...parts: readonly (string | undefined)[]): string => parts.filter(Boolean).join(' · ');
 
+/** What a tap does, as it is read aloud and as it stands in the line. */
+const TAP_TEXTS = {
+    both: { aloud: 'house_nacht_tut', line: 'house_nacht_tipp' },
+    lights: { aloud: 'house_nacht_tut_licht', line: 'house_nacht_tipp_licht' },
+    door: { aloud: 'house_nacht_tut_tuer', line: 'house_nacht_tipp_tuer' },
+} as const;
+
 /** The texts of what a tap would do: the lamps, the front door or both. */
 function tapTexts(plan: ActionPlan | undefined): { readonly aloud: string; readonly line: string } | undefined {
     if (!plan) {
@@ -52,8 +59,8 @@ function tapTexts(plan: ActionPlan | undefined): { readonly aloud: string; reado
     // Nobody knows yet what becomes of one that has not answered.
     const has = (kind: string): boolean =>
         plan.targets.some(({ device }) => device.device.kind === kind && !device.pending);
-    const what = !has('lock') ? '_licht' : !has('light') ? '_tuer' : '';
-    return { aloud: translate(`house_nacht_tut${what}`), line: translate(`house_nacht_tipp${what}`) };
+    const { aloud, line } = TAP_TEXTS[!has('lock') ? 'lights' : !has('light') ? 'door' : 'both'];
+    return { aloud: translate(aloud), line: translate(line) };
 }
 
 /**

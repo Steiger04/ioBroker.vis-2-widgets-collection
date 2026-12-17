@@ -12,7 +12,7 @@ import { InfoBox } from '@/core/ui/controls';
 import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
 import { hostLanguage } from '@/widgets/families/shared/objectName';
-import { KIND_LOOKS } from './deviceKinds';
+import { KIND_LOOKS } from '../kindLooks';
 import type { FindGroup, FindRow, FindsView } from './deviceFinds';
 import type { DeviceSearch } from './useDeviceSearch';
 

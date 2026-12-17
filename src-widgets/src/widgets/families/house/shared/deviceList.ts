@@ -33,6 +33,9 @@ export const BUILDINGS = ['house', 'bungalow', 'flat'] as const;
 /** A Bauform. */
 export type Building = (typeof BUILDINGS)[number];
 
+/** What is drawn of an installation that has no house yet. */
+export const NOT_SET_UP = { rooms: [], building: BUILDINGS[0] } as const;
+
 /** Stored as the Platz of a room the user has taken out of the picture; nothing stored: nobody has chosen. */
 export const NO_PLACE = 'none';
 

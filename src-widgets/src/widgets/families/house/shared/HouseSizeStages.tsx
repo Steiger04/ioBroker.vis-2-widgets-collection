@@ -28,10 +28,8 @@ import TileStages, { type TileStagesProps } from '@/widgets/families/shared/Tile
 import { useToneColors } from '@/widgets/families/shared/toneSurface';
 import type { HouseBrief } from './houseBrief';
 import { HouseDialogAnnouncements, OnlyShown, useHouseOperation } from './HouseOperation';
+import { UNKNOWN } from './stateLabels';
 import { useStrayTaps } from './useStrayTaps';
-
-/** What stands for a value nobody knows. */
-export const UNKNOWN = '–';
 
 /** What the tile of a house widget says. */
 export interface HouseTile {

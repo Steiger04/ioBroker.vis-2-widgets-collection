@@ -23,7 +23,7 @@ import { useContext, useState, type ComponentType, type ReactElement } from 'rea
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
-import { BUILDINGS } from '@/widgets/families/house/shared/deviceList';
+import { NOT_SET_UP } from '@/widgets/families/house/shared/deviceList';
 import HousePicture, { type Highlight } from '@/widgets/families/house/shared/drawing/HousePicture';
 import { roomsByPlace } from '@/widgets/families/house/shared/drawing/places';
 import { useHouse, type House } from '@/widgets/families/house/shared/House';
@@ -37,6 +37,7 @@ import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/hou
 import { mainAction } from '@/widgets/families/house/shared/mainAction';
 import MainActionButton from '@/widgets/families/house/shared/MainActionButton';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
+import { ONE_LINE } from '@/widgets/families/house/shared/textLines';
 import { useAccentColors } from '@/widgets/families/shared/accentSurface';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
@@ -62,12 +63,6 @@ const COUNTER_ICONS: Readonly<Record<OpenKind, ComponentType<SvgIconProps>>> = {
     lock: DoorFrontOutlined,
     light: LightbulbOutlined,
 };
-
-/** One line that ends with an ellipsis. */
-const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
-
-/** The house of an installation that has none yet. */
-const NOT_SET_UP = { rooms: [], building: BUILDINGS[0] } as const;
 
 /** The night sky behind the tile, whatever the hour, and the colour of the text on it. */
 const TILE_SURFACE: TileGround['surface'] = { paint: 'rgb(10, 18, 40)', text: '#ffffff' };

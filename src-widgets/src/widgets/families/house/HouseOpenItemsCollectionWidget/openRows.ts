@@ -12,7 +12,7 @@ import { translate } from '@/core/util/translate';
 import { formatSince } from '@/widgets/families/shared/momentText';
 import type { DeviceKind, DeviceList } from '@/widgets/families/house/shared/deviceList';
 import { OPEN_KINDS, type DeviceSituation, type HouseSituation } from '@/widgets/families/house/shared/houseSituation';
-import { KIND_LOOKS } from '@/widgets/families/house/shared/setup/deviceKinds';
+import { KIND_LOOKS } from '@/widgets/families/house/shared/kindLooks';
 import { STATE_LABELS } from '@/widgets/families/house/shared/stateLabels';
 
 /** A row of the list. */
@@ -40,7 +40,7 @@ export interface OpenRowsInput {
 }
 
 /** The house the rows are of. */
-export interface ListedHouse {
+export interface RowsHouse {
     readonly list: Pick<DeviceList, 'emergencyNumber'>;
     readonly situation: HouseSituation;
 }
@@ -124,7 +124,7 @@ function stateSince({ state, since }: DeviceSituation, now: number, lang: string
  * @param input.lingering - The devices that keep their row.
  * @returns The rows.
  */
-export function openRows({ list, situation }: ListedHouse, { now, lang, silent, lingering }: OpenRowsInput): OpenRow[] {
+export function openRows({ list, situation }: RowsHouse, { now, lang, silent, lingering }: OpenRowsInput): OpenRow[] {
     const { devices, open, smoke, unreadable, unconfirmed } = situation;
     const names = rowNames(devices);
     const rowOf = (one: DeviceSituation, because: OpenRow['because'], state: string): OpenRow => {

@@ -7,7 +7,7 @@
  * device. Pure.
  */
 import type { DeviceSituation, HouseSituation } from '@/widgets/families/house/shared/houseSituation';
-import { UNKNOWN } from '@/widgets/families/house/shared/HouseSizeStages';
+import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
 import { inCelsius } from '@/widgets/families/house/shared/weather';
 
 /** The unit of a sensor whose object names none. */

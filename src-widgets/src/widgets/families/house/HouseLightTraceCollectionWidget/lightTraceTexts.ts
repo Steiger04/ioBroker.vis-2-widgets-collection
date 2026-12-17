@@ -9,10 +9,11 @@
 import { translate } from '@/core/util/translate';
 import type { House } from '@/widgets/families/house/shared/House';
 import { doubtTexts, houseBrief } from '@/widgets/families/house/shared/houseBrief';
-import { UNKNOWN, type HouseTile } from '@/widgets/families/house/shared/HouseSizeStages';
+import type { HouseTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import { deviceName } from '@/widgets/families/house/shared/operationTexts';
 import type { HouseSituation } from '@/widgets/families/house/shared/houseSituation';
 import { doorText } from '@/widgets/families/house/shared/roomTexts';
+import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
 import { countedText } from '@/widgets/families/shared/countedText';
 import { formatterOf } from '@/widgets/families/shared/formatters';
 import { momentOf, type Lane, type MomentOfKind, type Silence, type Span, type Track } from './lightTrace';

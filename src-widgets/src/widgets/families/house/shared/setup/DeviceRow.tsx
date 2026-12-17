@@ -21,7 +21,7 @@ import ValueMappingRows from '@/widgets/families/shared/ValueMappingRows';
 import type { HouseDevice, HouseRoom, LockDevice } from '../deviceList';
 import { mappingShapeFor, type DeviceMapping } from '../deviceRecognition';
 import DataPointBrowser from './DataPointBrowser';
-import { KIND_LOOKS } from './deviceKinds';
+import { KIND_LOOKS } from '../kindLooks';
 import DoorCheck from './DoorCheck';
 import { boundTo, withDeviceChanged, withDeviceIn, withMapping, withoutDevice } from './houseDraft';
 import LockCommandField from './LockCommandField';

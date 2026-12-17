@@ -10,6 +10,7 @@
  * counts the least one it keeps, at which the moon is still a target for a finger. Measures named `…Units` are in the
  * theme's spacing units, the others in px. Pure; no component.
  */
+import { pictureAt } from '@/widgets/families/house/shared/pictureNeed';
 import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
@@ -114,15 +115,6 @@ const sizesAt = (scale: number): GoodNightSizes => ({
     parts: scaled(GOOD_NIGHT_DESIGN, scale),
 });
 
-/** The size the picture keeps at a Maßstab: from its least to its design, then growing with the Maßstab. */
-const pictureAt = (stage: keyof typeof PICTURE, scale: number): MeasuredBox => {
-    const { least, design } = PICTURE[stage];
-    const share = (scale - LEAST) / (1 - LEAST);
-    const at = (key: keyof MeasuredBox): number =>
-        scale < 1 ? least[key] + (design[key] - least[key]) * share : design[key] * scale;
-    return { width: at('width'), height: at('height') };
-};
-
 /** How the parts of Voll stand. */
 export interface GoodNightLayout {
     /** Whether the Kartenkopf has its symbol. */
@@ -148,7 +140,7 @@ const vollArrangement = (
     need: scale => {
         const { head, parts } = sizesAt(scale);
         const { spacing, textLine } = measures;
-        const picture = pictureAt('voll', scale);
+        const picture = pictureAt(PICTURE.voll, scale, LEAST);
         const kartenkopf = kartenkopfNeed(
             head,
             { form: 'zeile', symbol, secondLine: true, chips: [headLines ? UNSHORTENED_CHIP : null], lines: headLines },
@@ -181,7 +173,7 @@ const einfachArrangement = ({ measures = STANDARD_THEME_MEASURES }: GoodNightInp
     need: scale => {
         const { parts } = sizesAt(scale);
         const { spacing, textLine } = measures;
-        const picture = pictureAt('einfach', scale);
+        const picture = pictureAt(PICTURE.einfach, scale, LEAST);
         const words = Math.max(textWidth(CHARS.wordPart, parts.simpleWord), picture.width * SIMPLE_WORDS_SHARE);
         return {
             width: words * (1 + 1 / SIMPLE_WORDS_SHARE) + parts.simpleGapUnits * spacing,

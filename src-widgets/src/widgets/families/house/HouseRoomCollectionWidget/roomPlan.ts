@@ -10,6 +10,7 @@
  * of a finger at every Maßstab. Measures named `…Units` are in the theme's spacing units, the others in px. Pure; no
  * component.
  */
+import { pictureAt } from '@/widgets/families/house/shared/pictureNeed';
 import { CONTROL_EDGE } from '@/widgets/families/shared/controlEdge';
 import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
 import {
@@ -107,15 +108,6 @@ const sizesAt = (scale: number): RoomSizes => ({
     parts: scaled(ROOM_DESIGN, scale),
 });
 
-/** The size the window keeps at a Maßstab: from its least to its design, then growing with the Maßstab. */
-const pictureAt = (stage: keyof typeof PICTURE, scale: number): MeasuredBox => {
-    const { least, design } = PICTURE[stage];
-    const share = (scale - LEAST) / (1 - LEAST);
-    const at = (key: keyof MeasuredBox): number =>
-        scale < 1 ? least[key] + (design[key] - least[key]) * share : design[key] * scale;
-    return { width: at('width'), height: at('height') };
-};
-
 /** How the parts of Voll stand. */
 export interface RoomLayout {
     /** Whether the Kartenkopf has its symbol. */
@@ -151,7 +143,7 @@ const vollArrangement = (
     need: scale => {
         const { head, parts } = sizesAt(scale);
         const gap = parts.gapUnits * measures.spacing;
-        const picture = pictureAt('voll', scale);
+        const picture = pictureAt(PICTURE.voll, scale, LEAST);
         const kartenkopf = kartenkopfNeed(
             head,
             {
@@ -200,7 +192,7 @@ const einfachArrangement = ({ measures = STANDARD_THEME_MEASURES }: RoomInput): 
     need: scale => {
         const { parts } = sizesAt(scale);
         const { spacing, textLine } = measures;
-        const picture = pictureAt('einfach', scale);
+        const picture = pictureAt(PICTURE.einfach, scale, LEAST);
         return {
             width: picture.width + parts.simpleGapUnits * spacing + simpleColumn(parts, spacing),
             height: Math.max(

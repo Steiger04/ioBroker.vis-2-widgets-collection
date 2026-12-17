@@ -12,6 +12,7 @@ import { countedText } from '@/widgets/families/shared/countedText';
 import type { House } from '@/widgets/families/house/shared/House';
 import { doubtTexts } from '@/widgets/families/house/shared/houseBrief';
 import { OPEN_KINDS, type KindCount, type OpenKind } from '@/widgets/families/house/shared/houseSituation';
+import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
 
 /** A counter: its label and what it counts. */
 export interface HouseCounter {
@@ -26,9 +27,6 @@ export interface HouseCounter {
     /** Whether something of it can not be relied on, which the short value leaves out. */
     readonly unsure: boolean;
 }
-
-/** What stands for a count nobody knows. */
-const UNKNOWN = '–';
 
 /** No device of a Geräteart. */
 const NONE: KindCount = { total: 0, open: 0, unreadable: 0, unknown: 0, unconfirmed: 0 };

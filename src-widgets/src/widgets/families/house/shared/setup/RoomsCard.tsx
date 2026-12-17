@@ -17,7 +17,8 @@ import { InfoBox } from '@/core/ui/controls';
 import SectionCard from '@/core/ui/SectionCard';
 import { translate } from '@/core/util/translate';
 import type { DeviceKind, DeviceList, HouseRoom } from '../deviceList';
-import { devicesText, KIND_LOOKS } from './deviceKinds';
+import { KIND_LOOKS } from '../kindLooks';
+import { devicesText } from './deviceKinds';
 import DeviceRow from './DeviceRow';
 import {
     DEVICE_KINDS,
