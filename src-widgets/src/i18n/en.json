@@ -2510,7 +2510,7 @@
     "house_spur_zuletzt": "Most recently:",
     "house_spur_abspielen": "Play the last 24 hours",
     "house_spur_anhalten": "Stop",
-    "house_spur_stunde_weiter": "One hour on",
+    "house_spur_stunde_weiter": "One hour forward",
     "house_spur_nichts": "Nothing to trace",
     "house_spur_nichts_text": "The device list holds no lamp, no window and no lock. Add them under “Set up house” in the attributes.",
     "house_room_collection_widget": "Room",

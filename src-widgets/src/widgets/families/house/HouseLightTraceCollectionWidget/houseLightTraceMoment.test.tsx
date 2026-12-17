@@ -212,8 +212,8 @@ describe('playing the day', () => {
         const { container } = await mount();
 
         expect(button(container, 'Play the last 24 hours')).toBeNull();
-        click(button(container, 'One hour on'));
-        click(button(container, 'One hour on'));
+        click(button(container, 'One hour forward'));
+        click(button(container, 'One hour forward'));
         await pass(1000);
 
         expect(time(container)).toBe('11:40 PM');

@@ -79,7 +79,7 @@ import { ANLAGE_WTH2, heatingTestDevices, NEUTRAL_PAIR_DEVICE } from '@/testing/
 import { loadWidgetClass } from '@/testing/loadWidgetClass';
 import { fieldDefaultOf } from '@/testing/widgetReading';
 import { I18N_PREFIX } from '@/core/util/translate';
-import { datetimeWidgets, familyWidgets, type heatingWidgets, widgetFolder } from '@/widgetsRegistry';
+import { datetimeWidgets, familyWidgets, type heatingWidgets, houseWidgets, widgetFolder } from '@/widgetsRegistry';
 import { fieldRulesOf, usableWidgetData, type FieldRule } from '@/core/util/usableWidgetData';
 import {
     isWidgetFrameKey,
@@ -1254,6 +1254,43 @@ describe.each(datetimeWidgets)('%s: its KI-Leitfaden explains the fields', name 
             ids.includes('termine'),
         );
         expect(Object.keys(example).filter(key => ids.includes(key))).toEqual([]);
+    });
+});
+
+// The devices of the house set stand in the device list of the installation, which the assistant never writes
+// (ADR-0147): its KI-Leitfaden sends the user to the window that does.
+describe.each(houseWidgets)('%s: its KI-Leitfaden sends the user to „Haus einrichten“', name => {
+    const guide = (): string => guideFieldsOf(describedFields(infos.get(name)!, I18N_PREFIX))[0]?.label ?? '';
+
+    it('says that it takes no state ID, and that the devices belong into the window', () => {
+        expect(guide()).toContain('It needs no state ID and takes none');
+        expect(guide()).toContain('one device list for the whole installation');
+        expect(guide()).toMatch(/Never look for devices for it(?: and|,) never write that list/);
+        expect(guide()).toContain('opened from the attributes of this widget');
+        expect(guide()).toContain(`"${en.house_setup}"`);
+        expect(guide()).toContain(`"${en.house_nicht_eingerichtet}"`);
+    });
+
+    it('names every field of its own, and quotes nothing but keys, values and texts of the interface', () => {
+        const info = infos.get(name)!;
+        const described = describedFields(info, I18N_PREFIX);
+        const own = describedFields(
+            { ...info, visAttrs: info.visAttrs.filter(group => group.name !== 'common') },
+            I18N_PREFIX,
+        ).filter(field => field.name && field.type !== 'custom');
+        const words = quotedOf(guide());
+        const known = new Set<unknown>([
+            info.visSet,
+            ...described.flatMap(field => [field.name, ...(field.options ?? [])]),
+            ...Object.values(en),
+            // What the field of the room must not be given.
+            'enum.rooms.kitchen',
+        ]);
+
+        expect(own.length).toBeGreaterThan(0);
+        expect(own.map(field => field.name).filter(field => !words.includes(field!))).toEqual([]);
+        expect(words.filter(word => !known.has(word))).toEqual([]);
+        expect(guide()).toContain(`the widget set "${info.visSet}"`);
     });
 });
 
