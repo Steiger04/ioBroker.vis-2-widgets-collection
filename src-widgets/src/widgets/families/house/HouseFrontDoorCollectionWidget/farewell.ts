@@ -33,7 +33,7 @@ export interface Farewell {
     readonly word: string;
     /** What is open, where, and who is not readable; may be empty. */
     readonly text: string;
-    /** The same in a line. */
+    /** The same in brief. */
     readonly line: string;
 }
 
@@ -79,8 +79,15 @@ function waitText(house: Extract<House, { kind: 'list' }>, silent: HouseOperatio
 export function farewellOf(house: House, silent: HouseOperation['silent'], lang: string): Farewell {
     const brief = houseBrief(house, lang).line.text;
     if (house.kind === 'list' && house.situation.smoke.length) {
-        const text = `${smokeText(house.situation.smoke)}. ${translate('house_ruf_draussen', house.list.emergencyNumber)}`;
-        return { says: 'smoke', word: translate('house_raus_hier'), text, line: text };
+        const where = smokeText(house.situation.smoke);
+        const call = translate('house_ruf_draussen', house.list.emergencyNumber);
+        // Where there is room for a line or two the number is not the part that is cut off.
+        return {
+            says: 'smoke',
+            word: translate('house_raus_hier'),
+            text: `${where}. ${call}`,
+            line: `${call} ${where}`,
+        };
     }
     const message = houseMessage(house) ?? nothingToWatch(house);
     if (message) {

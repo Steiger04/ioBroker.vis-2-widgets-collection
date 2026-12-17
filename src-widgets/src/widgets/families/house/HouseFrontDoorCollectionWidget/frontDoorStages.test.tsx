@@ -51,6 +51,13 @@ describe('Einfach', () => {
         expect(textOf(container, '[data-house-farewell-text]')).toBe('1 window · Front door · 1 light · Incomplete');
     });
 
+    it('names the emergency number before the rooms, which may be many', async () => {
+        const { container } = await mount({ box: EINFACH, values: { ...LEAVING, 'demo.0.detector': true } });
+
+        expect(textOf(container, '[data-house-word]')).toBe('Get out');
+        expect(textOf(container, '[data-house-farewell-text]')).toBe('Call 112 once you are outside. Smoke: Galley');
+    });
+
     it('opens the whole widget from its picture', async () => {
         const { container, server } = await mount({ box: EINFACH });
         const picture = container.querySelector<HTMLElement>('button[data-house-picture]')!;
@@ -76,7 +83,7 @@ describe('the tile', () => {
     it.each<[string, HouseScene, string[]]>([
         ['what is open', {}, ['One moment', '1 window open']],
         ['smoke', { values: { ...LEAVING, 'demo.0.detector': true } }, ['Smoke', 'Galley']],
-        ['„Geh ruhig“', { values: {} }, ['You can go', 'Everything closed, everything off']],
+        ['„Geh ruhig“', { values: {} }, ['You can go', 'All closed']],
         ['what is not readable', { values: { 'demo.0.lock': undefined } }, ['–', '1 not readable']],
         [
             'nothing of a door there is none of',

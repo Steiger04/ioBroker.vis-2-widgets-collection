@@ -250,8 +250,8 @@ export default function HouseFrontDoorContent(): ReactElement {
             typeName={typeName}
             dialogSize={HOUSE_FRONT_DOOR_START.dialogSize}
             dialogContentHeight={area => houseFrontDoorDialogHeight(area, { measures })}
-            // What the house is calm with, the list may have no lock for.
-            tile={farewell.says === 'calm' ? { ...tile, line: { text: farewell.line } } : tile}
+            // „Alles zu“ speaks of a door as well.
+            tile={farewell.says === 'calm' && !second ? { ...tile, line: { text: farewell.line } } : tile}
             renderStage={(stage, box, dialog) => {
                 const { sizes, symbol, undo } = houseFrontDoorPlan(stage, box, { measures });
                 const { head, parts } = sizes;
