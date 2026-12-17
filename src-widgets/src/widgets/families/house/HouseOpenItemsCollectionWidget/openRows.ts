@@ -75,7 +75,8 @@ function waterRows(
         kind: 'bed',
         because,
         title: translate('house_reihe_wasser', gardenName(device)),
-        detail: [room?.name.trim(), state].filter(Boolean).join(' · '),
+        // The room last: what is wrong is not the part that is cut off.
+        detail: [state, room?.name.trim()].filter(Boolean).join(' · '),
         ...(room ? { room: room.id } : {}),
         ...(because === 'settled'
             ? {}

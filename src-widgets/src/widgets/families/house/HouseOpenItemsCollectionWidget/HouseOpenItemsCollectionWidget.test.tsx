@@ -229,7 +229,7 @@ describe('water nobody may overlook', () => {
             values: LAMPS_ON,
         });
         expect(titles()).toEqual(['Herbs water', 'Galley light', 'Library light']);
-        expect(detail(row('Herbs water'))).toMatch(/^Porch · Running since 11:29.* · too long$/);
+        expect(detail(row('Herbs water'))).toMatch(/^Running since 11:29.* · too long · Porch$/);
         expect(text('[data-house-list]')).not.toContain('Nothing to do');
         const stop = button('Herbs water')!;
         expect(stop.textContent).toBe('Stop');
@@ -238,11 +238,11 @@ describe('water nobody may overlook', () => {
         await tap(stop);
         expect(written()).toEqual([['demo.0.herbs.halt', true]]);
         // Told is not done: it is off only when the valve says so.
-        expect(detail(row('Herbs water'))).toMatch(/^Porch · Closing … · Running since .* · too long$/);
+        expect(detail(row('Herbs water'))).toMatch(/^Closing … · Running since .* · too long · Porch$/);
         expect(button('Herbs water')!.getAttribute('aria-disabled')).toBe('true');
 
         await server.report('demo.0.herbs.valve', false);
-        expect(detail(row('Herbs water'))).toBe('Porch · Off');
+        expect(detail(row('Herbs water'))).toBe('Off · Porch');
         expect(button('Herbs water')).toBeNull();
         await pass(4_000);
         expect(titles()).toEqual(['Galley light', 'Library light']);
@@ -260,7 +260,7 @@ describe('water nobody may overlook', () => {
         await tap(button('Herbs water')!);
         await pass(2 * MINUTE);
         expect(titles()).toEqual(['Herbs water']);
-        expect(detail(row('Herbs water'))).toBe('Porch · No response · may still be running');
+        expect(detail(row('Herbs water'))).toBe('No response · may still be running · Porch');
         await tap(button('Herbs water')!);
         expect(written()).toEqual([
             ['demo.0.herbs.halt', true],
@@ -271,7 +271,7 @@ describe('water nobody may overlook', () => {
     it('names a valve that reports nothing readable, and stops it', async () => {
         const { titles, row, button, written } = await garden([[bed('herbs'), 'stuck', 1]]);
         expect(titles()).toEqual(['Herbs water']);
-        expect(detail(row('Herbs water'))).toBe('Porch · Reports nothing readable');
+        expect(detail(row('Herbs water'))).toBe('Reports nothing readable · Porch');
         await tap(button('Herbs water')!);
         expect(written()).toEqual([['demo.0.herbs.halt', true]]);
     });
