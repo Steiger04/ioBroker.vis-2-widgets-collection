@@ -78,7 +78,7 @@ function lineOf(
     if (isNow && house.kind === 'list' && !house.situation.current) {
         return translate('house_keine_verbindung');
     }
-    return trace ? momentLine(house, trace.lanes, at) : translate('house_wird_gelesen');
+    return trace ? momentLine(trace, at) : translate('house_wird_gelesen');
 }
 
 /**

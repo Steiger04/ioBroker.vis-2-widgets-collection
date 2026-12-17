@@ -21,7 +21,7 @@ export interface HouseMainAction {
 
 /** Whether every lamp that goes out with the others has reported that it is out, and every lock that it is locked. */
 function allIsOff(house: House): boolean {
-    if (house.kind !== 'list' || house.newer || house.dropped || !house.situation.current) {
+    if (house.kind !== 'list' || house.situation.incomplete || !house.situation.current) {
         return false;
     }
     const { light, lock } = house.situation.counts;

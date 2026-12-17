@@ -34,8 +34,8 @@ const openText: Readonly<Record<OpenKind, (count: number, lang: string) => strin
 };
 
 /** The line and the chip of a house whose devices are known. */
-function situationTexts(situation: HouseSituation, complete: boolean, lang: string): Pick<HouseTexts, 'line' | 'chip'> {
-    const { current, smoke, open, counts, unreadable, unconfirmed, loading, calm } = situation;
+function situationTexts(situation: HouseSituation, lang: string): Pick<HouseTexts, 'line' | 'chip'> {
+    const { current, smoke, open, counts, unreadable, unconfirmed, incomplete, loading, calm } = situation;
     if (smoke.length) {
         return { line: smokeText(smoke), chip: { text: translate('house_rauch'), tone: 'störung' } };
     }
@@ -64,7 +64,7 @@ function situationTexts(situation: HouseSituation, complete: boolean, lang: stri
     if (loading) {
         return { line: translate('house_wird_gelesen') };
     }
-    if (!complete) {
+    if (incomplete) {
         return { line: '', chip: { text: translate('house_unvollstaendig'), tone: 'hinweis' } };
     }
     return calm
@@ -103,11 +103,10 @@ export function houseTexts(house: House, lang: string): HouseTexts {
         case 'missing':
             return { ...shared, ...notSetUp() };
         case 'list': {
-            const { list, newer, dropped, situation } = house;
-            const complete = !newer && !dropped;
+            const { list, situation } = house;
             return {
                 ...shared,
-                ...(!list.devices.length && complete ? notSetUp() : situationTexts(situation, complete, lang)),
+                ...(list.devices.length || situation.incomplete ? situationTexts(situation, lang) : notSetUp()),
             };
         }
     }

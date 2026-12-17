@@ -221,6 +221,12 @@ describe('a house without a lock', () => {
         expect(next()!.textContent).toBe('1 lamp has confirmed nothing');
     });
 
+    it('does not say that all is off on a list with gaps', async () => {
+        const { next } = await show({ list: { ...NO_LOCK, version: 2 } });
+
+        expect(next()!.textContent).toBe('Incomplete');
+    });
+
     it('does not say that all is off while a lamp is not readable', async () => {
         const { next } = await show({ list: NO_LOCK, values: { 'demo.0.lantern': undefined } });
 

@@ -54,7 +54,7 @@ export function houseMessage(house: House): HouseMessage | undefined {
         case 'missing':
             return { title: translate('house_nicht_eingerichtet'), text: translate('house_einrichten_weg') };
         case 'list': {
-            const { list, newer, dropped, situation } = house;
+            const { list, situation } = house;
             if (situation.smoke.length) {
                 return {
                     title: smokeText(situation.smoke),
@@ -62,7 +62,7 @@ export function houseMessage(house: House): HouseMessage | undefined {
                     alarm: true,
                 };
             }
-            return list.devices.length || newer || dropped ? undefined : houseMessage({ kind: 'missing' });
+            return list.devices.length || situation.incomplete ? undefined : houseMessage({ kind: 'missing' });
         }
     }
 }

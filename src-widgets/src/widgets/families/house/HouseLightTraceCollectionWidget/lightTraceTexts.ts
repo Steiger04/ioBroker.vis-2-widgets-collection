@@ -3,12 +3,12 @@
  *
  * @module widgets/families/house/HouseLightTraceCollectionWidget/lightTraceTexts
  * @remarks
- * Guard rail „no false reassurance“: that no light is on is said only of a moment every lamp is known of; whoever is
- * not known is named. Pure but for the translation.
+ * Guard rail „no false reassurance“: that no light is on is said only of a moment every lamp is known of, and never on
+ * a device list with gaps; whoever is not known is named. Pure but for the translation.
  */
 import { translate } from '@/core/util/translate';
 import type { House } from '@/widgets/families/house/shared/House';
-import { houseBrief } from '@/widgets/families/house/shared/houseBrief';
+import { doubtTexts, houseBrief } from '@/widgets/families/house/shared/houseBrief';
 import { UNKNOWN, type HouseTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import { deviceName } from '@/widgets/families/house/shared/operationTexts';
 import type { HouseSituation } from '@/widgets/families/house/shared/houseSituation';
@@ -37,6 +37,12 @@ const MOMENT_TEXTS = {
     },
 } as const;
 
+/** What there is of the day: its lanes, and whether the device list they come from has gaps. */
+export interface Traced {
+    readonly lanes: readonly Lane[];
+    readonly incomplete: boolean;
+}
+
 /** „Licht: Küche, Bad · nicht bekannt: Flur“. */
 function kindText(kind: 'light' | 'window', { open, unknown }: MomentOfKind): string {
     const texts = MOMENT_TEXTS[kind];
@@ -52,21 +58,23 @@ function kindText(kind: 'light' | 'window', { open, unknown }: MomentOfKind): st
 /**
  * What the lanes say of a moment: the light, the windows and the front door, as far as there are any.
  *
- * @param lanes - The lanes.
+ * @param trace - What there is of the day.
+ * @param trace.lanes - The lanes.
+ * @param trace.incomplete - Whether the device list has gaps.
  * @param at - The moment.
  * @returns The texts, in this order.
  */
-export function momentTexts(lanes: readonly Lane[], at: number): readonly string[] {
+export function momentTexts({ lanes, incomplete }: Traced, at: number): readonly string[] {
     const { light, window, door } = momentOf(lanes, at);
+    // On a list with gaps the good ends are left out: what is missing in it may have been on or open.
+    const isSaid = ({ open, unknown }: MomentOfKind): boolean => !incomplete || open.length + unknown.length > 0;
     return [
-        ...(lanes.some(lane => lane.light) ? [kindText('light', light)] : []),
-        ...(lanes.some(lane => lane.window) ? [kindText('window', window)] : []),
-        ...(door ? [doorText(door)] : []),
+        ...(lanes.some(lane => lane.light) && isSaid(light) ? [kindText('light', light)] : []),
+        ...(lanes.some(lane => lane.window) && isSaid(window) ? [kindText('window', window)] : []),
+        ...(door && !(incomplete && door === 'locked') ? [doorText(door)] : []),
+        ...doubtTexts({ incomplete }),
     ];
 }
-
-/** Whether the device list holds entries nobody can use: then nobody knows of all lamps and windows. */
-const isIncomplete = (house: House): boolean => house.kind === 'list' && (house.newer || house.dropped > 0);
 
 /** What a lane says aloud of one of its tracks. */
 const TRACK_TEXTS = {
@@ -104,16 +112,15 @@ function firstOf(lanes: readonly Lane[], at: number): { readonly kind: TrackKind
 /**
  * The line of the Kartenkopf for a moment.
  *
- * @param house - The house.
- * @param lanes - The lanes; at least one.
+ * @param trace - What there is of the day.
  * @param at - The moment.
  * @returns The light, without a lamp the windows, else the front door.
  */
-export function momentLine(house: House, lanes: readonly Lane[], at: number): string {
-    const { open, unknown } = firstOf(lanes, at);
-    return isIncomplete(house) && !open.length && !unknown.length
+export function momentLine(trace: Traced, at: number): string {
+    const { open, unknown } = firstOf(trace.lanes, at);
+    return trace.incomplete && !open.length && !unknown.length
         ? translate('house_unvollstaendig')
-        : momentTexts(lanes, at)[0];
+        : momentTexts(trace, at)[0];
 }
 
 /**
@@ -137,9 +144,9 @@ export function traceTile(house: House, lanes: readonly Lane[] | undefined, now:
         return { value: UNKNOWN, line: { text: translate('house_spur_nichts') } };
     }
     const { kind, open, unknown } = firstOf(lanes, now);
-    const incomplete = isIncomplete(house);
+    const { incomplete } = house.situation;
     if (!open.length && (unknown.length || incomplete)) {
-        return { value: UNKNOWN, line: { text: momentLine(house, lanes, now), message: 'hinweis' } };
+        return { value: UNKNOWN, line: { text: momentLine({ lanes, incomplete }, now), message: 'hinweis' } };
     }
     if (kind === 'door') {
         return {
@@ -149,7 +156,7 @@ export function traceTile(house: House, lanes: readonly Lane[] | undefined, now:
     }
     const doubts = [
         ...(unknown.length ? [translate('house_spur_unbekannt', names(unknown))] : []),
-        ...(incomplete ? [translate('house_unvollstaendig')] : []),
+        ...doubtTexts({ incomplete }),
     ];
     return {
         value: countedText(kind === 'light' ? 'house_an' : 'house_offen', open.length, lang),
@@ -169,8 +176,9 @@ const dateAt = (at: number, zone: string): string =>
 /**
  * A moment of the day as it is read aloud: „gestern 23:10. Licht: Küche. Alle Fenster zu“.
  *
- * @param trace - The lanes, the day and its zone.
+ * @param trace - What there is of the day, and its zone.
  * @param trace.lanes - The lanes.
+ * @param trace.incomplete - Whether the device list has gaps.
  * @param trace.span - The day.
  * @param trace.zone - The zone.
  * @param at - The moment.
@@ -178,7 +186,7 @@ const dateAt = (at: number, zone: string): string =>
  * @returns The text.
  */
 export function spokenMoment(
-    { lanes, span, zone }: { readonly lanes: readonly Lane[]; readonly span: Span; readonly zone: string },
+    { lanes, incomplete, span, zone }: Traced & { readonly span: Span; readonly zone: string },
     at: number,
     lang: string,
 ): string {
@@ -189,7 +197,7 @@ export function spokenMoment(
             : dateAt(at, zone) === dateAt(span.end, zone)
               ? time
               : `${new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(-1, 'day')} ${time}`;
-    return [when, ...momentTexts(lanes, at)].join('. ');
+    return [when, ...momentTexts({ lanes, incomplete }, at)].join('. ');
 }
 
 /** Why nobody knows. */
@@ -261,8 +269,16 @@ export function drawnStretches(track: Track, kind: TrackKind): readonly DrawnStr
     return drawn;
 }
 
+/** The day a lane is of, and whether the device list has gaps. */
+type DayOfLane = Pick<Traced, 'incomplete'> & { readonly span: Span; readonly zone: string };
+
 /** „Licht an 06:30–07:10, seit 18:00“. */
-function trackText(lane: Lane, kind: TrackKind, { end }: Span, time: (at: number) => string): string | undefined {
+function trackText(
+    lane: Lane,
+    kind: TrackKind,
+    { span: { end }, incomplete }: DayOfLane,
+    time: (at: number) => string,
+): string | undefined {
     const track = lane[kind];
     if (!track) {
         return undefined;
@@ -277,31 +293,27 @@ function trackText(lane: Lane, kind: TrackKind, { end }: Span, time: (at: number
         ...(open.length > READ_ALOUD ? [translate('house_spur_zuletzt')] : []),
         ...(periods.length ? [translate(is, periods.join(', '))] : []),
     ].join(' ');
+    const named = (why: string): string => (about ? translate(about, why) : why);
     if (open.length === drawn.length) {
-        return said || translate(never);
+        // Something that is missing in the list may have been on or open.
+        return said || (incomplete ? named(translate('house_unvollstaendig')) : translate(never));
     }
     const reasons = lane.gaps.filter(({ device }) => (kind === 'door' ? 'lock' : kind) === device.kind);
     const unknown = reasons.length
         ? [...new Set(reasons.map(({ why }) => silenceText(why)))].join(', ')
         : translate('house_spur_teils_unbekannt');
-    return said ? `${said}, ${unknown}` : about ? translate(about, unknown) : unknown;
+    return said ? `${said}, ${unknown}` : named(unknown);
 }
 
 /**
  * A lane as it is read aloud.
  *
  * @param lane - The lane.
- * @param trace - The day and its zone.
- * @param trace.span - The day.
- * @param trace.zone - The zone.
+ * @param day - The day and its zone.
  * @param lang - The language.
  * @returns The text: „Küche: Licht an 06:30–07:10. Fenster nie offen“.
  */
-export function laneText(
-    lane: Lane,
-    { span, zone }: { readonly span: Span; readonly zone: string },
-    lang: string,
-): string {
-    const said = TRACK_KINDS.map(kind => trackText(lane, kind, span, at => timeText(at, zone, lang)));
+export function laneText(lane: Lane, day: DayOfLane, lang: string): string {
+    const said = TRACK_KINDS.map(kind => trackText(lane, kind, day, at => timeText(at, day.zone, lang)));
     return `${laneName(lane)}: ${said.filter(Boolean).join('. ')}`;
 }

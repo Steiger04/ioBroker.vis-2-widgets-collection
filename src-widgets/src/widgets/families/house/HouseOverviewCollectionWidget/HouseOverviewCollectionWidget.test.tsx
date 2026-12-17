@@ -258,7 +258,18 @@ describe('why there is no house to show', () => {
         expect(chips(container)).toEqual(['Incomplete']);
         expect(line(container)).not.toBe('Everything closed, everything off');
         expect(container.textContent).toContain('1 entry of the device list is unusable and missing here.');
-        expect(counters(container)[0]).toEqual(['Windows', 'all 2 closed']);
+        // What is missing may be a window, a lock or a lamp.
+        expect(counters(container)).toEqual([
+            ['Windows', 'Incomplete'],
+            ['Front door', 'Incomplete'],
+            ['Light', 'Incomplete'],
+        ]);
+    });
+
+    it('counts what is open on such a list, and says beside it that it is not all', async () => {
+        const { container } = await mount({ list: { ...DEMO_HOUSE, version: 2 }, values: { 'demo.0.porthole': 2 } });
+
+        expect(counters(container)[0]).toEqual(['Windows · Incomplete', '1 open']);
     });
 });
 

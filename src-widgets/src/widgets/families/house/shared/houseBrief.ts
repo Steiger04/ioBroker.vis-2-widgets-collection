@@ -29,7 +29,7 @@ export interface HouseBrief {
 /** What keeps the good end of some devices from being certain. */
 export interface Doubts {
     /** How many report nothing readable. */
-    readonly unreadable: number;
+    readonly unreadable?: number;
     /** How many lamps have confirmed nothing. */
     readonly unconfirmed?: number;
     /** Whether the list itself has gaps. */
@@ -90,9 +90,8 @@ const unknown = (text: string, message?: Hint['message']): HouseBrief => ({
 
 /** The Lage of a house whose devices are known. */
 function briefOf(house: Extract<House, { kind: 'list' }>, lang: string): HouseBrief {
-    const { list, newer, dropped, situation } = house;
-    const { smoke, current, open, counts, unreadable, unconfirmed, loading, calm } = situation;
-    const incomplete = newer || dropped > 0;
+    const { list, situation } = house;
+    const { smoke, current, open, counts, unreadable, unconfirmed, incomplete, loading, calm } = situation;
     if (!list.devices.length && !incomplete) {
         return unknown(translate('house_nicht_eingerichtet'));
     }

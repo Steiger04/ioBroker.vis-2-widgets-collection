@@ -4,8 +4,8 @@
  *
  * @module widgets/families/house/HouseOverviewCollectionWidget/houseOverviewTexts
  * @remarks
- * Guard rail „no false reassurance“: a counter says that all of its devices are closed only when each has said so, and
- * how many it heard. Pure but for the translation.
+ * Guard rail „no false reassurance“: a counter says that all of its devices are closed only when each has said so and
+ * the list names them all, and how many it heard. Pure but for the translation.
  */
 import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
@@ -23,7 +23,7 @@ export interface HouseCounter {
     readonly value: string;
     /** The value where there is room for a few letters only. */
     readonly short: string;
-    /** Whether a device of it can not be relied on, which the short value leaves out. */
+    /** Whether something of it can not be relied on, which the short value leaves out. */
     readonly unsure: boolean;
 }
 
@@ -79,12 +79,13 @@ const closedShort: Readonly<Record<OpenKind, (total: number, lang: string) => st
  * @param kind - Its Geräteart.
  * @param count - What its devices report.
  * @param known - Whether that is what holds now; without it nothing is counted.
+ * @param incomplete - Whether the list has gaps: then they are not all of their kind.
  * @param lang - The language.
  * @returns The counter.
  */
-function counterOf(kind: OpenKind, count: KindCount, known: boolean, lang: string): HouseCounter {
+function counterOf(kind: OpenKind, count: KindCount, known: boolean, incomplete: boolean, lang: string): HouseCounter {
     const { total, open, unknown } = count;
-    const doubts = doubtTexts(count);
+    const doubts = doubtTexts({ ...count, incomplete });
     const name = nameOf[kind](total);
     const says = (value: string, short = value): HouseCounter => ({
         kind,
@@ -97,9 +98,6 @@ function counterOf(kind: OpenKind, count: KindCount, known: boolean, lang: strin
     if (!known) {
         return says(UNKNOWN);
     }
-    if (!total) {
-        return says(translate('house_kein_geraet'));
-    }
     if (open) {
         return {
             ...says(openCount[kind](count, lang), openShort[kind](count, lang)),
@@ -108,6 +106,9 @@ function counterOf(kind: OpenKind, count: KindCount, known: boolean, lang: strin
     }
     if (doubts.length) {
         return { ...says(doubts.join(' · '), UNKNOWN), unsure: true };
+    }
+    if (!total) {
+        return says(translate('house_kein_geraet'));
     }
     return unknown ? says(UNKNOWN) : says(closedCount[kind](total, lang), closedShort[kind](total, lang));
 }
@@ -121,8 +122,10 @@ function counterOf(kind: OpenKind, count: KindCount, known: boolean, lang: strin
  */
 export function houseCounters(house: House, lang: string): HouseCounter[] {
     const isList = house.kind === 'list';
-    const isEmpty =
-        house.kind === 'missing' || (isList && !house.list.devices.length && !house.newer && !house.dropped);
+    const isEmpty = house.kind === 'missing' || (isList && !house.list.devices.length && !house.situation.incomplete);
     const known = isEmpty || (isList && house.situation.current);
-    return OPEN_KINDS.map(kind => counterOf(kind, (isList && house.situation.counts[kind]) || NONE, known, lang));
+    const incomplete = isList && house.situation.incomplete;
+    return OPEN_KINDS.map(kind =>
+        counterOf(kind, (isList && house.situation.counts[kind]) || NONE, known, incomplete, lang),
+    );
 }

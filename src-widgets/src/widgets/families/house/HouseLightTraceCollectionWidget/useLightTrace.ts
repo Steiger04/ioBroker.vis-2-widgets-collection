@@ -18,6 +18,8 @@ export interface LightTrace {
     /** The zone of the device. */
     readonly zone: string;
     readonly lanes: readonly Lane[];
+    /** Whether the device list has gaps: then they are not all there is. */
+    readonly incomplete: boolean;
 }
 
 /**
@@ -48,6 +50,7 @@ export function useLightTrace(connection: RecordingConnection): LightTrace | und
     }, [connection, situation]);
 
     const rooms = list?.rooms;
+    const incomplete = !!situation?.incomplete;
     const zone = now?.zone;
     // The clock is read by the minute; what was reported within it lies in the span as well.
     const end = now && trace && Math.max(now.at, trace.at + SECOND);
@@ -56,6 +59,6 @@ export function useLightTrace(connection: RecordingConnection): LightTrace | und
             return undefined;
         }
         const span = { start: end - DAY, end };
-        return { span, zone, lanes: lanesOf(rooms, trace.known, span) };
-    }, [rooms, trace, end, zone]);
+        return { span, zone, incomplete, lanes: lanesOf(rooms, trace.known, span) };
+    }, [rooms, incomplete, trace, end, zone]);
 }

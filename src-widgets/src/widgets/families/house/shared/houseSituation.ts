@@ -111,6 +111,11 @@ export interface HouseSituation {
     readonly unreadable: readonly DeviceSituation[];
     /** The lamps that were told to be off and have confirmed nothing; not those that „stay on“. */
     readonly unconfirmed: readonly DeviceSituation[];
+    /**
+     * Whether the list is known only in part: it is of a newer version, or has entries nobody can use. What is missing
+     * may be open, so nothing is said to be closed or off as a whole.
+     */
+    readonly incomplete: boolean;
     /** Whether a device has not answered yet. */
     readonly loading: boolean;
     /** Whether the answers are of now; without a connection they are the last ones known. */
@@ -286,6 +291,7 @@ export function houseSituation(
     const smoke = ofKind('smoke').filter(({ state }) => state === 'smoke');
     const unreadable = devices.filter(isUnreadable);
     const unconfirmed = devices.filter(isUnconfirmed);
+    const incomplete = newer || dropped > 0;
     const loading = devices.some(({ pending }) => pending);
     return {
         devices,
@@ -294,12 +300,12 @@ export function houseSituation(
         smoke,
         unreadable,
         unconfirmed,
+        incomplete,
         loading,
         current,
         calm:
             current &&
-            !newer &&
-            !dropped &&
+            !incomplete &&
             !loading &&
             !unreadable.length &&
             !unconfirmed.length &&

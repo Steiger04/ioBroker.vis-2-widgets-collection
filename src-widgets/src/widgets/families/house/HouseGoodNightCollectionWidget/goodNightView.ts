@@ -64,8 +64,7 @@ function moonShare(house: House): number {
     if (house.kind !== 'list') {
         return 0;
     }
-    const { newer, dropped, situation } = house;
-    const { calm, current, smoke, open, unreadable, unconfirmed, devices } = situation;
+    const { calm, current, smoke, open, unreadable, unconfirmed, incomplete, devices } = house.situation;
     if (calm) {
         return 1;
     }
@@ -74,7 +73,7 @@ function moonShare(house: House): number {
         unreadable.length +
         unconfirmed.length +
         devices.filter(({ pending }) => pending).length +
-        (newer || dropped ? 1 : 0);
+        (incomplete ? 1 : 0);
     if (!current || smoke.length || !left) {
         return 0;
     }
@@ -94,10 +93,10 @@ const openWhere = (some: readonly DeviceSituation[], lang: string): string =>
 
 /** The words for a house whose devices are known. */
 function wordsOf(
-    { newer, dropped, situation }: Extract<House, { kind: 'list' }>,
+    { situation }: Extract<House, { kind: 'list' }>,
     { plan, countdown, busy, lang }: { plan: ActionPlan | undefined; countdown: string; busy: boolean; lang: string },
 ): GoodNightWords {
-    const { calm, current, open, unreadable, unconfirmed, loading } = situation;
+    const { calm, current, open, unreadable, unconfirmed, incomplete, loading } = situation;
     const same = (word: string, line: string): GoodNightWords => ({ word: translate(word), line, short: line });
     if (!current) {
         return same('house_nacht_unklar', translate('house_keine_verbindung'));
@@ -105,7 +104,6 @@ function wordsOf(
     if (calm) {
         return same('house_nacht_schlaf_gut', translate('house_alles_zu'));
     }
-    const incomplete = newer || dropped > 0;
     const doubts = joined(
         ...doubtTexts({ unreadable: unreadable.length, unconfirmed: unconfirmed.length, incomplete }),
     );
@@ -132,7 +130,7 @@ function wordsOf(
     if (doubts) {
         return {
             word: translate('house_nacht_unklar'),
-            line: joined(...doubtfulDevices(situation, lang), ...doubtTexts({ unreadable: 0, incomplete }), tap),
+            line: joined(...doubtfulDevices(situation, lang), ...doubtTexts({ incomplete }), tap),
             short: joined(doubts, tapShort),
         };
     }

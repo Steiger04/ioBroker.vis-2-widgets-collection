@@ -6,7 +6,8 @@
  * @remarks
  * Several devices make one state: a room is lit as soon as one lamp burns, also one that „stays on“; its window is
  * as open as the most open one; one detector is enough for smoke. The good end of each — off, closed, no smoke — is
- * said only when every device of it has reported so. Without a connection only smoke is left of what was known.
+ * said only when every device of it has reported so and the list has no gaps: what is missing in it may stand there.
+ * Without a connection only smoke is left of what was known.
  * Pure.
  */
 import type { DeviceStateOf } from './deviceList';
@@ -21,12 +22,17 @@ export interface RoomSituation {
     readonly unreadable: number;
     /** How many of its lamps are off on nobody's word but the command. */
     readonly unconfirmed?: number;
+    /** Whether the list has gaps, so that nothing good is said of the room. */
+    readonly incomplete?: true;
     /** How many devices it has. */
     readonly devices: number;
 }
 
-/** What the locks say together: `unknown` while one has not answered, or without a connection. */
-export type DoorSituation = DeviceStateOf<'lock'> | 'unreadable' | 'unknown';
+/**
+ * What the locks say together: `unknown` while one has not answered, or without a connection; `incomplete` where all
+ * are locked, but one may be missing in the list.
+ */
+export type DoorSituation = DeviceStateOf<'lock'> | 'unreadable' | 'unknown' | 'incomplete';
 
 /** The states of each Geräteart a room shows, the one that shows first in front; the last is the good end. */
 export const SHOWN_FIRST = {
@@ -56,10 +62,16 @@ export function together<State extends DeviceState>(
  * @param situation - The Lage des Hauses.
  * @param situation.devices - Its devices.
  * @param situation.unconfirmed - The lamps that have confirmed nothing.
+ * @param situation.incomplete - Whether the list has gaps.
  * @param situation.current - Whether what they say is of now.
  * @returns The rooms that have a device, by their id.
  */
-export function roomSituations({ devices, unconfirmed, current }: HouseSituation): ReadonlyMap<string, RoomSituation> {
+export function roomSituations({
+    devices,
+    unconfirmed,
+    incomplete,
+    current,
+}: HouseSituation): ReadonlyMap<string, RoomSituation> {
     const byRoom = new Map<string, DeviceSituation[]>();
     for (const device of devices) {
         if (device.room) {
@@ -68,8 +80,12 @@ export function roomSituations({ devices, unconfirmed, current }: HouseSituation
         }
     }
     const roomOf = (all: readonly DeviceSituation[]): RoomSituation => {
-        const ofKind = (kind: keyof typeof SHOWN_FIRST): (DeviceState | undefined)[] =>
-            all.filter(({ device }) => device.kind === kind).map(({ state }) => state);
+        // A device that is missing is one of which nobody knows.
+        const missing = incomplete ? [undefined] : [];
+        const ofKind = (kind: keyof typeof SHOWN_FIRST): (DeviceState | undefined)[] => [
+            ...all.filter(({ device }) => device.kind === kind).map(({ state }) => state),
+            ...missing,
+        ];
         const light = current ? together(ofKind('light'), SHOWN_FIRST.light) : undefined;
         const window = current ? together(ofKind('window'), SHOWN_FIRST.window) : undefined;
         const alarm = together(ofKind('smoke'), SHOWN_FIRST.smoke);
@@ -81,6 +97,7 @@ export function roomSituations({ devices, unconfirmed, current }: HouseSituation
             ...(smoke && { smoke }),
             unreadable: current ? all.filter(({ state, pending }) => state === undefined && !pending).length : 0,
             ...(doubtful && { unconfirmed: doubtful }),
+            ...(current && incomplete && { incomplete }),
             devices: all.length,
         };
     };
@@ -92,10 +109,11 @@ export function roomSituations({ devices, unconfirmed, current }: HouseSituation
  *
  * @param situation - The Lage des Hauses.
  * @param situation.devices - Its devices.
+ * @param situation.incomplete - Whether the list has gaps.
  * @param situation.current - Whether what they say is of now.
  * @returns Their state; `undefined` without a lock.
  */
-export function doorSituation({ devices, current }: HouseSituation): DoorSituation | undefined {
+export function doorSituation({ devices, incomplete, current }: HouseSituation): DoorSituation | undefined {
     const locks = devices.filter(({ device }) => device.kind === 'lock');
     if (!locks.length) {
         return undefined;
@@ -109,5 +127,8 @@ export function doorSituation({ devices, current }: HouseSituation): DoorSituati
     if (locks.some(({ pending }) => pending)) {
         return 'unknown';
     }
-    return locks.some(({ state }) => state === undefined) ? 'unreadable' : 'locked';
+    if (locks.some(({ state }) => state === undefined)) {
+        return 'unreadable';
+    }
+    return incomplete ? 'incomplete' : 'locked';
 }

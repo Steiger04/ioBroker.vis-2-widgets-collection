@@ -18,7 +18,12 @@ import { doubtTexts, houseBrief } from '@/widgets/families/house/shared/houseBri
 import { houseMessage, listNotes, smokeText, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
 import { UNKNOWN, type HouseTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import type { HouseSituation } from '@/widgets/families/house/shared/houseSituation';
-import { roomSituations, type RoomSituation } from '@/widgets/families/house/shared/roomSituations';
+import {
+    roomSituations,
+    SHOWN_FIRST,
+    together,
+    type RoomSituation,
+} from '@/widgets/families/house/shared/roomSituations';
 import { STATE_LABELS } from '@/widgets/families/house/shared/stateLabels';
 import type { Hint } from '@/widgets/families/shared/HintLine';
 import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
@@ -52,20 +57,15 @@ export interface RoomView {
 /** Nothing is known of a room. */
 const NOTHING: RoomSituation = { unreadable: 0, devices: 0 };
 
+/** What is known of a room without devices, while the list has gaps. */
+const GAPS = { incomplete: true } as const;
+
 /** The window in the line. */
 const WINDOW_TEXTS = {
     open: 'house_raumkarte_fenster_offen',
     tilted: 'house_raumkarte_fenster_gekippt',
     closed: 'house_raumkarte_fenster_zu',
 } as const;
-
-/** A room as far as a list with gaps lets it be told: without the good ends. */
-const withGaps = ({ light, window, smoke, ...counts }: RoomSituation): RoomSituation => ({
-    ...counts,
-    ...(light === 'on' ? { light } : {}),
-    ...(window && window !== 'closed' ? { window } : {}),
-    ...(smoke === 'smoke' ? { smoke } : {}),
-});
 
 /** What the devices of a room report, in words: the light and the window, else what is left to say. */
 function statesOf({ light, window, smoke, devices, unreadable }: RoomSituation, reading: boolean): readonly string[] {
@@ -126,26 +126,24 @@ function inList(
     chosen: string,
     lang: string,
 ): Pick<RoomView, 'room' | 'state' | 'temperature' | 'light'> & { readonly reading: boolean } {
-    const { list, newer, dropped, situation } = house;
+    const { list, situation } = house;
     const room = list.rooms.find(({ id }) => id === chosen);
     if (!room) {
         return { state: NOTHING, reading: false };
     }
-    const told = roomSituations(situation).get(room.id) ?? NOTHING;
+    const state = roomSituations(situation).get(room.id) ?? { ...NOTHING, ...(situation.incomplete && GAPS) };
     const devices = situation.devices.filter(one => one.room?.id === room.id);
     const temperature = roomTemperature(devices, situation, lang);
+    const lamps = devices.filter(({ device }) => device.kind === 'light').map(({ state: is }) => is);
     return {
         room,
-        state: newer || dropped ? withGaps(told) : told,
+        state,
         ...(temperature ? { temperature } : {}),
         // Of the lamps the switch operates: an entry that is missing in the list is none of them.
-        ...(devices.some(({ device }) => device.kind === 'light') ? { light: told.light ?? 'unknown' } : {}),
+        ...(lamps.length ? { light: (situation.current && together(lamps, SHOWN_FIRST.light)) || 'unknown' } : {}),
         reading: devices.some(({ pending }) => pending),
     };
 }
-
-/** What can not be relied on: devices that are not readable, lamps that have confirmed nothing, entries that are missing. */
-const doubtsOf = (state: RoomSituation, gaps: boolean): readonly string[] => doubtTexts({ ...state, incomplete: gaps });
 
 /**
  * What the widget says while it speaks of the house and not of its room: smoke, no connection, no house.
@@ -169,7 +167,7 @@ function ofHouse(
             tile: { value: translate('house_rauch'), line: brief, alarm: true },
         };
     }
-    if (situation?.current && house.kind === 'list' && (house.list.devices.length || house.newer || house.dropped)) {
+    if (situation?.current && house.kind === 'list' && (house.list.devices.length || situation.incomplete)) {
         return undefined;
     }
     const chip: KartenkopfChip | undefined = brief.message && { text: brief.text, tone: 'hinweis' };
@@ -213,7 +211,6 @@ export function roomView(house: House, chosen: string, lang: string): RoomView {
             tile: { value: UNKNOWN, line: brief },
         };
     }
-    const gaps = house.kind === 'list' && (house.newer || house.dropped > 0);
-    const texts = ofRoom(state, doubtsOf(state, gaps), reading);
+    const texts = ofRoom(state, doubtTexts(state), reading);
     return { ...found, ...texts, notes, tile: { value: tileValue(state, temperature), line: texts.brief } };
 }

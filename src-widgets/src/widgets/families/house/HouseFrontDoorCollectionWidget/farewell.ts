@@ -14,7 +14,7 @@
  */
 import { translate } from '@/core/util/translate';
 import type { House } from '@/widgets/families/house/shared/House';
-import { houseBrief, placesOf } from '@/widgets/families/house/shared/houseBrief';
+import { doubtTexts, houseBrief, placesOf } from '@/widgets/families/house/shared/houseBrief';
 import { doorPlan } from '@/widgets/families/house/shared/houseActions';
 import {
     houseMessage,
@@ -106,22 +106,21 @@ export function farewellOf(house: House, silent: HouseOperation['silent'], lang:
     if (house.kind !== 'list' || !house.situation.current) {
         return { says: 'message', word: texts.line, text: '', line: '' };
     }
-    const { situation, newer, dropped } = house;
+    const { situation } = house;
     if (situation.calm) {
         const line = calmText(situation);
         const text = [line, ...uncheckedLocks(house)].join('. ');
         return { says: 'calm', word: translate('house_geh_ruhig'), text, line };
     }
-    const { open, unreadable, unconfirmed } = situation;
-    if (!open.length && !unreadable.length && !unconfirmed.length && !newer && !dropped) {
+    const { open, unreadable, unconfirmed, incomplete } = situation;
+    if (!open.length && !unreadable.length && !unconfirmed.length && !incomplete) {
         return { says: 'message', word: translate('house_wird_gelesen'), text: '', line: '' };
     }
-    const incomplete = newer || dropped ? [translate('house_unvollstaendig')] : [];
     return {
         says: 'wait',
         word: translate('house_moment_noch'),
         text: waitText(house, silent, lang),
-        line: open.length ? [texts.line, ...incomplete].join(' · ') : brief,
+        line: open.length ? [texts.line, ...doubtTexts({ incomplete })].join(' · ') : brief,
     };
 }
 
@@ -129,6 +128,9 @@ export function farewellOf(house: House, silent: HouseOperation['silent'], lang:
 const doorLabel = (door: DoorSituation, current: boolean): string => {
     if (door === 'unknown') {
         return translate(current ? 'house_wird_gelesen' : 'house_chip_keine_verbindung');
+    }
+    if (door === 'incomplete') {
+        return translate('house_unvollstaendig');
     }
     return translate(door === 'unreadable' ? 'house_nicht_lesbar' : STATE_LABELS[door]);
 };
@@ -171,7 +173,7 @@ export function farewellStep(house: House, operation: HouseOperation, lang: stri
         return undefined;
     }
     const { situation } = house;
-    const { counts, current, smoke, devices } = situation;
+    const { counts, current, incomplete, smoke, devices } = situation;
     const { device, off, running, silent } = operation;
     const state = doorSituation(situation);
     if (!counts.light.total && !state) {
@@ -219,14 +221,15 @@ export function farewellStep(house: House, operation: HouseOperation, lang: stri
     if (burning.length) {
         return lightStep();
     }
-    return (
-        doorStep('unlock') ??
-        rest(
-            state
-                ? doorLabel(state, true)
-                : counts.light.unreadable || counts.light.unconfirmed || counts.light.open
-                  ? houseTexts(house, lang).line
-                  : translate(counts.light.unknown ? 'house_wird_gelesen' : 'house_alles_ist_aus'),
-        )
-    );
+    const { unreadable, unconfirmed, unknown, open } = counts.light;
+    const lampsSay = (): string => {
+        if (unreadable || unconfirmed || open) {
+            return houseTexts(house, lang).line;
+        }
+        if (incomplete) {
+            return translate('house_unvollstaendig');
+        }
+        return translate(unknown ? 'house_wird_gelesen' : 'house_alles_ist_aus');
+    };
+    return doorStep('unlock') ?? rest(state ? doorLabel(state, true) : lampsSay());
 }

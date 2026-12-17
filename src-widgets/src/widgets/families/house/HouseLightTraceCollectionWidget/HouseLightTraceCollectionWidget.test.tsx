@@ -94,6 +94,19 @@ describe('the lanes of the last 24 hours', () => {
         ]);
     });
 
+    it('claim nothing good aloud on a device list with gaps', async () => {
+        const { container } = await mount({ before: aDay, list: { ...DEMO_HOUSE, version: 2 } });
+
+        expect(read(container)).toEqual([
+            'Galley: Light on 2:40 AM–6:40 AM. Window: Incomplete',
+            'Library: Light: Incomplete. Window open 8:40 AM–10:40 AM',
+            'Front door: unlocked 6:40 PM–8:40 PM',
+        ]);
+        expect(container.querySelector('input[type="range"]')!.getAttribute('aria-valuetext')).toBe(
+            'Now, 10:40 PM. Incomplete',
+        );
+    });
+
     it('start right where nothing has changed for days', async () => {
         const { container, server } = await mount({
             before: at => {

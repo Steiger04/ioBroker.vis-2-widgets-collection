@@ -28,6 +28,7 @@ const DOOR_TEXTS: Readonly<Record<DoorSituation, string>> = {
     unlocked: 'house_aufgeschlossen',
     unreadable: 'house_zustand_nicht_lesbar',
     unknown: 'house_zustand_unbekannt',
+    incomplete: 'house_zustand_unbekannt',
 };
 
 /** „Küche: Licht an, Fenster gekippt“. */

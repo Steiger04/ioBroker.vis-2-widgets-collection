@@ -147,6 +147,17 @@ describe('what a room says', () => {
         expect(says('lowerLeft')).toBe(said);
     });
 
+    it('nothing good while the device list has gaps: what is missing may stand there', async () => {
+        const { says, door } = await show({
+            list: { ...PLACED, version: 2 } as DeviceList,
+            values: { 'demo.0.reading': 35 },
+        });
+
+        expect(says('lowerLeft')).toBe('Galley: Incomplete');
+        expect(says('attic')).toBe('Library: light on, Incomplete');
+        expect(door()).toBe('Front door: state unknown');
+    });
+
     it('that a lamp has confirmed nothing', async () => {
         const { says } = await show({ before: server => server.hold('demo.0.lantern', false, { ack: false }) });
 
