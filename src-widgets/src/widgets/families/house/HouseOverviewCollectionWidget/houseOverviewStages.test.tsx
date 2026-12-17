@@ -115,6 +115,11 @@ describe('the tile', () => {
         ],
         ['a list that is none', { list: 'no list' }, 'Device list not readable'],
         ['no device', { list: { ...HOUSE, devices: [] } }, 'Not set up yet'],
+        [
+            'nothing but a smoke detector',
+            { list: { ...HOUSE, devices: HOUSE.devices.filter(({ kind }) => kind === 'smoke') } },
+            'No windows, doors or lamps set up',
+        ],
     ])('is not at ease with %s', async (_what, scene, said) => {
         const { container } = await mount(scene);
 
