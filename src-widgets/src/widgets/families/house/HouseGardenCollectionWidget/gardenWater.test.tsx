@@ -163,6 +163,14 @@ describe('the water of the beds', () => {
         expect(text()).not.toContain('min left');
     });
 
+    it('says no moment that is still to come', async () => {
+        const { text } = await show([[bed('tomatoes'), { valve: true }]], {
+            before: server => server.hold('demo.0.tomatoes.valve', true, { lc: NOW + 60 * MINUTE }),
+        });
+        expect(text()).toContain('Water running');
+        expect(text()).not.toContain('Running since');
+    });
+
     it('says „off“ beside soil that is moist enough only when every valve is closed', async () => {
         const off = await show([[bed('tomatoes')], [bed('herbs')]]);
         expect(off.text()).toContain('Soil moist enough · Water off');

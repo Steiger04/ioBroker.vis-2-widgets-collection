@@ -159,11 +159,12 @@ function goingOnTexts(
             };
         }
         const { status } = only;
-        const since = status.kind === 'running' && running.length === 1 ? status.water.since : undefined;
+        const since = status.kind === 'running' && running.length === 1 ? runningSince(status.water, now) : undefined;
         return {
-            chip: since
-                ? translate('house_chip_laeuft_seit', formatSince(since, now, lang))
-                : translate('house_chip_wasser_laeuft'),
+            chip:
+                since !== undefined
+                    ? translate('house_chip_laeuft_seit', formatSince(since, now, lang))
+                    : translate('house_chip_wasser_laeuft'),
             value: translate('house_chip_laeuft'),
         };
     }
