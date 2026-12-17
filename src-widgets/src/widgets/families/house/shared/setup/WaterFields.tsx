@@ -5,23 +5,22 @@
  * @module widgets/families/house/shared/setup/WaterFields
  * @remarks
  * Guard rail „no water without a safe end“: the switch for it is never on by itself. Why a Beet is not watered, or can
- * not be stopped, comes from where the widgets take their commands (`gardenCommands`), so the window never promises
- * what they do not do.
+ * not be stopped, says `CommandLack`.
  */
 import { Box } from '@mui/material';
 import type { Connection } from '@iobroker/gui-components';
 import type { VisTheme } from '@iobroker/types-vis-2';
-import { useMemo, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 import { InfoBox, SliderField, SwitchList, SwitchRow } from '@/core/ui/controls';
 import { translate } from '@/core/util/translate';
 import { valueListOf } from '@/widgets/families/shared/mappingEncoding';
 import ValueMappingRows from '@/widgets/families/shared/ValueMappingRows';
-import { HouseOfList, useHouse } from '../House';
 import type { ListedDevice } from '../deviceList';
-import type { Commanding, Lack } from '../gardenCommands';
+import type { Lack } from '../gardenCommands';
 import { GARDEN_STATES, type BedDevice, type GardenStateOf, type WateringStart } from '../gardenDevices';
 import CommandField, { CommandValue, writeWarning } from './CommandField';
+import CommandLack from './CommandLack';
 import DataPointField from './DataPointField';
 import DurationFields from './DurationFields';
 import {
@@ -41,7 +40,6 @@ import {
     withWrittenDuration,
 } from './gardenDraft';
 import { lacksValue } from './commandDraft';
-import { EMPTY_HOUSE } from './houseDraft';
 import ReportedNow from './ReportedNow';
 import SetupField from './SetupField';
 import { useCommon } from './useCommon';
@@ -84,46 +82,6 @@ export interface WaterFieldsProps {
     readonly connection: Connection;
     /** The theme of the editor. */
     readonly theme: VisTheme;
-}
-
-/** Why the widgets do not give the command of the one Beet around it; nothing while they do. */
-function LackText({ part }: { readonly part: 'start' | 'stop' }): ReactElement | null {
-    const house = useHouse();
-    const commanding: Commanding | undefined =
-        house.kind === 'list' ? house.situation.garden.beds[0]?.[part] : undefined;
-    const says = commanding && 'lacks' in commanding ? LACKS[part][commanding.lacks] : undefined;
-    return says ? (
-        <InfoBox
-            tone="warning"
-            text={translate(says)}
-        />
-    ) : null;
-}
-
-/** Why the widgets do not water the Beet, or can not stop it. */
-function CommandLack({
-    bed,
-    devices,
-    connection,
-    part,
-}: Pick<WaterFieldsProps, 'bed' | 'devices' | 'connection'> & { readonly part: 'start' | 'stop' }): ReactElement {
-    const house = useMemo(
-        () => ({
-            kind: 'list' as const,
-            list: { ...EMPTY_HOUSE, devices: [bed, ...devices.filter(({ kind }) => kind === 'lock')] },
-            newer: false,
-            dropped: 0,
-        }),
-        [bed, devices],
-    );
-    return (
-        <HouseOfList
-            connection={connection}
-            list={house}
-        >
-            <LackText part={part} />
-        </HouseOfList>
-    );
 }
 
 /** The valve: the data point that reports it, what its values mean and what it reports right now. */
@@ -278,10 +236,11 @@ function EndFields({ bed, devices, onChange, connection }: WaterFieldsProps): Re
                     )}
                 />
                 <CommandLack
-                    bed={bed}
+                    device={bed}
                     devices={devices}
                     connection={connection}
-                    part="start"
+                    commandOf={({ beds }) => beds[0]?.start}
+                    says={LACKS.start}
                 />
             </Box>
         </>
@@ -306,10 +265,11 @@ function StopField({ bed, devices, onChange, connection, theme }: WaterFieldsPro
                 <>
                     {!lacksValue(stop) && (
                         <CommandLack
-                            bed={bed}
+                            device={bed}
                             devices={devices}
                             connection={connection}
-                            part="stop"
+                            commandOf={({ beds }) => beds[0]?.stop}
+                            says={LACKS.stop}
                         />
                     )}
                     <SwitchList sx={{ mt: 1 }}>

@@ -13,9 +13,12 @@ import { InfoBox, SliderField } from '@/core/ui/controls';
 import { translate } from '@/core/util/translate';
 import { valueListOf } from '@/widgets/families/shared/mappingEncoding';
 import ValueMappingRows from '@/widgets/families/shared/ValueMappingRows';
+import type { ListedDevice } from '../deviceList';
+import type { Lack } from '../gardenCommands';
 import { GARDEN_STATES, MOWING_MINUTES, type MowerDevice, type MowerStart } from '../gardenDevices';
 import type { MowerState } from '../mowerSituation';
 import CommandField, { writeWarning } from './CommandField';
+import CommandLack from './CommandLack';
 import { lacksValue } from './commandDraft';
 import DataPointField from './DataPointField';
 import DurationFields from './DurationFields';
@@ -57,9 +60,26 @@ const REPORTS: Readonly<Record<MappedPart, { label: string; without: string; ass
     },
 };
 
+/** What keeps the widgets from a command, where its own field does not say it already. */
+const LACKS: Readonly<Record<'go' | 'dock' | 'duration', Readonly<Partial<Record<Lack, string>>>>> = {
+    go: {
+        door: 'house_setup_command_door',
+        value: 'house_setup_mower_go_value_wrong',
+        unreported: 'house_setup_mower_go_unreported',
+    },
+    dock: {
+        door: 'house_setup_command_door',
+        value: 'house_setup_mower_dock_value_wrong',
+        unreported: 'house_setup_mower_dock_unreported',
+    },
+    duration: { duration: 'house_setup_mower_no_duration' },
+};
+
 /** Props of {@link MowerFields}. */
 export interface MowerFieldsProps {
     readonly mower: MowerDevice;
+    /** The devices of the list: one of them may be a lock on the same data point. */
+    readonly devices: readonly ListedDevice[];
     /** Changes the mower; changes under one key are one step to undo. */
     readonly onChange: (change: (current: MowerDevice) => MowerDevice, coalesceKey?: string) => void;
     readonly connection: Connection;
@@ -124,6 +144,7 @@ function ReportField({
 /** How long the mower is to mow, where it is told so at a data point of its own. */
 function MowingTimeField({
     mower,
+    devices,
     go: { duration },
     onChange,
     connection,
@@ -155,6 +176,13 @@ function MowingTimeField({
                         max={longestMowing(duration)}
                         onChange={minutes => onChange(one => withDuration(one, { minutes }), `mowing:${mower.id}`)}
                     />
+                    <CommandLack
+                        device={mower}
+                        devices={devices}
+                        connection={connection}
+                        commandOf={({ mowers }) => mowers[0]?.go}
+                        says={LACKS.duration}
+                    />
                 </Box>
             )}
         </DataPointField>
@@ -168,7 +196,7 @@ function MowingTimeField({
  * @returns The fields.
  */
 export default function MowerFields(props: MowerFieldsProps): ReactElement {
-    const { mower, onChange, connection, theme } = props;
+    const { mower, devices, onChange, connection, theme } = props;
     const { battery, go, dock } = mower;
     const batteryCommon = useCommon(connection, battery ?? '');
     const isSame = !!go && !!dock && go.oid === dock.oid && go.value === dock.value && !lacksValue(go);
@@ -209,7 +237,17 @@ export default function MowerFields(props: MowerFieldsProps): ReactElement {
                 without={translate('house_setup_mower_go_without')}
                 onChange={(command, coalesceKey) => onChange(one => withGo(one, command), coalesceKey)}
                 onRemove={() => onChange(one => withoutPart(one, 'go'))}
-            />
+            >
+                {go && !isSame && !lacksValue(go) && (
+                    <CommandLack
+                        device={mower}
+                        devices={devices}
+                        connection={connection}
+                        commandOf={({ mowers }) => mowers[0]?.go}
+                        says={LACKS.go}
+                    />
+                )}
+            </CommandField>
             {go && (
                 <MowingTimeField
                     {...props}
@@ -226,11 +264,22 @@ export default function MowerFields(props: MowerFieldsProps): ReactElement {
                 onChange={(command, coalesceKey) => onChange(one => ({ ...one, dock: command }), coalesceKey)}
                 onRemove={() => onChange(one => withoutPart(one, 'dock'))}
             >
-                {isSame && (
+                {isSame ? (
                     <InfoBox
                         tone="warning"
                         text={translate('house_setup_mower_same_command')}
                     />
+                ) : (
+                    dock &&
+                    !lacksValue(dock) && (
+                        <CommandLack
+                            device={mower}
+                            devices={devices}
+                            connection={connection}
+                            commandOf={({ mowers }) => mowers[0]?.dock}
+                            says={LACKS.dock}
+                        />
+                    )
                 )}
             </CommandField>
         </>

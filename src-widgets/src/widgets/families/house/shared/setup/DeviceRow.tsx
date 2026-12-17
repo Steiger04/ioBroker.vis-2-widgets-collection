@@ -241,6 +241,7 @@ export default function DeviceRow({
                     {device.kind === 'mower' && (
                         <MowerFields
                             mower={device}
+                            devices={devices}
                             connection={connection}
                             theme={theme}
                             onChange={(next, coalesceKey) =>
