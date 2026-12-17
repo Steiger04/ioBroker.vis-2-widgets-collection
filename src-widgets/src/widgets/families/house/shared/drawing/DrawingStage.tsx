@@ -19,6 +19,9 @@ const LEAST_TEXT = 11;
 /** The size of a name in units of the drawing. */
 const LABEL_TEXT = 17;
 
+/** What stays free on each side of a text (em). */
+export const LABEL_PADDING = 0.6;
+
 /**
  * A measure of the drawing on the page; the stage names its unit.
  *
@@ -62,7 +65,7 @@ const stageSx = (view: Rect): object => ({
         gap: '0.35em',
         boxSizing: 'border-box',
         transform: 'translateX(-50%)',
-        px: '0.6em',
+        px: `${LABEL_PADDING}em`,
         borderRadius: 999,
         fontSize: `max(${LEAST_TEXT}px, ${units(LABEL_TEXT)})`,
         fontWeight: 500,

@@ -11,31 +11,45 @@ import TapTarget, { type Tap } from '@/widgets/families/house/shared/drawing/Tap
 
 import Barrel, { BARREL } from './Barrel';
 import type { BarrelView } from './barrelView';
+import type { PlateSpot } from './plateSpots';
+
+/** A place for one: how far above the ground its plate is, and which share of the plate lies left of it. */
+interface Place {
+    readonly x: number;
+    readonly above: number;
+    readonly left: number;
+}
 
 /**
- * Where they stand, and the widest a plate may be there by how many there are: the first one at the shed, as the only
- * one does, the next one at the tree, the third on the other side of the shed.
+ * The places: at the shed, as the only one has it, then at the tree, then on the other side of the shed. The plates are
+ * clear of those of the mowers in their stations.
  */
-const PLACES = [
-    { x: 233, widths: [220, 160, 122] },
-    { x: 72, widths: [0, 160, 160] },
-    { x: 358, widths: [0, 0, 122] },
-] as const;
+const PLACES: readonly Place[] = [
+    { x: 233, above: 106, left: 0.5 },
+    { x: 72, above: 115, left: 0.5 },
+    // Near the edge of a narrow picture.
+    { x: 358, above: 106, left: 0.8 },
+];
+
+/** How much of the first plate lies left of its place where the third one needs the room at its right. */
+const BESIDE_THIRD = 0.65;
 
 /** How many Regentonnen the picture has room for. */
 const BARRELS_AT_ONCE = PLACES.length;
 
-/** How far down they stand, and how far above that their plates are. */
+/** How far down they stand. */
 const GROUND = -62;
-const PLATE_ABOVE = 96;
+
+/** The widest a plate may be. */
+const PLATE_WIDTH = 220;
 
 /** A Regentonne in the picture. */
 export interface DrawnBarrel {
     readonly barrel: BarrelView;
     /** Where it stands. */
     readonly x: number;
-    /** Where its plate stands, and the widest it may be. */
-    readonly plate: { readonly x: number; readonly y: number; readonly width: number };
+    /** Where its plate stands. */
+    readonly plate: PlateSpot;
 }
 
 /**
@@ -47,8 +61,13 @@ export interface DrawnBarrel {
 export function drawnBarrels(barrels: readonly BarrelView[]): readonly DrawnBarrel[] {
     const shown = barrels.slice(0, BARRELS_AT_ONCE);
     return shown.map((barrel, index) => {
-        const { x, widths } = PLACES[index];
-        return { barrel, x, plate: { x, y: GROUND - PLATE_ABOVE, width: widths[shown.length - 1] } };
+        const { x, above, left } = PLACES[index];
+        const besideThird = index === 0 && shown.length === BARRELS_AT_ONCE;
+        return {
+            barrel,
+            x,
+            plate: { x, y: GROUND - above, width: PLATE_WIDTH, left: besideThird ? BESIDE_THIRD : left },
+        };
     });
 }
 

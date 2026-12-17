@@ -197,7 +197,9 @@ describe('a mower that is stuck', () => {
     it('stands in the tile', async () => {
         const { container } = await show({ ...scene, box: TILE });
         expect(container.textContent).toContain('Help');
-        expect(container.textContent).toContain('Stuck, needs help: Dolly');
+        expect(container.querySelector('button[aria-haspopup="dialog"]')?.getAttribute('aria-label')).toContain(
+            'Stuck, needs help: Dolly',
+        );
     });
 });
 
@@ -265,8 +267,7 @@ describe('several mowers', () => {
         ]);
         expect(container.querySelectorAll('[data-garden-station]')).toHaveLength(3);
         expect(counter(container)!.textContent).toBe('Mower1× mowing · 2× in its station');
-        // Three plates have no room for the batteries.
-        expect(plates(container)).toEqual(['in its station', 'mowing', 'in its station']);
+        expect(plates(container)).toEqual(['in its station · 91%', 'mowing · 40%', 'in its station · 77%']);
     });
 
     it('name the one that is stuck and the one that is not readable', async () => {

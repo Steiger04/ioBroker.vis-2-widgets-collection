@@ -32,16 +32,27 @@ export interface Said {
 export const minutesLeft = ({ remaining }: OpenWater): number | undefined =>
     remaining === undefined ? undefined : Math.ceil(remaining / 60);
 
+/**
+ * Since when the water runs, where the moment can be believed.
+ *
+ * @param water - The water.
+ * @param water.since - When the device says it began.
+ * @param now - The current time (ms).
+ * @returns The moment (ms); `undefined` where there is none to say.
+ */
+export const runningSince = ({ since }: OpenWater, now: number): number | undefined =>
+    since !== undefined && since > 0 && since <= now + CLOCK_SKEW ? since : undefined;
+
 /** How long the water runs still or already: „noch 12 min“, „läuft seit 14:05“. */
 function runningText(water: OpenWater, { now, lang }: Said): string {
     const left = minutesLeft(water);
     if (left !== undefined) {
         return translate('house_noch_min', String(left));
     }
-    const { since } = water;
-    return since !== undefined && since > 0 && since <= now + CLOCK_SKEW
-        ? translate('house_laeuft_seit', formatSince(since, now, lang))
-        : translate('house_laeuft');
+    const since = runningSince(water, now);
+    return since === undefined
+        ? translate('house_laeuft')
+        : translate('house_laeuft_seit', formatSince(since, now, lang));
 }
 
 /**

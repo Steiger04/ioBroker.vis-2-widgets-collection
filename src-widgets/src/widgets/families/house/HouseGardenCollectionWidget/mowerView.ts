@@ -21,7 +21,7 @@ import {
 } from '@/widgets/families/house/shared/mowerSituation';
 import { batteryNumber, mowerOrderText, mowerStateText, mowerText } from '@/widgets/families/house/shared/mowerTexts';
 import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
-import type { PlateText } from './gardenView';
+import { doubtPlate, shorterLabels, type PlateText } from './plateTexts';
 
 /** A mower as it is shown. */
 export interface MowerView {
@@ -59,37 +59,25 @@ const GOING_ON: readonly (MowerState | undefined)[] = ['mowing', 'returning', 'p
  */
 export const mowerName = ({ device }: MowerSituation): string => device.name || translate('house_setup_mower');
 
-/** Up to how many mowers the plates have room for the battery beside the state. */
-const WITH_BATTERY = 2;
-
 /** A mower on its plate, with its battery where there is room. */
-function plateOf(
-    mower: MowerSituation,
-    order: MowerOrder | undefined,
-    roomy: boolean,
-    lang: string,
-): PlateText | undefined {
+function plateOf(mower: MowerSituation, order: MowerOrder | undefined, lang: string): PlateText | undefined {
     if (order) {
-        return { text: mowerOrderText(order, 'short'), tone: order === 'silent' ? 'unsure' : 'quiet' };
+        return { texts: [mowerOrderText(order, 'short')], tone: order === 'silent' ? 'unsure' : 'quiet' };
     }
     const state = mowerState(mower);
     const battery = batteryNumber(mower, lang);
     if (state) {
+        const [long, short] = [mowerStateText(state), mowerStateText(state, 'short')];
         return state === 'stuck'
-            ? { text: mowerStateText(state), tone: 'alarm' }
-            : {
-                  text: mowerStateText(state),
-                  ...(roomy && battery !== undefined ? { more: `· ${battery}` } : {}),
-                  tone: 'quiet',
-              };
+            ? { texts: [long, short], tone: 'alarm' }
+            : { texts: battery === undefined ? [long, short] : [`${long} · ${battery}`, long, short], tone: 'quiet' };
     }
     switch (mower.activity.kind) {
         case 'unreadable':
-            return { text: translate('house_nicht_lesbar'), tone: 'unsure' };
         case 'unbound':
-            return { text: translate('house_beet_ohne_datenpunkt'), tone: 'unsure' };
+            return doubtPlate(mower.activity.kind);
         default:
-            return battery === undefined ? undefined : { text: battery, tone: 'quiet' };
+            return battery === undefined ? undefined : { texts: [battery], tone: 'quiet' };
     }
 }
 
@@ -120,7 +108,7 @@ export const mowerViews = (
             says: `${mowerName(mower)}: ${
                 current ? mowerText(mower, lang, order) : translate('house_zustand_unbekannt')
             }`,
-            plate: current ? plateOf(mower, order, mowers.length <= WITH_BATTERY, lang) : undefined,
+            plate: current ? plateOf(mower, order, lang) : undefined,
             urgent: !!order || isStuck(mower),
             ...(lasts === undefined ? {} : { lasts }),
         };
@@ -158,16 +146,17 @@ export function mowerCounter(
     }
     const unreadable = mowers.filter(({ activity }) => activity.kind === 'unreadable').length;
     const battery = mowers.length === 1 ? batteryNumber(mowers[0], lang) : undefined;
+    const unsure = mowers.some(isInDoubt);
+    const doubts = unreadable ? [translate('house_n_nicht_lesbar', String(unreadable))] : [];
+    const inShort = countedStates(mowers, 'short');
     return {
         name,
-        label: [
-            name,
-            ...(battery === undefined ? [] : [translate('house_akku', battery)]),
-            ...(unreadable ? [translate('house_n_nicht_lesbar', String(unreadable))] : []),
-        ].join(' · '),
+        label: [name, ...(battery === undefined ? [] : [translate('house_akku', battery)]), ...doubts].join(' · '),
+        shorterLabels: shorterLabels(name, doubts, unsure, battery === undefined ? [] : [battery]),
         value: countedStates(mowers, 'long').join(' · ') || UNKNOWN,
-        short: countedStates(mowers, 'short')[0] ?? UNKNOWN,
-        unsure: mowers.some(isInDoubt),
+        ...(inShort.length > 1 ? { shorterValue: inShort.join(' · ') } : {}),
+        short: inShort[0] ?? UNKNOWN,
+        unsure,
     };
 }
 
@@ -185,6 +174,8 @@ export interface MowerLine {
     readonly goingOn: readonly string[];
     /** Everything of every mower, for a garden with nothing else to speak of. */
     readonly all: readonly string[];
+    /** The same in ever fewer words. */
+    readonly allInShort: readonly string[];
 }
 
 /**
@@ -217,5 +208,6 @@ export function mowerLine(mowers: readonly MowerSituation[], operated: Operated,
             return isTold || GOING_ON.includes(state) ? [`${mowerName(mower)}: ${said.join(', ')}`] : [];
         }),
         all: mowers.map(mower => `${mowerName(mower)}: ${mowerText(mower, lang, mowerOrder(mower, operated))}`),
+        allInShort: (['long', 'short'] as const).map(words => countedStates(mowers, words).join(' · ')).filter(Boolean),
     };
 }

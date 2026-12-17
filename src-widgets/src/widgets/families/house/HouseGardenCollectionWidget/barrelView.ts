@@ -15,7 +15,7 @@ import { barrelText, levelNumber } from '@/widgets/families/house/shared/barrelT
 import type { CounterTexts } from '@/widgets/families/house/shared/Counter';
 import { gardenName, percentText } from '@/widgets/families/house/shared/gardenTexts';
 import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
-import type { PlateText } from './gardenView';
+import { doubtPlate, shorterLabels, type PlateText } from './plateTexts';
 
 /** A Regentonne as it is shown. */
 export interface BarrelView {
@@ -31,17 +31,16 @@ export interface BarrelView {
     readonly plate: PlateText | undefined;
 }
 
-/** A Regentonne on its plate: one of several has no room there but for its level. */
-function plateOf(barrel: BarrelSituation, isOnly: boolean, lang: string): PlateText | undefined {
+/** A Regentonne on its plate. */
+function plateOf(barrel: BarrelSituation, lang: string): PlateText | undefined {
     switch (barrel.level.kind) {
         case 'percent': {
             const level = levelNumber(barrel, lang) ?? '';
-            return { text: isOnly ? translate('house_tonne', level) : level, tone: 'quiet' };
+            return { texts: [translate('house_tonne', level), level], tone: 'quiet' };
         }
         case 'unreadable':
-            return { text: translate('house_nicht_lesbar'), tone: 'unsure' };
         case 'unbound':
-            return { text: translate('house_beet_ohne_datenpunkt'), tone: 'unsure' };
+            return doubtPlate(barrel.level.kind);
         case 'pending':
             return undefined;
     }
@@ -69,7 +68,7 @@ export const barrelViews = (
             room: room?.id,
             level: current && level.kind === 'percent' ? Math.floor(level.percent) : undefined,
             says: `${name}: ${current ? barrelText(barrel, lang) : translate('house_zustand_unbekannt')}`,
-            plate: current ? plateOf(barrel, barrels.length === 1, lang) : undefined,
+            plate: current ? plateOf(barrel, lang) : undefined,
         };
     });
 
@@ -104,17 +103,27 @@ export function withBarrels(
     const unsure = current && barrels.some(({ level }) => level.kind === 'unreadable' || level.kind === 'unbound');
     if (water) {
         const beside = levels ?? (unreadable ? translate('house_nicht_lesbar').toLocaleLowerCase(lang) : undefined);
+        const isUnsure = water.unsure || unsure;
         return {
             ...water,
-            label: beside === undefined ? water.label : `${water.label} · ${translate('house_tonne', beside)}`,
-            unsure: water.unsure || unsure,
+            ...(beside === undefined
+                ? {}
+                : {
+                      label: `${water.label} · ${translate('house_tonne', beside)}`,
+                      shorterLabels: water.unsure
+                          ? water.shorterLabels
+                          : shorterLabels(water.name, [], isUnsure, [translate('house_tonne', beside)]),
+                  }),
+            unsure: isUnsure,
         };
     }
     const name =
         barrels.length === 1 ? translate('house_setup_barrel') : countedText('house_regentonnen', barrels.length, lang);
+    const doubts = unreadable ? [translate('house_n_nicht_lesbar', String(unreadable))] : [];
     return {
         name,
-        label: [name, ...(unreadable ? [translate('house_n_nicht_lesbar', String(unreadable))] : [])].join(' · '),
+        label: [name, ...doubts].join(' · '),
+        shorterLabels: shorterLabels(name, doubts, unsure),
         value: levels ?? UNKNOWN,
         short: levels ?? UNKNOWN,
         unsure,

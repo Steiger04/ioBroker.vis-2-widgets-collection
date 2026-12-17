@@ -23,6 +23,7 @@ import type { House } from '@/widgets/families/house/shared/House';
 import { houseMessage, listNotes, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
 import type { HouseTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import { houseTexts } from '@/widgets/families/house/shared/houseTexts';
+import { mowerOrderText } from '@/widgets/families/house/shared/mowerTexts';
 import { roomSituations, type RoomSituation } from '@/widgets/families/house/shared/roomSituations';
 import { roomText } from '@/widgets/families/house/shared/roomTexts';
 import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
@@ -33,6 +34,7 @@ import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 
 import { barrelLine, barrelViews, withBarrels, type BarrelView } from './barrelView';
 import { mowerCounter, mowerLine, mowerName, mowerViews, type MowerView } from './mowerView';
+import { doubtPlate, shorterLabels, type PlateText } from './plateTexts';
 import { waterCounter, waterLine, waterPlate, type WaterInput } from './waterView';
 
 /** A place outside with its room. */
@@ -45,15 +47,6 @@ export interface OutdoorRoom {
     readonly hasLamp: boolean;
     /** The room as it is read aloud. */
     readonly says: string;
-}
-
-/** What a plate says. */
-export interface PlateText {
-    readonly text: string;
-    /** What follows where there is room. */
-    readonly more?: string;
-    /** `dry`: it wants water; `alarm`: it needs somebody; `unsure`: nobody knows. */
-    readonly tone: 'quiet' | 'dry' | 'alarm' | 'unsure';
 }
 
 /** What the plates can speak of. */
@@ -117,15 +110,17 @@ function plateOf({ soil }: BedSituation, resting: boolean, lang: string): PlateT
         case 'number': {
             const text = soilNumber(soil, lang) ?? '';
             return soil.dry && !resting
-                ? { text, more: translate('house_boden_trocken'), tone: 'dry' }
-                : { text, tone: 'quiet' };
+                ? { texts: [`${text} ${translate('house_boden_trocken')}`, text], tone: 'dry' }
+                : { texts: [text], tone: 'quiet' };
         }
         case 'rated':
-            return { text: soilState(soil) ?? '', tone: soil.dry && !resting ? 'dry' : 'quiet' };
+            return {
+                texts: [soilState(soil) ?? '', ...(soil.dry ? [] : [translate('house_boden_feucht_kurz')])],
+                tone: soil.dry && !resting ? 'dry' : 'quiet',
+            };
         case 'unreadable':
-            return { text: translate('house_nicht_lesbar'), tone: 'unsure' };
         case 'unbound':
-            return { text: translate('house_beet_ohne_datenpunkt'), tone: 'unsure' };
+            return doubtPlate(soil.kind);
         default:
             return undefined;
     }
@@ -223,18 +218,32 @@ function saidOf(
         ...mowing.unbound.map(mowerName),
         ...barrel.unbound.map(({ device }) => gardenName(device)),
     ];
+    const unreadables = [
+        ...(unreadable.length ? [translate('house_boden_unlesbar_wo', namesOf(unreadable))] : []),
+        ...water.unreadable,
+        ...mowing.unreadable,
+        ...barrel.unreadable,
+    ];
     const doubts =
         bar === 'winter'
             ? [...water.unreadable, ...mowing.silent]
             : [
-                  ...(unreadable.length ? [translate('house_boden_unlesbar_wo', namesOf(unreadable))] : []),
-                  ...water.unreadable,
-                  ...mowing.unreadable,
+                  ...unreadables,
                   ...mowing.silent,
-                  ...barrel.unreadable,
                   ...(withoutPoint.length ? [translate('house_ohne_datenpunkt_wo', withoutPoint.join(', '))] : []),
                   ...(unjudged.length ? [translate('house_ohne_schwelle_wo', namesOf(unjudged))] : []),
               ];
+    const incompleteChip = { text: translate('house_unvollstaendig'), tone: 'hinweis' } as const;
+    /** The first of the doubts without its names. */
+    const doubtInShort = [
+        (bar === 'winter' ? water.unreadable : unreadables).length
+            ? translate('house_nicht_lesbar')
+            : mowing.silent.length
+              ? mowerOrderText('silent')
+              : withoutPoint.length
+                ? translate('house_beet_ohne_datenpunkt')
+                : incompleteChip.text,
+    ];
     // The user has turned it off; that is not said where a valve leaves room for doubt.
     const turnedOff = watered.every(({ status }) => status.kind === 'off')
         ? [translate('house_wasser_abgestellt')]
@@ -252,14 +261,22 @@ function saidOf(
         return {
             line: [water.unclear, ...water.tooLong, ...stuck, ...rest].join(' · '),
             chip: { text: translate('house_chip_ventil'), tone: 'störung' },
-            tile: { value: translate('house_pruefen'), line: { text: water.unclearInShort ?? '', message: 'störung' } },
+            tile: {
+                value: translate('house_pruefen'),
+                line: { text: water.unclearInShort ?? '', message: 'störung' },
+                shorterLines: [translate('house_ventil_unklar')],
+            },
         };
     }
     if (tooLong) {
         return {
             line: [tooLong, ...stuck, ...rest].join(' · '),
             chip: { text: translate('house_chip_zu_lange'), tone: 'hinweis' },
-            tile: { value: translate('house_chip_laeuft'), line: { text: tooLong, message: 'hinweis' } },
+            tile: {
+                value: translate('house_chip_laeuft'),
+                line: { text: tooLong, message: 'hinweis' },
+                shorterLines: [translate('house_chip_zu_lange'), translate('house_zu_lange')],
+            },
         };
     }
     if (stuck.length) {
@@ -267,21 +284,33 @@ function saidOf(
         return {
             line: [text, ...rest].join(' · '),
             chip: { text: translate('house_chip_maeher_fest'), tone: 'hinweis' },
-            tile: { value: translate('house_hilfe'), line: { text, message: 'hinweis' } },
+            tile: {
+                value: translate('house_hilfe'),
+                line: { text, message: 'hinweis' },
+                shorterLines: [translate('house_chip_maeher_fest'), translate('house_maeher_steckt_fest')],
+            },
         };
     }
     if (water.chip) {
         return {
             line: rest.join(' · '),
             chip: water.chip,
-            tile: { value: water.value, line: { text: water.goingOn[0] } },
+            tile: {
+                value: water.value,
+                line: { text: water.goingOn[0] },
+                shorterLines: water.goingOnInShort,
+            },
         };
     }
     if (bar === 'winter') {
         return {
             line: rest.join(' · '),
             chip: { text: holds[0], tone: 'neutral' },
-            tile: { value: translate('house_pause'), line: { text: turnedOff[0] ?? doubts[0] ?? holds[0] } },
+            tile: {
+                value: translate('house_pause'),
+                line: { text: turnedOff[0] ?? doubts[0] ?? holds[0] },
+                shorterLines: turnedOff.length || !doubts.length ? [] : doubtInShort,
+            },
         };
     }
     if (dry.length && !(rains && doubts.length)) {
@@ -294,21 +323,24 @@ function saidOf(
                     ? translate('house_regen')
                     : (soilNumber(dry[0].soil, lang) ?? translate('house_chip_trocken')),
                 line: { text },
+                shorterLines: [translate('house_chip_trocken')],
             },
         };
     }
-    const incompleteChip = { text: translate('house_unvollstaendig'), tone: 'hinweis' } as const;
     if (doubts.length) {
         return {
             line: rest.join(' · '),
-            ...(unreadable.length + water.unreadable.length + mowing.unreadable.length + barrel.unreadable.length
+            ...(unreadables.length
                 ? { chip: { text: translate('house_nicht_lesbar'), tone: 'hinweis' } }
                 : incomplete
                   ? { chip: incompleteChip }
                   : rains
                     ? { chip: rainChip }
                     : {}),
-            tile: unknown(doubts[0], 'hinweis'),
+            tile: {
+                ...unknown(doubts[0], 'hinweis'),
+                shorterLines: doubtInShort,
+            },
         };
     }
     if (gardenLoading || loading) {
@@ -330,7 +362,18 @@ function saidOf(
         return {
             line: [...holds, ...said].join(' · '),
             chip: rains ? rainChip : { text: translate('house_alles_gut'), tone: 'neutral' },
-            tile: { value: translate('house_gut'), line: { text: said[0] } },
+            tile: {
+                value: translate('house_gut'),
+                line: { text: said[0] },
+                shorterLines: beds.some(isMoist)
+                    ? [
+                          translate('house_boden_alles_feucht'),
+                          translate('house_boden_ist', translate('house_boden_feucht_kurz')),
+                      ]
+                    : water.off.length
+                      ? water.off
+                      : mowing.allInShort,
+            },
         };
     }
     // Nothing is measured and no mower at work: what is left is what they, the valves and the Regentonnen say, and the
@@ -344,7 +387,12 @@ function saidOf(
         tile:
             barrel.levels !== undefined && !beds.length && !mowers.length
                 ? { value: barrel.levels, line: { text: barrels.map(({ device }) => gardenName(device)).join(', ') } }
-                : unknown(line),
+                : {
+                      ...unknown(line),
+                      shorterLines: mowers.length
+                          ? mowing.allInShort
+                          : [rooms.map(({ room }) => room.name).join(', ')].filter(Boolean),
+                  },
     };
 }
 
@@ -356,6 +404,7 @@ function soilCounter(beds: readonly BedSituation[], current: boolean, resting: b
     }
     const name = translate('house_boden');
     const doubt = unreadable.length ? translate('house_n_nicht_lesbar', String(unreadable.length)) : undefined;
+    const unsure = current && unreadable.length + unbound.length + unjudged.length > 0;
     const isMoist = measured.every(({ soil }) => 'dry' in soil && soil.dry === false);
     const [value, short] = !current
         ? [UNKNOWN, UNKNOWN]
@@ -369,9 +418,10 @@ function soilCounter(beds: readonly BedSituation[], current: boolean, resting: b
     return {
         name,
         label: [name, ...(current && doubt ? [doubt] : [])].join(' · '),
+        shorterLabels: shorterLabels(name, [], unsure),
         value,
         short,
-        unsure: current && unreadable.length + unbound.length + unjudged.length > 0,
+        unsure,
     };
 }
 

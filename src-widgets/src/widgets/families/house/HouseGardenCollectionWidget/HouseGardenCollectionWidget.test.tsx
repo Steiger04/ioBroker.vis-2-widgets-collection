@@ -358,6 +358,6 @@ describe('the tile', () => {
     ])('names %s', async (_what, scene, value, line) => {
         const { container } = await show({ ...scene, box: TILE });
         expect(container.textContent).toContain(value);
-        expect(container.textContent).toContain(line);
+        expect(container.querySelector('button[aria-haspopup="dialog"]')?.getAttribute('aria-label')).toContain(line);
     });
 });

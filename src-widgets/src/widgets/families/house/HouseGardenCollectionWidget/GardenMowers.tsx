@@ -17,6 +17,7 @@ import { path } from '@/widgets/families/house/shared/drawing/pathText';
 import { useStrayTaps } from '@/widgets/families/house/shared/useStrayTaps';
 
 import type { MowerView } from './mowerView';
+import type { PlateSpot } from './plateSpots';
 
 /** How many mowers the picture has room for. */
 const MOWERS_AT_ONCE = 3;
@@ -57,11 +58,11 @@ const BESIDE = 64;
 /** The area of a mower that takes the tap. */
 const AREA = { x: -36, y: -34, width: 78, height: 42 } as const;
 
-/** The plates: how far above a mower, and which share of one reaches to the right of the first station, at the edge. */
-const PLATE = { above: 64, aboveStation: 78, toEdge: 0.25 } as const;
-
-/** The widest a plate may be, by how many mowers there are. */
-const PLATE_WIDTHS = [0, 240, 220, 160] as const;
+/**
+ * The plates: how far above a mower and above one in its station, the widest there is, and which share of one reaches to
+ * the right of the first station, at the edge.
+ */
+const PLATE = { above: 64, aboveStation: 81, width: 240, toEdge: 0.25 } as const;
 
 /** A mower in the picture. */
 export interface DrawnMower {
@@ -72,8 +73,8 @@ export interface DrawnMower {
     readonly at: Point;
     /** How far it goes to each side while it mows. */
     readonly reach: number;
-    /** Where its plate stands, the widest it may be, and which share of it lies left of that place. */
-    readonly plate: { readonly x: number; readonly y: number; readonly width: number; readonly left: number };
+    /** Where its plate stands. */
+    readonly plate: PlateSpot;
 }
 
 /** Where a mower stands on its part of the lawn. */
@@ -116,7 +117,7 @@ export function drawnMowers(mowers: readonly MowerView[]): readonly DrawnMower[]
                 plate: {
                     x: at[0],
                     y: at[1] - (look === 'docked' ? PLATE.aboveStation : PLATE.above),
-                    width: PLATE_WIDTHS[shown.length],
+                    width: PLATE.width,
                     left: atEdge ? 1 - PLATE.toEdge : 0.5,
                 },
             };

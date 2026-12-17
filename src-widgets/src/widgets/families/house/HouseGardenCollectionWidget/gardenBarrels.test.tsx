@@ -165,7 +165,7 @@ describe('a Regentonne', () => {
             [barrel('pot'), 9],
         ]);
         expect(counters(container)).toEqual(['4 rain barrels9%–72%']);
-        expect(plates(container)).toEqual(['72%', '24%', '40%']);
+        expect(plates(container)).toEqual(['Barrel 72%', 'Barrel 24%', 'Barrel 40%']);
         expect(container.textContent).toContain('Pot: 9% full');
     });
 

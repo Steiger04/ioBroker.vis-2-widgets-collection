@@ -69,6 +69,8 @@ interface Shown extends MountedHouseWidget {
     heard: () => (string | null)[];
     plates: () => string[];
     text: () => string;
+    /** The tile as it is read aloud: what it says in full. */
+    tileLabel: () => string | null | undefined;
     /** The button of the widget; none where there is nothing to operate. */
     main: () => HTMLElement | null;
     tap: (one: Element | null) => Promise<void>;
@@ -121,6 +123,7 @@ async function show(
         heard: () => [...container.querySelectorAll('[data-garden-bed]')].map(one => one.getAttribute('aria-label')),
         plates: () => [...container.querySelectorAll('[data-garden-plate]')].map(one => one.textContent ?? ''),
         text: () => container.textContent ?? '',
+        tileLabel: () => container.querySelector('button[aria-haspopup="dialog"]')?.getAttribute('aria-label'),
         main: () => container.querySelector('[data-house-action]'),
         tap: async one => {
             act(() => void one?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
@@ -318,7 +321,8 @@ describe('a valve that does not answer', () => {
             box: TILE,
             before: server => server.hold('demo.0.herbs.halt', true, { ack: false, ts: NOW - 3 * MINUTE }),
         });
-        expect(tile.text()).toContain('Valve unclear: Herbs');
+        expect(tile.text()).toContain('Valve unclear');
+        expect(tile.tileLabel()).toContain('Valve unclear: Herbs');
     });
 });
 
@@ -351,10 +355,11 @@ describe('water that runs too long', () => {
     });
 
     it('is what the tile says', async () => {
-        const { text } = await show([[bed('herbs', { tooLongAfter: 60 }), { valve: true, left: 5 }]], {
+        const { text, tileLabel } = await show([[bed('herbs', { tooLongAfter: 60 }), { valve: true, left: 5 }]], {
             box: TILE,
         });
-        expect(text()).toContain('Water running too long: Herbs');
+        expect(text()).toContain('Running too long');
+        expect(tileLabel()).toContain('Water running too long: Herbs');
     });
 
     it('comes after a valve that does not answer', async () => {
@@ -465,9 +470,9 @@ describe('rain', () => {
     });
 
     it('stands in the tile instead of a call to water', async () => {
-        const { text } = await show([[bed('herbs'), { soil: 9 }]], { weather: 'rain', box: TILE });
+        const { text, tileLabel } = await show([[bed('herbs'), { soil: 9 }]], { weather: 'rain', box: TILE });
         expect(text()).toContain('Rain');
-        expect(text()).toContain('Too dry: Herbs');
+        expect(tileLabel()).toContain('Too dry: Herbs');
     });
 });
 

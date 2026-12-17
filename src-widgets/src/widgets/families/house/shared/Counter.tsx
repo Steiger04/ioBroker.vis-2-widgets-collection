@@ -10,7 +10,8 @@ import { useAccentColors } from '@/widgets/families/shared/accentSurface';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
 import type { CounterLayout, CounterSizes } from './counterPlan';
-import { ONE_LINE } from './textLines';
+import FittingText from './FittingText';
+import { ONE_LINE, textEms } from './textLines';
 
 /** What a counter says. */
 export interface CounterTexts {
@@ -23,7 +24,18 @@ export interface CounterTexts {
     readonly short: string;
     /** Whether something of it is not certain. */
     readonly unsure: boolean;
+    /** {@link label} in ever fewer words, for where it has no room; without them label and value end with an ellipsis. */
+    readonly shorterLabels?: readonly string[];
+    /** {@link value} between itself and {@link short}. */
+    readonly shorterValue?: string;
 }
+
+/** The least size of a text (px). */
+const LEAST_TEXT = 11;
+
+/** The size at which a text has room in the element around it, between the least one and its own. */
+const fontInRoom = (text: string, font: number): string =>
+    `max(${LEAST_TEXT}px, min(${font}px, 100cqw / ${textEms(text).toFixed(2)}))`;
 
 /** Props of {@link Counter}. */
 export interface CounterProps {
@@ -67,6 +79,8 @@ export default function Counter({
     const label = pressed ? accent.text : neutral.label;
     const stacked = form === 'stacked';
     const short = words === 'short';
+    const { shorterLabels, shorterValue } = counter;
+    const fits = !!shorterLabels;
     const said = `${counter.label}: ${counter.value}`;
     return (
         <ButtonBase
@@ -113,7 +127,7 @@ export default function Counter({
                 aria-hidden
                 sx={{ flex: 'none', fontSize: parts.counterIcon, color: label }}
             />
-            <Box sx={{ minWidth: 0 }}>
+            <Box sx={{ minWidth: 0, ...(fits ? { flex: stacked ? 'none' : 1, containerType: 'inline-size' } : {}) }}>
                 <Box
                     title={short ? undefined : counter.label}
                     sx={{ display: 'flex', gap: '0.35em', fontSize: parts.counterLabel, color: label }}
@@ -123,7 +137,16 @@ export default function Counter({
                         data-house-counter-label=""
                         sx={ONE_LINE}
                     >
-                        {short ? counter.name : counter.label}
+                        {short ? (
+                            counter.name
+                        ) : fits ? (
+                            <FittingText
+                                texts={[counter.label, ...shorterLabels]}
+                                room="100cqw"
+                            />
+                        ) : (
+                            counter.label
+                        )}
                     </Box>
                     {short && counter.unsure ? <b data-house-counter-unsure="">?</b> : null}
                 </Box>
@@ -131,8 +154,19 @@ export default function Counter({
                     data-house-counter-value=""
                     title={short ? undefined : counter.value}
                     sx={{ ...ONE_LINE, fontSize: parts.counterValue, fontWeight: 600, color: werttext }}
+                    // The fewest words there are: where even they have no room, they are drawn smaller first.
+                    style={fits && short ? { fontSize: fontInRoom(counter.short, parts.counterValue) } : undefined}
                 >
-                    {short ? counter.short : counter.value}
+                    {short ? (
+                        counter.short
+                    ) : fits ? (
+                        <FittingText
+                            texts={[counter.value, ...(shorterValue ? [shorterValue] : []), counter.short]}
+                            room="100cqw"
+                        />
+                    ) : (
+                        counter.value
+                    )}
                 </Box>
             </Box>
         </ButtonBase>

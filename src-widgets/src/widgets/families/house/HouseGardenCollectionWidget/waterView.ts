@@ -19,12 +19,13 @@ import type { OperatedWater, WaterStatus } from '@/widgets/families/house/shared
 import {
     minutesLeft,
     ofKind,
+    runningSince,
     waterParts,
     waterText,
     type Said,
     type WaterParts,
 } from '@/widgets/families/house/shared/waterTexts';
-import type { PlateText } from './gardenView';
+import { doubtPlate, shorterLabels, type PlateText } from './plateTexts';
 
 /** What the water is told from beyond the Lage. */
 export interface WaterInput {
@@ -32,6 +33,25 @@ export interface WaterInput {
     readonly operated: OperatedWater;
     /** The current time (ms). */
     readonly now: number;
+}
+
+/** What `waterText` says, in fewer words: „12 min“, „seit 22:06“. */
+function inFewerWords(status: WaterStatus, { now, lang }: Said): readonly string[] {
+    if (status.kind === 'unclear') {
+        return [translate('house_unklar')];
+    }
+    if (status.kind !== 'running') {
+        return [];
+    }
+    const left = minutesLeft(status.water);
+    if (left !== undefined) {
+        return [translate('house_min', String(left))];
+    }
+    const since = runningSince(status.water, now);
+    return [
+        ...(since === undefined ? [] : [translate('house_spur_seit', formatSince(since, now, lang))]),
+        translate('house_laeuft'),
+    ];
 }
 
 /**
@@ -45,12 +65,15 @@ export interface WaterInput {
  */
 export function waterPlate({ status, tooLong }: Omit<WateredBed, 'bed'>, said: Said): PlateText | undefined {
     if (tooLong) {
-        return { text: translate('house_laeuft_zu_lange'), tone: 'alarm' };
+        return { texts: [translate('house_laeuft_zu_lange'), translate('house_zu_lange')], tone: 'alarm' };
+    }
+    if (status.kind === 'unreadable') {
+        return doubtPlate('unreadable');
     }
     const text = waterText(status, said);
     return text === undefined
         ? undefined
-        : { text, tone: status.kind === 'unclear' ? 'alarm' : status.kind === 'unreadable' ? 'unsure' : 'quiet' };
+        : { texts: [text, ...inFewerWords(status, said)], tone: status.kind === 'unclear' ? 'alarm' : 'quiet' };
 }
 
 /** How long the water runs at the most (min); `undefined` as soon as one of the devices does not say. */
@@ -96,15 +119,18 @@ export function waterCounter(beds: readonly WateredBed[], current: boolean, lang
                 : beds.every(({ status }) => status.kind === 'off')
                   ? word(translate('house_aus'))
                   : word(UNKNOWN);
+    const unsure = has('unclear') || unreadable > 0;
+    const doubts = unreadable ? [translate('house_n_nicht_lesbar', String(unreadable))] : [];
     return {
         name,
         label: [
             name,
             ...(running.length > 1 ? [countedText('house_beete', running.length, lang)] : []),
-            ...(unreadable ? [translate('house_n_nicht_lesbar', String(unreadable))] : []),
+            ...doubts,
         ].join(' · '),
+        shorterLabels: shorterLabels(name, doubts, unsure),
         ...says,
-        unsure: has('unclear') || tooLong || unreadable > 0,
+        unsure,
     };
 }
 
@@ -113,6 +139,8 @@ export interface WaterLine extends WaterParts {
     /** The chip and the main value of the tile while something goes on. */
     readonly chip: KartenkopfChip | undefined;
     readonly value: string;
+    /** What goes on first, beside that value, in fewer words. */
+    readonly goingOnInShort: readonly string[];
 }
 
 /** The chip and the tile's value while something goes on. */
@@ -160,5 +188,6 @@ export function waterLine(beds: readonly WateredBed[], said: Said): WaterLine {
         ...waterParts(beds),
         chip: goingOn && { text: goingOn.chip, tone: 'kühl' },
         value: goingOn?.value ?? UNKNOWN,
+        goingOnInShort: ofKind(beds, 'running').length ? [translate('house_chip_wasser_laeuft')] : [],
     };
 }

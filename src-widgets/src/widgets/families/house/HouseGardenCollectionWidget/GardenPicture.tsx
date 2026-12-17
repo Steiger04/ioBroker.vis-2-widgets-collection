@@ -20,13 +20,14 @@ import { useContext, useState, type ReactElement } from 'react';
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
 import type { Building } from '@/widgets/families/house/shared/deviceList';
-import DrawingStage, { unitOf, units } from '@/widgets/families/house/shared/drawing/DrawingStage';
+import DrawingStage, { LABEL_PADDING, unitOf, units } from '@/widgets/families/house/shared/drawing/DrawingStage';
 import { LABEL_COLORS } from '@/widgets/families/house/shared/drawing/HousePicture';
 import Outdoors from '@/widgets/families/house/shared/drawing/Outdoors';
 import { useDrawnOutside } from '@/widgets/families/house/shared/drawing/outside';
 import RaisedBed from '@/widgets/families/house/shared/drawing/RaisedBed';
 import Sprinkler from '@/widgets/families/house/shared/drawing/Sprinkler';
 import TapTarget, { tapOf, tappable, type Tap, type Tappable } from '@/widgets/families/house/shared/drawing/TapTarget';
+import FittingText from '@/widgets/families/house/shared/FittingText';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import { outsideText } from '@/widgets/families/house/shared/outsideTexts';
 import { useStrayTaps } from '@/widgets/families/house/shared/useStrayTaps';
@@ -37,9 +38,11 @@ import { bedAction, bedActionText, bedDeed } from './gardenMainAction';
 import GardenBarrels, { drawnBarrels } from './GardenBarrels';
 import GardenMowers, { drawnMowers, type MowerTap } from './GardenMowers';
 import { GARDEN_SCENES, GARDEN_VIEW, NARROW_GARDEN_VIEW, type GardenScene } from './gardenScenes';
-import type { BedView, OutdoorRoom, PlateText, PlateTopic } from './gardenView';
+import type { BedView, OutdoorRoom, PlateTopic } from './gardenView';
 import { mowerAction, mowerActionText } from './mowerAction';
 import type { MowerView } from './mowerView';
+import { keptApart, type PlateSpot } from './plateSpots';
+import type { PlateText } from './plateTexts';
 
 /** How many beds the picture has room for. */
 export const BEDS_AT_ONCE = 3;
@@ -50,13 +53,9 @@ const BED = { width: 154, height: 24, y: 42, middle: 69, pitch: 188 } as const;
 /** Where the plate of a bed stands below its upper edge, and what it may take up. */
 const PLATE = { y: 18, width: 176 } as const;
 
-/**
- * Below these widths of the picture (px) the plates are larger in the drawing, it keeps the beds alone, and the plates
- * have no room but for the value: its colour and the withered plants say the rest.
- */
+/** Below these widths of the picture (px) the plates are larger in the drawing, and it keeps the beds alone. */
 const SMALL = 680;
 const NARROW = 480;
-const SMALLEST = 320;
 
 /** The colours of a plate by what it says; the dark one is the family's for a text on the drawing. */
 const PLATE_COLORS: Readonly<Record<PlateText['tone'], { background: string; color: string }>> = {
@@ -78,12 +77,25 @@ const SMALL_SX = {
             GARDEN_VIEW.x + GARDEN_VIEW.width / 2 - NARROW_GARDEN_VIEW.x - NARROW_GARDEN_VIEW.width / 2,
         )})`,
     },
-    [`@container (max-width: ${SMALLEST}px)`]: { '& [data-garden-more]': { display: 'none' } },
 };
 
 /** Where the bed at a place of the row begins: the row stands in the middle, however many there are. */
 const bedAt = (index: number, count: number): number =>
     BED.middle - BED.width / 2 + (index - (count - 1) / 2) * BED.pitch;
+
+/**
+ * Where the plate of a bed stands.
+ *
+ * @param index - The place of the bed in the row.
+ * @param count - How many beds are in the row.
+ * @returns The place.
+ */
+export const bedPlate = (index: number, count: number): PlateSpot => ({
+    x: bedAt(index, count) + BED.width / 2,
+    y: BED.y + PLATE.y,
+    width: PLATE.width,
+    left: 0.5,
+});
 
 /** The picture as it is read aloud before its parts. */
 const usePictureText = (): string =>
@@ -103,21 +115,23 @@ function Scene({ children }: { children: React.ReactNode }): ReactElement {
     );
 }
 
-/** Props of {@link Plate}. */
-interface PlateProps {
+/** A plate that is shown. */
+interface ShownPlate {
+    /** The id of the device it stands at. */
+    readonly id: string;
     readonly plate: PlateText;
-    /** Where it stands, with its upper edge. */
-    readonly x: number;
-    readonly y: number;
-    /** The widest it may be. */
-    readonly width: number;
-    /** Which share of it lies left of {@link x}. */
-    readonly left?: number;
+    readonly spot: PlateSpot;
 }
 
-/** A plate. */
-function Plate({ plate, x, y, width, left = 0.5 }: PlateProps): ReactElement {
-    const { text, more, tone } = plate;
+/** A plate at its place. */
+function Plate({
+    plate,
+    spot: { x, y, width, left },
+}: {
+    readonly plate: PlateText;
+    readonly spot: PlateSpot;
+}): ReactElement {
+    const { texts, tone } = plate;
     return (
         <div
             aria-hidden
@@ -131,10 +145,10 @@ function Plate({ plate, x, y, width, left = 0.5 }: PlateProps): ReactElement {
                 ...PLATE_COLORS[tone],
             }}
         >
-            <span>
-                {text}
-                {more ? <span data-garden-more=""> {more}</span> : null}
-            </span>
+            <FittingText
+                texts={texts}
+                room={`(${units(width)} - ${2 * LABEL_PADDING}em)`}
+            />
         </div>
     );
 }
@@ -329,7 +343,7 @@ export default function GardenPicture({
     /** In the preview a tap chooses the room of what is tapped. */
     const choosing = (id: string | undefined): Tap | undefined =>
         chooseRoom && id !== undefined ? tapOf({ does: 'choose' }, () => chooseRoom(id)) : undefined;
-    const nameOn = (name: string): PlateText | undefined => (current ? { text: name, tone: 'quiet' } : undefined);
+    const nameOn = (name: string): PlateText | undefined => (current ? { texts: [name], tone: 'quiet' } : undefined);
     const tapOnBed = (bed: BedView): Tap | undefined => {
         const action = chooseRoom ? undefined : bedAction(bed, garden);
         return action
@@ -355,6 +369,21 @@ export default function GardenPicture({
     const plateOn = ({ name, alarm, plates }: BedView): PlateText | undefined =>
         alarm ? plates.water : topic === undefined ? nameOn(name) : plates[topic];
 
+    /** What stands at a place of the picture; nothing where its plate has nothing to say. */
+    const plateAt = (id: string, plate: PlateText | undefined, spot: PlateSpot): readonly ShownPlate[] =>
+        plate ? [{ id, plate, spot }] : [];
+    const plates = [
+        ...shown.flatMap((bed, index) => plateAt(bed.id, plateOn(bed), bedPlate(index, shown.length))),
+        ...standing.flatMap(({ barrel: { id, name, plate }, plate: spot }) =>
+            // They hold water and speak with it.
+            plateAt(id, topic === 'water' ? plate : topic === undefined ? nameOn(name) : undefined, spot),
+        ),
+        ...drawn.flatMap(({ mower: { id, name, plate, urgent }, plate: spot }) =>
+            plateAt(id, topic === 'mower' || urgent ? plate : topic === undefined ? nameOn(name) : undefined, spot),
+        ),
+    ];
+    const spots = keptApart(plates.map(({ spot }) => spot));
+
     const lights = rooms.map(outdoors => {
         const { id } = outdoors.room;
         return (
@@ -379,49 +408,13 @@ export default function GardenPicture({
                             sx={SMALL_SX}
                             current={current}
                         >
-                            {shown.map((bed, index) => {
-                                const plate = plateOn(bed);
-                                return plate ? (
-                                    <Plate
-                                        key={bed.id}
-                                        plate={plate}
-                                        x={bedAt(index, shown.length) + BED.width / 2}
-                                        y={BED.y + PLATE.y}
-                                        width={PLATE.width}
-                                    />
-                                ) : null;
-                            })}
-                            {standing.map(({ barrel, plate: at }) => {
-                                // They hold water and speak with it.
-                                const plate =
-                                    topic === 'water'
-                                        ? barrel.plate
-                                        : topic === undefined
-                                          ? nameOn(barrel.name)
-                                          : undefined;
-                                return plate ? (
-                                    <Plate
-                                        key={barrel.id}
-                                        plate={plate}
-                                        {...at}
-                                    />
-                                ) : null;
-                            })}
-                            {drawn.map(({ mower, plate: at }) => {
-                                const plate =
-                                    topic === 'mower' || mower.urgent
-                                        ? mower.plate
-                                        : topic === undefined
-                                          ? nameOn(mower.name)
-                                          : undefined;
-                                return plate ? (
-                                    <Plate
-                                        key={mower.id}
-                                        plate={plate}
-                                        {...at}
-                                    />
-                                ) : null;
-                            })}
+                            {plates.map(({ id, plate }, index) => (
+                                <Plate
+                                    key={id}
+                                    plate={plate}
+                                    spot={spots[index]}
+                                />
+                            ))}
                         </DrawingStage>
                         {last > 0 ? (
                             <Pager
