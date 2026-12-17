@@ -15,9 +15,10 @@
  * tilted or open, `fire=<room>` where the smoke is, `mute=<room>` a lamp that does not react, `unrecorded=<rooms>` and
  * `refused=<rooms>` rooms whose devices are not recorded or whose recording cannot be read, `answer=<ms>` the time a
  * recording takes. `beds=34,x,-,v` the beds by the moisture of their soil in percent: not readable, without a data point
- * and with a valve alone. `mowers=mowing:63,docked` the mowers by their state, which may be one that is not assigned, and
- * their battery in percent. The scene of the garden has its places outside, three beds and a mower unless told
- * otherwise. The devices do what they are told.
+ * and without one. `water=12,on,off,x,stuck,-` their valves: how many minutes the water still runs, running without saying
+ * so, closed, not readable, told to close without an answer, and none. `mowers=mowing:63,docked` the mowers by their state, which may be one that is not assigned, and
+ * their battery in percent. The scene of the garden has its places outside, three beds with valves and a mower unless
+ * told otherwise. The devices do what they are told.
  */
 import {
     DEVICE_LIST_VERSION,
@@ -86,6 +87,9 @@ const outdoors = (asked.get('outdoors') ?? (isGarden ? 'terrace,garden' : '')).s
 
 /** What the beds report, one after the other. */
 const soils = (asked.get('beds') ?? (isGarden ? '34,14,41' : '')).split(',').filter(Boolean);
+
+/** What their valves report, one after the other. */
+const water = (asked.get('water') ?? (isGarden ? 'off,off,off' : '')).split(',');
 
 /** What the mowers report, one after the other: the state and the battery. */
 const mowing = (asked.get('mowers') ?? (isGarden ? 'mowing:63' : ''))
@@ -182,16 +186,31 @@ const DEVICES: readonly HouseDevice[] = ROOMS.filter(({ id }) => !(asked.has('ba
 
 const BED_NAMES = ['Tomatoes', 'Salad', 'Flowers', 'Herbs', 'Strawberries', 'Pumpkins'];
 
-const BEDS: readonly BedDevice[] = soils.map((soil, index) => ({
-    id: `bed-${index}`,
-    room: building === 'flat' ? 'terrace' : 'garden',
-    name: `${BED_NAMES[index % BED_NAMES.length]}${asked.get('names') === 'long' ? ' beside the old greenhouse' : ''}`,
-    kind: 'bed',
-    ...(soil === '-' || soil === 'v' ? {} : { moisture: { oid: `demo.0.bed-${index}.soil` } }),
-    ...(soil === 'v' ? { valve: { oid: `demo.0.bed-${index}.valve` } } : {}),
-    minutes: 15,
-    tooLongAfter: 60,
-}));
+const BEDS: readonly BedDevice[] = soils.map((soil, index): BedDevice => {
+    const of = (part: string): string => `demo.0.bed-${index}.${part}`;
+    return {
+        id: `bed-${index}`,
+        room: building === 'flat' ? 'terrace' : 'garden',
+        name: `${BED_NAMES[index % BED_NAMES.length]}${asked.get('names') === 'long' ? ' beside the old greenhouse' : ''}`,
+        kind: 'bed',
+        ...(soil === '-' || soil === 'v' ? {} : { moisture: { oid: of('soil') } }),
+        ...((water[index] ?? '-') === '-'
+            ? {}
+            : {
+                  valve: { oid: of('valve'), mapping: { open: [true], closed: [false] } },
+                  start: {
+                      form: 'duration',
+                      oid: of('run'),
+                      duration: { unit: 'min', written: 'number' },
+                      ends: 'adapter',
+                  },
+                  stop: { oid: of('halt'), value: true },
+                  remaining: { oid: of('left'), form: 'min' },
+              }),
+        minutes: 15,
+        tooLongAfter: 60,
+    };
+});
 
 const MOWER_STATES = ['mowing', 'returning', 'docked', 'ready', 'paused', 'stuck', 'off'] as const;
 
@@ -328,6 +347,15 @@ const valueOf = (id: string): ioBroker.StateValue => {
         const soil = Number(soils[Number(roomOf(id).slice('bed-'.length))]);
         return Number.isNaN(soil) ? null : soil;
     }
+    const ofValve = /^demo\.0\.bed-(\d+)\.(valve|left|halt)$/.exec(id);
+    if (ofValve) {
+        const its = water[Number(ofValve[1])];
+        return {
+            valve: its === 'x' ? null : its !== 'off',
+            left: Number(its) || 0,
+            halt: its === 'stuck',
+        }[ofValve[2] as 'valve' | 'left' | 'halt'];
+    }
     const ofMower = /^demo\.0\.mower-(\d+)\.(state|battery)$/.exec(id);
     if (ofMower) {
         const [its, battery] = mowing[Number(ofMower[1])];
@@ -362,11 +390,23 @@ const recordsOf = (id: string): { ts: number; val: ioBroker.StateValue; ack: tru
     return last.val === now ? records : [...records, at(0.2, now)];
 };
 
+/** When a device was told or reported something last: each a moment after the one before. */
+const moments = new Map<string, number>();
+let reports = 0;
+
+/** A valve that was told to close and does not answer: since when its water runs, and when it was told. */
+const STUCK = { since: HOUSE_NOW - 24 * 60_000, told: HOUSE_NOW - 4 * 60_000 } as const;
+
 const stateOf = (id: string): ioBroker.State => ({
     val: valueOf(id),
-    ack: true,
-    ts: HOUSE_NOW,
-    lc: changed.has(id) || !/\.(light|window|door)$/.test(id) ? HOUSE_NOW : (recordsOf(id).at(-1)?.ts ?? HOUSE_NOW),
+    ack: !(id.endsWith('.halt') && valueOf(id) === true),
+    ts: moments.get(id) ?? (id.endsWith('.halt') ? STUCK.told : HOUSE_NOW),
+    lc:
+        id.endsWith('.valve') && !changed.has(id)
+            ? STUCK.since
+            : changed.has(id) || !/\.(light|window|door)$/.test(id)
+              ? HOUSE_NOW
+              : (recordsOf(id).at(-1)?.ts ?? HOUSE_NOW),
     q: 0,
     from: 'demo',
 });
@@ -375,6 +415,8 @@ const stateOf = (id: string): ioBroker.State => ({
 const listeners = new Map<string, (id: string, state: ioBroker.State) => void>();
 const report = (id: string, value: ioBroker.StateValue): void => {
     changed.set(id, value);
+    reports += 1;
+    moments.set(id, HOUSE_NOW + reports);
     listeners.get(id)?.(id, stateOf(id));
 };
 (window as unknown as { __houseReport: typeof report }).__houseReport = report;
@@ -399,7 +441,17 @@ export const houseSocket = (): Record<string, unknown> => ({
         return Promise.resolve();
     },
     setState: (id: string, value: ioBroker.StateValue) => {
-        if (id !== `demo.0.${asked.get('mute')}.light`) {
+        const ofBed = /^demo\.0\.bed-(\d+)\.(run|halt)$/.exec(id);
+        if (ofBed) {
+            const of = (part: string): string => `demo.0.bed-${ofBed[1]}.${part}`;
+            report(id, value);
+            if (water[Number(ofBed[1])] !== 'stuck') {
+                setTimeout(() => {
+                    report(of('left'), ofBed[2] === 'run' ? value : 0);
+                    report(of('valve'), ofBed[2] === 'run');
+                }, 900);
+            }
+        } else if (id !== `demo.0.${asked.get('mute')}.light`) {
             setTimeout(() => report(id, value), 80);
         }
         return Promise.resolve();
@@ -412,6 +464,7 @@ export const houseSocket = (): Record<string, unknown> => ({
                 name: id,
                 ...(id.endsWith('.temperature') ? { unit: '°C' } : {}),
                 ...(id.endsWith('.soil') ? { unit: '%' } : {}),
+                ...(id.endsWith('.run') ? { type: 'number' } : id.endsWith('.halt') ? { type: 'boolean' } : {}),
                 ...(unrecorded.includes(roomOf(id)) ? {} : { custom: { 'history.0': { enabled: true } } }),
             },
             native: {},

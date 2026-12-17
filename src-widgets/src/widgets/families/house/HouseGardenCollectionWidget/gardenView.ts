@@ -217,7 +217,7 @@ function saidOf(
         return {
             line: [water.unclear, ...stuck, ...rest].join(' · '),
             chip: { text: translate('house_chip_ventil'), tone: 'störung' },
-            tile: { value: translate('house_pruefen'), line: { text: water.unclear, message: 'störung' } },
+            tile: { value: translate('house_pruefen'), line: { text: water.unclearInShort ?? '', message: 'störung' } },
         };
     }
     if (stuck.length) {

@@ -5,7 +5,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DEMO_HOUSE, mountHouseWidget, type HouseScene } from '@/testing/houseScene';
+import { DEMO_HOUSE, mountHouseWidget, settled, type HouseScene } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import HouseFrontDoorCollectionWidget from '@/widgets/families/house/HouseFrontDoorCollectionWidget/HouseFrontDoorCollectionWidget';
 import HouseGoodNightCollectionWidget from '@/widgets/families/house/HouseGoodNightCollectionWidget/HouseGoodNightCollectionWidget';
@@ -47,6 +47,17 @@ const before: HouseScene['before'] = server => {
 };
 const withGarden = (list: DeviceList): DeviceList => ({ ...list, devices: [...list.devices, ...GARDEN] });
 
+/** A bed whose water runs, with everything that could start and stop it. */
+const WATERED: ListedDevice = {
+    ...base,
+    id: 'watered',
+    name: 'Watered bed',
+    kind: 'bed',
+    valve: { oid: 'demo.0.valve', mapping: { open: [true], closed: [false] } },
+    start: { form: 'open', oid: 'demo.0.valve', value: true, ends: 'confirmed' },
+    stop: { oid: 'demo.0.valve', value: false },
+};
+
 /** What a widget says once the answers that are there were gathered: one data point never answers. */
 async function textOf(type: (typeof WIDGETS)[number][1], scene: HouseScene): Promise<string | null> {
     const { container } = await mountHouseWidget(type, scene);
@@ -66,4 +77,22 @@ describe.each(WIDGETS)('the widget %s', (_name, type, data) => {
             expect(await textOf(type, { ...scene, list: withGarden(list) })).toBe(alone);
         }
     });
+});
+
+it.each([
+    ['good night', HouseGoodNightCollectionWidget],
+    ['house', HouseOverviewCollectionWidget],
+] as const)('the button of the widget %s touches no valve', async (_name, type) => {
+    const { container, server } = await mountHouseWidget(type, {
+        list: { ...DEMO_HOUSE, devices: [...DEMO_HOUSE.devices, WATERED] },
+        values: { 'demo.0.lantern': true, 'demo.0.valve': true },
+        before: one => one.holdObject('demo.0.valve', { type: 'boolean' }),
+    });
+    await act(() => new Promise(resolve => void setTimeout(resolve, 150)));
+    const button = container.querySelector('[data-house-action]');
+    act(() => void button?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    await settled();
+    const written = server.writes.map(({ id }) => id);
+    expect(written).toContain('demo.0.lantern');
+    expect(written).not.toContain('demo.0.valve');
 });

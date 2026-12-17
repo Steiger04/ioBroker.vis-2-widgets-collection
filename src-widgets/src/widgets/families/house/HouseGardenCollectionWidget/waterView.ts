@@ -124,6 +124,8 @@ export function waterCounter(beds: readonly WateredBed[], current: boolean, lang
 export interface WaterLine {
     /** What nobody knows of the water that may be running; none as long as every valve has answered. */
     readonly unclear: string | undefined;
+    /** The same where there is room for a few words: first what it is about. */
+    readonly unclearInShort: string | undefined;
     /** What goes on, with the names of the beds. */
     readonly goingOn: readonly string[];
     /** The chip and the main value of the tile while something goes on. */
@@ -182,6 +184,7 @@ export function waterLine(beds: readonly WateredBed[], said: Said): WaterLine {
     const goingOn = goingOnTexts(beds, said);
     return {
         unclear: namedIn('house_ventil_antwortet_nicht_wo', 'unclear')[0],
+        unclearInShort: namedIn('house_ventil_unklar_wo', 'unclear')[0],
         goingOn: [
             ...namedIn('house_wird_gegossen_wo', 'running'),
             ...namedIn('house_ventil_oeffnet_wo', 'opening'),

@@ -280,6 +280,12 @@ describe('a valve that does not answer', () => {
         });
         expect(text()).toContain('Herbs: valve does not answer.');
         expect(main()?.textContent).toBe('Close again');
+
+        const tile = await show([[bed('herbs'), { valve: true }]], {
+            box: TILE,
+            before: server => server.hold('demo.0.herbs.halt', true, { ack: false, ts: NOW - 3 * MINUTE }),
+        });
+        expect(tile.text()).toContain('Valve unclear: Herbs');
     });
 });
 

@@ -2286,6 +2286,7 @@
     "house_oeffnet": "opening …",
     "house_schliesst": "closing …",
     "house_ventil_unklar": "Valve unclear",
+    "house_ventil_unklar_wo": "Valve unclear: %s",
     "house_ventil_oeffnet": "valve opening",
     "house_ventil_schliesst": "valve closing",
     "house_ventil_schweigt": "valve does not answer, the water may still be running",

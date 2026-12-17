@@ -4,7 +4,7 @@
  * @module preview/scenes/house-garden
  * @remarks
  * Demo story: the garden of a house in the evening at the start size, light on the terrace and along the path, one bed
- * dry — so the image shows what the widget is for. Other beds (`beds=`), Bauformen, times of day, states and sizes are
+ * dry, its water off — so the image shows what the widget is for. Other beds (`beds=`, `water=`), Bauformen, times of day, states and sizes are
  * asked for in the address (`preview/houseFixtures`).
  */
 import HouseGardenCollection from '@/widgets/families/house/HouseGardenCollectionWidget/HouseGardenCollection';
