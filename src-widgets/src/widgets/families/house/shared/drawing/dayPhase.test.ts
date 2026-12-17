@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { sunHeight } from '@/widgets/families/shared/sun';
-import { dayPhaseOf } from './dayPhase';
+import { dayPhaseOf, phaseVariables } from './dayPhase';
 
 /** An invented address in the middle of Germany. */
 const HERE = { latitude: 51, longitude: 10 };
@@ -24,5 +24,13 @@ describe('the light outside follows the sun at the location', () => {
 
     it('is a neutral day without a location', () => {
         expect(dayPhaseOf(undefined)).toBe('day');
+    });
+
+    it('lets a lamp be seen as soon as it is no longer day', () => {
+        expect((['day', 'evening', 'night'] as const).map(phase => phaseVariables(phase))).toMatchObject([
+            { '--house-dark': 0 },
+            { '--house-dark': 1 },
+            { '--house-dark': 1 },
+        ]);
     });
 });

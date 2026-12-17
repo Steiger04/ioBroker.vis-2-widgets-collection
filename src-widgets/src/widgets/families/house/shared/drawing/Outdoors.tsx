@@ -28,6 +28,8 @@ export interface OutdoorsProps {
     readonly children: ReactNode;
     /** What no rain and no snow falls before: the texts of the drawing. */
     readonly front?: ReactNode;
+    /** Whether there is a sky to see; `false` where a wall fills the drawing. */
+    readonly sky?: boolean;
 }
 
 /**
@@ -37,9 +39,10 @@ export interface OutdoorsProps {
  * @param props.connection - The host's connection.
  * @param props.children - What stands under the sky.
  * @param props.front - What nothing falls before.
+ * @param props.sky - Whether there is a sky to see.
  * @returns The drawing.
  */
-export default function Outdoors({ connection, children, front }: OutdoorsProps): ReactElement {
+export default function Outdoors({ connection, children, front, sky = true }: OutdoorsProps): ReactElement {
     const location = useHouseLocation(connection);
     const outside = useOutside(connection, location);
     // To half a degree: what the eye sees of the sun's way, some two minutes.
@@ -50,10 +53,12 @@ export default function Outdoors({ connection, children, front }: OutdoorsProps)
             phase={phase}
             outside={outside}
         >
-            <Sky
-                phase={phase}
-                sun={sun}
-            />
+            {sky ? (
+                <Sky
+                    phase={phase}
+                    sun={sun}
+                />
+            ) : null}
             {children}
             <Fall />
             {front}

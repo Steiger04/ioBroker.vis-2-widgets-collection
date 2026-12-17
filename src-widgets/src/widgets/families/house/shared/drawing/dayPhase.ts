@@ -231,6 +231,9 @@ const NEARBY = 0.6;
  */
 export const tinted = (hex: string): string => `color-mix(in srgb, ${hex}, var(--house-veil))`;
 
+/** The opacity of what is only seen when it is dark outside: the light of a lamp; for an element under {@link phaseVariables}. */
+export const IN_THE_DARK = 'var(--house-dark)';
+
 /**
  * The colours as CSS variables, for the element around everything that uses {@link ink} and {@link tinted}.
  *
@@ -245,5 +248,6 @@ export function phaseVariables(phase: DayPhase, outside: Outside = NEUTRAL): CSS
             Object.entries(phaseColors(phase, outside)).map(([name, color]) => [`--house-${name}`, color]),
         ),
         '--house-veil': `rgb(${veil.join(', ')}) ${Math.round(share * NEARBY * 100)}%`,
+        '--house-dark': phase === 'day' ? 0 : 1,
     } as CSSProperties;
 }
