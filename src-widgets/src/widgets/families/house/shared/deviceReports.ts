@@ -29,6 +29,17 @@ export type PointCommon = Partial<Pick<ioBroker.StateCommon, 'type' | 'role' | '
 /** The answers by data point; one that has not answered yet is missing. */
 export type DeviceReports = Readonly<Record<string, DeviceReport | undefined>>;
 
+/** Where users and scripts keep states of their own: nobody confirms a value there. */
+const OWN_STATES = ['0_userdata.', 'javascript.'] as const;
+
+/**
+ * Whether a data point is one of the user's own.
+ *
+ * @param oid - The data point.
+ * @returns Whether it is: a value there counts though nobody confirms it.
+ */
+export const isOwnState = (oid: string): boolean => OWN_STATES.some(start => oid.startsWith(start));
+
 /**
  * Whether and what a data point of the house has reported, read as the families read the host's values.
  *

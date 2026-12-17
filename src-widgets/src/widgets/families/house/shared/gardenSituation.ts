@@ -7,15 +7,19 @@
  * Guard rail „no false reassurance“: what is not known is no good state. The soil of a Beet is told apart where a widget
  * has to say something else: a number, only dry or not, not readable, not answered yet, not measured at all, and a Beet
  * without any data point. A number is judged only by what fits it: the default threshold is one of percent, and a raw
- * value of a sensor stays a number nobody judges until the user says below which it is dry.
+ * value of a sensor stays a number nobody judges until the user says below which it is dry. It is dry until its sensor
+ * says otherwise: water that runs is no moist soil. The water itself is read in `bedWater`, what a Beet can be told in
+ * `gardenCommands`.
  *
  * Pure.
  */
 import optionalNumber from '@/core/util/optionalNumber';
 import { neutralOfDeviceValue } from '@/widgets/families/shared/valueMapping';
-import type { HouseRoom } from './deviceList';
+import { waterOf, type Water } from './bedWater';
+import { isGardenDevice, type HouseRoom, type ListedDevice } from './deviceList';
 import { readState, type DeviceReports } from './deviceReports';
-import { GARDEN_STATES, gardenPointsOf, type BedDevice, type GardenDevice } from './gardenDevices';
+import { startOf, stopOf, type Commanding } from './gardenCommands';
+import { GARDEN_STATES, gardenPointsOf, type BedDevice } from './gardenDevices';
 
 /** Below which moisture a Beet is dry while the user has said nothing else (%). */
 export const DRY_BELOW_PERCENT = 20;
@@ -51,6 +55,11 @@ export interface BedSituation {
     /** Its room; `undefined` when the list does not have it. */
     readonly room: HouseRoom | undefined;
     readonly soil: Soil;
+    readonly water: Water;
+    /** What waters it, or why nothing does; missing where no start is bound. */
+    readonly start?: Commanding;
+    /** What stops the water, or why nothing does; missing where no stop is bound. */
+    readonly stop?: Commanding;
 }
 
 /** The Lage of the garden. */
@@ -61,7 +70,10 @@ export interface GardenSituation {
     readonly beds: readonly BedSituation[];
     /** Whether a data point that is shown has not answered yet. */
     readonly loading: boolean;
-    /** Whether all is well, as every Beet that is measured has said: at least one is, and none is in doubt. */
+    /**
+     * Whether all is well, as every Beet that is measured has said: at least one is, and no soil and no valve is in
+     * doubt. Water may run.
+     */
     readonly good: boolean;
 }
 
@@ -122,10 +134,29 @@ function soilOf(bed: BedDevice, reports: DeviceReports): Soil {
     return { kind: 'number', value, unit, ...(below === undefined ? {} : { dry: value < below }), ...since };
 }
 
+/** Works out one Beet. */
+function situationOfBed(
+    device: BedDevice,
+    room: HouseRoom | undefined,
+    reports: DeviceReports,
+    devices: readonly ListedDevice[],
+): BedSituation {
+    const start = startOf(device, reports, devices);
+    const stop = stopOf(device, reports, devices);
+    return {
+        device,
+        room,
+        soil: soilOf(device, reports),
+        water: waterOf(device, reports),
+        ...(start ? { start } : {}),
+        ...(stop ? { stop } : {}),
+    };
+}
+
 /**
  * Works out the Lage of the garden.
  *
- * @param devices - The garden devices of the list.
+ * @param devices - The devices of the list.
  * @param rooms - The rooms of the list by their id.
  * @param reports - What the data points have answered so far.
  * @param known - What is known of the list and its answers.
@@ -134,23 +165,24 @@ function soilOf(bed: BedDevice, reports: DeviceReports): Soil {
  * @returns The Lage.
  */
 export function gardenSituation(
-    devices: readonly GardenDevice[],
+    devices: readonly ListedDevice[],
     rooms: ReadonlyMap<string, HouseRoom>,
     reports: DeviceReports,
     { current, incomplete }: { readonly current: boolean; readonly incomplete: boolean },
 ): GardenSituation {
     const beds = devices
         .filter(device => device.kind === 'bed')
-        .map((device): BedSituation => ({ device, room: rooms.get(device.room), soil: soilOf(device, reports) }));
+        .map(device => situationOfBed(device, rooms.get(device.room), reports, devices));
     return {
-        total: devices.length,
+        total: devices.filter(isGardenDevice).length,
         beds,
-        loading: beds.some(({ soil }) => soil.kind === 'pending'),
+        loading: beds.some(({ soil, water }) => soil.kind === 'pending' || water.kind === 'pending'),
         good:
             current &&
             !incomplete &&
             beds.some(isMoist) &&
-            beds.every(bed => isMoist(bed) || bed.soil.kind === 'unmeasured'),
+            beds.every(bed => isMoist(bed) || bed.soil.kind === 'unmeasured') &&
+            beds.every(({ water }) => water.kind !== 'unreadable' && water.kind !== 'pending'),
     };
 }
 

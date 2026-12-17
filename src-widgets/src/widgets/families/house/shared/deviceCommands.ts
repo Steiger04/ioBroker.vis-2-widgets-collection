@@ -19,11 +19,11 @@
  *
  * Pure; nothing is written here.
  */
-import isOidReadOnly from '@/core/state/isOidReadOnly';
 import { convertToOidType } from '@/core/state/useValueState';
 import optionalNumber from '@/core/util/optionalNumber';
 import { valueListOf } from '@/widgets/families/shared/mappingEncoding';
 import { deviceValueOfNeutral, neutralOfDeviceValue, type DeviceValue } from '@/widgets/families/shared/valueMapping';
+import { isDoorPoint, isWritable, type DeviceCommand } from './commandPoints';
 import { DEVICE_STATES, type DeviceStateOf, type HouseDevice, type LockDevice } from './deviceList';
 import { objectSays, opensLatch } from './deviceRecognition';
 import type { PointCommon } from './deviceReports';
@@ -34,17 +34,8 @@ import type { OidType } from '@/types';
 /** A state a device can be brought into. */
 export type CommandedState = DeviceStateOf<'light'> | DeviceStateOf<'lock'>;
 
-/** A value on its way to a data point. */
-export interface DeviceCommand {
-    readonly oid: string;
-    readonly value: DeviceValue;
-}
-
 /** The brightness of a dimmer whose object names no maximum: ioBroker's scale for it is percent. */
 const FULL_BRIGHTNESS = 100;
-
-/** A role that belongs to a door, not to a lamp. */
-const DOOR_ROLE = /(^|\.)(lock|door)(\.|$)/;
 
 /** A label that calls a value the open one of a lock. */
 const OPENING_LABEL = /unlock|open|aufgeschlossen|aufschl|entriegel|offen|öffn/i;
@@ -114,8 +105,12 @@ function mayOpenADoor(
     { oid, common }: CommandPoint,
     devices: readonly DeviceSituation[],
 ): boolean {
+    const listed = devices.map(({ device }) => device);
+    if (kind !== 'lock' && isDoorPoint(oid, common, listed)) {
+        return true;
+    }
     /** What the value means to each lock of the list that reports or takes its commands there. */
-    const meanings = devices.flatMap(({ device }) =>
+    const meanings = listed.flatMap(device =>
         device.kind === 'lock'
             ? [device, ...(device.command ? [device.command] : [])]
                   .filter(one => one.oid === oid)
@@ -125,9 +120,6 @@ function mayOpenADoor(
                   }))
             : [],
     );
-    if (kind !== 'lock' && (meanings.length > 0 || DOOR_ROLE.test(common?.role ?? ''))) {
-        return true;
-    }
     const label = (common && valueListOf(common as ioBroker.StateCommon))?.find(
         ([one]) => String(one) === String(value),
     )?.[1];
@@ -136,10 +128,6 @@ function mayOpenADoor(
         (kind === 'lock' && !!label && OPENING_LABEL.test(label))
     );
 }
-
-/** Whether a data point can be written. */
-const isWritable = (common: PointCommon | undefined): boolean =>
-    common !== undefined && !isOidReadOnly({ write: common.write });
 
 /**
  * Whether somebody vouches for what the values of a lock mean, those it reports and those it is told: the object of

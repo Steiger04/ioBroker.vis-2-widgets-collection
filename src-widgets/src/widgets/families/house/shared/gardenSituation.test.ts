@@ -17,6 +17,8 @@ const bed = (id: string, part: Partial<BedDevice> = {}): BedDevice => ({
     tooLongAfter: 60,
     ...part,
 });
+const watered = (id: string, part: Partial<BedDevice> = {}): BedDevice =>
+    bed(id, { valve: { oid: 'demo.0.v', mapping: { open: [true], closed: [false] } }, ...part });
 const said = (val: ioBroker.StateValue, unit?: string): DeviceReport => ({
     state: { val, ack: true, ts: 2000, lc: 1000, from: 'demo', q: 0 },
     exists: true,
@@ -97,8 +99,36 @@ describe('the Lage of the garden', () => {
     const wet = { 'demo.0.a': said(42, '%'), 'demo.0.b': said(38, '%') };
 
     it('is good when every Beet that is measured has enough water', () => {
-        const sound = garden([bed('a'), bed('b'), bed('c', { moisture: undefined, valve: { oid: 'demo.0.v' } })], wet);
+        const sound = garden([bed('a'), bed('b'), watered('c', { moisture: undefined })], {
+            ...wet,
+            'demo.0.v': said(false),
+        });
         expect(sound).toMatchObject({ good: true, loading: false });
+    });
+
+    it('stays good while a Beet is watered as it should be', () => {
+        expect(garden([bed('a'), watered('b')], { ...wet, 'demo.0.v': said(true) }).good).toBe(true);
+    });
+
+    it('waits for the valves, too', () => {
+        expect(garden([watered('a')], wet)).toMatchObject({ good: false, loading: true });
+    });
+
+    it('keeps a Beet dry while it is watered, until its sensor says otherwise', () => {
+        const reports = { 'demo.0.a': said(5, '%'), 'demo.0.v': said(true) };
+        expect(garden([watered('a')], reports).beds[0]).toMatchObject({ soil: { dry: true }, water: { kind: 'open' } });
+    });
+
+    it('knows what a Beet can be told, and why not', () => {
+        const start = { form: 'open', oid: 'demo.0.run', value: true } as const;
+        const stop = { oid: 'demo.0.run', value: false };
+        const point = { state: null, exists: true, common: { type: 'boolean' as const } };
+        const reports = { ...wet, 'demo.0.v': said(false), 'demo.0.run': point };
+        expect(garden([watered('a', { start, stop })], reports).beds[0]).toMatchObject({
+            start: { lacks: 'unsafe' },
+            stop: { command: { command: { oid: 'demo.0.run', value: false } } },
+        });
+        expect(garden([watered('a')], reports).beds[0]).not.toHaveProperty('stop');
     });
 
     it.each<[string, readonly GardenDevice[], DeviceReports, { current: boolean; incomplete: boolean }?]>([
@@ -109,6 +139,7 @@ describe('the Lage of the garden', () => {
         ['one has not answered', [bed('a'), bed('b')], { 'demo.0.a': said(42, '%') }],
         ['one has no data point', [bed('a'), bed('b', { moisture: undefined })], wet],
         ['a number is nothing to go by', [bed('a'), bed('b')], { ...wet, 'demo.0.b': said(512) }],
+        ['a valve says nothing readable', [watered('a')], { ...wet, 'demo.0.v': said('stuck') }],
         ['there is no connection', [bed('a')], wet, { current: false, incomplete: false }],
         ['the list is known in part', [bed('a')], wet, { current: true, incomplete: true }],
     ])('is not called good when %s', (_what, devices, reports, known) => {
