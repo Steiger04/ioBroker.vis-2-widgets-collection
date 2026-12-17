@@ -9,13 +9,13 @@
  * tile in the colour of a Störung, whatever else the type had to show.
  *
  * Nothing is operated from the tile: a tap on it opens the dialog, and what stands in it as a picture is
- * {@link OnlyShown}. The tap that opened the dialog ends there too: for {@link REPEAT_MS} nothing in the dialog takes
- * one, so a double tap reaches neither a lamp nor the front door.
+ * {@link OnlyShown}. The tap that opened the dialog ends there too: for a moment nothing in the dialog takes one
+ * ({@link useStrayTaps}), so a double tap reaches neither a lamp nor the front door.
  *
  * In the preview of „Haus einrichten“ there is no tile: the window wants the picture, and a tap there is its own.
  */
 import { Box, useTheme } from '@mui/material';
-import { useContext, useEffect, useRef, type MouseEvent, type ReactElement, type ReactNode } from 'react';
+import { useContext, type ReactElement, type ReactNode } from 'react';
 
 import { countTilePlan } from '@/widgets/families/shared/countTile';
 import { countTileContent } from '@/widgets/families/shared/CountTileContent';
@@ -28,7 +28,7 @@ import TileStages, { type TileStagesProps } from '@/widgets/families/shared/Tile
 import { useToneColors } from '@/widgets/families/shared/toneSurface';
 import type { HouseBrief } from './houseBrief';
 import { HouseDialogAnnouncements, OnlyShown, useHouseOperation } from './HouseOperation';
-import { REPEAT_MS } from './houseOperator';
+import { useStrayTaps } from './useStrayTaps';
 
 /** What stands for a value nobody knows. */
 export const UNKNOWN = '–';
@@ -67,19 +67,10 @@ export const briefTile = (
  */
 function HouseStage({ children }: { children: ReactNode }): ReactElement {
     const inDialog = useContext(InMiniDialogContext);
-    const shownAt = useRef(0);
-    useEffect(() => {
-        shownAt.current = performance.now();
-    }, []);
-    const endOpeningTap = (event: MouseEvent): void => {
-        if (inDialog && performance.now() - shownAt.current < REPEAT_MS) {
-            event.preventDefault();
-            event.stopPropagation();
-        }
-    };
+    const openingTap = useStrayTaps('stage', { fromStart: inDialog });
     return (
         <Box
-            onClickCapture={endOpeningTap}
+            {...openingTap}
             sx={{ display: 'contents' }}
         >
             <HouseDialogAnnouncements />

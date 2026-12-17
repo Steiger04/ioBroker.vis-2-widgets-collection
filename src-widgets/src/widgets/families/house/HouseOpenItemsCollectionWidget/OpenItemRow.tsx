@@ -9,11 +9,12 @@
  */
 import LockOpenOutlined from '@mui/icons-material/LockOpenOutlined';
 import { Box, ButtonBase } from '@mui/material';
-import { useLayoutEffect, useRef, type ReactElement, type ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 import { translate } from '@/core/util/translate';
 import ActionButton from '@/widgets/families/house/shared/ActionButton';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
+import KeepsFocus from '@/widgets/families/house/shared/KeepsFocus';
 import { deedText } from '@/widgets/families/house/shared/operationTexts';
 import { KIND_LOOKS } from '@/widgets/families/house/shared/setup/deviceKinds';
 import ListEntry from '@/widgets/families/shared/ListEntry';
@@ -36,35 +37,6 @@ const toneOf = ({ because, kind }: OpenRow): Tone => {
 };
 
 /**
- * Holds the button of a row; when it goes away with the focus, the list gets the focus.
- *
- * @param props - Component props.
- * @param props.children - The button.
- * @returns The button.
- */
-function KeepsFocus({ children }: { children: ReactNode }): ReactElement {
-    const ref = useRef<HTMLSpanElement>(null);
-    useLayoutEffect(() => {
-        const place = ref.current;
-        const list = place?.closest<HTMLElement>('[data-house-list]');
-        return () => {
-            if (place?.contains(document.activeElement)) {
-                list?.focus({ preventScroll: true });
-            }
-        };
-    }, []);
-    return (
-        <Box
-            component="span"
-            ref={ref}
-            sx={{ display: 'flex', flex: 'none', maxWidth: '50%' }}
-        >
-            {children}
-        </Box>
-    );
-}
-
-/**
  * The button of a row.
  *
  * @param props - Component props.
@@ -82,7 +54,10 @@ function RowAction({ row, parts }: { row: OpenRow; parts: HouseOpenItemsPartSize
     // While the devices are told one after the other nothing else is taken; the buttons do not blink for that moment.
     const waits = action.held && !(action.held === 'busy' && running);
     return (
-        <KeepsFocus>
+        <KeepsFocus
+            home="[data-house-list]"
+            sx={{ maxWidth: '50%' }}
+        >
             <ActionButton
                 data-house-row-action={action.does}
                 label={label}
