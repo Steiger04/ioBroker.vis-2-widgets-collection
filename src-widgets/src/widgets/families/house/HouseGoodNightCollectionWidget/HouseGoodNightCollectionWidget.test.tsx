@@ -115,7 +115,7 @@ describe('„Sleep well“ and the full moon', () => {
             'a lock that reports what nobody knows',
             { values: { 'demo.0.lock': 'JAMMED' } },
             'Not certain',
-            '1 device reports nothing readable · Tap the moon: front door locked',
+            '1 device reports nothing readable · Tap the moon: lock the front door',
         ],
         [
             'a device that has not answered yet',
@@ -204,7 +204,7 @@ describe('the moon', () => {
             'only the front door is left',
             { values: { 'demo.0.lock': 'UNLOCKED' } },
             'Lock the front door',
-            'Tap the moon: front door locked',
+            'Tap the moon: lock the front door',
         ],
     ])('names no more than it does while %s', async (_case, scene, aloud, said) => {
         const { moon, line } = await show(scene);
@@ -219,7 +219,7 @@ describe('the moon', () => {
             before: server => server.mute('demo.0.lantern'),
         });
         expect(word()).toBe('Soon dark');
-        expect(line()).toBe('Tap the moon: lights off, front door locked');
+        expect(line()).toBe('Tap the moon: lights off, lock the front door');
         const before = lit();
         await tap(moon());
         expect(written()).toEqual([['demo.0.lantern', false]]);
