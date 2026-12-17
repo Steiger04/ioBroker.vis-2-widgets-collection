@@ -40,6 +40,9 @@ export const GARDEN_STATES = {
 /** A neutral state of one of them. */
 export type GardenStateOf<Part extends keyof typeof GARDEN_STATES> = (typeof GARDEN_STATES)[Part][number];
 
+/** What a mower does. */
+export type MowerState = GardenStateOf<'mower'>;
+
 /** How long a Beet is watered, and from when on that is too long (min): range and default. */
 export const WATERING_MINUTES = { min: 1, max: 240, standard: 15 } as const;
 export const TOO_LONG_MINUTES = { min: 1, max: 1440, standard: 60 } as const;
@@ -154,9 +157,9 @@ export interface MowerStart extends ValueCommand {
 /** A robotic mower. */
 export interface MowerDevice extends GardenDeviceBase {
     readonly kind: 'mower';
-    readonly state?: MappedPoint<GardenStateOf<'mower'>>;
+    readonly state?: MappedPoint<MowerState>;
     /** A second data point onto the same states; it comes first, and a value it does not map leaves {@link state}. */
-    readonly error?: MappedPoint<GardenStateOf<'mower'>>;
+    readonly error?: MappedPoint<MowerState>;
     /** The data point of its battery (%). */
     readonly battery?: string;
     readonly go?: MowerStart;

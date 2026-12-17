@@ -31,6 +31,7 @@ import FittingText from '@/widgets/families/house/shared/FittingText';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import { outsideText } from '@/widgets/families/house/shared/outsideTexts';
 import { useStrayTaps } from '@/widgets/families/house/shared/useStrayTaps';
+import { SCALE_BOUNDS } from '@/widgets/families/shared/scaleRule';
 
 import type { BarrelView } from './barrelView';
 import { PLANTS } from './BedPlants';
@@ -67,9 +68,9 @@ const PLATE_COLORS: Readonly<Record<PlateText['tone'], { background: string; col
 
 /** What is different in a small picture. */
 const SMALL_SX = {
-    '& .house-label': { fontSize: `max(11px, ${units(18)})`, fontWeight: 600 },
+    '& .house-label': { fontSize: `max(${SCALE_BOUNDS.minText}px, ${units(18)})`, fontWeight: 600 },
     [`@container (max-width: ${SMALL}px)`]: {
-        '& .house-label': { fontSize: `max(11px, ${units(21)})` },
+        '& .house-label': { fontSize: `max(${SCALE_BOUNDS.minText}px, ${units(21)})` },
     },
     [`@container (max-width: ${NARROW}px)`]: {
         '--house-unit': unitOf(NARROW_GARDEN_VIEW),

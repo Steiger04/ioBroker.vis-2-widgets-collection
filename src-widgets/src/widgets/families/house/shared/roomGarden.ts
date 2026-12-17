@@ -11,7 +11,8 @@
  * Pure.
  */
 import type { HouseSituation } from './houseSituation';
-import { isStuck, mowerState, type MowerSituation, type MowerState } from './mowerSituation';
+import type { MowerState } from './gardenDevices';
+import { isStuck, mowerState, type MowerSituation } from './mowerSituation';
 import { wateredBeds, type WateredBed } from './valves';
 import type { OperatedWater, WaterStatus } from './waterStatus';
 

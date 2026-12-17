@@ -19,7 +19,8 @@
 import { isSame, type Commanding, type GardenCommand } from './gardenCommands';
 import type { BedSituation, GardenSituation } from './gardenSituation';
 import { WENT_HOME, WENT_OFF } from './mowerCommands';
-import { mowerState, type MowerSituation, type MowerState } from './mowerSituation';
+import type { MowerState } from './gardenDevices';
+import { mowerState, type MowerSituation } from './mowerSituation';
 
 /** How long a device of the garden may take to report that it did as told (ms). */
 export const REPORT_MS = 120_000;

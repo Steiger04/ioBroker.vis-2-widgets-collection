@@ -10,11 +10,9 @@
 import { Box } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
+import { SCALE_BOUNDS } from '@/widgets/families/shared/scaleRule';
 import type { Rect } from './places';
 import { TAP_FOCUS_SX } from './TapTarget';
-
-/** The least size of a text (px). */
-const LEAST_TEXT = 11;
 
 /** The size of a name in units of the drawing. */
 const LABEL_TEXT = 17;
@@ -67,7 +65,7 @@ const stageSx = (view: Rect): object => ({
         transform: 'translateX(-50%)',
         px: `${LABEL_PADDING}em`,
         borderRadius: 999,
-        fontSize: `max(${LEAST_TEXT}px, ${units(LABEL_TEXT)})`,
+        fontSize: `max(${SCALE_BOUNDS.minText}px, ${units(LABEL_TEXT)})`,
         fontWeight: 500,
         lineHeight: 1.5,
         whiteSpace: 'nowrap',

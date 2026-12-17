@@ -14,9 +14,7 @@ import type { DeviceCommand } from './commandPoints';
 import type { ListedDevice } from './deviceList';
 import type { DeviceReports } from './deviceReports';
 import { arriving, durationCommand, firstLack, isSame, lackOf, type Commanding } from './gardenCommands';
-import { GARDEN_STATES, type GardenStateOf, type MowerDevice } from './gardenDevices';
-
-type MowerState = GardenStateOf<'mower'>;
+import { GARDEN_STATES, type MowerDevice, type MowerState } from './gardenDevices';
 
 /** What a mower reports once it has been sent off. */
 export const WENT_OFF: readonly MowerState[] = ['mowing'];

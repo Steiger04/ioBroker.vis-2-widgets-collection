@@ -8,15 +8,9 @@
  */
 import { translate } from '@/core/util/translate';
 import { PERCENT } from './deviceReports';
-import type { GardenDevice, GardenKind } from './gardenDevices';
+import type { GardenDevice } from './gardenDevices';
 import type { Soil } from './gardenSituation';
-
-/** What a garden device without a name is called. */
-const KIND_NAMES: Readonly<Record<GardenKind, string>> = {
-    bed: 'house_setup_bed',
-    mower: 'house_setup_mower',
-    barrel: 'house_setup_barrel',
-};
+import { KIND_LOOKS } from './kindLooks';
 
 /**
  * What a garden device is called.
@@ -27,7 +21,7 @@ const KIND_NAMES: Readonly<Record<GardenKind, string>> = {
  * @returns Its name; of one without, what it is.
  */
 export const gardenName = ({ name, kind }: Pick<GardenDevice, 'name' | 'kind'>): string =>
-    name || translate(KIND_NAMES[kind]);
+    name || translate(KIND_LOOKS[kind].label);
 
 /**
  * A percentage as it is read.

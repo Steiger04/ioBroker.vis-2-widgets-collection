@@ -8,12 +8,10 @@
 import { translate } from '@/core/util/translate';
 import { formatSince } from '@/widgets/families/shared/momentText';
 import type { OpenWater } from './bedWater';
+import { believedMoment } from './believedMoment';
 import { gardenName } from './gardenTexts';
 import type { WateredBed } from './valves';
 import type { WaterStatus } from './waterStatus';
-
-/** How far a valve may have opened ahead of this device's clock before the moment is not believed (ms). */
-const CLOCK_SKEW = 5 * 60_000;
 
 /** When it is, and in which language it is said. */
 export interface Said {
@@ -40,8 +38,7 @@ export const minutesLeft = ({ remaining }: OpenWater): number | undefined =>
  * @param now - The current time (ms).
  * @returns The moment (ms); `undefined` where there is none to say.
  */
-export const runningSince = ({ since }: OpenWater, now: number): number | undefined =>
-    since !== undefined && since > 0 && since <= now + CLOCK_SKEW ? since : undefined;
+export const runningSince = ({ since }: OpenWater, now: number): number | undefined => believedMoment(since, now);
 
 /** How long the water runs still or already: „noch 12 min“, „läuft seit 14:05“. */
 function runningText(water: OpenWater, { now, lang }: Said): string {

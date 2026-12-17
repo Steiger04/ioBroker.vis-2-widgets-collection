@@ -9,7 +9,7 @@
  */
 import type { ReactElement } from 'react';
 
-import type { MowerState } from '../mowerSituation';
+import type { MowerState } from '../gardenDevices';
 import { ink, tinted } from './dayPhase';
 import LyingSnow from './LyingSnow';
 import { usePaint } from './paints';

@@ -19,11 +19,8 @@ import { neutralOfDeviceValue } from '@/widgets/families/shared/valueMapping';
 import type { HouseRoom, ListedDevice } from './deviceList';
 import { readState, type DeviceReport, type DeviceReports } from './deviceReports';
 import type { Commanding } from './gardenCommands';
-import { GARDEN_STATES, gardenPointsOf, type GardenStateOf, type MappedPoint, type MowerDevice } from './gardenDevices';
+import { GARDEN_STATES, gardenPointsOf, type MappedPoint, type MowerDevice, type MowerState } from './gardenDevices';
 import { dockOf, goOf } from './mowerCommands';
-
-/** A neutral state of a mower. */
-export type MowerState = GardenStateOf<'mower'>;
 
 /** What a data point says a mower does. */
 type Said =

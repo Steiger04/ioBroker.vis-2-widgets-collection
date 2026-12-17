@@ -9,7 +9,8 @@
 import { translate } from '@/core/util/translate';
 import { percentText } from './gardenTexts';
 import type { MowerOrder } from './mowerOrder';
-import { mowerState, type MowerSituation, type MowerState } from './mowerSituation';
+import type { MowerState } from './gardenDevices';
+import { mowerState, type MowerSituation } from './mowerSituation';
 
 /** The key of each state in words (literal keys, complete by type), and of the short word where the other is long. */
 const STATE_WORDS: Readonly<Record<MowerState, readonly [long: string, short?: string]>> = {

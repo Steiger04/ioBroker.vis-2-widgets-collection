@@ -9,6 +9,7 @@ import type { ComponentType, ReactElement } from 'react';
 import { useAccentColors } from '@/widgets/families/shared/accentSurface';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
+import { SCALE_BOUNDS } from '@/widgets/families/shared/scaleRule';
 import type { CounterLayout, CounterSizes } from './counterPlan';
 import FittingText from './FittingText';
 import { ONE_LINE, textEms } from './textLines';
@@ -30,12 +31,9 @@ export interface CounterTexts {
     readonly shorterValue?: string;
 }
 
-/** The least size of a text (px). */
-const LEAST_TEXT = 11;
-
 /** The size at which a text has room in the element around it, between the least one and its own. */
 const fontInRoom = (text: string, font: number): string =>
-    `max(${LEAST_TEXT}px, min(${font}px, 100cqw / ${textEms(text).toFixed(2)}))`;
+    `max(${SCALE_BOUNDS.minText}px, min(${font}px, 100cqw / ${textEms(text).toFixed(2)}))`;
 
 /** Props of {@link Counter}. */
 export interface CounterProps {

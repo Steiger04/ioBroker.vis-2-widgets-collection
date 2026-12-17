@@ -33,7 +33,7 @@ import { waterSaid } from '@/widgets/families/house/shared/waterTexts';
 import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 
 import { barrelLine, barrelViews, withBarrels, type BarrelView } from './barrelView';
-import { mowerCounter, mowerLine, mowerName, mowerViews, type MowerView } from './mowerView';
+import { mowerCounter, mowerLine, mowerViews, type MowerView } from './mowerView';
 import { doubtPlate, shorterLabels, type PlateText } from './plateTexts';
 import { waterCounter, waterLine, waterPlate, type WaterInput } from './waterView';
 
@@ -216,7 +216,7 @@ function saidOf(
     const barrel = barrelLine(barrels, lang);
     const withoutPoint = [
         ...unbound.map(nameOf),
-        ...mowing.unbound.map(mowerName),
+        ...mowing.unbound.map(({ device }) => gardenName(device)),
         ...barrel.unbound.map(({ device }) => gardenName(device)),
     ];
     const unreadables = [
@@ -254,7 +254,7 @@ function saidOf(
     const rainChip = { text: translate('house_regen_giesst'), tone: 'neutral' } as const;
     const tooDry = dry.length && bar !== 'winter' ? [translate('house_zu_trocken_wo', namesOf(dry))] : [];
     const stuck = mowing.stuck.length
-        ? [translate('house_maeher_fest_wo', mowing.stuck.map(mowerName).join(', '))]
+        ? [translate('house_maeher_fest_wo', mowing.stuck.map(({ device }) => gardenName(device)).join(', '))]
         : [];
     const [tooLong] = water.tooLong;
     const rest = [...water.goingOn, ...holds, ...tooDry, ...doubts, ...mowing.goingOn];
@@ -407,14 +407,13 @@ function soilCounter(beds: readonly BedSituation[], current: boolean, resting: b
     const name = translate('house_boden');
     const doubt = unreadable.length ? translate('house_n_nicht_lesbar', String(unreadable.length)) : undefined;
     const unsure = current && unreadable.length + unbound.length + unjudged.length > 0;
-    const isMoist = measured.every(({ soil }) => 'dry' in soil && soil.dry === false);
     const [value, short] = !current
         ? [UNKNOWN, UNKNOWN]
         : resting
           ? [translate('house_ruht'), translate('house_ruht')]
           : dry.length
             ? [translate('house_n_trocken', String(dry.length)), translate('house_n_trocken', String(dry.length))]
-            : isMoist
+            : measured.every(isMoist)
               ? [translate('house_boden_feucht'), translate('house_boden_feucht_kurz')]
               : [UNKNOWN, UNKNOWN];
     return {

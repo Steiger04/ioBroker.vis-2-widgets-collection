@@ -12,8 +12,8 @@ import {
     type MowerDevice,
     type MowerStart,
     type ValueCommand,
+    type MowerState,
 } from '../gardenDevices';
-import type { MowerState } from '../mowerSituation';
 import { writtenDurationOf } from './commandDraft';
 
 /** The parts of a mower that can be left out. */

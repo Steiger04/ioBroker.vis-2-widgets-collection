@@ -16,6 +16,7 @@ import { formatSince } from '@/widgets/families/shared/momentText';
 import type { DeviceList, HouseKind } from '@/widgets/families/house/shared/deviceList';
 import { OPEN_KINDS, type DeviceSituation, type HouseSituation } from '@/widgets/families/house/shared/houseSituation';
 import type { BedSituation, GardenSituation } from '@/widgets/families/house/shared/gardenSituation';
+import { believedMoment } from '@/widgets/families/house/shared/believedMoment';
 import { gardenName } from '@/widgets/families/house/shared/gardenTexts';
 import { KIND_LOOKS } from '@/widgets/families/house/shared/kindLooks';
 import { STATE_LABELS } from '@/widgets/families/house/shared/stateLabels';
@@ -123,9 +124,6 @@ const IN_ROOM: Readonly<Record<Exclude<HouseKind, 'lock'>, string>> = {
     temperature: 'house_reihe_temperatur',
 };
 
-/** How far a value may have changed ahead of this device's clock before the moment is not believed (ms). */
-const CLOCK_SKEW = 5 * 60_000;
-
 /** The name of a row, and the room where the name does not say it. */
 interface RowName {
     readonly title: string;
@@ -176,9 +174,8 @@ function rowNames(devices: readonly DeviceSituation[]): ReadonlyMap<string, RowN
  */
 function stateSince({ state, since }: DeviceSituation, now: number, lang: string): string {
     const label = translate(STATE_LABELS[state as keyof typeof STATE_LABELS]);
-    return since !== undefined && since > 0 && since <= now + CLOCK_SKEW
-        ? translate('house_zustand_seit', label, formatSince(since, now, lang))
-        : label;
+    const moment = believedMoment(since, now);
+    return moment === undefined ? label : translate('house_zustand_seit', label, formatSince(moment, now, lang));
 }
 
 /**
