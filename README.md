@@ -114,7 +114,7 @@ reads them from there.
 
 ## Changelog
 
-### **WORK IN PROGRESS**
+### 3.6.1 (2026-12-17)
 
 - (steiger04) The house widgets say that everything is off only after every garden valve has answered
 - (steiger04) The house widgets notice a stuck valve on every screen, even after a second stop
@@ -141,14 +141,6 @@ reads them from there.
 
 - (steiger04) Eight new time and date widgets: clock and day view, day ring, points in time, world clock, calendar, alarm clock, period, sun and moon
 - (steiger04) The vis-2 AI assistant can build them if you name the set `vis-2-widgets-collection-datetime`
-- (steiger04) Many fixes across all widgets
-
-### 3.4.0 (2026-12-02)
-
-- (steiger04) vis-2 2.20.5 or newer is required
-- (steiger04) Seven new heating widgets: room thermostat, room overview, floor heating, boost and holiday, history, device status and service messages; picking a set point fills in the other data points of the device
-- (steiger04) The vis-2 AI assistant can build the heating widgets if you name the set `vis-2-widgets-collection-heating`
-- (steiger04) Theme Studio: 20 presets, a glass look and color gradients; large rounded corners no longer cut off contents
 - (steiger04) Many fixes across all widgets
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)

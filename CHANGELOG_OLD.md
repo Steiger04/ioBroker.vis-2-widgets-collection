@@ -1,4 +1,12 @@
 # Older changes
+## 3.4.0 (2026-12-02)
+
+- (steiger04) vis-2 2.20.5 or newer is required
+- (steiger04) Seven new heating widgets: room thermostat, room overview, floor heating, boost and holiday, history, device status and service messages; picking a set point fills in the other data points of the device
+- (steiger04) The vis-2 AI assistant can build the heating widgets if you name the set `vis-2-widgets-collection-heating`
+- (steiger04) Theme Studio: 20 presets, a glass look and color gradients; large rounded corners no longer cut off contents
+- (steiger04) Many fixes across all widgets
+
 ## 3.3.1 (2026-11-17)
 
 - (steiger04) Same content as 3.3.0, whose release build failed before it reached npm
