@@ -7,9 +7,10 @@
  * @remarks
  * Shows the house around it (`widgets/families/house/shared/House`), the stored one or a preview's. What it says comes
  * from `gardenView`, its sizes from `houseGardenPlan`, the garden itself from `GardenPicture`. Tapping a counter changes
- * what the plates of the beds say; none chosen, they say their names. A message stands above the picture, and alone
+ * what the plates of the picture speak of; none chosen, they say names. A message stands above the picture, and alone
  * where there is no garden to draw.
  */
+import AgricultureOutlined from '@mui/icons-material/AgricultureOutlined';
 import LocalFloristOutlined from '@mui/icons-material/LocalFloristOutlined';
 import YardOutlined from '@mui/icons-material/YardOutlined';
 import { Box, useTheme, type SvgIconProps } from '@mui/material';
@@ -41,7 +42,10 @@ import {
 } from './houseGardenPlan';
 
 /** The symbol of each counter. */
-const COUNTER_ICONS: Readonly<Record<PlateTopic, ComponentType<SvgIconProps>>> = { soil: YardOutlined };
+const COUNTER_ICONS: Readonly<Record<PlateTopic, ComponentType<SvgIconProps>>> = {
+    soil: YardOutlined,
+    mower: AgricultureOutlined,
+};
 
 /** The night sky behind the tile, whatever the hour, and the colour of the text on it. */
 const TILE_SURFACE: TileGround['surface'] = { paint: 'rgb(10, 18, 40)', text: '#ffffff' };
@@ -62,6 +66,7 @@ const Picture = ({
         <GardenPicture
             building={house.list.building}
             beds={view.beds}
+            mowers={view.mowers}
             rooms={view.rooms}
             topic={topic}
             current={house.situation.current}
@@ -168,9 +173,9 @@ export default function HouseGardenContent(): ReactElement {
     const { silent } = useHouseOperation();
     const view = gardenView(house, lang);
     const { line, chip, message, notes, counters, rooms } = view;
-    // What was chosen last; `null`: nothing, so the beds say their names.
-    const [chosen, setChosen] = useState<PlateTopic | null>('soil');
-    const topic = counters.find(counter => counter.topic === chosen)?.topic;
+    // What was chosen last; `null`: nothing, so the plates say names. Before the first choice the first counter is.
+    const [chosen, setChosen] = useState<PlateTopic | null>();
+    const topic = (chosen === undefined ? counters[0] : counters.find(counter => counter.topic === chosen))?.topic;
     const typeName = translate(HOUSE_GARDEN_TYPE_NAME);
     const name = data.bezeichnung || undefined;
     const measures = themeMeasures(theme);

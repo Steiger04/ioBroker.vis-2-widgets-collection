@@ -1,5 +1,6 @@
 /**
- * The picture of the widget „Garten“: the beds with their plates before the house, and the light outside.
+ * The picture of the widget „Garten“: the beds with their plates before the house, the mowers on the lawn behind them,
+ * and the light outside.
  *
  * @module widgets/families/house/HouseGardenCollectionWidget/GardenPicture
  * @remarks
@@ -23,13 +24,15 @@ import { LABEL_COLORS } from '@/widgets/families/house/shared/drawing/HousePictu
 import Outdoors from '@/widgets/families/house/shared/drawing/Outdoors';
 import { useDrawnOutside } from '@/widgets/families/house/shared/drawing/outside';
 import RaisedBed from '@/widgets/families/house/shared/drawing/RaisedBed';
-import TapTarget, { tapOf, tappable, type Tappable } from '@/widgets/families/house/shared/drawing/TapTarget';
+import TapTarget, { tapOf, tappable, type Tap, type Tappable } from '@/widgets/families/house/shared/drawing/TapTarget';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import { outsideText } from '@/widgets/families/house/shared/outsideTexts';
 
 import { PLANTS } from './BedPlants';
+import GardenMowers, { drawnMowers } from './GardenMowers';
 import { GARDEN_SCENES, GARDEN_VIEW, NARROW_GARDEN_VIEW, type GardenScene } from './gardenScenes';
 import type { BedView, OutdoorRoom, PlateText, PlateTopic } from './gardenView';
+import type { MowerView } from './mowerView';
 
 /** How many beds the picture has room for. */
 export const BEDS_AT_ONCE = 3;
@@ -52,6 +55,7 @@ const SMALLEST = 320;
 const PLATE_COLORS: Readonly<Record<PlateText['tone'], { background: string; color: string }>> = {
     quiet: LABEL_COLORS.marked,
     dry: { background: '#ffd591', color: '#14181e' },
+    alarm: LABEL_COLORS.alarm,
     unsure: LABEL_COLORS.quiet,
 };
 
@@ -92,8 +96,20 @@ function Scene({ children }: { children: React.ReactNode }): ReactElement {
     );
 }
 
-/** The plate of a bed. */
-function Plate({ plate, x, y }: { plate: PlateText; x: number; y: number }): ReactElement {
+/** Props of {@link Plate}. */
+interface PlateProps {
+    readonly plate: PlateText;
+    /** Where it stands, with its upper edge. */
+    readonly x: number;
+    readonly y: number;
+    /** The widest it may be. */
+    readonly width: number;
+    /** Which share of it lies left of {@link x}. */
+    readonly left?: number;
+}
+
+/** A plate. */
+function Plate({ plate, x, y, width, left = 0.5 }: PlateProps): ReactElement {
     const { text, more, tone } = plate;
     return (
         <div
@@ -103,7 +119,8 @@ function Plate({ plate, x, y }: { plate: PlateText; x: number; y: number }): Rea
             style={{
                 left: `${((x - GARDEN_VIEW.x) / GARDEN_VIEW.width) * 100}%`,
                 top: `${((y - GARDEN_VIEW.y) / GARDEN_VIEW.height) * 100}%`,
-                maxWidth: `${(PLATE.width / GARDEN_VIEW.width) * 100}%`,
+                maxWidth: `${(width / GARDEN_VIEW.width) * 100}%`,
+                ...(left === 0.5 ? {} : { transform: `translateX(${-100 * left}%)` }),
                 ...PLATE_COLORS[tone],
             }}
         >
@@ -207,9 +224,10 @@ export interface GardenPictureProps {
     readonly building: Building;
     /** The beds in the order they are gone through. */
     readonly beds: readonly BedView[];
+    readonly mowers: readonly MowerView[];
     /** The places outside that have a room. */
     readonly rooms: readonly OutdoorRoom[];
-    /** What the plates say; without one the names of the beds. */
+    /** What the plates speak of; without one they say the names of what they stand at. */
     readonly topic: PlateTopic | undefined;
     /** Whether what the picture shows is of now. */
     readonly current: boolean;
@@ -223,6 +241,7 @@ export interface GardenPictureProps {
  * @param props - Component props, see {@link GardenPictureProps}.
  * @param props.building - The Bauform: a flat has a balcony.
  * @param props.beds - The beds.
+ * @param props.mowers - The mowers.
  * @param props.rooms - The places outside with their rooms.
  * @param props.topic - What the plates say.
  * @param props.current - Whether it is of now.
@@ -232,6 +251,7 @@ export interface GardenPictureProps {
 export default function GardenPicture({
     building,
     beds,
+    mowers,
     rooms,
     topic,
     current,
@@ -245,6 +265,11 @@ export default function GardenPicture({
     const at = Math.min(page, last);
     const shown = beds.slice(at * BEDS_AT_ONCE, (at + 1) * BEDS_AT_ONCE);
     const scene = GARDEN_SCENES[building];
+    const drawn = drawnMowers(mowers);
+    /** In the preview a tap chooses the room of what is tapped. */
+    const choosing = (id: string | undefined): Tap | undefined =>
+        chooseRoom && id !== undefined ? tapOf({ does: 'choose' }, () => chooseRoom(id)) : undefined;
+    const nameOn = (name: string): PlateText | undefined => (current ? { text: name, tone: 'quiet' } : undefined);
 
     const lights = rooms.map(outdoors => {
         const { id } = outdoors.room;
@@ -271,18 +296,31 @@ export default function GardenPicture({
                             current={current}
                         >
                             {shown.map((bed, index) => {
-                                const plate: PlateText | undefined =
-                                    topic === 'soil'
-                                        ? bed.soil
-                                        : current
-                                          ? { text: bed.name, tone: 'quiet' }
-                                          : undefined;
+                                const plate =
+                                    topic === 'soil' ? bed.soil : topic === undefined ? nameOn(bed.name) : undefined;
                                 return plate ? (
                                     <Plate
                                         key={bed.id}
                                         plate={plate}
                                         x={bedAt(index, shown.length) + BED.width / 2}
                                         y={BED.y + PLATE.y}
+                                        width={PLATE.width}
+                                    />
+                                ) : null;
+                            })}
+                            {drawn.map(({ mower, plate: at }) => {
+                                const plate =
+                                    // One that needs somebody says so whatever the others speak of.
+                                    topic === 'mower' || mower.state === 'stuck'
+                                        ? mower.plate
+                                        : topic === undefined
+                                          ? nameOn(mower.name)
+                                          : undefined;
+                                return plate ? (
+                                    <Plate
+                                        key={mower.id}
+                                        plate={plate}
+                                        {...at}
                                     />
                                 ) : null;
                             })}
@@ -307,6 +345,10 @@ export default function GardenPicture({
                 <Scene>
                     <scene.Ground />
                     {lights.filter((light, index) => !isInFront(light, index))}
+                    <GardenMowers
+                        mowers={drawn}
+                        tapOn={({ room }) => choosing(room)}
+                    />
                     {shown.map(({ id, room, says, dry, plant }, index) => {
                         const x = bedAt(index, shown.length);
                         const Plants = PLANTS[plant % PLANTS.length];
@@ -314,11 +356,7 @@ export default function GardenPicture({
                             <TapTarget
                                 key={id}
                                 says={says}
-                                tap={
-                                    chooseRoom && room !== undefined
-                                        ? tapOf({ does: 'choose' }, () => chooseRoom(room))
-                                        : undefined
-                                }
+                                tap={choosing(room)}
                                 area={{ x: x - 6, y: -26, width: 166, height: 96 }}
                                 marks={{ 'data-garden-bed': id }}
                             >

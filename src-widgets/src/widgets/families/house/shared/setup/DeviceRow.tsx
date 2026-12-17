@@ -19,20 +19,30 @@ import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
 import { hostLanguage } from '@/widgets/families/shared/objectName';
 import { isGardenDevice, pointsOf, type HouseDevice, type HouseRoom, type ListedDevice } from '../deviceList';
-import type { BedDevice } from '../gardenDevices';
+import type { BedDevice, MowerDevice } from '../gardenDevices';
 import { KIND_LOOKS } from '../kindLooks';
 import BedFields from './BedFields';
 import DataPointBrowser from './DataPointBrowser';
 import { boundTo, withDeviceChanged, withDeviceIn, withoutDevice } from './houseDraft';
 import HouseDeviceFields from './HouseDeviceFields';
+import MowerFields from './MowerFields';
 import SetupField from './SetupField';
 import type { EditHouse } from './useHouseSetup';
 
 /** Whether a data point of the device is chosen whose values nobody has assigned yet. */
-const isUnassigned = (device: ListedDevice): boolean =>
-    isGardenDevice(device)
-        ? device.kind === 'bed' && !!device.moisture?.mapping && !Object.keys(device.moisture.mapping).length
-        : device.oid !== '' && device.kind !== 'temperature' && !device.mapping;
+function isUnassigned(device: ListedDevice): boolean {
+    switch (device.kind) {
+        case 'bed':
+            return !!device.moisture?.mapping && !Object.keys(device.moisture.mapping).length;
+        case 'mower':
+            return [device.state, device.error].some(point => point && !point.mapping);
+        case 'barrel':
+        case 'temperature':
+            return false;
+        default:
+            return device.oid !== '' && !device.mapping;
+    }
+}
 
 /** What the row says of the data points of its device: what is missing, else the one there is or how many. */
 function PointsLine({ device }: { readonly device: ListedDevice }): ReactElement {
@@ -212,18 +222,25 @@ export default function DeviceRow({
                             }
                         }}
                     />
-                    {isGardenDevice(device) ? (
-                        device.kind === 'bed' && (
-                            <BedFields
-                                bed={device}
-                                connection={connection}
-                                theme={theme}
-                                onChange={(next, coalesceKey) =>
-                                    change(current => next(current as BedDevice), coalesceKey)
-                                }
-                            />
-                        )
-                    ) : (
+                    {device.kind === 'bed' && (
+                        <BedFields
+                            bed={device}
+                            connection={connection}
+                            theme={theme}
+                            onChange={(next, coalesceKey) => change(current => next(current as BedDevice), coalesceKey)}
+                        />
+                    )}
+                    {device.kind === 'mower' && (
+                        <MowerFields
+                            mower={device}
+                            connection={connection}
+                            theme={theme}
+                            onChange={(next, coalesceKey) =>
+                                change(current => next(current as MowerDevice), coalesceKey)
+                            }
+                        />
+                    )}
+                    {!isGardenDevice(device) && (
                         <HouseDeviceFields
                             device={device}
                             connection={connection}

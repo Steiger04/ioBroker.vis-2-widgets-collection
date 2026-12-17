@@ -29,6 +29,16 @@ export const gardenName = ({ name, kind }: Pick<GardenDevice, 'name' | 'kind'>):
     name || translate(KIND_NAMES[kind]);
 
 /**
+ * A percentage as it is read.
+ *
+ * @param value - The number; cut, not rounded: 19.6 % is below 20 %, and is not to stand there as 20.
+ * @param lang - The language.
+ * @returns The text: „19 %“.
+ */
+export const percentText = (value: number, lang: string): string =>
+    (Math.floor(value) / 100).toLocaleString(lang, { style: 'percent' });
+
+/**
  * The number of the soil as it is read.
  *
  * @param soil - The soil.
@@ -41,8 +51,7 @@ export function soilNumber(soil: Soil, lang: string): string | undefined {
     }
     const { value, unit } = soil;
     return unit === PERCENT
-        ? // Cut, not rounded: 19.6 % is below 20 %, and is not to stand there as 20.
-          (Math.floor(value) / 100).toLocaleString(lang, { style: 'percent' })
+        ? percentText(value, lang)
         : [value.toLocaleString(lang, { maximumFractionDigits: 1 }), unit].filter(Boolean).join(' ');
 }
 
