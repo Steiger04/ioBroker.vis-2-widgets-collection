@@ -18,7 +18,7 @@
  * Stellmeldung. Where a stage has dropped the second part of the Lagezeile, the place of the Stellmeldung, the plan
  * counts the longest Stellmeldung as the text of the line that carries it then. Pure; all sizes in px.
  */
-import { CONTROL_EDGE } from '@/widgets/families/datetime/shared/controlEdge';
+import { CONTROL_EDGE } from '@/widgets/families/shared/controlEdge';
 import type { LeavingOut } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { leastMonthSheetBox, monthSheetNeed } from '@/widgets/families/datetime/shared/monthSheetPlan';
 import { PILL_DESIGN } from '@/widgets/families/shared/pillSizes';

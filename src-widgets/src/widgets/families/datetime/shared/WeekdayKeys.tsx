@@ -21,7 +21,7 @@ import type { ReactElement } from 'react';
 import { translate } from '@/core/util/translate';
 import PillRow from '@/widgets/families/shared/PillRow';
 import type { PillSizes } from '@/widgets/families/shared/pillSizes';
-import { CONTROL_EDGE } from './controlEdge';
+import { CONTROL_EDGE } from '@/widgets/families/shared/controlEdge';
 import { STELLWERT_LABELS } from './stellwertFields';
 import { weekdayName, weekOrder } from './weekdays';
 

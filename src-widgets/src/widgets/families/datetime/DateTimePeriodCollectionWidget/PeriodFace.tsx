@@ -22,7 +22,7 @@ import { useAccentColors } from '@/widgets/families/shared/accentSurface';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import { LageSecond, MinuteBar, type MinuteInput } from './PeriodMinute';
 import { PERIOD_DESIGN, type PeriodPlan } from './periodPlan';
-import ActiveSwitch from '@/widgets/families/datetime/shared/ActiveSwitch';
+import ToggleSwitch from '@/widgets/families/shared/ToggleSwitch';
 import { translate } from '@/core/util/translate';
 
 const D = PERIOD_DESIGN;
@@ -308,7 +308,7 @@ export default function PeriodFace({ view, plan }: PeriodFaceProps): ReactElemen
     const gap = `${D.gap * s}px`;
     const away = awayMeldung(view);
     const { shows } = plan;
-    const toggle = shows.switch && view.toggle ? <ActiveSwitch {...view.toggle} /> : null;
+    const toggle = shows.switch && view.toggle ? <ToggleSwitch {...view.toggle} /> : null;
     const nameText = plan.meldungAt === 'name' && away ? away.text : (view.name ?? '');
     const nameColour = plan.meldungAt === 'name' && away ? view.meldungColour : label;
     const nameLine = shows.name ? (

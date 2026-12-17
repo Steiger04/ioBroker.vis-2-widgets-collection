@@ -18,7 +18,7 @@
  * what is bound and the widest texts, never with a value: the size never follows a value, a state or the clock.
  * Pure; all sizes in px.
  */
-import { CONTROL_EDGE } from '@/widgets/families/datetime/shared/controlEdge';
+import { CONTROL_EDGE } from '@/widgets/families/shared/controlEdge';
 import type { LeavingOut } from '@/widgets/families/datetime/shared/leftOutReasons';
 import { fixedTextWidths } from '@/widgets/families/datetime/shared/textWidths';
 import type { MeasuredTexts } from '@/widgets/families/datetime/shared/textWidths';
