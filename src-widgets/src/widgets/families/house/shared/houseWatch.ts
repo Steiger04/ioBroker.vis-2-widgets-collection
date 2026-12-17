@@ -111,11 +111,19 @@ export interface DeviceAnswers {
 /** Nothing was asked yet. */
 export const NO_ANSWERS: DeviceAnswers = { reports: {}, current: true, allCurrent: true };
 
-/** What of a state tells one report from the next; when it was written last is nothing a widget shows. */
+/** What of a state tells one report from the next. */
 const TOLD_APART = ['val', 'ack', 'lc', 'q'] as const;
 
+/**
+ * Whether two states say the same. When a report was written last is nothing a widget shows; a command given once more is
+ * a new one, though its value is the same.
+ */
 const isSameState = (one: ioBroker.State | null | undefined, other: ioBroker.State | null | undefined): boolean =>
-    one === other || (!!one && !!other && TOLD_APART.every(part => Object.is(one[part], other[part])));
+    one === other ||
+    (!!one &&
+        !!other &&
+        TOLD_APART.every(part => Object.is(one[part], other[part])) &&
+        (one.ack || one.ts === other.ts));
 
 const isSameReport = (one: DeviceReport | undefined, other: DeviceReport | undefined): boolean =>
     one === other ||
