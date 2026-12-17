@@ -77,29 +77,28 @@ export interface BuildingPlan {
 /** How wide the front door is with its frame; the one of a block of flats has a height of its own. */
 const DOOR = { width: 72, frame: 7, entrance: { width: 76, height: 94 } } as const;
 
-/** How far around it an opening takes a tap. */
-const TAP_MARGIN = 6;
+/** The least unit (px) at which the names of all rooms stand: below, a name is little more than its first letter. */
+export const LEAST_UNIT_WITH_NAMES = 0.42;
 
-const around = ({ x, y, width, height }: Rect): Rect => ({
-    x: x - TAP_MARGIN,
-    y: y - TAP_MARGIN,
-    width: width + 2 * TAP_MARGIN,
-    height: height + 2 * TAP_MARGIN,
-});
+/** How far around it an opening takes a tap at the least, and the edge its area grows to where there is room. */
+const TAP = { margin: 6, edge: 110 } as const;
 
-/**
- * Where a tap belongs to a place: its opening and a margin. Its name takes one too.
- *
- * @param plan - The plan of the Bauform.
- * @param plan.garage - Its garage.
- * @param place - The place.
- * @param place.opening - Its opening.
- * @returns The area in the drawing; `undefined` without an opening.
- */
-export function tapAreaOf({ garage }: Pick<BuildingPlan, 'garage'>, { opening }: Place): Rect | undefined {
-    const at = opening === 'gate' ? garage : opening;
-    return at && around(at);
-}
+/** A side of a rectangle: from where to where it reaches. */
+type Span = readonly [from: number, to: number];
+
+const spansOf = ({ x, y, width, height }: Rect): readonly [Span, Span] => [
+    [x, x + width],
+    [y, y + height],
+];
+
+const widened = ([from, to]: Span, by: number): Span => [from - by, to + by];
+
+/** The room between two spans; negative where they overlap. */
+const between = (a: Span, b: Span): number => Math.max(a[0], b[0]) - Math.min(a[1], b[1]);
+
+/** A span that ends halfway to another. */
+const halfwayTo = ([from, to]: Span, own: Span, other: Span): Span =>
+    other[0] >= own[1] ? [from, Math.min(to, (own[1] + other[0]) / 2)] : [Math.max(from, (own[0] + other[1]) / 2), to];
 
 /**
  * Where a tap belongs to the front door.
@@ -112,6 +111,36 @@ export function doorAreaOf({ door }: Pick<BuildingPlan, 'door'>): Rect {
     const { x, y, height } = door;
     const size = height === 'entrance' ? DOOR.entrance : { width: DOOR.width, height: height + DOOR.frame };
     return { x: x - size.width / 2, y: y - size.height, ...size };
+}
+
+/**
+ * Where a tap belongs to a place: its opening and what is around it, large enough for a finger also in a small
+ * picture, but never more than halfway to another opening. Its name takes a tap too. The front door keeps to its own
+ * size: it is not hit by mistake.
+ *
+ * @param plan - The plan of the Bauform.
+ * @param place - The place.
+ * @returns The area in the drawing; `undefined` without an opening.
+ */
+export function tapAreaOf(plan: Pick<BuildingPlan, 'garage' | 'door' | 'places'>, place: Place): Rect | undefined {
+    const openingOf = (one: Place['opening']): Rect | undefined => (one === 'gate' ? plan.garage : one);
+    const at = openingOf(place.opening);
+    if (!at) {
+        return undefined;
+    }
+    const own = spansOf(at);
+    const grown = own.map(span => widened(span, Math.max(TAP.margin, (TAP.edge - (span[1] - span[0])) / 2)));
+    const others = [
+        ...plan.places.filter(one => one.id !== place.id).map(one => openingOf(one.opening)),
+        doorAreaOf(plan),
+    ].filter(one => !!one);
+    for (const other of others.map(spansOf)) {
+        // Two openings part where more lies between them, the same for both.
+        const axis = between(own[0], other[0]) >= between(own[1], other[1]) ? 0 : 1;
+        grown[axis] = halfwayTo(grown[axis], own[axis], other[axis]);
+    }
+    const [[x, right], [y, bottom]] = grown;
+    return { x, y, width: right - x, height: bottom - y };
 }
 
 const win = (
@@ -154,7 +183,7 @@ export const BUILDING_PLANS: Readonly<Record<Building, BuildingPlan>> = {
             {
                 id: 'besideDoor',
                 opening: win('hall', [6, -122, 18, 84], 1, 'narrow'),
-                label: slot(22, -18, 104),
+                label: slot(22, -12, 104),
                 spill: spill(6, 20, 6, 90, 0.8),
             },
             {
@@ -207,7 +236,7 @@ export const BUILDING_PLANS: Readonly<Record<Building, BuildingPlan>> = {
             {
                 id: 'right',
                 opening: win('living', [108, -112, 70, 78]),
-                label: slot(138, -27, 136),
+                label: slot(138, -36, 136),
                 spill: spill(104, 74, 4, 120),
             },
             { id: 'garage', opening: 'gate', label: slot(254, 4, 140), spill: spill(206, 96, 2, 90) },
