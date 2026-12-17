@@ -65,6 +65,13 @@
 
 <img src="/img/collection-echarts.png" height="150">
 
+### House
+
+<img src="/src-widgets/documentation/img/collection-house-overview.png" height="150"> <img src="/src-widgets/documentation/img/collection-house-garden.png" height="150">
+
+House, Room, Front door, Good night, Light trace, Still open and Garden: [House widgets in the wiki](https://github.com/Steiger04/ioBroker.vis-2-widgets-collection/wiki/En-House-Widgets)
+([Deutsch](https://github.com/Steiger04/ioBroker.vis-2-widgets-collection/wiki/De-House-Widgets)).
+
 ---
 
 ## Notes
@@ -92,6 +99,13 @@ reads them from there.
 ---
 
 ## Changelog
+
+### **WORK IN PROGRESS**
+
+- (steiger04) Seven new house widgets: house, room, front door, good night, light trace, still open and garden
+- (steiger04) One window sets up the rooms and devices for all house widgets and searches for devices
+- (steiger04) The vis-2 AI assistant can build the house widgets if you name the set `vis-2-widgets-collection-house`
+- (steiger04) Small fixes in the heating and the time and date widgets
 
 ### 3.5.2 (2026-12-14)
 
