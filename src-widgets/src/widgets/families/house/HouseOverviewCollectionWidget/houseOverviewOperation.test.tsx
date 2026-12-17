@@ -109,7 +109,11 @@ describe('a room in the picture', () => {
     });
 
     it.each<[string, string, HouseScene]>([
-        ['write-protected', 'light on', { before: server => server.holdObject('demo.0.lantern', { name: 'x', write: false }) }],
+        [
+            'write-protected',
+            'light on',
+            { before: server => server.holdObject('demo.0.lantern', { name: 'x', write: false }) },
+        ],
         [
             'to stay on',
             'Lantern on',

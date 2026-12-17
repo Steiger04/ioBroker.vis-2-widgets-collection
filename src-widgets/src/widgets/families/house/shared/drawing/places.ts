@@ -151,6 +151,8 @@ const LEAST_TAP = 24;
  * name takes the tap too; from there on a tap beside it would be one on the front door.
  *
  * @param area - Where a tap belongs to it, see {@link tapAreaOf}.
+ * @param area.width - Its width.
+ * @param area.height - Its height.
  * @returns Whether it is.
  */
 export const needsItsName = ({ width, height }: Rect): boolean =>

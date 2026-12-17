@@ -102,6 +102,8 @@ function storedValue(
  * @param value - The value in the type of its data point.
  * @param kind - The Geräteart it is written to.
  * @param point - The data point it is written to.
+ * @param point.oid - Its id.
+ * @param point.common - What its object says.
  * @param devices - Every device of the house.
  * @returns Whether it is not safe to write without having been asked.
  */
