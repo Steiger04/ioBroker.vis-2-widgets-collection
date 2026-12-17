@@ -5,10 +5,14 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-/** How often the search with the Type-Detector was loaded. */
-const { loads } = vi.hoisted(() => ({ loads: { count: 0 } }));
+/** How often the search with the Type-Detector was loaded, and what it knows of the adapters of the garden. */
+const { loads } = vi.hoisted(() => ({ loads: { count: 0, adapters: 0 } }));
 vi.mock('./deviceSearch', importOriginal => {
     loads.count += 1;
+    return importOriginal();
+});
+vi.mock('./gardenSearch', importOriginal => {
+    loads.adapters += 1;
     return importOriginal();
 });
 
@@ -80,11 +84,11 @@ describe('the search', () => {
     it('is loaded when it is started, not with a widget nor with the window', async () => {
         await mountHouseWidget(HouseOverviewCollectionWidget);
         await open({ list: '', before: server => server.holdObjects(HOME) });
-        expect(loads.count).toBe(0);
+        expect(loads).toEqual({ count: 0, adapters: 0 });
 
         await press('Search for devices');
 
-        await vi.waitFor(() => expect(loads.count).toBe(1));
+        await vi.waitFor(() => expect(loads).toEqual({ count: 1, adapters: 1 }));
         await vi.waitFor(() => expect(status()).not.toContain('Searching'));
     });
 
@@ -275,6 +279,98 @@ describe('the search', () => {
         });
 
         expect(row('knob.1.vent.position').textContent).toContain('Values not assigned');
+    });
+});
+
+describe('the devices of the garden', () => {
+    const VALVE = 'smartgarden.0.LOCATION_a1.DEVICE_b2.SERVICE_VALVE_c3';
+    const GARDEN: Objects = {
+        ...holder(VALVE, 'channel', 'SERVICE_VALVE_c3', {
+            activity_value: ['info.status', 'string'],
+            duration_value: ['text', 'string', { write: true }],
+            name_value: ['text', 'string'],
+        }),
+        ...room('yard', 'Yard', VALVE),
+    };
+    const HERBS = 'hmip.0.devices.3014F7.channels.1';
+    const CLOUD: Objects = {
+        ...holder('hmip.0.devices.3014F7', 'device', 'Herbs'),
+        ...holder(HERBS, 'channel', 'Channel 1', {
+            wateringActive: ['indicator', 'boolean'],
+            setWateringSwitchState: ['switch', 'boolean', { write: true }],
+            controlOnTime: ['level.timer', 'number', { write: true, unit: 's' }],
+        }),
+    };
+
+    it('are found with the name the adapter keeps in a value, and taken over with all their data points', async () => {
+        const { server } = await search(GARDEN, '', it => it.hold(`${VALVE}.name_value`, ' Dahlias '));
+
+        expect(row(`${VALVE}.activity_value`).textContent).toContain('Dahlias');
+        expect(row(`${VALVE}.activity_value`).textContent).toContain('smartgarden');
+        expect(row(`${VALVE}.activity_value`).textContent).not.toContain('Values not assigned');
+
+        await press('Take over 1 device');
+        await press('Apply');
+
+        expect(storedIn(server).devices).toEqual([
+            expect.objectContaining({
+                kind: 'bed',
+                name: 'Dahlias',
+                room: 'enum.rooms.yard',
+                valve: {
+                    oid: `${VALVE}.activity_value`,
+                    mapping: { open: ['MANUAL_WATERING', 'SCHEDULED_WATERING'], closed: ['CLOSED'] },
+                },
+                start: expect.objectContaining({ ends: 'adapter', oid: `${VALVE}.duration_value` }) as object,
+                stop: { oid: `${VALVE}.duration_value`, value: 'STOP_UNTIL_NEXT_TASK' },
+            }),
+        ]);
+    });
+
+    it('are called by their kind where that value says nothing or can not be read: the search goes on', async () => {
+        await search(GARDEN, '', it => it.refuse(`${VALVE}.name_value`));
+
+        // Its symbol and its name.
+        expect(row(`${VALVE}.activity_value`).textContent).toMatch(/^BedBed/);
+        expect(status()).toBe('1 device');
+    });
+
+    it('wait for a room like any other, and say what the user still has to confirm', async () => {
+        await search({ ...GARDEN, ...CLOUD });
+
+        expect(group('Without a room').textContent).toContain('Herbs');
+        expect(row(`${HERBS}.wateringActive`).textContent).toContain('Waters only once you confirm');
+        expect(row(`${VALVE}.activity_value`).textContent).not.toContain('Waters only once you confirm');
+    });
+
+    it('stay as the user has made them when the search is repeated', async () => {
+        const own = {
+            id: 'own',
+            room: 'den',
+            name: 'My dahlias',
+            kind: 'bed',
+            valve: { oid: `${VALVE}.activity_value`, mapping: { open: ['MANUAL_WATERING'], closed: ['CLOSED'] } },
+            minutes: 40,
+            tooLongAfter: 90,
+        } as const;
+        const { server } = await search(
+            { ...GARDEN, ...CLOUD },
+            {
+                ...DEMO_HOUSE,
+                rooms: [{ id: 'den', name: 'Den', places: {} }],
+                devices: [own],
+            },
+        );
+
+        expect(status()).toBe('2 devices, 1 of them without a room, 1 already set up');
+        expect(row(`${VALVE}.activity_value`).textContent).toContain('My dahlias');
+        await house('Herbs', 'Den');
+        await press('Take over 1 device');
+        await press('Apply');
+
+        const { devices } = storedIn(server);
+        expect(devices).toHaveLength(2);
+        expect(devices[0]).toEqual(own);
     });
 });
 

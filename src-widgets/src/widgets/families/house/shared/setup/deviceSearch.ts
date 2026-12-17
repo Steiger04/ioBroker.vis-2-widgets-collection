@@ -1,6 +1,6 @@
 /**
  * The Gerätesuche: which lamps, windows, smoke detectors, locks and temperatures somebody has made known as devices
- * in ioBroker (ADR-0147). A suggestion for the user, made in „Haus einrichten“ alone; no widget searches.
+ * in ioBroker, and which devices of the garden there are (ADR-0147). A suggestion for the user, made in „Haus einrichten“ alone; no widget searches.
  *
  * @module widgets/families/house/shared/setup/deviceSearch
  * @remarks
@@ -23,6 +23,9 @@
  * - A group of lamps is none. The virtual channels of one Homematic actuator are one device, and so is what its
  *   adapter calls one lamp, whatever channels it has.
  *
+ * The garden is searched another way, by adapter (`gardenSearch`): neither roles nor the detector know a Beet, a
+ * mower or a Regentonne.
+ *
  * Pure.
  */
 import ChannelDetectorModule, { Types, type PatternControl } from '@iobroker/type-detector';
@@ -30,11 +33,10 @@ import ChannelDetectorModule, { Types, type PatternControl } from '@iobroker/typ
 import { ancestorsOf, textOf } from '@/widgets/families/shared/objectName';
 import type { HouseKind, LockCommand, MappedKind } from '../deviceList';
 import { recogniseCommand, recogniseMapping, type DeviceMapping } from '../deviceRecognition';
-import type { DeviceFind, SearchResult } from './deviceFinds';
+import { inListOrder, type GardenFind, type HouseFind, type SearchResult } from './deviceFinds';
+import { searchGarden } from './gardenSearch';
 import { HOUSE_KINDS } from './houseDraft';
-
-/** The objects of ioBroker the search goes through, by id. */
-export type SearchObjects = Readonly<Record<string, ioBroker.Object>>;
+import type { SearchObjects } from './searchObjects';
 
 /** The package is CommonJS in one of its builds: there the class arrives below `default`. */
 const ChannelDetector =
@@ -291,14 +293,14 @@ const mappingOf = (kind: MappedKind, common: ioBroker.StateCommon): DeviceMappin
 function nameOf(objects: SearchObjects, place: string): string {
     const nameAt = (id: string): string => textOf(objects[id]?.common.name).trim();
     const own = nameAt(place);
-    const device = objects[place].type === 'channel' ? deviceOf(objects, place) : place;
+    const device = objects[place]?.type === 'channel' ? deviceOf(objects, place) : place;
     // „Switch Pantry:1“: Homematic numbers the channels nobody has named.
     const named = own && !/:\d+$/.test(own) ? own : nameAt(device) || own;
     return named || place.slice(place.lastIndexOf('.') + 1);
 }
 
 /** A find with the place it comes from. */
-interface Placed extends DeviceFind {
+interface Placed extends HouseFind {
     readonly place: Place;
 }
 
@@ -485,15 +487,18 @@ export function searchDevices(given: SearchObjects): SearchResult {
         });
     });
 
+    const garden = searchGarden(objects).map(({ place, states, name, ...find }): GardenFind => {
+        const at = states.map(id => roomOf(id, rooms)).find(Boolean);
+        return { ...find, states, name: name ?? nameOf(objects, place), ...(at ? { room: at } : {}) };
+    });
+
     return {
-        finds: withoutAliased(objects, withoutVirtualTwins(objects, withoutLampTwins(finds)))
-            .map(({ place: _place, ...find }) => find)
-            .sort(
-                (a, b) =>
-                    HOUSE_KINDS.indexOf(a.kind) - HOUSE_KINDS.indexOf(b.kind) ||
-                    a.name.localeCompare(b.name) ||
-                    (a.oid < b.oid ? -1 : 1),
+        finds: [
+            ...withoutAliased(objects, withoutVirtualTwins(objects, withoutLampTwins(finds))).map(
+                ({ place: _place, ...find }) => find,
             ),
+            ...garden,
+        ].sort(inListOrder),
         rooms: rooms
             .map(({ id, names }) => ({ id, name: textOf(objects[id].common.name) || names[0] }))
             .sort((a, b) => a.name.localeCompare(b.name)),
