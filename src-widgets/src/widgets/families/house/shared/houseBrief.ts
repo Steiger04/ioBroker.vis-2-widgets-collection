@@ -55,7 +55,7 @@ const unknown = (text: string, message?: Hint['message']): HouseBrief => ({
 /** The Lage of a house whose devices are known. */
 function briefOf(house: Extract<House, { kind: 'list' }>, lang: string): HouseBrief {
     const { list, newer, dropped, situation } = house;
-    const { smoke, current, open, counts, unreadable, calm } = situation;
+    const { smoke, current, open, counts, unreadable, loading, calm } = situation;
     const incomplete = newer || dropped > 0;
     if (!list.devices.length && !incomplete) {
         return unknown(translate('house_nicht_eingerichtet'));
@@ -87,7 +87,7 @@ function briefOf(house: Extract<House, { kind: 'list' }>, lang: string): HouseBr
     }
     return calm
         ? { says: 'calm', open: 0, line: { text: translate('house_chip_alles_zu') } }
-        : unknown(translate('house_wird_gelesen'));
+        : unknown(translate(loading ? 'house_wird_gelesen' : 'house_nichts_eingerichtet'));
 }
 
 /**
