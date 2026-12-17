@@ -18,7 +18,7 @@ The widget shows your garden as a drawing: beds with the moisture of their soil,
 ## Display
 
 - **Head:** the name and a line with what matters right now. A valve that does not answer and water that runs too long come before everything else from the garden.
-- **Beds:** the picture shows three at a time, urgent ones first; the arrows take you to the others. A bed counts as dry if its moisture is below your limit.
+- **Beds:** the picture shows three at a time, urgent ones first; the arrows take you to the others. A bed counts as dry if its moisture is below your limit. If a sensor in wet soil reports a little more than 100 %, it says 100 %; above 150 % it counts as not readable.
 - **Counters:** soil, water and mower. A tap on a counter changes what the labels in the picture say.
 - **Mower:** what it reports, and its battery. **Its ride in the picture is only a drawing.** It shows that the mower is mowing, but not where it is. The picture has room for three.
 - **Rain barrel:** its level in percent. A low level is no warning. The picture has room for three.
@@ -32,6 +32,7 @@ The widget shows your garden as a drawing: beds with the moisture of their soil,
 | **off**                      | The valve has reported that it is closed. A command alone is not enough                                                          |
 | **running**, **12 min left** | The valve is open. The time left is only shown if the device reports it; otherwise it says since when the water has been running |
 | **closing …**                | The command is sent, the valve has not reported yet                                                                              |
+| **waiting**                  | The valve is closed and opens once it is the turn of the bed. Only adapters with a queue report this, such as `sprinklecontrol`  |
 | **Valve unclear**            | The valve has not answered for two minutes. **The water may still be running.** Go and look                                      |
 | **running too long**         | The valve is open for longer than you allow, whoever opened it. **The widget does not close it by itself**                       |
 | **Valve not readable**       | Nobody knows whether water is running: the data point is missing, empty or reports a value that is not assigned                  |
@@ -41,12 +42,12 @@ The widget shows your garden as a drawing: beds with the moisture of their soil,
 One button always shows what matters most, in this order:
 
 1. **Close again**, if a valve does not answer.
-2. **Stop the water**, as long as water is running.
+2. **Stop the water**, as long as water is running or a bed is waiting for it.
 3. During the winter break "The water is turned off", while it rains "The rain is watering". The button is then locked.
 4. **Water the dry beds**. If only one is dry, the button carries its name, such as **Water Salad**.
 5. **Water all beds**, if none of them is dry.
 
-- **Tapping a bed** waters it or stops its water. Stopping always works, also while it rains and during the winter break. Some devices can only stop all beds at once; the widget says so beforehand.
+- **Tapping a bed** waters it or stops its water. Rain and the winter break do not keep you from stopping. Some devices can only stop all beds at once; the widget says so beforehand.
 - **Tapping the mower** sends it off or to its station. If it is stuck or off, it cannot be operated: go there.
 - **Tapping the terrace, the balcony or the garden** switches the light of this room.
 
@@ -58,6 +59,8 @@ The widgets run in a browser. If the tablet goes off, nobody can close a valve a
 - **The valve reports whether it is open or closed.**
 
 If one of them is missing, the widget only shows the bed. Stopping stays possible if a data point for it is set.
+
+**If you cannot stop from here:** some devices keep the watering time and open the valve again after stopping unless it is set to 0 before. If the widget cannot do that, it does not stop either but says "No way to stop this from here" with the name of the bed. Close the valve at the device or in its app then.
 
 **How to check it:** water once with a short time, close the browser and look at the bed whether the water stops. Some devices ignore the duration.
 
@@ -86,8 +89,13 @@ As of 17 December 2026. The details come from the source code of the versions na
 **Valves by hand:** in ioBroker a switching actuator looks like a socket. The search therefore never suggests it as a valve; you enter it yourself and confirm that it closes by itself:
 
 - **Homematic (`hm-rpc`):** the switch at the data point `STATE`, the duration in seconds at the data point `ON_TIME`, written before opening.
-- **Shelly, first generation:** the duration only works in CoAP mode, not over MQTT. It stays in the device: turn on **Set the watering time to 0 before stopping**, otherwise the valve opens again.
+- **Shelly, first generation:** the duration only works in CoAP mode, not over MQTT. It stays in the device: turn on **Set the watering time to 0 before stopping**, otherwise the valve opens again. The data point of the duration has to be writable for it.
 - **Tasmota, Zigbee, Tuya, MQTT, alias and newer Shelly:** whether the device closes by itself depends on the model and its settings. Try it out.
+
+**The queue of `sprinklecontrol`:** the adapter waters one bed after the other. The widget shows a bed whose turn has not come yet as "waiting".
+
+- **Stopping does not take a waiting bed out of the queue.** It then says "Still in the queue". Once it is the turn of the bed, its valve opens briefly and closes again right away. The adapter empties the whole queue when you turn off its `control.autoOnOff`; its automatic watering is then off as well.
+- **If you have paused a bed in the adapter** (`extBreak`), it says "waiting", also with no job. You cannot water it then.
 
 **Level with a distance sensor:** it reports a distance, small means full. For the rain barrel, enter the "Value when empty" and the "Value when full".
 

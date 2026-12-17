@@ -18,7 +18,7 @@ Das Widget zeigt deinen Garten als Zeichnung: Beete mit ihrer Bodenfeuchte, lauf
 ## Anzeige
 
 - **Kopf:** die Bezeichnung und eine Zeile mit dem, was gerade wichtig ist. Ein Ventil, das nicht antwortet, und Wasser, das zu lange läuft, stehen vor allem anderen aus dem Garten.
-- **Beete:** Das Bild zeigt drei zugleich, dringende zuerst; mit den Pfeilen blätterst du weiter. Ein Beet gilt als trocken, wenn seine Feuchte unter deiner Grenze liegt.
+- **Beete:** Das Bild zeigt drei zugleich, dringende zuerst; mit den Pfeilen blätterst du weiter. Ein Beet gilt als trocken, wenn seine Feuchte unter deiner Grenze liegt. Meldet ein Fühler in nasser Erde etwas mehr als 100 %, steht 100 % da; über 150 % gilt er als nicht lesbar.
 - **Zähler:** Boden, Wasser und Mäher. Ein Tipp auf einen Zähler wechselt, was die Schilder im Bild sagen.
 - **Mäher:** was er meldet, und sein Akku. **Seine Fahrt im Bild ist nur Zeichnung.** Sie zeigt, dass er mäht, aber nicht, wo er ist. Im Bild ist Platz für drei.
 - **Regentonne:** ihr Füllstand in Prozent. Ein niedriger Stand ist keine Warnung. Im Bild ist Platz für drei.
@@ -27,26 +27,27 @@ Das Widget zeigt deinen Garten als Zeichnung: Beete mit ihrer Bodenfeuchte, lauf
 
 ### Was das Widget über das Wasser sagt
 
-| Anzeige                    | Bedeutung                                                                                                                |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| **aus**                    | Das Ventil hat gemeldet, dass es geschlossen ist. Ein Befehl allein genügt nicht                                         |
-| **läuft**, **noch 12 min** | Das Ventil ist offen. Die Restzeit steht nur da, wenn das Gerät sie meldet; sonst steht da, seit wann das Wasser läuft   |
-| **schließt …**             | Der Befehl ist geschickt, das Ventil hat noch nicht gemeldet                                                             |
-| **Ventil unklar**          | Das Ventil hat zwei Minuten lang nicht geantwortet. **Das Wasser läuft vielleicht noch.** Sieh nach                      |
-| **läuft zu lange**         | Das Ventil ist länger offen, als du es erlaubst, gleich wer es geöffnet hat. **Das Widget schließt es nicht von selbst** |
-| **Ventil nicht lesbar**    | Niemand weiß, ob Wasser läuft: Der Datenpunkt fehlt, ist leer oder meldet einen Wert, der nicht zugeordnet ist           |
+| Anzeige                    | Bedeutung                                                                                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **aus**                    | Das Ventil hat gemeldet, dass es geschlossen ist. Ein Befehl allein genügt nicht                                                                |
+| **läuft**, **noch 12 min** | Das Ventil ist offen. Die Restzeit steht nur da, wenn das Gerät sie meldet; sonst steht da, seit wann das Wasser läuft                          |
+| **schließt …**             | Der Befehl ist geschickt, das Ventil hat noch nicht gemeldet                                                                                    |
+| **wartet**                 | Das Ventil ist geschlossen und öffnet, sobald das Beet an der Reihe ist. Das melden nur Adapter mit einer Warteschlange, etwa `sprinklecontrol` |
+| **Ventil unklar**          | Das Ventil hat zwei Minuten lang nicht geantwortet. **Das Wasser läuft vielleicht noch.** Sieh nach                                             |
+| **läuft zu lange**         | Das Ventil ist länger offen, als du es erlaubst, gleich wer es geöffnet hat. **Das Widget schließt es nicht von selbst**                        |
+| **Ventil nicht lesbar**    | Niemand weiß, ob Wasser läuft: Der Datenpunkt fehlt, ist leer oder meldet einen Wert, der nicht zugeordnet ist                                  |
 
 ## Bedienen
 
 Ein Knopf zeigt immer das Wichtigste, in dieser Reihenfolge:
 
 1. **Nochmal schließen**, wenn ein Ventil nicht antwortet.
-2. **Wasser stoppen**, solange Wasser läuft.
+2. **Wasser stoppen**, solange Wasser läuft oder ein Beet darauf wartet.
 3. In der Winterpause „Wasser ist abgestellt“, bei Regen „Regen gießt“. Dann ist der Knopf gesperrt.
 4. **Trockene Beete gießen**. Ist nur eines trocken, steht sein Name auf dem Knopf, etwa **Salat gießen**.
 5. **Alle Beete gießen**, wenn keines trocken ist.
 
-- **Ein Beet antippen** gießt es oder stoppt sein Wasser. Stoppen geht immer, auch bei Regen und in der Winterpause. Manche Geräte können nur alle Beete zugleich stoppen; das Widget sagt es vorher.
+- **Ein Beet antippen** gießt es oder stoppt sein Wasser. Regen und Winterpause hindern dich nicht am Stoppen. Manche Geräte können nur alle Beete zugleich stoppen; das Widget sagt es vorher.
 - **Den Mäher antippen** schickt ihn los oder zu seiner Station. Steckt er fest oder ist er aus, lässt er sich nicht bedienen: Geh hin.
 - **Terrasse, Balkon oder Garten antippen** schaltet das Licht dieses Raums.
 
@@ -58,6 +59,8 @@ Die Widgets laufen in einem Browser. Geht das Tablet aus, kann niemand mehr ein 
 - **Das Ventil meldet, ob es offen oder geschlossen ist.**
 
 Fehlt eines davon, zeigt das Widget das Beet nur an. Stoppen bleibt möglich, wenn dafür ein Datenpunkt eingetragen ist.
+
+**Wenn Stoppen von hier nicht geht:** Manche Geräte behalten die Gießdauer und öffnen das Ventil nach dem Stoppen wieder, wenn sie nicht vorher auf 0 gesetzt wird. Kann das Widget das nicht, stoppt es auch nicht, sondern sagt „Stoppen geht von hier nicht“ mit dem Namen des Beets. Schließe das Ventil dann am Gerät oder in seiner App.
 
 **So prüfst du es:** Gieß einmal mit kurzer Dauer, schließ den Browser und sieh am Beet nach, ob das Wasser stoppt. Manche Geräte beachten die Dauer nicht.
 
@@ -86,8 +89,13 @@ Stand: 17. Dezember 2026. Die Angaben stammen aus dem Quelltext der genannten Ve
 **Ventile von Hand:** Ein Schaltaktor sieht in ioBroker aus wie eine Steckdose. Die Suche schlägt ihn deshalb nie als Ventil vor, du trägst ihn selbst ein und bestätigst, dass er von selbst schließt:
 
 - **Homematic (`hm-rpc`):** Schalter am Datenpunkt `STATE`, die Dauer in Sekunden am Datenpunkt `ON_TIME`, vor dem Öffnen geschrieben.
-- **Shelly, erste Generation:** Die Dauer wirkt nur im CoAP-Betrieb, nicht über MQTT. Sie bleibt im Gerät stehen: Schalte **Vor dem Stoppen die Gießdauer auf 0 setzen** ein, sonst öffnet sich das Ventil wieder.
+- **Shelly, erste Generation:** Die Dauer wirkt nur im CoAP-Betrieb, nicht über MQTT. Sie bleibt im Gerät stehen: Schalte **Vor dem Stoppen die Gießdauer auf 0 setzen** ein, sonst öffnet sich das Ventil wieder. Der Datenpunkt der Dauer muss dafür beschreibbar sein.
 - **Tasmota, Zigbee, Tuya, MQTT, Alias und neuere Shelly:** Ob das Gerät von selbst schließt, hängt vom Modell und seinen Einstellungen ab. Probier es aus.
+
+**Warteschlange bei `sprinklecontrol`:** Der Adapter gießt der Reihe nach. Ein Beet, das noch nicht dran ist, zeigt das Widget als „wartet“.
+
+- **Stoppen nimmt ein wartendes Beet nicht aus der Schlange.** Es steht dann „Noch in der Warteschlange“ da. Ist das Beet dran, öffnet sein Ventil kurz und schließt gleich wieder. Die ganze Schlange leert der Adapter, wenn du sein `control.autoOnOff` ausschaltest; seine Automatik ist dann auch aus.
+- **Hast du ein Beet im Adapter pausiert** (`extBreak`), zeigt es „wartet“, auch ohne Auftrag. Gießen kannst du es dann nicht.
 
 **Füllstand mit Abstandssensor:** Er meldet einen Abstand, klein heißt voll. Trag bei der Regentonne den „Wert bei leer“ und den „Wert bei voll“ ein.
 

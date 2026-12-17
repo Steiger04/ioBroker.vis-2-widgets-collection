@@ -95,6 +95,7 @@ Auch ein Gartengerät gehört in einen Raum der Liste. In ioBroker braucht es ke
 | Bodenfeuchte                            | -        | Eine Zahl oder nur die Auskunft, ob der Boden trocken ist                                                                        |
 | Trocken unter                           | 20 %     | Darunter gilt das Beet als trocken. Meldet der Fühler keine Prozente, setzt du die Grenze selbst; bis dahin heißt nichts trocken |
 | Ventil                                  | -        | Meldet, ob das Wasser läuft. Ohne diesen Datenpunkt gießen die Widgets das Beet nicht                                            |
+| Datenpunkt der Warteschlange            | -        | Nur bei Adaptern, die der Reihe nach gießen; die Suche trägt ihn ein. Solange das Beet wartet, zeigen die Widgets „wartet“       |
 | Läuft zu lange ab (Minuten)             | 60       | 1 bis 1440. Ab dann sagen die Widgets, dass das Wasser zu lange läuft. Sie schließen nichts                                      |
 | Datenpunkt zum Gießen                   | -        | Dazu wählst du, wie das Gerät die Dauer erfährt: hier, vorher an einem eigenen Datenpunkt oder gar nicht                         |
 | Gießdauer in Minuten                    | 15       | 1 bis 240                                                                                                                        |

@@ -95,6 +95,7 @@ A garden device, too, belongs to a room of the list. In ioBroker it needs none: 
 | Soil moisture                       | -       | A number, or only whether the soil is dry                                                                                         |
 | Dry below                           | 20 %    | Below it the bed counts as dry. If the sensor reports no percentage, you set the limit yourself; until then nothing is called dry |
 | Valve                               | -       | Reports whether the water is running. Without this data point the widgets do not water the bed                                    |
+| Data point of the queue             | -       | Only for adapters that water one bed after the other; the search fills it in. While the bed waits, the widgets say "waiting"      |
 | Runs too long after (minutes)       | 60      | 1 to 1440. From then on the widgets say that the water is running too long. They close nothing                                    |
 | Data point that waters              | -       | With it you choose how the device is told how long: here, before at a data point of its own, or not at all                        |
 | Watering time in minutes            | 15      | 1 to 240                                                                                                                          |
