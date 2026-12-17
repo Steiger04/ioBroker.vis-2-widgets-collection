@@ -12,6 +12,16 @@ import type { KeyboardEvent, ReactElement, ReactNode } from 'react';
 
 import type { Rect } from './places';
 
+/** How the focus shows on a part, for the element around the drawing. Dark on light: it stands out from every colour. */
+export const TAP_FOCUS_SX = {
+    '& .house-tap': { outline: 'none' },
+    '& .house-tap:focus-visible > .house-focus': {
+        stroke: '#ffffff',
+        strokeWidth: 4,
+        filter: 'drop-shadow(0 0 2px #14181e) drop-shadow(0 0 1px #14181e)',
+    },
+} as const;
+
 /** What the calling part knows of a tap. */
 export interface Tap {
     /** What it does, in words; nothing while it does nothing for the moment. */

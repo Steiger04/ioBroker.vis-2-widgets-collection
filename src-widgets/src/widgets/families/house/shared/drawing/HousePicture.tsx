@@ -12,6 +12,9 @@
  * or, where that is allowed, asks whether to unlock. In a preview a tap chooses the room instead, and while a room is
  * given its place the free ones say so and take it.
  *
+ * The small one stands low under the night, whatever the hour, without names: the sky above it is free for what its
+ * widget hangs there.
+ *
  * A report redraws only the room it is about: every room, the garden and the walls are drawn for themselves.
  */
 import { Box } from '@mui/material';
@@ -44,10 +47,11 @@ import {
     type BuildingPlan,
     type LabelSlot,
     type Place,
+    type Rect,
     type Spill,
 } from './places';
 import RoomWindow, { type RoomLook } from './RoomWindow';
-import TapTarget, { type Tap } from './TapTarget';
+import TapTarget, { TAP_FOCUS_SX, type Tap } from './TapTarget';
 
 /** What stands out in the picture. */
 export interface Highlight {
@@ -77,6 +81,21 @@ const aloneIn = ({ view }: BuildingPlan, slot: LabelSlot): LabelSlot => {
     const left = slot.x - view.x;
     return { ...slot, width: Math.max(slot.width, Math.min(ALONE, 2 * left, 2 * (view.width - left))) };
 };
+
+/** The sky around a small house: to each side, and above it. */
+const FREE_SKY = { side: 150, above: 520 } as const;
+
+/** The plans of the small house: the same buildings with more sky around them. */
+const SMALL_PLANS = Object.fromEntries(
+    Object.entries(BUILDING_PLANS).map(([form, plan]) => {
+        const { x, y, width, height } = plan.view;
+        const { side, above } = FREE_SKY;
+        return [
+            form,
+            { ...plan, view: { x: x - side, y: y - above, width: width + 2 * side, height: height + above } },
+        ];
+    }),
+) as unknown as typeof BUILDING_PLANS;
 
 /** A measure of the drawing on the page; the stage names its unit. */
 const units = (count: number): string => `calc(var(--house-unit) * ${count})`;
@@ -119,13 +138,7 @@ const stageSx = ({ view: { width, height } }: BuildingPlan): object => ({
         '&[data-house-tap]': { pointerEvents: 'auto', cursor: 'pointer' },
         '& > span': { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' },
     },
-    '& .house-tap': { outline: 'none' },
-    // Dark on light: it stands out from every colour of the drawing.
-    '& .house-tap:focus-visible > .house-focus': {
-        stroke: LABEL_COLORS.marked.background,
-        strokeWidth: 4,
-        filter: `drop-shadow(0 0 2px ${LABEL_COLORS.marked.color}) drop-shadow(0 0 1px ${LABEL_COLORS.marked.color})`,
-    },
+    ...TAP_FOCUS_SX,
     [`@container (max-width: ${width * LEAST_UNIT_WITH_NAMES}px) or (max-height: ${height * LEAST_UNIT_WITH_NAMES}px)`]:
         {
             '& [data-house-label="quiet"]': { display: 'none' },
@@ -156,17 +169,26 @@ const Stage = ({ plan, current, children }: StageProps): ReactElement => (
 );
 
 /** The picture as it is read aloud before its parts: what it is and the weather it shows. */
-function pictureText(outside: Outside): string {
+function pictureText(outside: Outside, small: boolean): string {
+    const picture = translate(small ? 'house_bild_nacht' : 'house_bild');
     const weather = outsideText(outside);
-    return weather ? `${translate('house_bild')}. ${weather}` : translate('house_bild');
+    return weather ? `${picture}. ${weather}` : picture;
 }
 
 /** The scene under the sky, with what it says. */
-function Scene({ plan: { view }, children }: { plan: BuildingPlan; children: ReactNode }): ReactElement {
+function Scene({
+    plan: { view },
+    small,
+    children,
+}: {
+    plan: BuildingPlan;
+    small: boolean;
+    children: ReactNode;
+}): ReactElement {
     return (
         <svg
             role="group"
-            aria-label={pictureText(useDrawnOutside())}
+            aria-label={pictureText(useDrawnOutside(), small)}
             viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
         >
             {children}
@@ -361,6 +383,8 @@ export interface HousePictureProps {
     readonly situation?: HouseSituation;
     /** What stands out; the other names give way. */
     readonly highlight?: Highlight;
+    /** Draws the house small at night, and above it what hangs in the sky of this part of the drawing. */
+    readonly atNight?: (view: Rect) => ReactNode;
 }
 
 /**
@@ -370,12 +394,14 @@ export interface HousePictureProps {
  * @param props.list - The Bauform and the rooms.
  * @param props.situation - The Lage des Hauses.
  * @param props.highlight - What stands out.
+ * @param props.atNight - Draws it small at night, with this above it.
  * @returns The picture.
  */
-export default function HousePicture({ list, situation, highlight }: HousePictureProps): ReactElement {
+export default function HousePicture({ list, situation, highlight, atNight }: HousePictureProps): ReactElement {
     const { socket } = useContext(CollectionContext);
     const { building } = list;
-    const plan = BUILDING_PLANS[building];
+    const small = !!atNight;
+    const plan = (small ? SMALL_PLANS : BUILDING_PLANS)[building];
     const taken = useMemo(() => roomsByPlace(list), [list]);
     const states = useMemo(() => situation && roomSituations(situation), [situation]);
     const door = situation && doorSituation(situation);
@@ -418,60 +444,67 @@ export default function HousePicture({ list, situation, highlight }: HousePictur
     return (
         <Outdoors
             connection={socket}
+            alwaysNight={small}
             front={
-                <Stage
-                    plan={plan}
-                    current={current}
-                >
-                    {rooms.map(({ place, room, tap, state, free }) => {
-                        if (free) {
-                            return (
+                small ? null : (
+                    <Stage
+                        plan={plan}
+                        current={current}
+                    >
+                        {rooms.map(({ place, room, tap, state, free }) => {
+                            if (free) {
+                                return (
+                                    <Label
+                                        key={place.id}
+                                        name={free.label}
+                                        slot={place.label}
+                                        plan={plan}
+                                        tone="marked"
+                                        unsure={false}
+                                        target={place.id}
+                                        onTap={takePlace}
+                                    />
+                                );
+                            }
+                            const alarm = state?.smoke === 'smoke';
+                            const marked = !!room && !!highlight?.rooms.has(room.id);
+                            return room && (alarm || marked || quiet) ? (
                                 <Label
                                     key={place.id}
-                                    name={free.label}
-                                    slot={place.label}
+                                    name={room.name}
+                                    slot={alone ? aloneIn(plan, place.label) : place.label}
                                     plan={plan}
-                                    tone="marked"
-                                    unsure={false}
-                                    target={place.id}
-                                    onTap={takePlace}
+                                    tone={alarm ? 'alarm' : marked ? 'marked' : 'quiet'}
+                                    unsure={!!state?.unreadable}
+                                    target={room.id}
+                                    onTap={tap.does && !tap.held ? tapRoom : undefined}
                                 />
-                            );
-                        }
-                        const alarm = state?.smoke === 'smoke';
-                        const marked = !!room && !!highlight?.rooms.has(room.id);
-                        return room && (alarm || marked || quiet) ? (
+                            ) : null;
+                        })}
+                        {doorMarked || (door === 'unreadable' && quiet) ? (
                             <Label
-                                key={place.id}
-                                name={room.name}
-                                slot={alone ? aloneIn(plan, place.label) : place.label}
+                                name={translate('house_haustuer')}
+                                slot={doorMarked ? aloneIn(plan, plan.doorLabel) : plan.doorLabel}
                                 plan={plan}
-                                tone={alarm ? 'alarm' : marked ? 'marked' : 'quiet'}
-                                unsure={!!state?.unreadable}
-                                target={room.id}
-                                onTap={tap.does && !tap.held ? tapRoom : undefined}
+                                tone={doorMarked ? 'marked' : 'quiet'}
+                                unsure={door === 'unreadable'}
+                                target=""
+                                onTap={doorTap.does && !doorTap.held ? tapDoor : undefined}
                             />
-                        ) : null;
-                    })}
-                    {doorMarked || (door === 'unreadable' && quiet) ? (
-                        <Label
-                            name={translate('house_haustuer')}
-                            slot={doorMarked ? aloneIn(plan, plan.doorLabel) : plan.doorLabel}
-                            plan={plan}
-                            tone={doorMarked ? 'marked' : 'quiet'}
-                            unsure={door === 'unreadable'}
-                            target=""
-                            onTap={doorTap.does && !doorTap.held ? tapDoor : undefined}
-                        />
-                    ) : null}
-                </Stage>
+                        ) : null}
+                    </Stage>
+                )
             }
         >
             <Stage
                 plan={plan}
                 current={current}
             >
-                <Scene plan={plan}>
+                <Scene
+                    plan={plan}
+                    small={small}
+                >
+                    {atNight?.(plan.view)}
                     <Garden form={building} />
                     {rooms.map(({ place, state }) =>
                         place.spill ? (
