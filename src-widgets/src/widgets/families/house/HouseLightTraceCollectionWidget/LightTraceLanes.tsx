@@ -206,6 +206,9 @@ const ReadLanes = memo(function ReadLanes({ trace, lang }: { trace: LightTrace; 
     );
 });
 
+/** How near to an end of the day an hour stands beside its place instead of below it, as a part of the day. */
+const HOUR_AT_END = 0.04;
+
 /** The hours below the lanes. */
 const Hours = memo(function Hours({
     trace: { span, zone },
@@ -231,20 +234,24 @@ const Hours = memo(function Hours({
                 whiteSpace: 'nowrap',
             }}
         >
-            {hourMarks(span, zone, lang).map(({ at, text }) => (
-                <span
-                    key={at}
-                    style={{
-                        position: 'absolute',
-                        left: `${((at - span.start) / (span.end - span.start)) * 100}%`,
-                        bottom: 0,
-                        lineHeight: 1.25,
-                        transform: 'translateX(-50%)',
-                    }}
-                >
-                    {text}
-                </span>
-            ))}
+            {hourMarks(span, zone, lang).map(({ at, text }) => {
+                const share = (at - span.start) / (span.end - span.start);
+                return (
+                    <span
+                        key={at}
+                        style={{
+                            position: 'absolute',
+                            left: `${share * 100}%`,
+                            bottom: 0,
+                            lineHeight: 1.25,
+                            // At both ends it stays below the lanes.
+                            transform: `translateX(${share < HOUR_AT_END ? 0 : share > 1 - HOUR_AT_END ? -100 : -50}%)`,
+                        }}
+                    >
+                        {text}
+                    </span>
+                );
+            })}
         </div>
     );
 });
@@ -364,9 +371,9 @@ export default function LightTraceLanes({
                         borderRadius: `${parts.laneRadius}px`,
                         overflow: 'hidden',
                         '&:has(:focus-visible)': {
-                            outline: '2px solid',
-                            outlineColor: 'primary.main',
-                            outlineOffset: '-2px',
+                            // Inside, where nothing cuts it off, and white: it stands out from every sky.
+                            outline: '2px solid #ffffff',
+                            outlineOffset: '-4px',
                         },
                     }}
                     style={{ background: sky }}
@@ -406,14 +413,15 @@ export default function LightTraceLanes({
                                 width: 3,
                                 height: '100%',
                                 borderRadius: 0,
-                                // At both ends the whole line stands on the lanes.
-                                transform: 'translate(calc(-100% * var(--share)), -50%)',
+                                // The whole line stands on the lanes, and now a little before their end: on a light
+                                // card it would be taken for a part of that.
+                                left: 'clamp(2px, var(--at), calc(100% - 5px)) !important',
                                 transition: 'none',
                                 '&::before, &::after': { display: 'none' },
                                 '&:hover, &.Mui-focusVisible, &.Mui-active': { boxShadow: 'none' },
                             },
                         }}
-                        style={{ '--share': share } as CSSProperties}
+                        style={{ '--at': `${share * 100}%` } as CSSProperties}
                     />
                 </Box>
             </Box>
