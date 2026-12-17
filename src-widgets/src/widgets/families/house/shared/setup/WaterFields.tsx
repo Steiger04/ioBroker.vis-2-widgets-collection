@@ -25,7 +25,7 @@ import {
     type GardenStateOf,
     type WateringStart,
 } from '../gardenDevices';
-import CommandField, { CommandValue, writeWarning } from './CommandField';
+import CommandField, { CommandValue } from './CommandField';
 import CommandLack from './CommandLack';
 import DataPointField from './DataPointField';
 import DurationFields from './DurationFields';
@@ -47,6 +47,7 @@ import {
     withWrittenDuration,
 } from './gardenDraft';
 import { lacksValue } from './commandDraft';
+import { readWarning, writeWarning } from './pointWarnings';
 import ReportedNow from './ReportedNow';
 import SetupField from './SetupField';
 import { useCommon } from './useCommon';
@@ -131,7 +132,7 @@ function ValveField({ bed, onChange, connection, theme }: WaterFieldsProps): Rea
             label={translate('house_setup_valve')}
             oid={valve?.oid}
             without={translate('house_setup_valve_without')}
-            warning={common === null ? translate('house_setup_object_missing') : undefined}
+            warning={readWarning(common)}
             onChoose={oid => onChange(one => withValveAt(one, oid))}
             onRemove={() => onChange(one => withoutBedPart(one, 'valve'))}
         >
@@ -187,7 +188,7 @@ function QueueField({
             label={translate('house_setup_queue')}
             oid={queue.oid}
             without=""
-            warning={common === null ? translate('house_setup_object_missing') : undefined}
+            warning={readWarning(common)}
             onChoose={oid => onChange(one => ({ ...one, queue: { oid } }))}
             onRemove={() => onChange(one => withoutBedPart(one, 'queue'))}
         >
@@ -384,7 +385,7 @@ function RemainingField({ bed, onChange, connection, theme }: WaterFieldsProps):
             label={translate('house_setup_remaining')}
             oid={remaining?.oid}
             without={translate('house_setup_remaining_without')}
-            warning={common === null ? translate('house_setup_object_missing') : undefined}
+            warning={readWarning(common)}
             onChoose={(oid, said) => onChange(one => withRemainingAt(one, oid, said))}
             onRemove={() => onChange(one => withoutBedPart(one, 'remaining'))}
         >

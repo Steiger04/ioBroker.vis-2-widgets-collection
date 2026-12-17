@@ -10,7 +10,6 @@ import type { Connection } from '@iobroker/gui-components';
 import type { VisTheme } from '@iobroker/types-vis-2';
 import type { ReactElement } from 'react';
 
-import isOidReadOnly from '@/core/state/isOidReadOnly';
 import { InfoBox } from '@/core/ui/controls';
 import { translate } from '@/core/util/translate';
 import { valueListOf } from '@/widgets/families/shared/mappingEncoding';
@@ -20,6 +19,7 @@ import { mappingShapeFor, opensLatch } from '../deviceRecognition';
 import DataPointField from './DataPointField';
 import DoorCheck from './DoorCheck';
 import { toldAt, withCommandMapping } from './houseDraft';
+import { writeWarning } from './pointWarnings';
 import { useCommon } from './useCommon';
 
 /** What a value does to the door, above its values. */
@@ -50,12 +50,6 @@ export default function LockCommandField({ lock, connection, theme, onChange }: 
     const common = useCommon(connection, command?.oid ?? '');
     const values = (common && valueListOf(common)) || [];
     const offered = values.filter(([value]) => !opensLatch(common ?? undefined, value));
-    const warning =
-        common === null
-            ? translate('house_setup_object_missing')
-            : common && isOidReadOnly({ write: common.write })
-              ? translate('house_setup_lock_command_readonly')
-              : undefined;
     return (
         <DataPointField
             connection={connection}
@@ -63,7 +57,7 @@ export default function LockCommandField({ lock, connection, theme, onChange }: 
             label={translate('house_setup_lock_command')}
             oid={command?.oid}
             without={translate('house_setup_lock_command_without')}
-            warning={warning}
+            warning={writeWarning(common, 'house_setup_lock_command_readonly')}
             onChoose={(oid, said) => onChange(current => toldAt(current, oid, said))}
             onRemove={() => onChange(({ command: _before, ...rest }) => rest)}
         >

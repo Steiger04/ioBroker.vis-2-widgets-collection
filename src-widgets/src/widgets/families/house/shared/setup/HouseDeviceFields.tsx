@@ -19,6 +19,7 @@ import { STATE_LABELS } from '../stateLabels';
 import DoorCheck from './DoorCheck';
 import { withMapping } from './houseDraft';
 import LockCommandField from './LockCommandField';
+import { readWarning } from './pointWarnings';
 import ReportedNow from './ReportedNow';
 import { useCommon } from './useCommon';
 
@@ -94,6 +95,7 @@ export default function HouseDeviceFields({
 }: HouseDeviceFieldsProps): ReactElement {
     const { oid } = device;
     const common = useCommon(connection, oid);
+    const missing = readWarning(common);
     return (
         <>
             {oid && (
@@ -105,10 +107,10 @@ export default function HouseDeviceFields({
                     {oid}
                 </Typography>
             )}
-            {oid && common === null && (
+            {oid && missing && (
                 <InfoBox
                     tone="warning"
-                    text={translate('house_setup_object_missing')}
+                    text={missing}
                 />
             )}
             {oid && common !== undefined && device.kind !== 'temperature' && (

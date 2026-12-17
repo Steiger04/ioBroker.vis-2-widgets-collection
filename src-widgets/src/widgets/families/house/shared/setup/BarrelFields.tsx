@@ -18,6 +18,7 @@ import { rangeOf } from '../barrelSituation';
 import { PERCENT } from '../deviceReports';
 import type { BarrelDevice } from '../gardenDevices';
 import DataPointField from './DataPointField';
+import { readWarning } from './pointWarnings';
 import ReportedNow from './ReportedNow';
 import { useCommon } from './useCommon';
 
@@ -101,7 +102,7 @@ export default function BarrelFields({ barrel, onChange, connection, theme }: Ba
             label={translate('house_setup_level')}
             oid={level?.oid}
             without={translate('house_setup_level_without')}
-            warning={common === null ? translate('house_setup_object_missing') : undefined}
+            warning={readWarning(common)}
             onChoose={oid => onChange(one => ({ ...one, level: { oid } }))}
             onRemove={() => onChange(({ level: _before, ...rest }) => rest)}
         >

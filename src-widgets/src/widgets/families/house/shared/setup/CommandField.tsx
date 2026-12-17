@@ -9,27 +9,14 @@ import type { Connection } from '@iobroker/gui-components';
 import type { VisTheme } from '@iobroker/types-vis-2';
 import { useState, type ReactElement, type ReactNode } from 'react';
 
-import isOidReadOnly from '@/core/state/isOidReadOnly';
 import { InfoBox } from '@/core/ui/controls';
 import { translate } from '@/core/util/translate';
 import type { ValueCommand } from '../gardenDevices';
 import { commandAt, commandValuesOf, deviceValueOf, lacksValue } from './commandDraft';
 import DataPointField from './DataPointField';
+import { writeWarning } from './pointWarnings';
 import SetupField from './SetupField';
 import { useCommon } from './useCommon';
-
-/**
- * What keeps a data point from being written to.
- *
- * @param common - The `common` of its object, as {@link useCommon} reads it.
- * @returns The warning; `undefined` while nothing speaks against it.
- */
-export const writeWarning = (common: ioBroker.StateCommon | null | undefined): string | undefined =>
-    common === null
-        ? translate('house_setup_object_missing')
-        : common && isOidReadOnly({ write: common.write })
-          ? translate('house_setup_command_readonly')
-          : undefined;
 
 /** Props of {@link CommandValue}. */
 interface CommandValueProps {

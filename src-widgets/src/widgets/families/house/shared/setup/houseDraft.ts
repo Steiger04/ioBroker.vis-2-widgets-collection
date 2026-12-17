@@ -16,6 +16,7 @@ import {
     STANDARD_EMERGENCY_NUMBER,
     type DeviceKind,
     type DeviceList,
+    type DeviceListReading,
     type HouseDevice,
     type HouseKind,
     type HouseRoom,
@@ -36,6 +37,19 @@ export const EMPTY_HOUSE: DeviceList = {
     devices: [],
     weather: { snowHours: SNOW_HOURS.standard },
 };
+
+/**
+ * A house with nothing but some devices, as the widgets read one: what they make of these alone.
+ *
+ * @param devices - The devices.
+ * @returns The house.
+ */
+export const houseOfDevices = (devices: readonly ListedDevice[]): Extract<DeviceListReading, { kind: 'list' }> => ({
+    kind: 'list',
+    list: { ...EMPTY_HOUSE, devices },
+    newer: false,
+    dropped: 0,
+});
 
 /** The Gerätearten of the house in the order they are named; those the search knows. */
 export const HOUSE_KINDS: readonly HouseKind[] = ['light', 'window', 'smoke', 'lock', 'temperature'];

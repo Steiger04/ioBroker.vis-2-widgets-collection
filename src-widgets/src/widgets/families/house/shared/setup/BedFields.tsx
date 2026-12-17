@@ -17,6 +17,7 @@ import { GARDEN_STATES, type BedDevice, type BedMoisture, type GardenStateOf } f
 import { dryBelowOf, DRY_BELOW_PERCENT } from '../gardenSituation';
 import DataPointField from './DataPointField';
 import { isOnlyRated, withMoistureFrom, withMoistureNumber, withMoistureRating, withoutBedPart } from './gardenDraft';
+import { readWarning } from './pointWarnings';
 import ReportedNow from './ReportedNow';
 import SetupField from './SetupField';
 import { useCommon } from './useCommon';
@@ -133,7 +134,7 @@ export default function BedFields({ bed, devices, onChange, connection, theme }:
                 label={translate('house_setup_moisture')}
                 oid={moisture?.oid}
                 without={translate('house_setup_moisture_without')}
-                warning={common === null ? translate('house_setup_object_missing') : undefined}
+                warning={readWarning(common)}
                 onChoose={(oid, said) => onChange(one => withMoistureFrom(one, oid, said))}
                 onRemove={() => onChange(one => withoutBedPart(one, 'moisture'))}
             >

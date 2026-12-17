@@ -24,7 +24,7 @@ import { soilNumber, soilState } from '../gardenTexts';
 import type { DeviceSituation } from '../houseSituation';
 import { mowerState, type MowerSituation } from '../mowerSituation';
 import { batteryNumber, mowerStateText } from '../mowerTexts';
-import { EMPTY_HOUSE } from './houseDraft';
+import { houseOfDevices } from './houseDraft';
 import { STATE_LABELS } from '../stateLabels';
 import { waterStatus } from '../waterStatus';
 import { waterSaid } from '../waterTexts';
@@ -152,12 +152,7 @@ function onlyWith({ state, error, battery, ...rest }: MowerDevice, part: Reporte
  */
 export default function ReportedNow({ connection, device, part }: ReportedNowProps): ReactElement {
     const house = useMemo(
-        () => ({
-            kind: 'list' as const,
-            list: { ...EMPTY_HOUSE, devices: [device.kind === 'mower' ? onlyWith(device, part) : device] },
-            newer: false,
-            dropped: 0,
-        }),
+        () => houseOfDevices([device.kind === 'mower' ? onlyWith(device, part) : device]),
         [device, part],
     );
     return (

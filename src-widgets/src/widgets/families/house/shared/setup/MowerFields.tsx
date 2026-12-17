@@ -16,7 +16,7 @@ import ValueMappingRows from '@/widgets/families/shared/ValueMappingRows';
 import type { ListedDevice } from '../deviceList';
 import { isSame, type Lack } from '../gardenCommands';
 import { GARDEN_STATES, MOWING_MINUTES, type MowerDevice, type MowerStart, type MowerState } from '../gardenDevices';
-import CommandField, { writeWarning } from './CommandField';
+import CommandField from './CommandField';
 import CommandLack from './CommandLack';
 import { lacksValue } from './commandDraft';
 import DataPointField from './DataPointField';
@@ -31,6 +31,7 @@ import {
     withReportAt,
     type MappedPart,
 } from './mowerDraft';
+import { readWarning, writeWarning } from './pointWarnings';
 import ReportedNow from './ReportedNow';
 import { useCommon } from './useCommon';
 
@@ -104,7 +105,7 @@ function ReportField({
             label={translate(label)}
             oid={point?.oid}
             without={translate(without)}
-            warning={common === null ? translate('house_setup_object_missing') : undefined}
+            warning={readWarning(common)}
             onChoose={oid => onChange(one => withReportAt(one, part, oid))}
             onRemove={() => onChange(one => withoutPart(one, part))}
         >
@@ -215,7 +216,7 @@ export default function MowerFields(props: MowerFieldsProps): ReactElement {
                 label={translate('house_setup_mower_battery')}
                 oid={battery}
                 without={translate('house_setup_mower_battery_without')}
-                warning={batteryCommon === null ? translate('house_setup_object_missing') : undefined}
+                warning={readWarning(batteryCommon)}
                 onChoose={oid => onChange(one => ({ ...one, battery: oid }))}
                 onRemove={() => onChange(one => withoutPart(one, 'battery'))}
             >

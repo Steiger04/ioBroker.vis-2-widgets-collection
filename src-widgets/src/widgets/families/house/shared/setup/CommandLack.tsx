@@ -16,7 +16,7 @@ import type { ListedDevice } from '../deviceList';
 import type { Commanding, Lack } from '../gardenCommands';
 import type { GardenDevice } from '../gardenDevices';
 import type { GardenSituation } from '../gardenSituation';
-import { EMPTY_HOUSE } from './houseDraft';
+import { houseOfDevices } from './houseDraft';
 
 /** Props of {@link CommandLack}. */
 export interface CommandLackProps {
@@ -56,12 +56,7 @@ function LackText({ commandOf, says }: Pick<CommandLackProps, 'commandOf' | 'say
  */
 export default function CommandLack({ device, devices, connection, commandOf, says }: CommandLackProps): ReactElement {
     const house = useMemo(
-        () => ({
-            kind: 'list' as const,
-            list: { ...EMPTY_HOUSE, devices: [device, ...devices.filter(({ kind }) => kind === 'lock')] },
-            newer: false,
-            dropped: 0,
-        }),
+        () => houseOfDevices([device, ...devices.filter(({ kind }) => kind === 'lock')]),
         [device, devices],
     );
     return (
