@@ -16,6 +16,7 @@ import { neutralOfDeviceValue } from '@/widgets/families/shared/valueMapping';
 import type { HouseRoom } from './deviceList';
 import { readState, type DeviceReports } from './deviceReports';
 import { GARDEN_STATES, gardenPointsOf, type BedDevice, type GardenDevice } from './gardenDevices';
+import { isAtWork, isAwaited, isInDoubt, isStuck, mowerSituation, type MowerSituation } from './mowerSituation';
 
 /** Below which moisture a Beet is dry while the user has said nothing else (%). */
 export const DRY_BELOW_PERCENT = 20;
@@ -59,9 +60,14 @@ export interface GardenSituation {
     readonly total: number;
     /** The Beete, in the order of the list. */
     readonly beds: readonly BedSituation[];
+    /** The mowers, in the order of the list. */
+    readonly mowers: readonly MowerSituation[];
     /** Whether a data point that is shown has not answered yet. */
     readonly loading: boolean;
-    /** Whether all is well, as every Beet that is measured has said: at least one is, and none is in doubt. */
+    /**
+     * Whether all is well, as every Beet that is measured and every mower has said: at least one Beet is moist enough or
+     * one mower does its work, none is stuck and none in doubt.
+     */
     readonly good: boolean;
 }
 
@@ -142,15 +148,20 @@ export function gardenSituation(
     const beds = devices
         .filter(device => device.kind === 'bed')
         .map((device): BedSituation => ({ device, room: rooms.get(device.room), soil: soilOf(device, reports) }));
+    const mowers = devices
+        .filter(device => device.kind === 'mower')
+        .map(device => mowerSituation(device, rooms.get(device.room), reports));
     return {
         total: devices.length,
         beds,
-        loading: beds.some(({ soil }) => soil.kind === 'pending'),
+        mowers,
+        loading: beds.some(({ soil }) => soil.kind === 'pending') || mowers.some(isAwaited),
         good:
             current &&
             !incomplete &&
-            beds.some(isMoist) &&
-            beds.every(bed => isMoist(bed) || bed.soil.kind === 'unmeasured'),
+            (beds.some(isMoist) || mowers.some(isAtWork)) &&
+            beds.every(bed => isMoist(bed) || bed.soil.kind === 'unmeasured') &&
+            !mowers.some(mower => isStuck(mower) || isInDoubt(mower)),
     };
 }
 

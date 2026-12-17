@@ -45,3 +45,14 @@ export function readState(oid: string, state: ioBroker.State | null | undefined)
     } as VisRxWidgetStateValues;
     return readDataPoint(values, oid);
 }
+
+/** Where users and scripts keep states of their own: nobody confirms a value there. */
+const OWN_STATES = ['0_userdata.', 'javascript.'] as const;
+
+/**
+ * Whether a data point is one of the user's own.
+ *
+ * @param oid - The data point.
+ * @returns Whether it is: what stands there is the report, confirmed or not.
+ */
+export const isOwnState = (oid: string): boolean => OWN_STATES.some(start => oid.startsWith(start));

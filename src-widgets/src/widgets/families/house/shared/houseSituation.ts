@@ -35,7 +35,7 @@ import {
     type HouseRoom,
     type MappedKind,
 } from './deviceList';
-import { readState, type DeviceReport, type DeviceReports, type PointCommon } from './deviceReports';
+import { isOwnState, readState, type DeviceReport, type DeviceReports, type PointCommon } from './deviceReports';
 import { gardenSituation, type GardenSituation } from './gardenSituation';
 
 /** The neutral state of a device: one of its Geräteart, or the number of a temperature. */
@@ -133,12 +133,6 @@ export function deviceStateOf(device: HouseDevice, value: DeviceValue): DeviceSt
     }
     return neutralOfDeviceValue<DeviceStateOf<MappedKind>>(mapping, DEVICE_STATES[device.kind], value);
 }
-
-/** Where users and scripts keep states of their own: nobody confirms a value there. */
-const OWN_STATES = ['0_userdata.', 'javascript.'] as const;
-
-/** Whether a data point is one of the user's own. */
-const isOwnState = (oid: string): boolean => OWN_STATES.some(start => oid.startsWith(start));
 
 /**
  * What a device itself has reported: never a command it has not carried out.
