@@ -57,17 +57,20 @@ const closedCount: Readonly<Record<OpenKind, (total: number, lang: string) => st
     light: total => translate(total === 1 ? 'house_aus' : 'house_alle_aus'),
 };
 
-/** How many of a Geräteart are open, in a few letters. */
+/**
+ * How many of a Geräteart are open, in a few letters. A lock never borrows the windows' word: a door that is not locked
+ * is not an open one, and a closed one not a locked one.
+ */
 const openShort: Readonly<Record<OpenKind, (count: KindCount, lang: string) => string>> = {
     window: openCount.window,
-    lock: ({ open, total }) => (total === 1 ? translate('house_auf_kurz') : `${open} ${translate('house_auf_kurz')}`),
+    lock: (count, lang) => (count.total === 1 ? translate('house_aufgeschlossen_kurz') : openCount.lock(count, lang)),
     light: openCount.light,
 };
 
 /** That all of a Geräteart are closed, in a few letters. */
 const closedShort: Readonly<Record<OpenKind, (total: number, lang: string) => string>> = {
     window: total => translate(total === 1 ? 'house_zu_kurz' : 'house_alle_zu_kurz'),
-    lock: total => translate(total === 1 ? 'house_zu_kurz' : 'house_alle_zu_kurz'),
+    lock: total => translate(total === 1 ? 'house_abgeschlossen_kurz' : 'house_alle_abgeschlossen_kurz'),
     light: closedCount.light,
 };
 

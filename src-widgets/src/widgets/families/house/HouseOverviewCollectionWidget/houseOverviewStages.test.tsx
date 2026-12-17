@@ -267,11 +267,11 @@ describe('the narrow Voll', () => {
         [...container.querySelectorAll('[data-house-counter]')].map(one => one.textContent ?? '');
 
     it.each<[string, HouseScene['values'], string[]]>([
-        ['closed', {}, ['Windowsclosed', 'Front doorclosed', 'Lightall off']],
+        ['closed', {}, ['Windowsclosed', 'Front doorlocked', 'Lightall off']],
         [
             'open',
             { 'demo.0.skylight': true, 'demo.0.lock': 'UNLOCKED', 'demo.0.lantern': true },
-            ['Windows1 open', 'Front dooropen', 'Light1 on'],
+            ['Windows1 open', 'Front doorunlocked', 'Light1 on'],
         ],
         [
             'not readable',
