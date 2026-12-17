@@ -18,7 +18,7 @@ Diese Seite beschreibt das Fenster und alles, was für alle Haus-Widgets gleich 
 | [Gute Nacht](De-House-Good-Night-Widget.md) | vor dem Schlafen: ein Mond, der voller wird, je weniger offen ist                    | 432 × 576  |
 | [Lichtspur](De-House-Light-Trace-Widget.md) | die letzten 24 Stunden: wann Licht an, ein Fenster offen, die Tür aufgeschlossen war | 584 × 352  |
 | [Noch offen](De-House-Open-Items-Widget.md) | eine Liste dessen, was offen oder an ist, und seit wann                              | 512 × 504  |
-| [Garten](De-House-Garden-Widget.md)         | Beete gießen, Mähroboter losschicken, Bodenfeuchte und Regentonne sehen              | 608 × 544  |
+| [Garten](De-House-Garden-Widget.md)         | Beete gießen, Mäher losschicken, Bodenfeuchte und Regentonne sehen                   | 608 × 544  |
 
 - **vis-2 2.20.5 oder neuer.**
 - **Palette:** Gruppe „Widget-Sammlung · Haus“, technischer Name des Sets `vis-2-widgets-collection-house`.
@@ -78,7 +78,7 @@ Ein Raum nimmt beliebig viele Geräte auf. Zu jedem Gerät gehören ein Name und
 | Schloss     | abgeschlossen, nicht abgeschlossen                                     | siehe [Schloss](#schloss)                                                                     |
 | Temperatur  | eine Zahl                                                              | Mehrere in einem Raum zeigt das Widget [Raum](De-House-Room-Widget.md) als Mittelwert         |
 | Beet        | trocken, feucht genug; Wasser offen, geschlossen                       | siehe [Gartengeräte](#gartengeräte)                                                           |
-| Mähroboter  | mäht, fährt zurück, in der Station, bereit, pausiert, steckt fest, aus | siehe [Gartengeräte](#gartengeräte)                                                           |
+| Mäher       | mäht, fährt zurück, in der Station, bereit, pausiert, steckt fest, aus | siehe [Gartengeräte](#gartengeräte)                                                           |
 | Regentonne  | Füllstand in Prozent                                                   | siehe [Gartengeräte](#gartengeräte)                                                           |
 
 - **Bleibt an** ist für Lampen, die brennen sollen, etwa ein Nachtlicht: Sie werden nicht mit den anderen ausgeschaltet und zählen nicht als vergessen.
@@ -102,7 +102,7 @@ Auch ein Gartengerät gehört in einen Raum der Liste. In ioBroker braucht es ke
 | Datenpunkt zum Stoppen                  | -        | Ohne ihn können die Widgets das Wasser nicht stoppen                                                                             |
 | Restzeit                                | -        | Ohne sie sagen die Widgets, seit wann das Wasser läuft                                                                           |
 
-**Mähroboter:** ein Datenpunkt für das, was er tut, und je einer, der ihn losschickt und zur Station schickt. Meldet er Fehler an einem eigenen Datenpunkt, ordnest du dort nur zu, was Hilfe braucht. Der Akku ist freiwillig. Braucht er eine Mähdauer, stellst du 1 bis 720 Minuten ein (Standard 60).
+**Mäher:** ein Datenpunkt für das, was er tut, und je einer, der ihn losschickt und zur Station schickt. Meldet er Fehler an einem eigenen Datenpunkt, ordnest du dort nur zu, was Hilfe braucht. Der Akku ist freiwillig. Braucht er eine Mähdauer, stellst du 1 bis 720 Minuten ein (Standard 60).
 
 **Regentonne:** ein Datenpunkt für den Füllstand. Meldet er keine Prozente, trägst du den „Wert bei leer“ und den „Wert bei voll“ ein. Es geht auch umgekehrt, etwa bei einem Abstandssensor.
 
@@ -110,7 +110,7 @@ Welche Adapter die Suche kennt, steht unter [Garten-Adapter](De-House-Garden-Wid
 
 ### Geräte suchen
 
-Die Suche läuft nur, wenn du sie startest. Sie findet, was in ioBroker in einem Raum oder einer Funktion liegt oder einen Smart-Namen hat, und Lampen, die ihr Adapter selbst so nennt. Beete, Mähroboter und Regentonnen erkennt sie an ihrem Adapter, siehe [Garten-Adapter](De-House-Garden-Widget.md#garten-adapter).
+Die Suche läuft nur, wenn du sie startest. Sie findet, was in ioBroker in einem Raum oder einer Funktion liegt oder einen Smart-Namen hat, und Lampen, die ihr Adapter selbst so nennt. Beete, Mäher und Regentonnen erkennt sie an ihrem Adapter, siehe [Garten-Adapter](De-House-Garden-Widget.md#garten-adapter).
 
 - Was sie sicher erkennt, ist angehakt. Was schon in deiner Liste steht, bleibt unverändert und ist als „schon übernommen“ gezeigt.
 - Geräte ohne Raum stehen unten; wähle für sie einen Raum, sonst bleiben sie draußen.
@@ -186,7 +186,7 @@ Die Haus-Widgets sagen „Alles zu“, „Geh ruhig“, „Ruhe“ oder „Schla
 - das ein Beet ist und dessen Ventil nicht sagt, ob es offen oder geschlossen ist,
 - dessen Wert ioBroker nicht binnen 12 Sekunden liefert.
 
-Bodenfeuchte, Mähroboter und Regentonne zählen dabei nicht: Sie ändern nichts daran, ob im Haus alles zu ist. Ihr Zustand steht im Widget [Garten](De-House-Garden-Widget.md).
+Bodenfeuchte, Mäher und Regentonne zählen dabei nicht: Sie ändern nichts daran, ob im Haus alles zu ist. Ihr Zustand steht im Widget [Garten](De-House-Garden-Widget.md).
 
 **Nicht bestätigt** heißt eine Lampe, die nur deshalb als aus gilt, weil es ihr jemand gesagt hat: Ihr Datenpunkt trägt einen Befehl ohne Bestätigung (`ack: false`). Auch dann sagen die Widgets nicht, dass alles aus ist. **Unvollständig** steht da, wenn der Liste Einträge fehlen; was fehlt, kann offen sein.
 
@@ -194,11 +194,11 @@ Die Widgets nennen solche Geräte, statt zu schweigen. Nicht erkennen können si
 
 ## Bedienen
 
-- **Alles aus** schaltet die Lampen nacheinander aus und schließt dann die Haustür ab. Lampen mit „Bleibt an“ bleiben an; die Widgets sagen dann „1 Licht bleibt an“ statt „alles aus“. Wasser und Mähroboter fasst der Knopf nicht an. Fenster kann niemand schließen. Bei Rauch schalten und schließen die Widgets nichts davon.
+- **Alles aus** schaltet die Lampen nacheinander aus und schließt dann die Haustür ab. Lampen mit „Bleibt an“ bleiben an; die Widgets sagen dann „1 Licht bleibt an“ statt „alles aus“. Wasser und Mäher fasst der Knopf nicht an. Fenster kann niemand schließen. Bei Rauch schalten und schließen die Widgets nichts davon.
 - **Rückgängig** bringt die Lampen zurück, solange sich an ihnen nichts anderes geändert hat. Die Tür bleibt abgeschlossen.
 - **Ein Raum** ist ein Schalter: Brennt eine seiner Lampen, gehen alle aus, sonst gehen alle an. Ein Dimmer geht auf die Helligkeit, die das Widget zuletzt gesehen hat, sonst auf sein Maximum.
 - **Keine Reaktion:** Meldet eine Lampe nach 5 Sekunden oder ein Schloss nach 20 Sekunden nicht den neuen Zustand, steht „Nicht reagiert“ mit seinem Namen da. Die Widgets versuchen es nicht von selbst noch einmal.
-- **Wasser und Mähroboter** brauchen länger: Ihre Geräte haben zwei Minuten Zeit zu antworten. Bis dahin steht zum Beispiel „schließt …“ da, danach „Ventil unklar“. Das Wasser läuft dann vielleicht noch.
+- **Wasser und Mäher** brauchen länger: Ihre Geräte haben zwei Minuten Zeit zu antworten. Bis dahin steht zum Beispiel „schließt …“ da, danach „Ventil unklar“. Das Wasser läuft dann vielleicht noch.
 - **Läuft Wasser zu lange oder antwortet ein Ventil nicht,** sagt kein Haus-Widget „Alles zu“, „Geh ruhig“, „Ruhe“ oder „Schlaf gut“. Wasser, das läuft, wie es soll, ändert daran nichts.
 - **Nur mit Verbindung:** Ohne Verbindung zu ioBroker zeigen die Widgets das an und bedienen nichts.
 

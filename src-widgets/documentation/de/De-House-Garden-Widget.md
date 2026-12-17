@@ -12,7 +12,7 @@ Das Widget zeigt deinen Garten als Zeichnung: Beete mit ihrer Bodenfeuchte, lauf
 
 - **vis-2 2.20.5 oder neuer.**
 - **Palette:** Gruppe „Widget-Sammlung · Haus“, technischer Name des Sets `vis-2-widgets-collection-house`.
-- **Geräte:** Beete, Mähroboter und Regentonnen stehen nicht im Widget, sondern in der einen Liste unter [Haus einrichten](De-House-Setup.md#gartengeräte). Ohne sie sagt das Widget „Kein Garten eingerichtet“.
+- **Geräte:** Beete, Mäher und Regentonnen stehen nicht im Widget, sondern in der einen Liste unter [Haus einrichten](De-House-Setup.md#gartengeräte). Ohne sie sagt das Widget „Kein Garten eingerichtet“.
 - **Startgröße:** 608 × 544 px.
 
 ## Anzeige
@@ -91,7 +91,7 @@ Stand: 17. Dezember 2026. Die Angaben stammen aus dem Quelltext der genannten Ve
 
 **Füllstand mit Abstandssensor:** Er meldet einen Abstand, klein heißt voll. Trag bei der Regentonne den „Wert bei leer“ und den „Wert bei voll“ ein.
 
-### Mähroboter
+### Mäher
 
 | Adapter                              | Zeigt                      | Bedient                  | Suche | Gut zu wissen                                                                                                    |
 | ------------------------------------ | -------------------------- | ------------------------ | ----- | ---------------------------------------------------------------------------------------------------------------- |

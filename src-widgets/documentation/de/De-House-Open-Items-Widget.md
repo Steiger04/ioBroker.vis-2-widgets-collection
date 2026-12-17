@@ -60,11 +60,11 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-ho
 
 - **Nur die Geräteliste:** Das Widget kennt nichts, was nicht unter „Haus einrichten“ steht.
 - **Lampen mit „Bleibt an“** stehen nicht in der Liste, auch wenn sie brennen.
-- **Aus dem Garten nur Wasser:** Wasser, das läuft, wie es soll, steht nicht in der Liste. Trockene Beete, eine leere Regentonne und ein festgefahrener Mähroboter stehen nur im Widget [Garten](De-House-Garden-Widget.md).
+- **Aus dem Garten nur Wasser:** Wasser, das läuft, wie es soll, steht nicht in der Liste. Trockene Beete, eine leere Regentonne und ein festgefahrener Mäher stehen nur im Widget [Garten](De-House-Garden-Widget.md).
 
 ## Verwandte Seiten
 
 - [Haus einrichten](De-House-Setup.md) — Geräte, Rechte, Schloss und was für alle Haus-Widgets gilt
 - [Haus](De-House-Overview-Widget.md) — dieselbe Auskunft als Zeichnung
-- [Garten](De-House-Garden-Widget.md) — Beete, Wasser, Mähroboter und Regentonne
+- [Garten](De-House-Garden-Widget.md) — Beete, Wasser, Mäher und Regentonne
 - [Servicemeldungen](De-Heating-Service-Messages-Widget.md) — Störungen und leere Batterien der Geräte
