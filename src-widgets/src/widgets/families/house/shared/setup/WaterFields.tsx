@@ -18,7 +18,13 @@ import { valueListOf } from '@/widgets/families/shared/mappingEncoding';
 import ValueMappingRows from '@/widgets/families/shared/ValueMappingRows';
 import type { ListedDevice } from '../deviceList';
 import type { Lack } from '../gardenCommands';
-import { GARDEN_STATES, type BedDevice, type GardenStateOf, type WateringStart } from '../gardenDevices';
+import {
+    GARDEN_STATES,
+    TOO_LONG_MINUTES,
+    type BedDevice,
+    type GardenStateOf,
+    type WateringStart,
+} from '../gardenDevices';
 import CommandField, { CommandValue, writeWarning } from './CommandField';
 import CommandLack from './CommandLack';
 import DataPointField from './DataPointField';
@@ -26,6 +32,7 @@ import DurationFields from './DurationFields';
 import {
     isStartOpen,
     lacksForm,
+    wateredFor,
     wateringRange,
     withoutBedPart,
     withRemainingAt,
@@ -84,6 +91,31 @@ export interface WaterFieldsProps {
     readonly theme: VisTheme;
 }
 
+/** From when on water runs too long, with what comes of it. */
+function TooLongField({ bed, onChange }: Pick<WaterFieldsProps, 'bed' | 'onChange'>): ReactElement {
+    const { tooLongAfter } = bed;
+    const { min, max } = TOO_LONG_MINUTES;
+    const watered = wateredFor(bed);
+    return (
+        <Box>
+            <SliderField
+                label={translate('house_setup_too_long')}
+                value={tooLongAfter}
+                min={min}
+                max={max}
+                onChange={next => onChange(one => ({ ...one, tooLongAfter: next }), `tooLong:${bed.id}`)}
+            />
+            <InfoBox text={translate('house_setup_too_long_note')} />
+            {watered !== undefined && watered >= tooLongAfter && (
+                <InfoBox
+                    tone="warning"
+                    text={translate('house_setup_too_long_watered', String(watered))}
+                />
+            )}
+        </Box>
+    );
+}
+
 /** The valve: the data point that reports it, what its values mean and what it reports right now. */
 function ValveField({ bed, onChange, connection, theme }: WaterFieldsProps): ReactElement {
     const { valve } = bed;
@@ -122,6 +154,10 @@ function ValveField({ bed, onChange, connection, theme }: WaterFieldsProps): Rea
                             part="valve"
                         />
                     )}
+                    <TooLongField
+                        bed={bed}
+                        onChange={onChange}
+                    />
                 </Box>
             )}
         </DataPointField>
@@ -203,7 +239,7 @@ function StartField({ bed, onChange, connection, theme }: WaterFieldsProps): Rea
 
 /** How long it is watered and that this ends, once it is said what is written. */
 function EndFields({ bed, devices, onChange, connection }: WaterFieldsProps): ReactElement | null {
-    const { start, minutes } = bed;
+    const { start } = bed;
     if (!start || isStartOpen(start)) {
         return null;
     }
@@ -213,7 +249,7 @@ function EndFields({ bed, devices, onChange, connection }: WaterFieldsProps): Re
             {range && (
                 <SliderField
                     label={translate('house_setup_watering_minutes')}
-                    value={Math.max(range.min, Math.min(range.max, minutes))}
+                    value={wateredFor(bed) ?? range.min}
                     {...range}
                     onChange={next => onChange(one => ({ ...one, minutes: next }), `minutes:${bed.id}`)}
                 />

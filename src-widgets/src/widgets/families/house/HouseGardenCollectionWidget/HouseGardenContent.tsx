@@ -21,14 +21,12 @@ import { useContext, useState, type ComponentType, type ReactElement } from 'rea
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
 import Counter from '@/widgets/families/house/shared/Counter';
-import type { BedSituation } from '@/widgets/families/house/shared/gardenSituation';
 import { useHouse, type House } from '@/widgets/families/house/shared/House';
 import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import HouseSizeStages from '@/widgets/families/house/shared/HouseSizeStages';
 import MainActionButton from '@/widgets/families/house/shared/MainActionButton';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
-import { useOverdueStops } from '@/widgets/families/house/shared/useOverdueStops';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { OnRaisedSurface, useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import { useNow } from '@/widgets/families/shared/now';
@@ -58,9 +56,6 @@ const COUNTER_ICONS: Readonly<Record<PlateTopic, ComponentType<SvgIconProps>>> =
 /** The night sky behind the tile, whatever the hour, and the colour of the text on it. */
 const TILE_SURFACE: TileGround['surface'] = { paint: 'rgb(10, 18, 40)', text: '#ffffff' };
 
-/** No beds, always the same ones. */
-const NO_BEDS: readonly BedSituation[] = [];
-
 /** The garden of a house; nothing without one. */
 const Picture = ({
     house,
@@ -81,7 +76,7 @@ const Picture = ({
             barrels={view.barrels}
             rooms={view.rooms}
             topic={topic}
-            current={house.situation.current}
+            current={house.situation.garden.current}
             bare={bare}
         />
     ) : null;
@@ -184,8 +179,7 @@ export default function HouseGardenContent(): ReactElement {
     const house = useHouse();
     const { silent, garden, gardenState } = useHouseOperation();
     const now = useNow('minute');
-    const overdue = useOverdueStops(house.kind === 'list' ? house.situation.garden.beds : NO_BEDS);
-    const view = gardenView(house, lang, { operated: gardenState, overdue, now: now?.at ?? 0 });
+    const view = gardenView(house, lang, { operated: gardenState, now: now?.at ?? 0 });
     const { line, chip, message, notes, counters, rooms } = view;
     const main = gardenMainAction({
         beds: view.beds,

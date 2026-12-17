@@ -12,7 +12,7 @@ import { needsDoorCheck } from './deviceCommands';
 import { HOUSE_STATE_ID } from './deviceList';
 import type { House } from './House';
 import { smokePlaces } from './houseBrief';
-import { OPEN_KINDS, type DeviceSituation } from './houseSituation';
+import { hasValveTrouble, isToldOf, OPEN_KINDS, type DeviceSituation } from './houseSituation';
 import { deviceName } from './operationTexts';
 
 /** A message that stands in for what a widget shows, or over it. */
@@ -62,19 +62,23 @@ export function houseMessage(house: House): HouseMessage | undefined {
                     alarm: true,
                 };
             }
-            return situation.devices.length || situation.incomplete ? undefined : houseMessage({ kind: 'missing' });
+            return isToldOf(situation) ? undefined : houseMessage({ kind: 'missing' });
         }
     }
 }
 
 /**
- * What stands in place of a Lage des Hauses while the list names nothing that could be open, on or not locked.
+ * What stands in place of a Lage des Hauses while the list names nothing that could be open, on or not locked, and no
+ * valve is in trouble.
  *
  * @param house - The house.
  * @returns The message; none where there is such a device.
  */
 export const nothingToWatch = (house: House): HouseMessage | undefined =>
-    house.kind === 'list' && house.situation.current && OPEN_KINDS.every(kind => !house.situation.counts[kind].total)
+    house.kind === 'list' &&
+    house.situation.current &&
+    OPEN_KINDS.every(kind => !house.situation.counts[kind].total) &&
+    !hasValveTrouble(house.situation)
         ? { title: translate('house_nichts_eingerichtet'), text: translate('house_einrichten_weg') }
         : undefined;
 

@@ -327,3 +327,19 @@ export function wateringRange({ unit, max = Infinity, step = 1 }: WrittenDuratio
         step: steps,
     };
 }
+
+/**
+ * How long a Beet is watered, as the widgets tell its device.
+ *
+ * @param bed - The Beet.
+ * @param bed.start - What waters it.
+ * @param bed.minutes - How long it is to be watered.
+ * @returns The minutes, within what the data point takes; `undefined` where the device is told no duration.
+ */
+export function wateredFor({ start, minutes }: BedDevice): number | undefined {
+    if (!start || start.form === 'open' || isStartOpen(start)) {
+        return undefined;
+    }
+    const { min, max } = wateringRange(start.duration);
+    return Math.max(min, Math.min(max, minutes));
+}

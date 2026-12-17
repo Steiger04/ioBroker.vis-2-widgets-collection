@@ -24,15 +24,17 @@ import {
     type RefObject,
 } from 'react';
 
-import { pointsOf, type DeviceListReading } from './deviceList';
-import { inRain } from './gardenSituation';
+import { asideOf, pointsOf, type DeviceListReading } from './deviceList';
+import { inRain, type BedSituation } from './gardenSituation';
 import { createGardenOperator, GARDEN_IDLE, type GardenOperator } from './gardenOperator';
 import { ChoosingRooms, OperatedHouseProvider, type Vacancy } from './HouseOperation';
 import { createHouseOperator, IDLE, type DeviceWrite, type HouseOperator } from './houseOperator';
-import { houseSituation, type HouseSituation } from './houseSituation';
+import { houseSituation, withWater, type HouseSituation } from './houseSituation';
 import { followDeviceList, type HouseConnection, type StoredDeviceList } from './houseWatch';
 import { useAnswers, type HearsAnswers } from './useAnswers';
+import { useLateWater } from './useLateWater';
 import { useRain } from './useRain';
+import { NOTHING_TOLD, type OperatedWater } from './waterStatus';
 
 /** A list that could be read, with what its devices report. */
 type ListedHouse = Extract<DeviceListReading, { kind: 'list' }> & { readonly situation: HouseSituation };
@@ -57,12 +59,15 @@ const HouseContext = createContext<House>({ kind: 'loading' });
  */
 export const useHouse = (): House => useContext(HouseContext);
 
+const NO_BEDS: readonly BedSituation[] = [];
+
 /**
  * Follows the devices of a list.
  *
  * @param connection - The host's connection.
  * @param list - The list as it was read; `undefined` while it has not been.
  * @param rains - Whether it rains on the garden.
+ * @param operated - What the valves were told.
  * @param operator - Who operates them: hears every answer at once, and may need them a little longer than the widget.
  * @returns The house.
  */
@@ -70,25 +75,36 @@ function useFollowedHouse(
     connection: HouseConnection,
     list: StoredDeviceList | undefined,
     rains: boolean,
+    operated: OperatedWater = NOTHING_TOLD,
     operator?: RefObject<HearsAnswers | null>,
 ): House {
     const devices = list?.kind === 'list' ? list.list.devices : [];
-    const { reports, current } = useAnswers(
+    const answers = useAnswers(
         connection,
         devices.flatMap(device => pointsOf(device)),
         operator,
+        asideOf(devices),
     );
 
-    return useMemo((): House => {
+    const reported = useMemo((): House => {
         if (!list) {
             return { kind: 'loading' };
         }
         if (list.kind !== 'list') {
             return list;
         }
-        const situation = houseSituation(list, reports, current);
+        const situation = houseSituation(list, answers);
         return { ...list, situation: { ...situation, garden: inRain(situation.garden, rains) } };
-    }, [list, reports, current, rains]);
+    }, [list, answers, rains]);
+
+    const late = useLateWater(reported.kind === 'list' ? reported.situation.garden.beds : NO_BEDS);
+    return useMemo(
+        () =>
+            reported.kind === 'list'
+                ? { ...reported, situation: withWater(reported.situation, operated, late) }
+                : reported,
+        [reported, operated, late],
+    );
 }
 
 /** Props of {@link HouseOfList}. */
@@ -186,7 +202,7 @@ export function StoredHouse({ connection, write, children }: StoredHouseProps): 
     }, [connection]);
     const rains = useRain(connection, list?.kind === 'list' ? list.list : undefined);
     useEffect(() => gardener.current?.takeRain(rains), [connection, rains]);
-    const house = useFollowedHouse(connection, list, rains, both);
+    const house = useFollowedHouse(connection, list, rains, gardenState, both);
 
     return (
         <HouseContext.Provider value={house}>

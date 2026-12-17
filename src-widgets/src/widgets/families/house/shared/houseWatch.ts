@@ -102,9 +102,14 @@ export function followDeviceList(connection: HouseConnection, onList: (list: Sto
 export interface DeviceAnswers {
     /** The answer of each data point; none while it has not answered yet. */
     readonly reports: DeviceReports;
-    /** Whether the connection stands and, where it was lost, everything has been read again since. */
+    /** Whether the connection stands and, where it was lost, everything has been read again since: all but what holds nothing else up. */
     readonly current: boolean;
+    /** Whether that also holds for the data points that hold nothing else up. */
+    readonly allCurrent: boolean;
 }
+
+/** Nothing was asked yet. */
+export const NO_ANSWERS: DeviceAnswers = { reports: {}, current: true, allCurrent: true };
 
 /** What of a state tells one report from the next; when it was written last is nothing a widget shows. */
 const TOLD_APART = ['val', 'ack', 'lc', 'q'] as const;
@@ -133,6 +138,7 @@ export function isSameAnswer(one: DeviceAnswers, other: DeviceAnswers): boolean 
     const ids = Object.keys(one.reports);
     return (
         one.current === other.current &&
+        one.allCurrent === other.allCurrent &&
         ids.length === Object.keys(other.reports).length &&
         ids.every(id => id in other.reports && isSameReport(one.reports[id], other.reports[id]))
     );
@@ -140,8 +146,13 @@ export function isSameAnswer(one: DeviceAnswers, other: DeviceAnswers): boolean 
 
 /** Follows the data points of the devices. */
 export interface DeviceWatch {
-    /** Follows exactly these data points from now on; those already followed keep their answers. */
-    readonly follow: (ids: readonly string[]) => void;
+    /**
+     * Follows exactly these data points from now on; those already followed keep their answers.
+     *
+     * @param ids - The data points.
+     * @param aside - Those of them that hold nothing else up: whoever needs none of them need not wait for them.
+     */
+    readonly follow: (ids: readonly string[], aside?: readonly string[]) => void;
     /** Stops following. */
     readonly stop: () => void;
 }
@@ -189,6 +200,7 @@ function reportOf({ state, confirmed, object }: Followed): DeviceReport | undefi
  */
 export function watchDevices(connection: HouseConnection, onAnswers: (answers: DeviceAnswers) => void): DeviceWatch {
     const followed = new Map<string, Followed>();
+    let setAside: ReadonlySet<string> = new Set();
     let connected = true;
     let gathering: ReturnType<typeof setTimeout> | undefined;
 
@@ -196,9 +208,11 @@ export function watchDevices(connection: HouseConnection, onAnswers: (answers: D
     const handOn = (): void => {
         clearTimeout(gathering);
         gathering = undefined;
+        const stale = [...followed].filter(([, point]) => point.stale).map(([id]) => id);
         onAnswers({
             reports: Object.fromEntries([...followed].map(([id, point]) => [id, reportOf(point)])),
-            current: connected && ![...followed.values()].some(({ stale }) => stale),
+            current: connected && stale.every(id => setAside.has(id)),
+            allCurrent: connected && !stale.length,
         });
     };
     /** Hands on at once when everything has answered, else gathered with what answers in the same moment. */
@@ -298,8 +312,9 @@ export function watchDevices(connection: HouseConnection, onAnswers: (answers: D
     connection.registerConnectionHandler(onConnection);
 
     return {
-        follow: ids => {
+        follow: (ids, aside = []) => {
             const wanted = new Set(ids);
+            setAside = new Set(aside);
             for (const [id, point] of [...followed]) {
                 if (!wanted.has(id)) {
                     end(id, point);

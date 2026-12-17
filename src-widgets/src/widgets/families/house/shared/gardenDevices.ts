@@ -371,3 +371,12 @@ function partsOf(device: GardenDevice): readonly (string | undefined)[] {
 export const gardenPointsOf = (device: GardenDevice): readonly string[] => [
     ...new Set(partsOf(device).filter((oid): oid is string => !!oid)),
 ];
+
+/**
+ * The data points that say whether the water of a garden device runs, and the one that stops it.
+ *
+ * @param device - The device.
+ * @returns Their ids; none of a device without a valve.
+ */
+export const valvePointsOf = (device: GardenDevice): readonly string[] =>
+    device.kind === 'bed' ? [device.valve?.oid, device.stop?.oid].filter((oid): oid is string => !!oid) : [];

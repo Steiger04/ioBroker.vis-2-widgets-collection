@@ -1,19 +1,20 @@
 /**
  * A robotic mower and its station, drawn.
  *
- * @module widgets/families/house/HouseGardenCollectionWidget/Mower
+ * @module widgets/families/house/shared/drawing/Mower
  * @remarks
  * In a `Drawing`, its wheels at the height 0 and its nose to the right. What it does is seen on the mower itself, so it
  * is told from the other states without its motion and without the text beside it. One nobody knows anything of is pale
- * and has a question mark. Where it stands is the picture's to say (`GardenMowers`).
+ * and has a question mark. Where it stands is the picture's to say.
  */
 import type { ReactElement } from 'react';
 
-import { ink, tinted } from '@/widgets/families/house/shared/drawing/dayPhase';
-import LyingSnow from '@/widgets/families/house/shared/drawing/LyingSnow';
-import { usePaint } from '@/widgets/families/house/shared/drawing/paints';
-import { spot } from '@/widgets/families/house/shared/drawing/pathText';
-import type { MowerState } from '@/widgets/families/house/shared/mowerSituation';
+import type { MowerState } from '../mowerSituation';
+import { ink, tinted } from './dayPhase';
+import LyingSnow from './LyingSnow';
+import { usePaint } from './paints';
+import { spot } from './pathText';
+import QuestionMark from './QuestionMark';
 
 /** What is drawn of a mower: its state, or that nobody knows it. */
 export type MowerLook = MowerState | 'unknown';
@@ -134,19 +135,7 @@ export default function Mower({ look }: { look: MowerLook }): ReactElement {
             ) : null}
             {look === 'unknown' ? (
                 <Sign fill="#14181e">
-                    <>
-                        <path
-                            d="M-3.2-2.4q0-3.4 3.2-3.4t3.2 3q0 2-2 3-1.2.7-1.2 2"
-                            fill="none"
-                            stroke="#ffffff"
-                            strokeWidth={1.9}
-                            strokeLinecap="round"
-                        />
-                        <path
-                            d={spot(0, 5.4, 1.3)}
-                            fill="#ffffff"
-                        />
-                    </>
+                    <QuestionMark />
                 </Sign>
             ) : null}
         </>
@@ -165,13 +154,13 @@ export const MowerStation = (): ReactElement => (
             fill={tinted('#59636f')}
         />
         <path
-            d="M26 0h9v-30q0-4-4.5-4t-4.500 4z"
+            d="M26 0h9v-30q0-4-4.5-4t-4.5 4z"
             fill={tinted('#39424f')}
         />
         <path
-            d="M28.500-26h4v7h-4z"
+            d="M28.5-26h4v7h-4z"
             fill="#5fd18b"
         />
-        <LyingSnow d="M24-33q1-6 6.500-6t6.500 6z" />
+        <LyingSnow d="M24-33q1-6 6.5-6t6.5 6z" />
     </g>
 );

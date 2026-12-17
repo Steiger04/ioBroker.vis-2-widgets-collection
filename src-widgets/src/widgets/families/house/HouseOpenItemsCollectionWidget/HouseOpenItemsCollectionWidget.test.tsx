@@ -18,6 +18,7 @@ import {
 } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import type { DeviceList } from '@/widgets/families/house/shared/deviceList';
+import type { BedDevice } from '@/widgets/families/house/shared/gardenDevices';
 
 import HouseOpenItemsCollectionWidget from './HouseOpenItemsCollectionWidget';
 
@@ -181,6 +182,135 @@ describe('working through the list', () => {
         await pass(600);
 
         expect(document.activeElement).toBe(container.querySelector('[data-house-list]'));
+    });
+});
+
+describe('water nobody may overlook', () => {
+    const MINUTE = 60_000;
+    /** A bed in no room of the picture, whose water could be started as well. */
+    const bed = (id: string, part: Partial<BedDevice> = {}): BedDevice => ({
+        id,
+        room: 'porch',
+        name: id[0].toUpperCase() + id.slice(1),
+        kind: 'bed',
+        valve: { oid: `demo.0.${id}.valve`, mapping: { open: [true], closed: [false] } },
+        start: { form: 'open', oid: `demo.0.${id}.run`, value: true, ends: 'confirmed' },
+        stop: { oid: `demo.0.${id}.halt`, value: true },
+        minutes: 15,
+        tooLongAfter: 30,
+        ...part,
+    });
+    const since = (minutes: number): Partial<ioBroker.State> => {
+        const at = Date.now() - minutes * MINUTE;
+        return { ts: at, lc: at };
+    };
+    /** The house with beds whose valves have been as they are for some minutes. */
+    const garden = (
+        beds: readonly (readonly [BedDevice, ioBroker.StateValue, number])[],
+        { before, ...scene }: HouseScene = {},
+    ): Promise<Shown> =>
+        show({
+            list: { ...DEMO_HOUSE, devices: [...DEMO_HOUSE.devices, ...beds.map(([device]) => device)] },
+            ...scene,
+            before: server => {
+                for (const [{ id, stop }, value, minutes] of beds) {
+                    server.hold(`demo.0.${id}.valve`, value, since(minutes));
+                    server.holdObject(`demo.0.${id}.valve`, { type: 'boolean', write: false });
+                    server.holdObject(`demo.0.${id}.run`, { type: 'boolean' });
+                    server.holdObject(stop!.oid, { type: 'boolean' });
+                }
+                before?.(server);
+            },
+        });
+    const detail = (row: HTMLElement): string | null => row.querySelector('[data-house-row-detail]')!.textContent;
+
+    it('stands right at the top once it runs too long, and is stopped there', async () => {
+        const { titles, row, button, written, server, text } = await garden([[bed('herbs'), true, 31]], {
+            values: LAMPS_ON,
+        });
+        expect(titles()).toEqual(['Herbs water', 'Galley light', 'Library light']);
+        expect(detail(row('Herbs water'))).toMatch(/^Running since 11:29.* · too long · Porch$/);
+        expect(text('[data-house-list]')).not.toContain('Nothing to do');
+        const stop = button('Herbs water')!;
+        expect(stop.textContent).toBe('Stop');
+        expect(stop.getAttribute('aria-label')).toBe('Stop the water: Herbs');
+
+        await tap(stop);
+        expect(written()).toEqual([['demo.0.herbs.halt', true]]);
+        // Told is not done: it is off only when the valve says so.
+        expect(detail(row('Herbs water'))).toMatch(/^Closing … · Running since .* · too long · Porch$/);
+        expect(button('Herbs water')!.getAttribute('aria-disabled')).toBe('true');
+
+        await server.report('demo.0.herbs.valve', false);
+        expect(detail(row('Herbs water'))).toBe('Off · Porch');
+        expect(button('Herbs water')).toBeNull();
+        await pass(4_000);
+        expect(titles()).toEqual(['Galley light', 'Library light']);
+    });
+
+    it('is not there while it runs as it should, and then is as time passes', async () => {
+        const { titles } = await garden([[bed('herbs'), true, 29]]);
+        expect(titles()).toEqual([]);
+        await pass(MINUTE);
+        expect(titles()).toEqual(['Herbs water']);
+    });
+
+    it('stays there while the valve does not answer, and can be told again', async () => {
+        const { titles, row, button, written } = await garden([[bed('herbs'), true, 31]]);
+        await tap(button('Herbs water')!);
+        await pass(2 * MINUTE);
+        expect(titles()).toEqual(['Herbs water']);
+        expect(detail(row('Herbs water'))).toBe('No response · may still be running · Porch');
+        await tap(button('Herbs water')!);
+        expect(written()).toEqual([
+            ['demo.0.herbs.halt', true],
+            ['demo.0.herbs.halt', true],
+        ]);
+    });
+
+    it('names a valve that reports nothing readable, and stops it', async () => {
+        const { titles, row, button, written } = await garden([[bed('herbs'), 'stuck', 1]]);
+        expect(titles()).toEqual(['Herbs water']);
+        expect(detail(row('Herbs water'))).toBe('Reports nothing readable · Porch');
+        await tap(button('Herbs water')!);
+        expect(written()).toEqual([['demo.0.herbs.halt', true]]);
+    });
+
+    it('never offers to water', async () => {
+        const { container, server, button } = await garden([[bed('herbs'), true, 31]]);
+        await tap(button('Herbs water')!);
+        await server.report('demo.0.herbs.valve', false);
+        expect(container.querySelectorAll('button')).toHaveLength(0);
+    });
+
+    it('says it before where all beds of a device are stopped', async () => {
+        const stop = { oid: 'demo.0.device', value: true, stopsAll: true } as const;
+        const { button } = await garden([[bed('herbs', { stop }), true, 31]]);
+        expect(button('Herbs water')!.getAttribute('aria-label')).toBe(
+            'Stop the water in all beds of the device: Herbs',
+        );
+    });
+
+    it('leaves a mower that is stuck to the widget „Garten“', async () => {
+        const mower = {
+            id: 'mo',
+            room: 'porch',
+            name: 'Mo',
+            kind: 'mower',
+            state: { oid: 'demo.0.mo', mapping: { stuck: [1] } },
+        };
+        const { titles, text } = await show({
+            list: { ...DEMO_HOUSE, devices: [...DEMO_HOUSE.devices, mower as never] },
+            values: { 'demo.0.mo': 1 },
+        });
+        expect(titles()).toEqual([]);
+        expect(text('[data-house-empty]')).toContain('All quiet');
+    });
+
+    it('is said of a list that has nothing but a garden', async () => {
+        const herbs = bed('herbs');
+        const { titles } = await garden([[herbs, true, 31]], { list: { ...DEMO_HOUSE, devices: [herbs] } });
+        expect(titles()).toEqual(['Herbs water']);
     });
 });
 

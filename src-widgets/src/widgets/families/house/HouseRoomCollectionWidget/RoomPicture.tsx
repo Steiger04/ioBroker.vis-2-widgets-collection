@@ -27,6 +27,7 @@ import {
 import RoomWindow from '@/widgets/families/house/shared/drawing/RoomWindow';
 import Wall from '@/widgets/families/house/shared/drawing/Wall';
 import { outsideText } from '@/widgets/families/house/shared/outsideTexts';
+import type { RoomGarden } from '@/widgets/families/house/shared/roomGarden';
 import type { RoomSituation } from '@/widgets/families/house/shared/roomSituations';
 import { roomText } from '@/widgets/families/house/shared/roomTexts';
 import { placeName } from '@/widgets/families/house/shared/setup/placeNames';
@@ -53,6 +54,8 @@ export interface RoomPictureProps {
     readonly building: DeviceList['building'];
     /** What its devices say. */
     readonly state: RoomSituation;
+    /** Its garden devices; only of a room at the place of the garden that has some. */
+    readonly garden?: RoomGarden;
     /** Whether it has a lamp: without one no light is drawn outside. */
     readonly hasLamp: boolean;
     /** Whether what its devices say is of now. */
@@ -103,7 +106,7 @@ const Facade = ({ interior, says, state: { light, window, smoke } }: FacadeProps
 );
 
 /** Props of {@link Outside}. */
-interface OutsideProps extends Pick<RoomPictureProps, 'state' | 'hasLamp'> {
+interface OutsideProps extends Pick<RoomPictureProps, 'state' | 'garden' | 'hasLamp'> {
     /** The id of the place. */
     readonly place: string;
     readonly area: OutdoorArea;
@@ -112,7 +115,7 @@ interface OutsideProps extends Pick<RoomPictureProps, 'state' | 'hasLamp'> {
 }
 
 /** The place outside, with what it says. */
-function Outside({ place, area, says, hasLamp, state: { light, window, smoke } }: OutsideProps): ReactElement {
+function Outside({ place, area, says, hasLamp, garden, state: { light, window, smoke } }: OutsideProps): ReactElement {
     const { Scene, layer, sky } = nearViewOf(area);
     return (
         <>
@@ -132,7 +135,7 @@ function Outside({ place, area, says, hasLamp, state: { light, window, smoke } }
                 {...LAYER}
                 {...layer}
             >
-                <Scene {...{ hasLamp, light, window, smoke }} />
+                <Scene {...{ hasLamp, light, window, smoke, water: garden?.seen, mower: garden?.mower }} />
             </svg>
         </>
     );
@@ -145,18 +148,26 @@ function Outside({ place, area, says, hasLamp, state: { light, window, smoke } }
  * @param props.room - The room.
  * @param props.building - The Bauform of its house.
  * @param props.state - What its devices say.
+ * @param props.garden - Its garden devices.
  * @param props.hasLamp - Whether it has a lamp.
  * @param props.current - Whether what its devices say is of now.
  * @returns The picture.
  */
-export default function RoomPicture({ room, building, state, hasLamp, current }: RoomPictureProps): ReactElement {
+export default function RoomPicture({
+    room,
+    building,
+    state,
+    garden,
+    hasLamp,
+    current,
+}: RoomPictureProps): ReactElement {
     const { socket, lang } = useContext(CollectionContext);
     const place = placeOf(room, building);
     const opening = place?.opening;
     const outdoors = !!opening && isOutdoors(opening);
-    const says = roomText(room.name, state, lang, outdoors);
+    const says = roomText(room.name, state, lang, outdoors, garden);
     const picture = outdoors ? (
-        <Outside {...{ place: place.id, area: opening, says, hasLamp, state }} />
+        <Outside {...{ place: place.id, area: opening, says, hasLamp, garden, state }} />
     ) : (
         <Facade {...{ says, state, interior: interiorOf(opening) }} />
     );

@@ -17,9 +17,15 @@ import type { House } from '@/widgets/families/house/shared/House';
 import { offPlan, type ActionPlan } from '@/widgets/families/house/shared/houseActions';
 import { calmText, doubtfulDevices, doubtTexts, openText, placesOf } from '@/widgets/families/house/shared/houseBrief';
 import { houseMessage, nothingToWatch, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
-import { OPEN_KINDS, type DeviceSituation } from '@/widgets/families/house/shared/houseSituation';
+import {
+    OPEN_KINDS,
+    openCount,
+    unreadableCount,
+    type DeviceSituation,
+} from '@/widgets/families/house/shared/houseSituation';
 import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
 import { houseTexts } from '@/widgets/families/house/shared/houseTexts';
+import { openValveTexts } from '@/widgets/families/house/shared/valveTexts';
 
 /** The large word with its line. */
 export interface GoodNightWords {
@@ -74,15 +80,16 @@ function moonShare(house: House): number {
     if (house.kind !== 'list') {
         return 0;
     }
-    const { calm, current, smoke, open, unreadable, unconfirmed, incomplete, devices } = house.situation;
+    const { calm, current, smoke, unconfirmed, incomplete, devices, garden } = house.situation;
     if (calm) {
         return 1;
     }
     const left =
-        open.length +
-        unreadable.length +
+        openCount(house.situation) +
+        unreadableCount(house.situation) +
         unconfirmed.length +
         devices.filter(({ pending }) => pending).length +
+        garden.beds.filter(({ water }) => water.kind === 'pending').length +
         (incomplete ? 1 : 0);
     if (!current || smoke.length || !left) {
         return 0;
@@ -106,7 +113,9 @@ function wordsOf(
     { situation }: Extract<House, { kind: 'list' }>,
     { plan, countdown, busy, lang }: { plan: ActionPlan | undefined; countdown: string; busy: boolean; lang: string },
 ): GoodNightWords {
-    const { calm, current, open, unreadable, unconfirmed, incomplete, loading } = situation;
+    const { calm, current, open, unconfirmed, incomplete, loading, garden } = situation;
+    const unreadable = unreadableCount(situation);
+    const count = openCount(situation);
     const same = (word: string, line: string): GoodNightWords => ({ word: translate(word), line, short: line });
     if (!current) {
         return same('house_nacht_unklar', translate('house_keine_verbindung'));
@@ -114,20 +123,22 @@ function wordsOf(
     if (calm) {
         return same('house_nacht_schlaf_gut', calmText(situation, lang));
     }
-    const doubts = joined(
-        ...doubtTexts({ unreadable: unreadable.length, unconfirmed: unconfirmed.length, incomplete }),
-    );
+    const doubts = joined(...doubtTexts({ unreadable, unconfirmed: unconfirmed.length, incomplete }));
     const tap = busy ? undefined : tapTexts(plan)?.line;
     const tapShort = tap && translate('house_nacht_tipp_kurz');
     // What a tap turns off or locks is named with the tap.
-    const left = openWhere(
-        open.filter(one => !(tap && plan?.targets.some(({ device }) => device === one))),
-        lang,
+    const left = joined(
+        ...openValveTexts(garden.valves),
+        openWhere(
+            open.filter(one => !(tap && plan?.targets.some(({ device }) => device === one))),
+            lang,
+        ),
     );
     const burning = plan?.targets.some(({ device }) => device.state === 'on');
-    const openShort = burning ? translate('house_noch', String(open.length)) : left;
+    const openShort = burning ? translate('house_noch', String(count)) : left;
     // A lamp that is just being told to go out still has the time to confirm it.
-    if (open.length && (unreadable.length || incomplete || (unconfirmed.length && !busy))) {
+    const isSilent = garden.valves.open.some(({ why }) => why === 'unclear');
+    if (count && (unreadable || incomplete || isSilent || (unconfirmed.length && !busy))) {
         return {
             word: translate('house_nacht_unklar'),
             line: joined(doubts, left, tap),
@@ -137,11 +148,11 @@ function wordsOf(
     if (burning) {
         return {
             word: translate('house_nacht_gleich_dunkel'),
-            line: tap ?? countdown,
+            line: joined(...openValveTexts(garden.valves), tap) || countdown,
             short: joined(doubts, openShort, tapShort),
         };
     }
-    if (open.length) {
+    if (count) {
         return {
             word: translate('house_nacht_fast_fertig'),
             line: joined(doubts, left, tap) || countdown,
@@ -175,7 +186,7 @@ export function goodNightView(house: House, busy: boolean, lang: string): GoodNi
         : house.kind === 'list'
           ? wordsOf(house, { plan, countdown: line, busy, lang })
           : { word: UNKNOWN, line, short: line };
-    const open = house.kind === 'list' && house.situation.current ? house.situation.open.length : 0;
+    const open = house.kind === 'list' && house.situation.current ? openCount(house.situation) : 0;
     const left =
         message?.title ?? (open ? `${translate('house_noch', String(open))}: ${line}` : line || (words?.line ?? ''));
     const aloud = tapTexts(plan)?.aloud;

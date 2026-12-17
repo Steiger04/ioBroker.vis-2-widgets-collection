@@ -7,8 +7,19 @@
  * has not answered. Pure.
  */
 import type { OpenWater, Water } from './bedWater';
-import { REPORT_MS, type GardenOperatorState } from './gardenOperator';
+import { REPORT_MS, type GardenDeed } from './gardenActions';
 import type { BedSituation } from './gardenSituation';
+
+/** What the Beete were told, by their ids. */
+export interface OperatedWater {
+    /** What has not been reported yet. */
+    readonly asked: ReadonlyMap<string, GardenDeed>;
+    /** What was not answered. */
+    readonly silent: ReadonlyMap<string, GardenDeed>;
+}
+
+/** Nothing was told. */
+export const NOTHING_TOLD: OperatedWater = { asked: new Map(), silent: new Map() };
 
 /** Where the water of a Beet stands. */
 export type WaterStatus =
@@ -48,7 +59,7 @@ export const isOverdue = ({ water }: Pick<BedSituation, 'water'>, now: number): 
  */
 export function waterStatus(
     { device: { id }, water }: { readonly device: { readonly id: string }; readonly water: Water },
-    { asked, silent }: Pick<GardenOperatorState, 'asked' | 'silent'>,
+    { asked, silent }: OperatedWater,
     overdue: ReadonlySet<string>,
 ): WaterStatus {
     const deed = asked.get(id);

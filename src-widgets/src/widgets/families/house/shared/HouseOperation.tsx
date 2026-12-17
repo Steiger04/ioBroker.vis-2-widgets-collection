@@ -177,7 +177,11 @@ const gardenActionsOf =
             return undefined;
         }
         const isBusy = (running && !urgent) || able.every(id => asked.get(id) === does);
-        const held: Hindrance | undefined = !current ? 'connection' : isBusy ? 'busy' : undefined;
+        const held: Hindrance | undefined = !(urgent ? current : garden.current)
+            ? 'connection'
+            : isBusy
+              ? 'busy'
+              : undefined;
         return { does, ids: able, ...(held ? { held } : {}), run: () => operator.current?.run(does, able) };
     };
 

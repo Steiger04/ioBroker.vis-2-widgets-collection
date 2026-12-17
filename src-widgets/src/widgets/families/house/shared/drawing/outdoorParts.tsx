@@ -9,8 +9,10 @@
  */
 import type { ReactElement } from 'react';
 
+import type { WaterStatus } from '../waterStatus';
 import { tinted } from './dayPhase';
 import LyingSnow from './LyingSnow';
+import type { MowerLook } from './Mower';
 import { usePaint } from './paints';
 import { path, spot } from './pathText';
 import type { RoomLook } from './RoomWindow';
@@ -19,6 +21,10 @@ import type { RoomLook } from './RoomWindow';
 export interface OutdoorLook extends RoomLook {
     /** Whether the room has a lamp. */
     readonly hasLamp: boolean;
+    /** The water of its bed that is to be seen, by where it stands; only a garden has any. */
+    readonly water?: WaterStatus['kind'];
+    /** What its mower does; only a garden has one. */
+    readonly mower?: MowerLook;
 }
 
 /**

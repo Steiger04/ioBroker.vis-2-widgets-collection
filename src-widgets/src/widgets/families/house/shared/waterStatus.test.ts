@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Water } from './bedWater';
-import type { GardenDeed } from './gardenActions';
-import { REPORT_MS } from './gardenOperator';
+import { REPORT_MS, type GardenDeed } from './gardenActions';
 import { isOverdue, waterStatus } from './waterStatus';
 
 const TOLD = 1_000_000;

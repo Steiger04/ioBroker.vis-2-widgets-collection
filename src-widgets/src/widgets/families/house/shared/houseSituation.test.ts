@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest';
 
 import type { DeviceList, HouseDevice } from './deviceList';
 import type { DeviceReport, DeviceReports } from './deviceReports';
-import { deviceStateOf, houseSituation } from './houseSituation';
+import type { BedDevice, GardenDevice } from './gardenDevices';
+import { deviceStateOf, houseSituation, withWater } from './houseSituation';
+import { lateWaterAt } from './valves';
+import { NOTHING_TOLD } from './waterStatus';
 
 const SINCE = 1_800_000_000_000;
 
@@ -67,7 +70,7 @@ const QUIET: DeviceReports = {
     'demo.0.temperature': report(19.5, '°C'),
 };
 
-const houseOf = (devices: readonly HouseDevice[]): DeviceList => ({
+const houseOf = (devices: DeviceList['devices']): DeviceList => ({
     version: 1,
     building: 'house',
     emergencyNumber: '112',
@@ -80,12 +83,15 @@ const houseOf = (devices: readonly HouseDevice[]): DeviceList => ({
     weather: { snowHours: 12 },
 });
 const situationOf = (
-    devices: readonly HouseDevice[],
+    devices: DeviceList['devices'],
     reports: DeviceReports,
     doubt: { newer?: boolean; dropped?: number } = {},
     current = true,
 ): ReturnType<typeof houseSituation> =>
-    houseSituation({ kind: 'list', list: houseOf(devices), newer: false, dropped: 0, ...doubt }, reports, current);
+    houseSituation(
+        { kind: 'list', list: houseOf(devices), newer: false, dropped: 0, ...doubt },
+        { reports, current, allCurrent: current },
+    );
 
 describe('deviceStateOf', () => {
     const dimmer: HouseDevice = { ...LAMP, mapping: { dimmer: true } };
@@ -294,11 +300,97 @@ describe('a command nobody has carried out yet', () => {
     });
 });
 
+describe('the water of the garden', () => {
+    const MINUTE = 60_000;
+    const BED: BedDevice = {
+        id: 'b1',
+        room: 'r2',
+        name: 'Kräuter',
+        kind: 'bed',
+        moisture: { oid: 'demo.0.soil' },
+        valve: { oid: 'demo.0.valve', mapping: { open: [true], closed: [false] } },
+        stop: { oid: 'demo.0.halt', value: true },
+        minutes: 15,
+        tooLongAfter: 30,
+    };
+    const MOWER: GardenDevice = { id: 'm1', room: 'r2', name: 'Mo', kind: 'mower', state: { oid: 'demo.0.mower' } };
+    const BARREL: GardenDevice = { id: 't1', room: 'r2', name: 'To', kind: 'barrel', level: { oid: 'demo.0.level' } };
+    const watered = (valve: DeviceReport | undefined, more: DeviceReports = {}): ReturnType<typeof houseSituation> =>
+        situationOf([...ALL, BED], { ...QUIET, 'demo.0.soil': report(42, '%'), 'demo.0.valve': valve, ...more });
+    const at = (
+        situation: ReturnType<typeof houseSituation>,
+        now: number,
+        operated: Parameters<typeof withWater>[1] = NOTHING_TOLD,
+    ): ReturnType<typeof houseSituation> => withWater(situation, operated, lateWaterAt(situation.garden.beds, now));
+
+    it('leaves the house calm while it is off, and while it runs as it should', () => {
+        expect(watered(report(false)).calm).toBe(true);
+        const running = at(watered(report(true)), SINCE + 30 * MINUTE - 1);
+        expect(running.calm).toBe(true);
+        expect(running.garden.valves).toMatchObject({ open: [], unreadable: [] });
+    });
+
+    it('keeps the house from being calm from the time on that the bed sets, whoever opened the valve', () => {
+        const late = at(watered(report(true)), SINCE + 30 * MINUTE);
+        expect(late.calm).toBe(false);
+        expect(late.garden.valves.open).toMatchObject([{ bed: { device: BED }, why: 'tooLong' }]);
+        // It is told to close: until it says that it did, the water runs too long.
+        const closing = at(watered(report(true)), SINCE + 30 * MINUTE, {
+            asked: new Map([['b1', 'stop']]),
+            silent: new Map(),
+        });
+        expect(closing.garden.valves.open).toMatchObject([{ why: 'tooLong', status: { kind: 'closing' } }]);
+    });
+
+    it('judges no water of which nobody knows since when it runs', () => {
+        const { lc: _lc, ...state } = report(true).state!;
+        const unknown = at(watered({ exists: true, state: state as ioBroker.State }), SINCE + 1000 * MINUTE);
+        expect(unknown.garden.valves.open).toEqual([]);
+    });
+
+    it('keeps the house from being calm while a valve does not answer', () => {
+        const silent = at(watered(report(false)), SINCE, { asked: new Map(), silent: new Map([['b1', 'stop']]) });
+        expect(silent.calm).toBe(false);
+        expect(silent.garden.valves.open).toMatchObject([{ why: 'unclear', status: { kind: 'unclear' } }]);
+    });
+
+    it.each<[string, DeviceReport]>([
+        ['nothing', { state: null, exists: true }],
+        ['a value nobody has assigned', report('???')],
+        ['nothing any more, its object is gone', { ...report(false), exists: false }],
+    ])('names a valve that reports %s and is not calm with it', (_what, valve) => {
+        const situation = watered(valve);
+        expect(situation.calm).toBe(false);
+        expect(situation.loading).toBe(false);
+        expect(situation.garden.valves.unreadable).toMatchObject([{ device: BED }]);
+        expect(situation.unreadable).toEqual([]);
+    });
+
+    it('claims nothing while a valve has not answered yet', () => {
+        const situation = watered(undefined);
+        expect(situation.calm).toBe(false);
+        expect(situation.loading).toBe(true);
+        expect(situation.garden.valves.unreadable).toEqual([]);
+    });
+
+    it('is all the garden has to do with the calm of the house', () => {
+        const dry = watered(report(false), { 'demo.0.soil': report(2, '%') });
+        expect(dry.calm).toBe(true);
+        expect(watered(report(false), { 'demo.0.soil': { state: null, exists: false } }).calm).toBe(true);
+        expect(watered(report(false), { 'demo.0.soil': undefined }).calm).toBe(true);
+        const still = situationOf([...ALL, MOWER, BARREL], { ...QUIET, 'demo.0.mower': report('STUCK') });
+        expect(still.calm).toBe(true);
+        expect(still.loading).toBe(false);
+    });
+});
+
 it('is worked out once for the same list and the same answers', () => {
     const reading = { kind: 'list', list: houseOf(ALL), newer: false, dropped: 0 } as const;
     const reports = { ...QUIET };
 
-    expect(houseSituation(reading, reports, true)).toBe(houseSituation(reading, reports, true));
-    expect(houseSituation(reading, reports, false).current).toBe(false);
-    expect(houseSituation(reading, { ...QUIET }, true)).not.toBe(houseSituation(reading, reports, true));
+    const answers = { reports, current: true, allCurrent: true };
+    expect(houseSituation(reading, answers)).toBe(houseSituation(reading, { ...answers }));
+    expect(houseSituation(reading, { ...answers, allCurrent: false }).garden.current).toBe(false);
+    expect(houseSituation(reading, { ...answers, current: false }).current).toBe(false);
+    expect(houseSituation(reading, { ...answers, reports: { ...QUIET } })).not.toBe(houseSituation(reading, answers));
 });

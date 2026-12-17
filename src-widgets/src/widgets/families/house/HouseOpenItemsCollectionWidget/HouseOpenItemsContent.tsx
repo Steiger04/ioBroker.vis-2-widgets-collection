@@ -23,6 +23,7 @@ import { useHouse, type House } from '@/widgets/families/house/shared/House';
 import { doubtTexts, houseBrief } from '@/widgets/families/house/shared/houseBrief';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/HouseSizeStages';
+import type { HouseSituation } from '@/widgets/families/house/shared/houseSituation';
 import { nothingToWatch, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
 import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
 import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/houseTexts';
@@ -52,6 +53,10 @@ import { openRows, type OpenRow } from './openRows';
 import { useLingering } from './useLingering';
 
 const NONE: readonly string[] = [];
+
+/** The ids of what is open, with the Beete whose water should not run. */
+const openIds = ({ open, garden }: HouseSituation): readonly string[] =>
+    [...garden.valves.open.map(({ bed }) => bed), ...open].map(({ device }) => device.id);
 
 /** What an empty list says: a word and a line to it. */
 interface EmptyText extends Omit<HouseMessage, 'alarm'> {
@@ -197,7 +202,7 @@ export default function HouseOpenItemsContent(): ReactElement {
     const { silent } = useHouseOperation();
     const now = useNow('minute')?.at ?? NaN;
     const situation = house.kind === 'list' ? house.situation : undefined;
-    const lingering = useLingering(situation?.open.map(({ device }) => device.id) ?? NONE);
+    const lingering = useLingering(situation ? openIds(situation) : NONE);
     const rows =
         house.kind === 'list'
             ? openRows(house, { now, lang, silent: new Set(silent.map(({ device }) => device.id)), lingering })

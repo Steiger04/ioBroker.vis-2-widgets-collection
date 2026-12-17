@@ -14,7 +14,8 @@ import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 import type { House } from './House';
 import { calmText, doubtfulDevices, doubtTexts } from './houseBrief';
 import { houseMessage, listNotes, smokeText, uncheckedLocks, type HouseMessage } from './houseMessages';
-import { OPEN_KINDS, type HouseSituation, type OpenKind } from './houseSituation';
+import { isToldOf, OPEN_KINDS, openCount, unreadableCount, type HouseSituation, type OpenKind } from './houseSituation';
+import { openValveTexts } from './valveTexts';
 
 /** What a widget says of the whole house. */
 export interface HouseTexts {
@@ -35,7 +36,8 @@ const openText: Readonly<Record<OpenKind, (count: number, lang: string) => strin
 
 /** The line and the chip of a house whose devices are known. */
 function situationTexts(situation: HouseSituation, lang: string): Pick<HouseTexts, 'line' | 'chip'> {
-    const { current, smoke, open, counts, unreadable, unconfirmed, incomplete, loading, calm } = situation;
+    const { current, smoke, counts, unconfirmed, incomplete, loading, calm, garden } = situation;
+    const open = openCount(situation);
     if (smoke.length) {
         return { line: smokeText(smoke), chip: { text: translate('house_rauch'), tone: 'störung' } };
     }
@@ -45,14 +47,15 @@ function situationTexts(situation: HouseSituation, lang: string): Pick<HouseText
             chip: { text: translate('house_chip_keine_verbindung'), tone: 'hinweis' },
         };
     }
-    const doubts = doubtTexts({ unreadable: unreadable.length, unconfirmed: unconfirmed.length });
-    if (open.length) {
+    const doubts = doubtTexts({ unreadable: unreadableCount(situation), unconfirmed: unconfirmed.length });
+    if (open) {
         return {
             line: [
+                ...openValveTexts(garden.valves),
                 ...OPEN_KINDS.filter(kind => counts[kind].open).map(kind => openText[kind](counts[kind].open, lang)),
                 ...doubts,
             ].join(' · '),
-            chip: { text: translate('house_noch', String(open.length)), tone: 'heizt' },
+            chip: { text: translate('house_noch', String(open)), tone: 'heizt' },
         };
     }
     if (doubts.length) {
@@ -106,7 +109,7 @@ export function houseTexts(house: House, lang: string): HouseTexts {
             const { situation } = house;
             return {
                 ...shared,
-                ...(situation.devices.length || situation.incomplete ? situationTexts(situation, lang) : notSetUp()),
+                ...(isToldOf(situation) ? situationTexts(situation, lang) : notSetUp()),
             };
         }
     }

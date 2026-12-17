@@ -20,7 +20,7 @@
  */
 import { isRecord, OBJECT_BLOB, readUsableJson } from '@/core/util/usableJson';
 import { readValueMapping, type ValueMapping } from '@/widgets/families/shared/valueMapping';
-import { GARDEN_KINDS, gardenPointsOf, readGardenDevice, type GardenDevice } from './gardenDevices';
+import { GARDEN_KINDS, gardenPointsOf, readGardenDevice, valvePointsOf, type GardenDevice } from './gardenDevices';
 import { given, oidOf, shapeOf, textOf } from './storedParts';
 
 /** The id of the data point with the device list; the adapter creates it (`io-package.json`). */
@@ -179,6 +179,20 @@ export const pointsOf = (device: ListedDevice): readonly string[] =>
     isGardenDevice(device)
         ? gardenPointsOf(device)
         : [device.oid, device.kind === 'lock' && device.command ? device.command.oid : ''].filter(Boolean);
+
+/**
+ * The data points of devices that nothing said of the house goes by: what the garden has beyond its valves, such as the
+ * moisture of a Beet, a mower or a Regentonne. Who waits for the house does not wait for them.
+ *
+ * @param devices - The devices.
+ * @returns Their ids, each once.
+ */
+export function asideOf(devices: readonly ListedDevice[]): readonly string[] {
+    const judged = new Set(
+        devices.flatMap(device => (isGardenDevice(device) ? valvePointsOf(device) : pointsOf(device))),
+    );
+    return [...new Set(devices.flatMap(pointsOf))].filter(oid => !judged.has(oid));
+}
 
 /** A Geräteart of the house. */
 export type HouseKind = HouseDevice['kind'];
