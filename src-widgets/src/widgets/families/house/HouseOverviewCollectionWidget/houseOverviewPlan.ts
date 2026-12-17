@@ -8,7 +8,8 @@
  * Voll gives up in this order what its box has no room for: the long words of the counters and the large picture, the
  * counters' symbols beside their texts, and last the symbol of the Kartenkopf. Einfach is the name with the chip over
  * the picture. „Alles aus“ stands beside the counters or in a row of its own below; of the layouts of a rank the one
- * that draws larger is taken. The picture takes the height the others leave; the plan counts the least one it keeps.
+ * that draws larger is taken. Whatever was given up for the picture's sake, the whole words and the whole second line
+ * stand wherever the drawn sizes leave them the width. The picture takes the height the others leave; the plan counts the least one it keeps.
  * Measures named `…Units` are in the theme's spacing units, the others in px. Pure; no component.
  */
 import { pictureAt, type PictureNeed } from '@/widgets/families/house/shared/pictureNeed';
@@ -93,11 +94,19 @@ export interface HouseOverviewLayout {
     readonly action: 'beside' | 'below';
     /** A counter: its symbol beside its texts, or above them. */
     readonly counters: 'row' | 'stacked';
-    /** The words of the counters and of the Kartenkopf's second line. */
+    /** The words of the counters. */
     readonly words: 'long' | 'short';
+    /** The Kartenkopf's second line: all of it, or what comes first. */
+    readonly line: 'long' | 'short';
     /** Whether the Kartenkopf has its symbol. */
     readonly symbol: boolean;
 }
+
+/**
+ * The Start-Anordnung's Kartenkopf, unshortened: the type name and the line of two windows, the front door and three
+ * lights, each in the longest interface language.
+ */
+export const HOUSE_OVERVIEW_START_HEAD: KartenkopfLines = { name: 10, second: 40 };
 
 /** What the plan reads beyond the box. */
 export interface HouseOverviewInput {
@@ -127,14 +136,32 @@ const sizesAt = (scale: number): HouseOverviewSizes => ({
     parts: scaled(HOUSE_OVERVIEW_DESIGN, scale),
 });
 
+/** A layout as it is chosen: with the long words comes the large picture. */
+type ChosenLayout = Omit<HouseOverviewLayout, 'line'>;
+
 /** An arrangement of Voll. */
 interface VollArrangement extends Arrangement {
-    readonly layout: HouseOverviewLayout;
+    readonly layout: ChosenLayout;
 }
+
+/** The width a counter keeps for its words. */
+function counterWidth(
+    { counters, words }: Pick<ChosenLayout, 'counters' | 'words'>,
+    parts: HouseOverviewPartSizes,
+    spacing: number,
+): number {
+    const value = textWidth(words === 'long' ? COUNTER_CHARS : SHORT_COUNTER_CHARS, parts.counterValue);
+    return counters === 'stacked'
+        ? 2 * parts.stackedPadUnits * spacing + value
+        : 2 * parts.counterPadUnits * spacing + parts.counterIcon + parts.counterGapUnits * spacing + value;
+}
+
+/** The width of some columns a gap apart. */
+const columnsWidth = (columns: number, column: number, gap: number): number => columns * column + (columns - 1) * gap;
 
 /** Voll in a layout. */
 const vollArrangement = (
-    layout: HouseOverviewLayout,
+    layout: ChosenLayout,
     { headLines, measures = STANDARD_THEME_MEASURES }: HouseOverviewInput,
 ): VollArrangement => ({
     layout,
@@ -150,18 +177,15 @@ const vollArrangement = (
             { form: 'zeile', symbol, secondLine: true, chips: [null], lines: headLines },
             measures,
         );
-        const value = textWidth(words === 'long' ? COUNTER_CHARS : SHORT_COUNTER_CHARS, parts.counterValue);
-        const counter =
-            counters === 'stacked'
-                ? 2 * parts.stackedPadUnits * spacing + value
-                : 2 * parts.counterPadUnits * spacing + parts.counterIcon + parts.counterGapUnits * spacing + value;
+        const counter = counterWidth(layout, parts, spacing);
         const button = 2 * parts.actionPadUnits * spacing + textWidth(ACTION_CHARS, parts.actionText);
-        const parted = (columns: number, column: number): number => columns * column + (columns - 1) * gap;
         return {
             width: Math.max(
                 kartenkopf.width,
                 picture.width,
-                action === 'beside' ? parted(4, Math.max(counter, button)) : Math.max(parted(3, counter), button),
+                action === 'beside'
+                    ? columnsWidth(4, Math.max(counter, button), gap)
+                    : Math.max(columnsWidth(3, counter, gap), button),
             ),
             height:
                 kartenkopf.height +
@@ -175,13 +199,13 @@ const vollArrangement = (
 });
 
 /** The layout a placed widget starts with. */
-const START_LAYOUT: HouseOverviewLayout = { action: 'below', counters: 'row', words: 'long', symbol: true };
+const START_LAYOUT: ChosenLayout = { action: 'below', counters: 'row', words: 'long', symbol: true };
 
 /** The layout of the narrowest box: a column of a page for a telephone holds it. */
-const NARROWEST_LAYOUT: HouseOverviewLayout = { action: 'below', counters: 'stacked', words: 'short', symbol: false };
+const NARROWEST_LAYOUT: ChosenLayout = { action: 'below', counters: 'stacked', words: 'short', symbol: false };
 
 /** The layouts of Voll in ranks: an earlier one gives up less. */
-const LAYOUTS: readonly (readonly HouseOverviewLayout[])[] = [
+const LAYOUTS: readonly (readonly ChosenLayout[])[] = [
     [{ ...START_LAYOUT, action: 'beside' }, START_LAYOUT],
     [
         { action: 'beside', counters: 'row', words: 'short', symbol: true },
@@ -219,6 +243,31 @@ const einfachArrangement = ({ measures = STANDARD_THEME_MEASURES }: HouseOvervie
 export const houseOverviewStage = (box: MeasuredBox, input: HouseOverviewInput = {}): SizeStage =>
     boxStage({ voll: vollArrangements(input).flat(), einfach: [einfachArrangement(input)] }, box);
 
+/** A chosen layout with the words the drawn sizes have room for. */
+function withWordsThatFit(
+    layout: ChosenLayout,
+    { head, parts }: HouseOverviewSizes,
+    { width }: MeasuredBox,
+    { measures = STANDARD_THEME_MEASURES }: HouseOverviewInput,
+): HouseOverviewLayout {
+    if (layout.words === 'long') {
+        return { ...layout, line: 'long' };
+    }
+    const { spacing } = measures;
+    const columns = layout.action === 'beside' ? 4 : 3;
+    const counter = counterWidth({ ...layout, words: 'long' }, parts, spacing);
+    const kartenkopf = kartenkopfNeed(
+        head,
+        { form: 'zeile', symbol: layout.symbol, secondLine: true, chips: [null], lines: HOUSE_OVERVIEW_START_HEAD },
+        measures,
+    );
+    return {
+        ...layout,
+        words: columnsWidth(columns, counter, parts.gapUnits * spacing) <= width ? 'long' : 'short',
+        line: kartenkopf.width <= width ? 'long' : 'short',
+    };
+}
+
 /** The plan of a drawn stage. */
 export interface HouseOverviewPlan {
     readonly sizes: HouseOverviewSizes;
@@ -246,7 +295,8 @@ export function houseOverviewPlan(
     }
     const floor = vollArrangement(NARROWEST_LAYOUT, input);
     const { arrangement, scale } = chooseArrangement(vollArrangements(input), box, floor);
-    return { sizes: sizesAt(scale), layout: arrangement.layout };
+    const sizes = sizesAt(scale);
+    return { sizes, layout: withWordsThatFit(arrangement.layout, sizes, box, input) };
 }
 
 /**
@@ -263,12 +313,6 @@ export function houseOverviewDialogHeight(area: MeasuredBox, input: HouseOvervie
     const held = needs.filter(({ width }) => width <= area.width);
     return Math.ceil(Math.min(...(held.length ? held : needs.slice(-1)).map(({ height }) => height)));
 }
-
-/**
- * The Start-Anordnung's Kartenkopf, unshortened: the type name and the line of two windows, the front door and three
- * lights, each in the longest interface language.
- */
-export const HOUSE_OVERVIEW_START_HEAD: KartenkopfLines = { name: 10, second: 40 };
 
 /** Voll with „Alles aus“ in its own row, which needs the smaller box, and the Kartenkopf unshortened. */
 const START = vollArrangement(START_LAYOUT, { headLines: HOUSE_OVERVIEW_START_HEAD });

@@ -374,7 +374,7 @@ export default function HouseOverviewContent(): ReactElement {
                 const { head, parts } = sizes;
                 const beside = layout?.action === 'beside';
                 // The short line names first what is not certain: it is not the part that is cut off.
-                const second = layout?.words === 'short' && brief.says === 'open' ? brief.line.text : line;
+                const second = layout?.line === 'short' && brief.says === 'open' ? brief.line.text : line;
                 const below = [
                     ...(silent.length ? [silentText(silent)] : []),
                     ...(layout ? [] : leftOutIn(house, texts)),

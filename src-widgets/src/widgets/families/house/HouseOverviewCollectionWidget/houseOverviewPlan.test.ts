@@ -25,6 +25,7 @@ const shownAt = (width: number, height: number): string => {
 describe('the size stages of the widget „Haus“', () => {
     it.each<[string, number, number, string]>([
         ['the wide board', 1160, 520, 'voll long row beside'],
+        ['as wide, and low', 1200, 420, 'voll long row beside'],
         ['the start size', 656, 576, 'voll long row below'],
         ['a tablet beside a menu', 560, 480, 'voll short row below'],
         ['a telephone', 380, 620, 'voll short stacked below'],
@@ -39,6 +40,14 @@ describe('the size stages of the widget „Haus“', () => {
         ['the board of the tile', 180, 130, 'mini'],
     ])('%s (%i × %i) is %s', (_name, width, height, shown) => {
         expect(shownAt(width, height)).toBe(shown);
+    });
+
+    it.each<[string, number, number, 'long' | 'short']>([
+        ['as wide as a page, and low', 1200, 420, 'long'],
+        ['the start size', 656, 576, 'long'],
+        ['a telephone', 380, 620, 'short'],
+    ])('has the whole second line where it fits: %s (%i × %i)', (_name, width, height, line) => {
+        expect(houseOverviewPlan('voll', ruleBoxOf({ width, height })).layout!.line).toBe(line);
     });
 
     it('starts with the long words and „Alles aus“ in its own row, with the largest Theme-Ecken and in the dialog', () => {

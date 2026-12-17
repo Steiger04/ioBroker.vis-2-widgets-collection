@@ -87,6 +87,18 @@ describe('the tile', () => {
         expect(tileOf(container)).toEqual(['3 left', '2 windows open']);
     });
 
+    it('says everything in full in a wide and low box', async () => {
+        const { container } = await mount({
+            box: inside(1200, 420),
+            values: { 'demo.0.lock': 'UNLOCKED', 'demo.0.porthole': 2, 'demo.0.lantern': true },
+        });
+
+        expect(textOf(container, '[data-heating-head-second]')).toBe('1 window · Front door · 1 light');
+        expect(textOf(container, '[data-house-counter="lock"] [data-house-counter-value]')).toBe('unlocked');
+        expect(textOf(container, '[data-house-counter="window"] [data-house-counter-label]')).toBe('Windows');
+        expect(container.querySelector('[data-house-counter="window"] button')!.getAttribute('aria-label')).toBeNull();
+    });
+
     it.each<[string, HouseScene['values'], string]>([
         ['the front door', { 'demo.0.lock': 'UNLOCKED', 'demo.0.lantern': true }, 'Front door unlocked'],
         ['the light', { 'demo.0.lantern': true }, '1 light on'],
