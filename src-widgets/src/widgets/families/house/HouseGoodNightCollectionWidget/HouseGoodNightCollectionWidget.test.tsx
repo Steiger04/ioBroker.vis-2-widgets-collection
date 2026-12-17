@@ -6,6 +6,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ruleValue } from '@/testing/cssRules';
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import {
     DEMO_HOUSE,
@@ -104,6 +105,21 @@ describe('„Sleep well“ and the full moon', () => {
         expect(line()).toBe('Everything closed, everything off');
         expect(lit()).toBe(1);
         expect(button().textContent).toBe('All is off');
+    });
+
+    it.each([
+        ['Voll', VOLL],
+        ['Einfach', EINFACH],
+    ])('are not cut off at the bottom in %s', async (_stage, box) => {
+        const { container } = await show({ box });
+        const word = container.querySelector('[data-house-word]') as Element;
+        const em = (property: string): number => parseFloat(ruleValue(word, property) ?? '0');
+
+        // A „g“ reaches 0.3 em below its baseline in the fonts of the themes, which lies 0.95 em below the top of a line.
+        expect(ruleValue(word, 'overflow')).toBe('hidden');
+        expect(em('line-height') + em('padding-bottom')).toBeGreaterThanOrEqual(1.25);
+        // It takes no more room for that than the plan counts.
+        expect([em('margin-top'), em('margin-bottom')]).toEqual([-em('padding-top'), -em('padding-bottom')]);
     });
 
     it('stand there with a lamp that stays on too, which is named', async () => {

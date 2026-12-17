@@ -66,8 +66,19 @@ const TWO_LINES = {
     overflowWrap: 'anywhere',
 } as const;
 
-/** The large word. */
-const WORD = { fontWeight: 300, lineHeight: WORD_LINE, letterSpacing: '-0.03em' } as const;
+/**
+ * The large word. What cuts it off at the side does not cut it at the top and the bottom: its accents and descenders
+ * reach out of its line, whose height the plan counts.
+ */
+const WORD = {
+    fontWeight: 300,
+    lineHeight: WORD_LINE,
+    letterSpacing: '-0.03em',
+    pt: '0.1em',
+    mt: '-0.1em',
+    pb: '0.15em',
+    mb: '-0.15em',
+} as const;
 
 /** Where the moon stands above the small house, and its radius, as shares of the height of the picture. */
 const ABOVE_HOUSE = { middle: 0.31, radius: 0.17 } as const;
