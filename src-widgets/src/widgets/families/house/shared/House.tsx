@@ -25,12 +25,14 @@ import {
 } from 'react';
 
 import { pointsOf, type DeviceListReading } from './deviceList';
+import { inRain } from './gardenSituation';
 import { createGardenOperator, GARDEN_IDLE, type GardenOperator } from './gardenOperator';
 import { ChoosingRooms, OperatedHouseProvider, type Vacancy } from './HouseOperation';
 import { createHouseOperator, IDLE, type DeviceWrite, type HouseOperator } from './houseOperator';
 import { houseSituation, type HouseSituation } from './houseSituation';
 import { followDeviceList, type HouseConnection, type StoredDeviceList } from './houseWatch';
 import { useAnswers, type HearsAnswers } from './useAnswers';
+import { useRain } from './useRain';
 
 /** A list that could be read, with what its devices report. */
 type ListedHouse = Extract<DeviceListReading, { kind: 'list' }> & { readonly situation: HouseSituation };
@@ -60,12 +62,14 @@ export const useHouse = (): House => useContext(HouseContext);
  *
  * @param connection - The host's connection.
  * @param list - The list as it was read; `undefined` while it has not been.
+ * @param rains - Whether it rains on the garden.
  * @param operator - Who operates them: hears every answer at once, and may need them a little longer than the widget.
  * @returns The house.
  */
 function useFollowedHouse(
     connection: HouseConnection,
     list: StoredDeviceList | undefined,
+    rains: boolean,
     operator?: RefObject<HearsAnswers | null>,
 ): House {
     const devices = list?.kind === 'list' ? list.list.devices : [];
@@ -79,10 +83,12 @@ function useFollowedHouse(
         if (!list) {
             return { kind: 'loading' };
         }
-        return list.kind === 'list'
-            ? { ...list, situation: houseSituation(list, answers.reports, answers.current) }
-            : list;
-    }, [list, answers]);
+        if (list.kind !== 'list') {
+            return list;
+        }
+        const situation = houseSituation(list, answers.reports, answers.current);
+        return { ...list, situation: { ...situation, garden: inRain(situation.garden, rains) } };
+    }, [list, answers, rains]);
 }
 
 /** Props of {@link HouseOfList}. */
@@ -110,7 +116,8 @@ export interface HouseOfListProps {
  * @returns The children with their house.
  */
 export function HouseOfList({ connection, list, onRoom, vacancy, children }: HouseOfListProps): ReactElement {
-    const house = useFollowedHouse(connection, list);
+    const rains = useRain(connection, list?.kind === 'list' ? list.list : undefined);
+    const house = useFollowedHouse(connection, list, rains);
 
     return (
         <HouseContext.Provider value={house}>
@@ -177,7 +184,9 @@ export function StoredHouse({ connection, write, children }: StoredHouseProps): 
         });
         return () => end(stop);
     }, [connection]);
-    const house = useFollowedHouse(connection, list, both);
+    const rains = useRain(connection, list?.kind === 'list' ? list.list : undefined);
+    useEffect(() => gardener.current?.takeRain(rains), [connection, rains]);
+    const house = useFollowedHouse(connection, list, rains, both);
 
     return (
         <HouseContext.Provider value={house}>

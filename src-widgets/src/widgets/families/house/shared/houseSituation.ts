@@ -306,6 +306,10 @@ function workOut(reading: ListReading, reports: DeviceReports, current: boolean)
             !smoke.length &&
             !open.length &&
             OPEN_KINDS.some(kind => counts[kind].total > 0),
-        garden: gardenSituation(list.devices, rooms, reports, { current, incomplete }),
+        garden: gardenSituation(list.devices, rooms, reports, {
+            current,
+            incomplete,
+            winterBreak: list.winterBreak,
+        }),
     };
 }

@@ -6,6 +6,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEMO_HOUSE, mountInHouse, settled, type HouseScene, type HouseServer } from '@/testing/houseScene';
+import { DEMO_WEATHER } from '@/testing/houseWeather';
 import { speak } from '@/testing/hostLanguage';
 import type { DeviceList, ListedDevice } from './deviceList';
 import type { BedDevice, WateringStart, WateringStop } from './gardenDevices';
@@ -151,6 +152,70 @@ describe('no water without a safe end', () => {
         const { now } = await operate([bed('herbs')], { values: { 'demo.0.herbs.valve': 'stuck' } });
         expect(now().garden('water', ['herbs'])).toBeUndefined();
         expect(now().garden('stop', ['herbs'])).toBeDefined();
+    });
+});
+
+describe('rain and the winter break', () => {
+    const WEATHER = DEMO_WEATHER.condition!.oid;
+    const BARRED: [string, Pick<HouseScene, 'list' | 'values'>][] = [
+        ['rain', { list: { ...listOf(bed('herbs')), weather: DEMO_WEATHER }, values: { [WEATHER]: 'rain' } }],
+        ['the winter break', { list: { ...listOf(bed('herbs')), winterBreak: true } }],
+    ];
+
+    it.each(BARRED)('let nothing be watered: %s', async (_what, scene) => {
+        const { now, water, written } = await operate([bed('herbs')], scene);
+        expect(now().garden('water', ['herbs'])).toBeUndefined();
+        await water('herbs');
+        await pass(MINUTE);
+        expect(written()).toEqual([]);
+    });
+
+    it.each(BARRED)('let the water be stopped all the same: %s', async (_what, scene) => {
+        const { stop, valve, written } = await operate([bed('herbs')], { ...scene, open: ['herbs'] });
+        await stop('herbs');
+        expect(written()).toEqual(['herbs.halt true']);
+        await valve('herbs', false);
+        expect(said()).toBe('Water is off: Herbs');
+    });
+
+    it('is asked for once more right before each write', async () => {
+        const beds = [bed('herbs'), bed('salad'), bed('roses')];
+        const { server, water, written } = await operate(beds, {
+            list: { ...listOf(...beds), weather: DEMO_WEATHER },
+            values: { [WEATHER]: 'clouds' },
+        });
+        await water('herbs', 'salad', 'roses');
+        expect(written()).toEqual(['herbs.run 900']);
+        await server.report(WEATHER, 'rain');
+        await pass(5_000);
+        expect(written()).toEqual(['herbs.run 900']);
+        expect(said()).toContain('Not started: Salad, Roses');
+    });
+
+    it('lets it be watered again once the rain is over, and in any other weather', async () => {
+        const { server, now } = await operate([bed('herbs')], BARRED[0][1]);
+        for (const weather of ['clear', 'clouds', 'snow', 'hail', 'something else', null]) {
+            await server.report(WEATHER, weather);
+            expect(now().garden('water', ['herbs'])).toBeDefined();
+        }
+    });
+
+    it('holds nothing up where the weather does not answer', async () => {
+        const { now } = await operate([bed('herbs')], {
+            ...BARRED[0][1],
+            before: server => server.silence(WEATHER),
+        });
+        expect(now().garden('water', ['herbs'])).toMatchObject({ ids: ['herbs'] });
+        expect(now().garden('water', ['herbs'])?.held).toBeUndefined();
+    });
+
+    it('never comes from frost or the time of the year', async () => {
+        vi.setSystemTime(new Date('2026-01-15T12:00:00Z'));
+        const { now } = await operate([bed('herbs')], {
+            list: { ...listOf(bed('herbs')), weather: DEMO_WEATHER },
+            values: { [WEATHER]: 'snow', [DEMO_WEATHER.outdoorTemperature!]: -12, [DEMO_WEATHER.snowDepth!]: 30 },
+        });
+        expect(now().garden('water', ['herbs'])).toBeDefined();
     });
 });
 

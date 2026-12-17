@@ -26,7 +26,7 @@ import type { DeviceCommand } from './commandPoints';
 import { isGardenDevice } from './deviceList';
 import type { GardenDevice } from './gardenDevices';
 import { GARDEN_DEEDS, type DeedReport, type GardenDeed } from './gardenActions';
-import type { GardenSituation } from './gardenSituation';
+import { inRain, type GardenSituation } from './gardenSituation';
 import { PACE_MS, REPEAT_MS, type DeviceWrite } from './houseOperator';
 import { houseSituation } from './houseSituation';
 import type { DeviceAnswers, StoredDeviceList } from './houseWatch';
@@ -79,6 +79,8 @@ export interface GardenOperator {
     readonly takeList: (list: StoredDeviceList) => void;
     /** Takes what the devices have answered. */
     readonly takeAnswers: (answers: DeviceAnswers) => void;
+    /** Takes whether it rains: nothing is watered then that has not been told yet. */
+    readonly takeRain: (rains: boolean) => void;
     /**
      * Has devices do something, as far as each of them can now.
      *
@@ -123,6 +125,7 @@ export function createGardenOperator(
 ): GardenOperator {
     let read: StoredDeviceList | undefined;
     let answers: DeviceAnswers = { reports: {}, current: true };
+    let rains = false;
     /** The garden as it is now; missing without a list. */
     let garden: GardenSituation | undefined;
 
@@ -211,7 +214,10 @@ export function createGardenOperator(
 
     /** Takes in what holds now: who did as told, and who has answered after all. */
     const observe = (): void => {
-        garden = read?.kind === 'list' ? houseSituation(read, answers.reports, answers.current).garden : undefined;
+        garden =
+            read?.kind === 'list'
+                ? inRain(houseSituation(read, answers.reports, answers.current).garden, rains)
+                : undefined;
         for (const { id, deed, before, settle } of [...orders.values()]) {
             const now = reportOf(deed, id);
             if (now?.point !== before.point) {
@@ -331,6 +337,10 @@ export function createGardenOperator(
         },
         takeAnswers: next => {
             answers = next;
+            observe();
+        },
+        takeRain: next => {
+            rains = next;
             observe();
         },
         run: (does, ids) => {

@@ -61,6 +61,12 @@ export interface BedSituation {
     readonly stop?: Commanding;
 }
 
+/**
+ * What keeps the Beete from being watered: the user has turned the water off for the winter, or it rains. It keeps
+ * nobody from stopping water, and says nothing of what a schedule of the device does.
+ */
+export type WateringBar = 'winter' | 'rain';
+
 /** The Lage of the garden. */
 export interface GardenSituation {
     /** How many garden devices the list has, those that are not shown yet too. */
@@ -71,6 +77,8 @@ export interface GardenSituation {
     readonly mowers: readonly MowerSituation[];
     /** The Regentonnen, in the order of the list. */
     readonly barrels: readonly BarrelSituation[];
+    /** What keeps the Beete from being watered; missing where nothing does. */
+    readonly bar?: WateringBar;
     /** Whether a data point that is shown has not answered yet. */
     readonly loading: boolean;
     /**
@@ -166,13 +174,18 @@ function situationOfBed(
  * @param known - What is known of the list and its answers.
  * @param known.current - Whether the answers are of now.
  * @param known.incomplete - Whether the list is known only in part.
- * @returns The Lage.
+ * @param known.winterBreak - Whether the user has turned the water off for the winter.
+ * @returns The Lage, before anything is known of the rain ({@link inRain}).
  */
 export function gardenSituation(
     devices: readonly ListedDevice[],
     rooms: ReadonlyMap<string, HouseRoom>,
     reports: DeviceReports,
-    { current, incomplete }: { readonly current: boolean; readonly incomplete: boolean },
+    {
+        current,
+        incomplete,
+        winterBreak,
+    }: { readonly current: boolean; readonly incomplete: boolean; readonly winterBreak?: boolean },
 ): GardenSituation {
     const beds = devices
         .filter(device => device.kind === 'bed')
@@ -188,6 +201,7 @@ export function gardenSituation(
         beds,
         mowers,
         barrels,
+        ...(winterBreak ? { bar: 'winter' } : {}),
         loading:
             beds.some(({ soil, water }) => soil.kind === 'pending' || water.kind === 'pending') ||
             mowers.some(isAwaited) ||
@@ -202,6 +216,16 @@ export function gardenSituation(
             barrels.every(({ level }) => level.kind === 'percent'),
     };
 }
+
+/**
+ * The Lage of a garden with the rain, which is followed apart from its devices (`useRain`).
+ *
+ * @param garden - The Lage.
+ * @param rains - Whether it rains.
+ * @returns The Lage; the winter break goes before the rain.
+ */
+export const inRain = (garden: GardenSituation, rains: boolean): GardenSituation =>
+    rains && !garden.bar ? { ...garden, bar: 'rain' } : garden;
 
 /** How urgent a Beet is: the lower, the sooner it is shown. */
 const urgencyOf = (bed: BedSituation): number =>
