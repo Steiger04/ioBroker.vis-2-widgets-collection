@@ -5,13 +5,18 @@
  * @module testing/houseSetupScene
  */
 import { act } from 'react';
-import { expect, vi } from 'vitest';
+import { afterEach, expect, vi } from 'vitest';
 
+import { forgetDraft } from '@/core/util/keptDraft';
 import { HOUSE_STATE_ID, readDeviceList, type DeviceList } from '@/widgets/families/house/shared/deviceList';
 import { houseSetupField } from '@/widgets/families/house/shared/setup/houseSetupField';
+import { HOUSE_DRAFT } from '@/widgets/families/house/shared/setup/useHouseSetup';
 import { mountHouseField, settled, type HouseServer, type MountedHouseWidget } from './houseScene';
 
 type Scene = Parameters<typeof mountHouseField>[1];
+
+// A test that ends on changes leaves them to the next opening, as the page does.
+afterEach(() => forgetDraft(HOUSE_DRAFT));
 
 /** The window; `null` while it is closed. */
 export const dialog = (): HTMLElement | null => document.querySelector('[role="dialog"][aria-labelledby]');

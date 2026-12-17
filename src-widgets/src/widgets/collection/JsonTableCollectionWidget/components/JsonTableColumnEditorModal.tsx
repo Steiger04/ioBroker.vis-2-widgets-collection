@@ -8,6 +8,9 @@
  * - Right panel (60%): Detail editor with accordion sections for basic settings,
  *   formatting, conditional styling, and advanced options
  *
+ * What the user changed is kept for the next opening in case vis-2 takes the window away
+ * (`core/util/keptDraft`); it is taken up again where the stored columns are still the same.
+ *
  * Opens as a MUI Dialog from the custom attribute button in the property editor.
  * Uses ThemeProvider with the vis-2 theme from `props.context.theme`.
  */
@@ -30,6 +33,8 @@ import { Close as CloseIcon } from '@mui/icons-material';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 
+import DraftRestoredNote from '@/core/ui/DraftRestoredNote';
+import { keptDraft, useKeepDraft } from '@/core/util/keptDraft';
 import Generic from '@/core/widget/Generic';
 import ColumnList from './ColumnList';
 import ColumnDetailEditor from './ColumnDetailEditor';
@@ -59,6 +64,15 @@ interface JsonTableColumnEditorModalProps {
     socket: Connection;
     /** What the table's cells inherit their text colour from (the colour rows' swatches) */
     inheritance: CellColorInheritance;
+    /** What is edited: changes are kept under it in case vis-2 takes the window away */
+    draftKey?: string;
+}
+
+/** A working copy an earlier window was taken away with. */
+interface ColumnsDraft {
+    /** The stored columns it was based on, as JSON. */
+    source: string;
+    columns: ColumnConfigEntry[];
 }
 
 /**
@@ -79,9 +93,14 @@ function JsonTableColumnEditorModal({
     data,
     socket,
     inheritance,
+    draftKey,
 }: JsonTableColumnEditorModalProps): React.JSX.Element {
     // Working copy of columns (edited in-place, saved on "Save")
     const [editedColumns, setEditedColumns] = useState<ColumnConfigEntry[]>(columns);
+    // Whether the user changed it: the discovery alone merges new columns in, which is nothing to keep
+    const [touched, setTouched] = useState(false);
+    // Whether it holds changes an earlier window was taken away with
+    const [restored, setRestored] = useState(false);
     // Selected column path for the detail editor
     const [selectedPath, setSelectedPath] = useState<string | null>(null);
     // Discovered column metadata from analysis
@@ -115,21 +134,31 @@ function JsonTableColumnEditorModal({
         [editedColumns, originalColumnsJson],
     );
 
+    const draft = useMemo(
+        () => (open && touched && hasChanges ? { source: originalColumnsJson, columns: editedColumns } : undefined),
+        [open, touched, hasChanges, originalColumnsJson, editedColumns],
+    );
+    useKeepDraft<ColumnsDraft>(draftKey, draft);
+
     // Reset state when dialog opens with fresh data — the state while rendering, the refs after
     // the commit (before the auto-discovery below reads them)
     const [resetFor, setResetFor] = useState<{ open?: boolean; columns?: ColumnConfigEntry[] }>({});
     if (resetFor.open !== open || resetFor.columns !== columns) {
         setResetFor({ open, columns });
         if (open) {
-            setEditedColumns(columns);
-            setSelectedPath(columns.length > 0 ? columns[0].path : null);
+            const kept = keptDraft<ColumnsDraft>(draftKey);
+            const draft = kept?.source === originalColumnsJson ? kept : undefined;
+            const start = draft?.columns ?? columns;
+            setEditedColumns(start);
+            setTouched(draft !== undefined);
+            setRestored(draft !== undefined);
+            setSelectedPath(start.length > 0 ? start[0].path : null);
             setDiscoveryError(null);
             setDiscoveryWarning(null);
         }
     }
     useEffect(() => {
         if (open) {
-            editedColumnsRef.current = columns;
             initialDiscoveryDone.current = false;
         }
     }, [open, columns]);
@@ -204,11 +233,13 @@ function JsonTableColumnEditorModal({
 
     // Update a column in the edited list
     const handleColumnChange = useCallback((updated: ColumnConfigEntry) => {
+        setTouched(true);
         setEditedColumns(prev => prev.map(c => (c.path === updated.path ? updated : c)));
     }, []);
 
     // Handle list-level changes (bulk visibility, etc.)
     const handleListChange = useCallback((updatedColumns: ColumnConfigEntry[]) => {
+        setTouched(true);
         setEditedColumns(updatedColumns);
     }, []);
 
@@ -290,6 +321,7 @@ function JsonTableColumnEditorModal({
                     dividers
                     sx={{ p: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
                 >
+                    <DraftRestoredNote restored={restored && hasChanges} />
                     {/* Discovery Warning Alert (e.g., depth limit exceeded) */}
                     {discoveryWarning && (
                         <Alert

@@ -11,6 +11,9 @@
  * here — the names depend on this hook's own state, so they cannot be a call-time argument;
  * see the ADR's implementation correction), and `useJsonSeriesNames` stays with the modal.
  *
+ * What is changed is kept for the next opening in case vis-2 takes the window away
+ * (`core/util/keptDraft`); the load takes it up again where the widget data is still the same.
+ *
  * The FIRING conditions are the invariant (ADR-0048 "move, don't merge"): the guards must not
  * run after an unrelated edit, or the reconcile would re-impose its canonical axis layout over
  * a manual axis edit — the stringify guards in `lifecycleGuards` only prevent no-ops, the
@@ -19,6 +22,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { keptDraft, useKeepDraft } from '@/core/util/keptDraft';
 import { useEditorHistory, useEditorHistoryKeys } from '@/core/util/useEditorHistory';
 import { syncSlotMemory, dispatchStructureEvent, type StructureAdvisory } from './structureEvents';
 import {
@@ -43,12 +47,21 @@ export interface EchartsEditorLifecycle {
     reset: () => void;
     /** Deep-divergence from the loaded baseline (drives the dirty dot, Apply, discard guard). */
     hasChanges: boolean;
+    /** Whether the working copy holds changes an earlier window was taken away with. */
+    restored: boolean;
     /** Increments on every load pass — the modal resets its session chrome (focus, maximize) on it. */
     loadToken: number;
     canUndo: boolean;
     canRedo: boolean;
     undo: () => void;
     redo: () => void;
+}
+
+/** A working copy an earlier window was taken away with. */
+interface EditorDraft {
+    /** The widget data it was based on, as JSON: vis-2 hands equal content in new objects. */
+    source: string;
+    state: EditorState;
 }
 
 /** The last load: its inputs, its count, and the baseline `hasChanges`, Apply and Reset use. */
@@ -59,6 +72,9 @@ interface LoadedBaseline {
     state: EditorState;
     snapshot: string;
     oidCount: number;
+    /** The widget data as JSON, what a kept draft is matched by. */
+    source: string;
+    restored: boolean;
 }
 
 /** Before the first open: closed, nothing loaded. */
@@ -69,6 +85,8 @@ const NOTHING_LOADED: LoadedBaseline = {
     state: DEFAULT_EDITOR_STATE,
     snapshot: '',
     oidCount: 0,
+    source: '',
+    restored: false,
 };
 
 /**
@@ -80,8 +98,9 @@ const NOTHING_LOADED: LoadedBaseline = {
  *
  * @param open - Whether the owning modal is open (loads on open; keyboard binds while open).
  * @param data - The widget data to load the working copy from.
+ * @param draftKey - What is edited, for changes that outlive a vanished window; without it none do.
  */
-export function useEchartsEditorLifecycle(open: boolean, data: WidgetData): EchartsEditorLifecycle {
+export function useEchartsEditorLifecycle(open: boolean, data: WidgetData, draftKey?: string): EchartsEditorLifecycle {
     // The working copy lives in an editor history (ADR-0038): every edit is an undoable step
     // (rapid same-key edits coalesce — one slider drag / one typed field = one step).
     const history = useEditorHistory<EditorState>(DEFAULT_EDITOR_STATE);
@@ -123,6 +142,12 @@ export function useEchartsEditorLifecycle(open: boolean, data: WidgetData): Echa
             // disabled until the user adds a real series.
             const next = loadEditorState(data);
             rebase(next);
+            const source = JSON.stringify(data);
+            const kept = keptDraft<EditorDraft>(draftKey);
+            const draft = kept?.source === source ? kept : undefined;
+            if (draft) {
+                commit(draft.state);
+            }
             setLoaded({
                 open,
                 data,
@@ -131,6 +156,8 @@ export function useEchartsEditorLifecycle(open: boolean, data: WidgetData): Echa
                 snapshot: JSON.stringify(next),
                 // The number of indexed `oidN` fields to clear on save.
                 oidCount: loadedOidCount(next),
+                source,
+                restored: draft !== undefined,
             });
         } else {
             setLoaded({ ...loaded, open, data });
@@ -161,6 +188,12 @@ export function useEchartsEditorLifecycle(open: boolean, data: WidgetData): Echa
 
     const hasChanges = useMemo(() => JSON.stringify(state) !== loaded.snapshot, [state, loaded.snapshot]);
 
+    const draft = useMemo(
+        () => (open && hasChanges ? { source: loaded.source, state } : undefined),
+        [open, hasChanges, loaded.source, state],
+    );
+    useKeepDraft<EditorDraft>(draftKey, draft);
+
     const apply = useCallback(() => saveEditorState(state, loaded.oidCount) as WidgetData, [state, loaded.oidCount]);
 
     const reset = useCallback((): void => {
@@ -179,6 +212,7 @@ export function useEchartsEditorLifecycle(open: boolean, data: WidgetData): Echa
         apply,
         reset,
         hasChanges,
+        restored: loaded.restored && hasChanges,
         loadToken,
         undo: history.undo,
         redo: history.redo,

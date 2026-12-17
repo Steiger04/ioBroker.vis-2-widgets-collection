@@ -38,6 +38,7 @@ import { useCallback, useId, useMemo, useState, type ReactElement, type ReactNod
 
 import ConfirmDiscardDialog from '@/core/ui/ConfirmDiscardDialog';
 import { InfoBox } from '@/core/ui/controls';
+import DraftRestoredNote from '@/core/ui/DraftRestoredNote';
 import EditorHistoryButtons from '@/core/ui/EditorHistoryButtons';
 import { translate } from '@/core/util/translate';
 import { useEditorHistoryKeys } from '@/core/util/useEditorHistory';
@@ -118,6 +119,10 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
     const choosing = usePlaceChoice({ list, offered, open: roomsOpen ? place.room : undefined, edit });
     const unbound = list.devices.filter(device => !isBound(device));
 
+    const close = (): void => {
+        session.forget();
+        onClose();
+    };
     const requestClose = (): void => {
         if (storing) {
             return;
@@ -125,12 +130,12 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
         if (changed || search.touched) {
             setAsking(true);
         } else {
-            onClose();
+            close();
         }
     };
     const apply = async (): Promise<void> => {
         if (await session.apply()) {
-            onClose();
+            close();
         }
     };
     const showFirstUnbound = (): void => {
@@ -262,6 +267,7 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
                     dividers
                     sx={{ p: 0, display: 'flex', flexDirection: 'column' }}
                 >
+                    <DraftRestoredNote restored={session.restored} />
                     {newer && notice(translate('house_setup_newer'), changed && reloadButton)}
                     {conflict &&
                         !newer &&
@@ -436,7 +442,7 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
                 onCancel={() => setAsking(false)}
                 onConfirm={() => {
                     setAsking(false);
-                    onClose();
+                    close();
                 }}
             />
         </ThemeProvider>

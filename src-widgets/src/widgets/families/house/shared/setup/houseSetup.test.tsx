@@ -195,6 +195,65 @@ describe('the window', () => {
     });
 });
 
+describe('a window that is taken away', () => {
+    // vis-2 takes the attributes away on its way to the narrow layout, and the window with them.
+    const BACK = 'Your unsaved changes are back';
+    const emergency = (): string =>
+        dialog()!.querySelector<HTMLInputElement>('input[aria-label="Emergency number"]')!.value;
+    const changeAndVanish = async (): Promise<void> => {
+        const { server, unmount } = await open();
+        await press('Building');
+        type('Emergency number', '144');
+        await settled();
+        unmount();
+        expect(server.writes).toEqual([]);
+    };
+
+    it('has the changes again when it is opened next, on top of what is stored', async () => {
+        await changeAndVanish();
+        const { server } = await open();
+        expect(alerts().join()).toContain(BACK);
+        await press('Building');
+        expect(emergency()).toBe('144');
+
+        await press('Undo');
+        expect(emergency()).toBe('112');
+        expect(alerts().join()).not.toContain(BACK);
+        await press('Redo');
+        await press('Apply');
+        expect(storedIn(server)).toEqual({ ...DEMO_HOUSE, emergencyNumber: '144' });
+        await vi.waitFor(() => expect(dialog()).toBeNull());
+
+        await press('Set up house');
+        await vi.waitFor(() => expect(dialog()).not.toBeNull());
+        expect(alerts().join()).not.toContain(BACK);
+        expect(button('Apply').disabled).toBe(true);
+    });
+
+    it('lets the user choose where somebody else stored another list meanwhile', async () => {
+        await changeAndVanish();
+        await open({ list: { ...DEMO_HOUSE, emergencyNumber: '999' } });
+        expect(button('Overwrite')).toBeDefined();
+
+        await press('Reload');
+
+        await press('Building');
+        expect(emergency()).toBe('999');
+    });
+
+    it('has nothing left once the changes were discarded', async () => {
+        await changeAndVanish();
+        const { unmount } = await open();
+        await press('Cancel');
+        await press('Discard');
+        unmount();
+
+        await open();
+        expect(alerts().join()).not.toContain(BACK);
+        expect(button('Apply').disabled).toBe(true);
+    });
+});
+
 describe('rooms and devices', () => {
     it('come from ioBroker: a lamp added by hand takes the room, the data point and its mapping', async () => {
         const { server } = await open({

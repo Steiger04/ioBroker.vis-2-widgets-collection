@@ -43,6 +43,7 @@ import { Close as CloseIcon, CloseFullscreen as RestoreIcon, OpenInFull as Maxim
 import Generic from '@/core/widget/Generic';
 import { translate } from '@/core/util/translate';
 import ConfirmDiscardDialog from '@/core/ui/ConfirmDiscardDialog';
+import DraftRestoredNote from '@/core/ui/DraftRestoredNote';
 import NoticeSnackbar from './components/NoticeSnackbar';
 import EditorHistoryButtons from '@/core/ui/EditorHistoryButtons';
 import ChartPreview from './editor/ChartPreview';
@@ -68,6 +69,8 @@ interface EchartsConfigEditorModalProps {
     onDataChange: (newData: WidgetData) => void;
     theme: VisTheme;
     socket: Connection;
+    /** What is edited: changes are kept under it in case vis-2 takes the window away. */
+    draftKey?: string;
 }
 
 function EchartsConfigEditorModal({
@@ -77,6 +80,7 @@ function EchartsConfigEditorModal({
     onDataChange,
     theme,
     socket,
+    draftKey,
 }: EchartsConfigEditorModalProps): React.JSX.Element {
     const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
     // Window-style maximize toggle (fullScreen, edge-to-edge). Session-only by user decision:
@@ -97,10 +101,8 @@ function EchartsConfigEditorModal({
     // The state machine (ADR-0048): working copy + history, load/rebase, the guard effects,
     // apply/reset, hasChanges and the undo/redo keyboard binding — all owned by the lifecycle
     // hook. This modal is composition + chrome only.
-    const { state, set, apply, reset, hasChanges, loadToken, undo, redo, canUndo, canRedo } = useEchartsEditorLifecycle(
-        open,
-        data,
-    );
+    const { state, set, apply, reset, hasChanges, restored, loadToken, undo, redo, canUndo, canRedo } =
+        useEchartsEditorLifecycle(open, data, draftKey);
 
     // JSON mode (ADR-0011): resolve the payload series names so the Series section can render one
     // editable card per series (live — tracks the jsonOid value as it changes while the modal open).
@@ -299,6 +301,7 @@ function EchartsConfigEditorModal({
                     dividers
                     sx={{ p: 0, display: 'flex', flexDirection: 'column' }}
                 >
+                    <DraftRestoredNote restored={restored} />
                     <Box
                         ref={containerRef}
                         sx={{

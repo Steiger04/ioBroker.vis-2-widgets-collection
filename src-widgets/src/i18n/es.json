@@ -2863,5 +2863,6 @@
     "house_lichter_bleiben_an_other": "%s luces siguen encendidas",
     "house_lampe_an": "%s: encendida",
     "house_rest_ist_aus": "El resto está apagado",
-    "house_spur_nicht_gezeigt": "No se muestra: %s"
+    "house_spur_nicht_gezeigt": "No se muestra: %s",
+    "editor_draft_restored": "Sus cambios sin guardar han vuelto. La ventana se cerró antes de que los aplicara o los descartara."
 }

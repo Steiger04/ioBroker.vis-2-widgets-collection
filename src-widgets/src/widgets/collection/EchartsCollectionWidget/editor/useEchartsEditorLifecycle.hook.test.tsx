@@ -16,6 +16,7 @@ vi.mock('@iobroker/gui-components', () => ({ SelectID: () => null }));
 
 import { act } from 'react';
 import type { WidgetData } from '@iobroker/types-vis-2';
+import { forgetDraft } from '@/core/util/keptDraft';
 import { renderHook, type RenderHookHandle } from '@/testing/testHarness';
 import { applyStructureEvent, type StructureEvent } from './structureEvents';
 import { DEFAULT_EDITOR_STATE, saveEditorState, type EditorState } from './editorState';
@@ -178,5 +179,49 @@ describe('useEchartsEditorLifecycle — the load on open', () => {
         act(() => handle.rerender(() => useEchartsEditorLifecycle(false, chartB)));
         expect(handle.result.current.state.titleText).toBe('A');
         expect(handle.result.current.loadToken).toBe(token);
+    });
+
+    describe('after the window was taken away', () => {
+        const KEY = 'project/view/w1';
+        afterEach(() => forgetDraft(KEY));
+        const openOn = (data: WidgetData): RenderHookHandle<EchartsEditorLifecycle> => {
+            const handle = renderHook(() => useEchartsEditorLifecycle(true, data, KEY));
+            mounted = handle;
+            return handle;
+        };
+        const editAndVanish = (): void => {
+            const handle = openOn(chartA);
+            act(() => handle.result.current.set({ titleText: 'edited' }));
+            handle.unmount();
+        };
+
+        it('has the edit again, as a step on top of the stored chart', () => {
+            editAndVanish();
+            // vis-2 hands the same content in another object once the attributes are back.
+            const handle = openOn({ ...chartA });
+            expect(handle.result.current.state.titleText).toBe('edited');
+            expect(handle.result.current.hasChanges).toBe(true);
+            expect(handle.result.current.restored).toBe(true);
+
+            act(() => handle.result.current.undo());
+            expect(handle.result.current.state.titleText).toBe('A');
+            expect(handle.result.current.hasChanges).toBe(false);
+        });
+
+        it('leaves the edit out where the chart is another one by now', () => {
+            editAndVanish();
+            const handle = openOn(chartB);
+            expect(handle.result.current.state.titleText).toBe('B');
+            expect(handle.result.current.restored).toBe(false);
+        });
+
+        it('has nothing left once the window was closed', () => {
+            const handle = openOn(chartA);
+            act(() => handle.result.current.set({ titleText: 'edited' }));
+            act(() => handle.rerender(() => useEchartsEditorLifecycle(false, chartA, KEY)));
+            handle.unmount();
+
+            expect(openOn(chartA).result.current.hasChanges).toBe(false);
+        });
     });
 });

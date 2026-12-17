@@ -2863,5 +2863,6 @@
     "house_lichter_bleiben_an_other": "%s світильника лишається ввімкненим",
     "house_lampe_an": "%s: увімкнено",
     "house_rest_ist_aus": "Решта вимкнена",
-    "house_spur_nicht_gezeigt": "Не показано: %s"
+    "house_spur_nicht_gezeigt": "Не показано: %s",
+    "editor_draft_restored": "Ваші незбережені зміни відновлено. Вікно було закрито, перш ніж ви їх застосували або відхилили."
 }

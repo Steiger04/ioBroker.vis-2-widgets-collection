@@ -2863,5 +2863,6 @@
     "house_lichter_bleiben_an_other": "%s lampen blijven aan",
     "house_lampe_an": "%s aan",
     "house_rest_ist_aus": "De rest is uit",
-    "house_spur_nicht_gezeigt": "Niet getoond: %s"
+    "house_spur_nicht_gezeigt": "Niet getoond: %s",
+    "editor_draft_restored": "Je niet-opgeslagen wijzigingen zijn terug. Het venster is gesloten voordat je ze hebt toegepast of verworpen."
 }

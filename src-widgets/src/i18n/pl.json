@@ -2863,5 +2863,6 @@
     "house_lichter_bleiben_an_other": "%s światła pozostaje włączonego",
     "house_lampe_an": "%s: włączone",
     "house_rest_ist_aus": "Reszta jest wyłączona",
-    "house_spur_nicht_gezeigt": "Nie pokazano: %s"
+    "house_spur_nicht_gezeigt": "Nie pokazano: %s",
+    "editor_draft_restored": "Twoje niezapisane zmiany zostały przywrócone. Okno zostało zamknięte, zanim je zastosowano lub odrzucono."
 }

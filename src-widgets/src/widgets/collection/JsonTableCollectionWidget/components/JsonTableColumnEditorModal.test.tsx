@@ -6,12 +6,14 @@
  * The modal edits a working copy. Opening it, or new stored columns while it is open, replaces the
  * working copy and selects the first column; nothing of an abandoned edit stays.
  */
+import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTheme } from '@mui/material/styles';
 import type { Connection } from '@iobroker/gui-components';
 
 import JsonTableColumnEditorModal from './JsonTableColumnEditorModal';
 import type { ColumnConfigEntry } from '../types';
+import { forgetDraft } from '@/core/util/keptDraft';
 import { renderComponent, type RenderComponentHandle } from '@/testing/testHarness';
 
 type Props = Parameters<typeof JsonTableColumnEditorModal>[0];
@@ -63,5 +65,53 @@ describe('JsonTableColumnEditorModal', () => {
         const handle = mount(true, [column('a')]);
         handle.rerender(props(true, []));
         expect(shows('json_table_no_columns')).toBe(true);
+    });
+
+    describe('after the window was taken away', () => {
+        const KEY = 'project/view/w1';
+        const stored = [column('a'), column('b')];
+        const opened = (columns = stored): RenderComponentHandle<Props> => {
+            const handle = renderComponent<Props>(JsonTableColumnEditorModal, {
+                ...props(true, columns),
+                draftKey: KEY,
+            });
+            mounted.push(handle);
+            return handle;
+        };
+        const save = (): HTMLButtonElement =>
+            [...document.body.querySelectorAll('button')].find(({ textContent }) => textContent === 'save')!;
+        const hideAll = (): void =>
+            act(() => document.body.querySelector<HTMLElement>('[aria-label="json_table_hide_all"]')!.click());
+        afterEach(() => forgetDraft(KEY));
+
+        it('has the edit again', () => {
+            const handle = opened();
+            hideAll();
+            handle.unmount();
+
+            opened(stored.map(one => ({ ...one })));
+            expect(shows('editor_draft_restored')).toBe(true);
+            expect(save().disabled).toBe(false);
+        });
+
+        it('leaves the edit out where the stored columns are others by now', () => {
+            const handle = opened();
+            hideAll();
+            handle.unmount();
+
+            opened([column('c')]);
+            expect(shows('editor_draft_restored')).toBe(false);
+            expect(save().disabled).toBe(true);
+        });
+
+        it('has nothing left once the window was closed', () => {
+            const handle = opened();
+            hideAll();
+            handle.rerender({ ...props(false, stored), draftKey: KEY });
+            handle.unmount();
+
+            opened();
+            expect(save().disabled).toBe(true);
+        });
     });
 });

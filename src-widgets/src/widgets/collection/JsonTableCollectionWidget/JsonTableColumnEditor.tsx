@@ -18,7 +18,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type React from 'react';
 
 import Generic from '@/core/widget/Generic';
-import { readFirstSelectedWidget } from '@/core/fields/selectedWidgets';
+import { readFirstSelectedWidget, selectionKey } from '@/core/fields/selectedWidgets';
 import useCollectionTheme from '@/core/theme/useCollectionTheme';
 import JsonTableColumnEditorModal from './components/JsonTableColumnEditorModal';
 import { encodeBlob } from '@/core/util/encoding';
@@ -131,6 +131,7 @@ function JsonTableColumnEditor(
                 data={data}
                 socket={props.context.socket}
                 inheritance={inheritance}
+                draftKey={`json-table ${selectionKey(props)} ${fieldName}`}
             />
         </Box>
     );

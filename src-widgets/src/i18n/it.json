@@ -2863,5 +2863,6 @@
     "house_lichter_bleiben_an_other": "%s luci restano accese",
     "house_lampe_an": "%s: accesa",
     "house_rest_ist_aus": "Il resto è spento",
-    "house_spur_nicht_gezeigt": "Non mostrato: %s"
+    "house_spur_nicht_gezeigt": "Non mostrato: %s",
+    "editor_draft_restored": "Le tue modifiche non salvate sono state ripristinate. La finestra è stata chiusa prima che tu le applicassi o le scartassi."
 }

@@ -736,6 +736,7 @@
     "echarts_zoom_reset": "Reset zoom after idle",
     "echarts_zoom_reset_minutes": "%s min",
     "echarts_zoom_reset_seconds": "%s s",
+    "editor_draft_restored": "Your unsaved changes are back. The window was closed before you applied or discarded them.",
     "ellipse": "Ellipse",
     "enable_icon_color_mask": "Enable color mask",
     "enable_icon_color_mask_tooltip": "Applies color mask to URL-based icons. Not available for Base64/embedded icons.",

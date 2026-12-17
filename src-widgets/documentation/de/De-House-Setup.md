@@ -26,7 +26,7 @@ Ohne Anmeldung gilt der Benutzer, der in der Instanz des `web`-Adapters eingeste
 
 ## Das Fenster
 
-Links stehen die Karten, rechts die Vorschau eines Haus-Widgets. Ziehst du das Fenster groß, wächst die Vorschau mit. Die Vorschau zeigt, was deine Geräte wirklich melden, und schaltet nichts. Gespeichert wird erst mit **Anwenden**; bis dahin nimmst du Schritte mit Rückgängig und Wiederholen zurück.
+Links stehen die Karten, rechts die Vorschau eines Haus-Widgets. Ziehst du das Fenster groß, wächst die Vorschau mit. Die Vorschau zeigt, was deine Geräte wirklich melden, und schaltet nichts. Gespeichert wird erst mit **Anwenden**; bis dahin nimmst du Schritte mit Rückgängig und Wiederholen zurück. Wird der Browser so schmal, dass vis-2 die Attribute wegklappt, schließt sich auch das Fenster; öffnest du es wieder, sind deine Änderungen noch da, solange du die Seite nicht neu lädst.
 
 ### Gebäude
 

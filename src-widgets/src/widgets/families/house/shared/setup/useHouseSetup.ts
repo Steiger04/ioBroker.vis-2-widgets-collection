@@ -9,10 +9,15 @@
  *
  * The working copy holds what the user did. The rooms that find their Platz by their name are placed on top of it
  * (`placement`), as soon as something is changed: an untouched list is shown as it is stored.
+ *
+ * What is changed is kept for the next opening in case the window is taken away (`core/util/keptDraft`), with the
+ * list it was based on: where another one is stored by then, the two stand against each other like any others.
+ * Closing the window on purpose ends that ({@link HouseSetup.forget}).
  */
 import { useEffect, useMemo, useState } from 'react';
 import type { Connection } from '@iobroker/gui-components';
 
+import { forgetDraft, keptDraft, useKeepDraft } from '@/core/util/keptDraft';
 import useEditorHistory, { type EditorHistory } from '@/core/util/useEditorHistory';
 import { hostLanguage } from '@/widgets/families/shared/objectName';
 import type { DeviceList } from '../deviceList';
@@ -23,6 +28,15 @@ import { withPlacesByName } from './placement';
 
 /** Changes the working copy; the same key in quick succession makes one step to undo. */
 export type EditHouse = (change: (list: DeviceList) => DeviceList, coalesceKey?: string) => void;
+
+/** A working copy an earlier window was taken away with. */
+interface HouseDraft {
+    readonly basis: StoredDeviceList;
+    readonly present: DeviceList;
+}
+
+/** There is one list in the installation, so there is one draft. */
+export const HOUSE_DRAFT = 'house';
 
 /** The session. */
 export interface HouseSetup {
@@ -38,6 +52,8 @@ export interface HouseSetup {
     readonly newer: boolean;
     /** Whether somebody else stored another list since the working copy was begun. */
     readonly conflict: boolean;
+    /** Whether the working copy holds changes an earlier window was taken away with. */
+    readonly restored: boolean;
     readonly storing: boolean;
     /** Why the last try to store failed. */
     readonly failure: StoreFailure | undefined;
@@ -52,6 +68,8 @@ export interface HouseSetup {
      * @returns Whether it is stored.
      */
     readonly apply: () => Promise<boolean>;
+    /** Lets go of the changes: the window is closed on purpose. */
+    readonly forget: () => void;
 }
 
 /** The list the working copy starts from. */
@@ -71,6 +89,7 @@ export function useHouseSetup(connection: Connection): HouseSetup {
     const { present, set, rebase } = history;
     const [basis, setBasis] = useState<StoredDeviceList>();
     const [latest, setLatest] = useState<StoredDeviceList>();
+    const [restored, setRestored] = useState(false);
     const [storing, setStoring] = useState(false);
     const [failure, setFailure] = useState<StoreFailure>();
 
@@ -86,7 +105,13 @@ export function useHouseSetup(connection: Connection): HouseSetup {
     const changed = !sameContent(present, listOf(basis));
     const list = useMemo(() => (changed ? withPlacesByName(present, hostLanguage()) : present), [changed, present]);
     if (latest !== basis) {
-        if (!basis || basis.kind === 'failed' || !changed) {
+        const draft = !basis || basis.kind === 'failed' ? keptDraft<HouseDraft>(HOUSE_DRAFT) : undefined;
+        if (draft && latest && latest.kind !== 'failed') {
+            setBasis(draft.basis);
+            rebase(listOf(draft.basis));
+            set(draft.present);
+            setRestored(true);
+        } else if (!basis || basis.kind === 'failed' || !changed) {
             setBasis(latest);
             rebase(listOf(latest));
         } else if (sameContent(latest, basis) || sameContent(list, listOf(latest))) {
@@ -95,10 +120,14 @@ export function useHouseSetup(connection: Connection): HouseSetup {
         }
     }
 
+    const draft = useMemo(() => (basis && changed ? { basis, present } : undefined), [basis, changed, present]);
+    useKeepDraft<HouseDraft>(HOUSE_DRAFT, draft);
+
     const takeOver = (stored: StoredDeviceList | undefined): void => {
         setBasis(stored);
         rebase(listOf(stored));
         setFailure(undefined);
+        setRestored(false);
     };
 
     return {
@@ -108,6 +137,7 @@ export function useHouseSetup(connection: Connection): HouseSetup {
         changed,
         newer: isNewer(latest),
         conflict: latest !== basis,
+        restored: restored && changed,
         storing,
         failure: changed ? failure : undefined,
         edit: set,
@@ -128,5 +158,6 @@ export function useHouseSetup(connection: Connection): HouseSetup {
             }
             return outcome.kind === 'stored';
         },
+        forget: () => forgetDraft(HOUSE_DRAFT),
     };
 }

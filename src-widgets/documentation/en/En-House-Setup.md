@@ -26,7 +26,7 @@ Without a login, the user set in the instance of the `web` adapter counts. Whoev
 
 ## The window
 
-On the left there are the cards, on the right the preview of a house widget. If you maximize the window, the preview grows with it. The preview shows what your devices really report and switches nothing. Nothing is saved before **Apply**; until then you take steps back with undo and redo.
+On the left there are the cards, on the right the preview of a house widget. If you maximize the window, the preview grows with it. The preview shows what your devices really report and switches nothing. Nothing is saved before **Apply**; until then you take steps back with undo and redo. If the browser gets so narrow that vis-2 folds the attributes away, the window closes too; when you open it again, your changes are still there as long as you do not reload the page.
 
 ### Building
 

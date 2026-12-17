@@ -14,6 +14,7 @@ import type React from 'react';
 import { Box, Button } from '@mui/material';
 import { Tune as TuneIcon } from '@mui/icons-material';
 
+import { selectionKey } from '@/core/fields/selectedWidgets';
 import Generic from '@/core/widget/Generic';
 import EchartsConfigEditorModal from './EchartsConfigEditorModal';
 import type {
@@ -53,6 +54,7 @@ function EchartsConfigEditor(
                 onDataChange={onDataChange}
                 theme={theme}
                 socket={props.context.socket}
+                draftKey={`echarts ${selectionKey(props)}`}
             />
         </Box>
     );

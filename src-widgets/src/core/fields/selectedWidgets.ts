@@ -51,6 +51,17 @@ export function readSelectedWidgets(data: WidgetData, props: RxWidgetInfoCustomC
 }
 
 /**
+ * Names the selection a custom field edits: the same widgets of the same view of the same project.
+ *
+ * @param props - The vis-2 editor context.
+ * @returns The name, for what is kept per selection.
+ */
+export function selectionKey(props: RxWidgetInfoCustomComponentProperties): string {
+    const ids = props.selectedWidgets?.length ? props.selectedWidgets : [props.selectedWidget];
+    return JSON.stringify([props.context.projectName, props.selectedView, ids]);
+}
+
+/**
  * Reads the stored data of the selected widgets of a custom field (see {@link readSelectedWidgets}).
  *
  * @param data - The data vis-2 hands the field (`commonValues` under a multi-selection).
