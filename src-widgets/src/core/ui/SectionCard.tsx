@@ -84,7 +84,11 @@ function SectionCard({
         >
             <AccordionSummary
                 expandIcon={<ExpandMoreIcon />}
-                sx={{ minHeight: 44, '& .MuiAccordionSummary-content': { alignItems: 'baseline', gap: 1 } }}
+                sx={{
+                    minHeight: 44,
+                    // Without `minWidth` the head is as wide as a long summary and leaves the card on both sides.
+                    '& .MuiAccordionSummary-content': { alignItems: 'baseline', gap: 1, minWidth: 0 },
+                }}
             >
                 <Typography
                     variant="body2"

@@ -232,6 +232,17 @@ describe('rooms and devices', () => {
         ]);
     });
 
+    it('are counted in one number on the closed card, however many kinds there are', async () => {
+        await open();
+        const head = [...dialog()!.querySelectorAll<HTMLElement>('.MuiAccordionSummary-root')].find(one =>
+            one.textContent?.startsWith('Rooms and devices'),
+        )!;
+        act(() => head.click());
+        await settled();
+
+        expect(head.textContent).toBe('Rooms and devices7 devices');
+    });
+
     it('can be made here where ioBroker has none', async () => {
         const { server } = await open({ list: '' });
         expect(dialog()!.textContent).toContain('ioBroker has no rooms. Add your own here.');

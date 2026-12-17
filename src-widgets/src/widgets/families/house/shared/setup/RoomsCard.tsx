@@ -16,6 +16,8 @@ import { useEffect, useId, useRef, type ReactElement } from 'react';
 import { InfoBox } from '@/core/ui/controls';
 import SectionCard from '@/core/ui/SectionCard';
 import { translate } from '@/core/util/translate';
+import { countedText } from '@/widgets/families/shared/countedText';
+import { hostLanguage } from '@/widgets/families/shared/objectName';
 import type { DeviceKind, DeviceList, HouseRoom } from '../deviceList';
 import { KIND_LOOKS } from '../kindLooks';
 import { devicesText, isBound } from './deviceKinds';
@@ -318,7 +320,12 @@ export default function RoomsCard({
     return (
         <SectionCard
             title={translate('house_setup_rooms')}
-            summary={devicesText(list.devices) || translate('house_setup_room_empty')}
+            // One number: all kinds by name do not fit beside the title; the preview names them.
+            summary={
+                list.devices.length > 0
+                    ? countedText('house_setup_found', list.devices.length, hostLanguage())
+                    : translate('house_setup_room_empty')
+            }
             issueCount={list.devices.filter(device => !isBound(device)).length}
             expanded={expanded}
             onExpandedChange={onExpandedChange}
