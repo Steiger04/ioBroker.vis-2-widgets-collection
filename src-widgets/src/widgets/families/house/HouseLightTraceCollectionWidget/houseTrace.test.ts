@@ -130,6 +130,29 @@ describe('the recordings of the house', () => {
         ]);
     });
 
+    it('are handed on when something traced has changed, not with every report of the house', async () => {
+        const { connection } = heldConnection();
+        const onKnown = vi.fn();
+        trace = followTrace(connection, onKnown);
+        const bare = { common: {} };
+        const warm = said('thermometer', { device: { ...lamp('thermometer'), kind: 'temperature' } as HouseDevice });
+        const beam = said('beam', bare);
+        trace.take([beam, { ...warm, state: 21 }], true);
+        await flush();
+        expect(onKnown).toHaveBeenCalledTimes(1);
+
+        trace.take([{ ...beam }, { ...warm, state: 22 }], true);
+        trace.take([{ ...beam }, { ...warm, state: 23 }], true);
+        expect(onKnown).toHaveBeenCalledTimes(1);
+
+        trace.take([{ ...beam, state: 'on', since: NOW }, warm], true);
+        expect(onKnown).toHaveBeenCalledTimes(2);
+        trace.take([{ ...beam, state: 'on', since: NOW }, warm], false);
+        expect(onKnown).toHaveBeenCalledTimes(3);
+        trace.take([warm], false);
+        expect(onKnown).toHaveBeenCalledTimes(4);
+    });
+
     it('are read once, whatever is reported afterwards, and again once the connection was lost', async () => {
         const { connection, open, asked } = heldConnection();
         trace = followTrace(connection, () => undefined);

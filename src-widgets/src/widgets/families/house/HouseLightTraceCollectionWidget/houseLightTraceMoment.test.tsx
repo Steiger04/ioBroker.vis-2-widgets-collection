@@ -188,6 +188,20 @@ describe('playing the day', () => {
         expect(button(container, 'Play the last 24 hours')).not.toBeNull();
     });
 
+    it('goes on while devices report', async () => {
+        const { container, server } = await mount();
+
+        click(button(container, 'Play the last 24 hours'));
+        // Ten steps of the day, with a report in between each time.
+        for (let index = 0; index < 18; index++) {
+            await pass(50);
+            await server.report('demo.0.skylight', index % 2 === 0);
+        }
+
+        expect(time(container)).toBe('12:20 AM');
+        expect(button(container, 'Stop')).not.toBeNull();
+    });
+
     it('stops at a tap and goes on from there, and stops when the user goes elsewhere', async () => {
         const { container } = await mount();
 

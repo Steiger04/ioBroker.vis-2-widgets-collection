@@ -3,7 +3,7 @@
  *
  * @module widgets/families/house/HouseLightTraceCollectionWidget/useMomentOfDay
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { HOUR, MINUTE } from '@/widgets/families/shared/durations';
 import type { Span } from './lightTrace';
@@ -52,16 +52,21 @@ export function useMomentOfDay({ start, end }: Span): MomentOfDay {
     // What was chosen stays while the day goes on, until it lies before it.
     const at = picked === undefined ? end : Math.max(picked, start);
 
+    // The day goes on with every report: playing must not wait anew for its next step each time.
+    const day = useRef({ start, end });
+    useEffect(() => {
+        day.current = { start, end };
+    }, [start, end]);
     useEffect(() => {
         if (!playing) {
             return undefined;
         }
-        const timer = setInterval(
-            () => setChosen(({ picked: before = end }) => chosenAt(Math.max(before, start) + PLAYED.step, end, true)),
-            PLAYED.after,
-        );
+        const timer = setInterval(() => {
+            const { start: from, end: to } = day.current;
+            setChosen(({ picked: before = to }) => chosenAt(Math.max(before, from) + PLAYED.step, to, true));
+        }, PLAYED.after);
         return () => clearInterval(timer);
-    }, [playing, start, end]);
+    }, [playing]);
 
     return {
         at,

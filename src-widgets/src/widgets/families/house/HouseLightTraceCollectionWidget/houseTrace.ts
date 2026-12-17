@@ -68,6 +68,10 @@ function sourceOf({ device, common }: DeviceSituation): 'recorded' | 'none' | 'f
     return common ? (pickAutoInstance({ common }) ? 'recorded' : 'none') : 'failed';
 }
 
+/** That there is no recording to read, and why; the same object while that stays so. */
+const unread = (before: Known['recording'], kind: 'none' | 'failed'): Known['recording'] =>
+    before?.kind === kind ? before : { kind };
+
 /**
  * Follows the devices of the house.
  *
@@ -80,11 +84,13 @@ export function followTrace(connection: RecordingConnection, onKnown: (trace: Tr
     let connected = false;
     let active = true;
     let gathering: ReturnType<typeof setTimeout> | undefined;
+    let handed = false;
 
     const isReading = (): boolean => [...followed.values()].some(({ reading }) => reading);
     const handOn = (): void => {
         clearTimeout(gathering);
         gathering = undefined;
+        handed = true;
         if (active) {
             onKnown({
                 known: new Map([...followed.values()].map(({ device, known }) => [device, known])),
@@ -146,6 +152,8 @@ export function followTrace(connection: RecordingConnection, onKnown: (trace: Tr
             const now = Date.now();
             const { start } = lastDay(now);
             connected = current;
+            const before = followed;
+            let changed = false;
             followed = new Map(
                 devices
                     .filter(({ device }) => isTraced(device))
@@ -156,8 +164,9 @@ export function followTrace(connection: RecordingConnection, onKnown: (trace: Tr
                             known: { observed: [] },
                             recorded: false,
                         };
-                        one.device = device;
                         const { observed, recording } = one.known;
+                        changed ||= one.device !== device;
+                        one.device = device;
                         if (!current) {
                             one.known = { ...one.known, observed: unobserved(observed, now) };
                         } else if (!pending) {
@@ -167,21 +176,30 @@ export function followTrace(connection: RecordingConnection, onKnown: (trace: Tr
                                 recording?.kind === 'read' || (one.recorded && one.failedAt !== undefined)
                                     ? recording
                                     : undefined;
-                            const told = kept ?? (source === 'recorded' ? undefined : { kind: source });
+                            const told = kept ?? (source === 'recorded' ? undefined : unread(recording, source));
                             one.known = {
                                 observed: observe(
-                                    observed.filter(({ to }) => to > start),
+                                    observed.some(({ to }) => to <= start)
+                                        ? observed.filter(({ to }) => to > start)
+                                        : observed,
                                     situation,
                                     now,
                                 ),
                                 ...(told && { recording: told }),
                             };
                         }
+                        changed ||=
+                            !before.has(keyOf(device)) ||
+                            one.known.observed !== observed ||
+                            one.known.recording !== recording;
                         return [keyOf(device), one];
                     }),
             );
             readNext();
-            handOn();
+            // Most reports of a house are of devices that leave no trace.
+            if (changed || !handed || followed.size !== before.size) {
+                handOn();
+            }
         },
         stop: () => {
             active = false;

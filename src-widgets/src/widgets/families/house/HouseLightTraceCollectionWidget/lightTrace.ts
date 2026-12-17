@@ -123,10 +123,12 @@ export function observe(
  *
  * @param before - What it has reported so far.
  * @param now - The time.
- * @returns What it has reported.
+ * @returns What it has reported; the same track when that has ended already.
  */
 export const unobserved = (before: Track, now: number): Track =>
-    before.map(stretch => (stretch.to === Infinity ? { ...stretch, to: Math.max(stretch.from, now) } : stretch));
+    before.some(({ to }) => to === Infinity)
+        ? before.map(stretch => (stretch.to === Infinity ? { ...stretch, to: Math.max(stretch.from, now) } : stretch))
+        : before;
 
 /** The stretch of a track at each of some ascending moments. */
 function reader<State extends DeviceState>(track: Track<State>): (at: number) => Stretch<State> | undefined {
