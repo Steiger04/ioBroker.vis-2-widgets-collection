@@ -17,7 +17,7 @@ import { holder, inFunction, room, type Objects } from '@/testing/houseObjects';
 import { DEMO_HOUSE, mountHouseWidget, settled, type HouseServer, type MountedHouseWidget } from '@/testing/houseScene';
 import { button, choose, dialog, open, press, pressable, storedIn, turn } from '@/testing/houseSetupScene';
 import HouseOverviewCollectionWidget from '@/widgets/families/house/HouseOverviewCollectionWidget/HouseOverviewCollectionWidget';
-import type { DeviceList } from '../deviceList';
+import { pointsOf, type DeviceList } from '../deviceList';
 import { SEARCH_TIMEOUT_MS } from './searchObjects';
 
 beforeEach(() => speak('en'));
@@ -157,7 +157,7 @@ describe('the search', () => {
         ]);
         // Both were seen at their Platz already.
         expect(rooms.map(({ places }) => places)).toEqual([{ house: 'attic' }, { house: 'cellar' }]);
-        expect(devices.map(({ name, room: at, oid }) => [name, at, oid])).toEqual([
+        expect(devices.map(one => [one.name, one.room, ...pointsOf(one)])).toEqual([
             ['Beam', 'enum.rooms.attic', 'glow.0.beam.on'],
             ['Stray', 'enum.rooms.cellar', 'glow.0.stray.on'],
             ['Hatch', 'enum.rooms.cellar', 'knob.1.hatch.contact'],

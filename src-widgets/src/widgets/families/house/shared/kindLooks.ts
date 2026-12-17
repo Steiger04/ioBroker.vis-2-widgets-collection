@@ -3,9 +3,12 @@
  *
  * @module widgets/families/house/shared/kindLooks
  */
+import AgricultureOutlined from '@mui/icons-material/AgricultureOutlined';
 import LightbulbOutlined from '@mui/icons-material/LightbulbOutlined';
+import LocalFloristOutlined from '@mui/icons-material/LocalFloristOutlined';
 import LocalFireDepartmentOutlined from '@mui/icons-material/LocalFireDepartmentOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
+import PropaneTankOutlined from '@mui/icons-material/PropaneTankOutlined';
 import ThermostatOutlined from '@mui/icons-material/ThermostatOutlined';
 import WindowOutlined from '@mui/icons-material/WindowOutlined';
 import type { SvgIconProps } from '@mui/material';
@@ -27,4 +30,7 @@ export const KIND_LOOKS: Readonly<Record<DeviceKind, KindLook>> = {
     smoke: { Icon: LocalFireDepartmentOutlined, label: 'house_setup_smoke', counted: 'house_rauchmelder' },
     lock: { Icon: LockOutlined, label: 'house_setup_lock', counted: 'house_tueren' },
     temperature: { Icon: ThermostatOutlined, label: 'house_setup_temperature', counted: 'house_temperaturen' },
+    bed: { Icon: LocalFloristOutlined, label: 'house_setup_bed', counted: 'house_beete' },
+    mower: { Icon: AgricultureOutlined, label: 'house_setup_mower', counted: 'house_maeher' },
+    barrel: { Icon: PropaneTankOutlined, label: 'house_setup_barrel', counted: 'house_regentonnen' },
 };

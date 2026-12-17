@@ -6,7 +6,7 @@ import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { speak } from '@/testing/hostLanguage';
-import { DEMO_HOUSE, mountHouseWidget, settled } from '@/testing/houseScene';
+import { DEMO_HOUSE, mountHouseWidget, settled, NEWER_VERSION } from '@/testing/houseScene';
 import { button, choices, choose, dialog, open, press, pressable, storedIn, type } from '@/testing/houseSetupScene';
 import HouseOverviewCollectionWidget from '@/widgets/families/house/HouseOverviewCollectionWidget/HouseOverviewCollectionWidget';
 import type { Building, DeviceList } from '../deviceList';
@@ -383,7 +383,7 @@ describe('the preview of „Haustür“', () => {
 });
 
 it('a list of a newer version is not changed from the preview', async () => {
-    await open({ list: { ...PLACED, version: 2 } });
+    await open({ list: { ...PLACED, version: NEWER_VERSION } });
     await tap(at('attic'));
 
     expect(pressable('Library')).toBeUndefined();

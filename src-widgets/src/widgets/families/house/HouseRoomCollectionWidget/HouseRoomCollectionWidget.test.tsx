@@ -13,6 +13,7 @@ import {
     type HouseScene,
     type HouseServer,
     type MountedHouseWidget,
+    NEWER_VERSION,
 } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import type { DeviceList, HouseDevice } from '@/widgets/families/house/shared/deviceList';
@@ -305,7 +306,7 @@ describe('what is not certain', () => {
             'Reading the devices …',
             undefined,
         ],
-        ['a list of a newer version', { list: { ...DEMO_HOUSE, version: 2 } }, undefined, 'Incomplete'],
+        ['a list of a newer version', { list: { ...DEMO_HOUSE, version: NEWER_VERSION } }, undefined, 'Incomplete'],
         [
             'a list with an entry that is no device',
             { list: { ...DEMO_HOUSE, devices: [...DEMO_HOUSE.devices, { id: 'x' }] } as unknown as DeviceList },

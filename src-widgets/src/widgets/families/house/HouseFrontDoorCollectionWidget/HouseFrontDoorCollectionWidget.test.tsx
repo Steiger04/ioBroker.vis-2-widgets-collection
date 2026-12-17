@@ -12,9 +12,10 @@ import {
     type HouseScene,
     type HouseServer,
     withStayingLamp,
+    NEWER_VERSION,
 } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
-import type { DeviceList, HouseDevice } from '@/widgets/families/house/shared/deviceList';
+import type { DeviceKind, DeviceList } from '@/widgets/families/house/shared/deviceList';
 
 import HouseFrontDoorCollectionWidget from './HouseFrontDoorCollectionWidget';
 
@@ -31,7 +32,7 @@ const VOLL = { width: 432, height: 568 };
 const pass = (ms: number): Promise<void> => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 
 /** The demo house with some of its devices only. */
-const only = (...kinds: readonly HouseDevice['kind'][]): DeviceList => ({
+const only = (...kinds: readonly DeviceKind[]): DeviceList => ({
     ...DEMO_HOUSE,
     unlockAllowed: true,
     devices: DEMO_HOUSE.devices.filter(({ kind }) => kinds.includes(kind)),
@@ -122,7 +123,7 @@ describe('„Geh ruhig“', () => {
         ],
         [
             'a list that is not complete',
-            { list: { ...DEMO_HOUSE, version: 2 } },
+            { list: { ...DEMO_HOUSE, version: NEWER_VERSION } },
             'The device list comes from a newer version of the adapter. Update the adapter to see all of it.',
         ],
     ])('is „Moment noch“ with %s', async (_what, scene, said) => {
@@ -236,7 +237,7 @@ describe('a house without a lock', () => {
     });
 
     it('does not say that all is off on a list with gaps', async () => {
-        const { next } = await show({ list: { ...NO_LOCK, version: 2 } });
+        const { next } = await show({ list: { ...NO_LOCK, version: NEWER_VERSION } });
 
         expect(next()!.textContent).toBe('Incomplete');
     });

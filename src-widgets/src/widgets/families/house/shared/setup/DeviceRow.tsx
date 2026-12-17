@@ -4,7 +4,8 @@
  * @module widgets/families/house/shared/setup/DeviceRow
  * @remarks
  * Choosing a data point reads its object and prefills the Wertezuordnung in the same step (ADR-0120). What the
- * object does not say stays open, and the row says so.
+ * object does not say stays open, and the row says so. A garden device has several data points and none that stands for
+ * it: its row says how many there are, and each is chosen at its own field.
  */
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
@@ -14,70 +15,53 @@ import type { Connection } from '@iobroker/gui-components';
 import type { VisTheme } from '@iobroker/types-vis-2';
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
 
-import { InfoBox, SwitchList, SwitchRow } from '@/core/ui/controls';
 import { translate } from '@/core/util/translate';
-import { valueListOf } from '@/widgets/families/shared/mappingEncoding';
-import ValueMappingRows from '@/widgets/families/shared/ValueMappingRows';
-import type { HouseDevice, HouseRoom, LockDevice } from '../deviceList';
-import { mappingShapeFor, type DeviceMapping } from '../deviceRecognition';
-import DataPointBrowser from './DataPointBrowser';
+import { countedText } from '@/widgets/families/shared/countedText';
+import { hostLanguage } from '@/widgets/families/shared/objectName';
+import { isGardenDevice, pointsOf, type HouseDevice, type HouseRoom, type ListedDevice } from '../deviceList';
+import type { BedDevice } from '../gardenDevices';
 import { KIND_LOOKS } from '../kindLooks';
-import DoorCheck from './DoorCheck';
-import { boundTo, withDeviceChanged, withDeviceIn, withMapping, withoutDevice } from './houseDraft';
-import LockCommandField from './LockCommandField';
-import ReportedNow from './ReportedNow';
+import BedFields from './BedFields';
+import DataPointBrowser from './DataPointBrowser';
+import { boundTo, withDeviceChanged, withDeviceIn, withoutDevice } from './houseDraft';
+import HouseDeviceFields from './HouseDeviceFields';
 import SetupField from './SetupField';
-import { STATE_LABELS } from '../stateLabels';
-import { useCommon } from './useCommon';
 import type { EditHouse } from './useHouseSetup';
 
-/** A device whose state comes from a Wertezuordnung. */
-type MappedDevice = Exclude<HouseDevice, { kind: 'temperature' }>;
+/** Whether a data point of the device is chosen whose values nobody has assigned yet. */
+const isUnassigned = (device: ListedDevice): boolean =>
+    isGardenDevice(device)
+        ? device.kind === 'bed' && !!device.moisture?.mapping && !Object.keys(device.moisture.mapping).length
+        : device.oid !== '' && device.kind !== 'temperature' && !device.mapping;
 
-/** What the values of a device's data point mean. */
-function DeviceValues({
-    device,
-    common,
-    onChange,
-}: {
-    readonly device: MappedDevice;
-    readonly common: ioBroker.StateCommon | null;
-    readonly onChange: (mapping: DeviceMapping | undefined) => void;
-}): ReactElement {
-    const { kind, mapping } = device;
-    const dimmer = mapping !== undefined && 'dimmer' in mapping;
-    const values = mapping && !('dimmer' in mapping) ? mapping : undefined;
+/** What the row says of the data points of its device: what is missing, else the one there is or how many. */
+function PointsLine({ device }: { readonly device: ListedDevice }): ReactElement {
+    const points = pointsOf(device);
+    const missing = !points.length
+        ? 'house_setup_no_data_point'
+        : isUnassigned(device)
+          ? 'house_setup_unassigned'
+          : undefined;
     return (
-        <>
-            {kind === 'light' && (dimmer || common?.type !== 'boolean') && (
-                <SwitchList>
-                    <SwitchRow
-                        label={translate('house_setup_dimmer')}
-                        checked={dimmer}
-                        onChange={on => onChange(on ? { dimmer: true } : undefined)}
-                    />
-                </SwitchList>
-            )}
-            {!dimmer && (
-                <ValueMappingRows
-                    name={device.id}
-                    shape={mappingShapeFor(kind, common?.type, values)}
-                    labels={STATE_LABELS}
-                    missingNotice="house_setup_assign"
-                    object={
-                        common && { type: common.type, commonStates: Object.fromEntries(valueListOf(common) ?? []) }
-                    }
-                    mapping={values}
-                    onChange={onChange}
-                />
-            )}
-        </>
+        <Typography
+            component="div"
+            variant="caption"
+            noWrap
+            title={points.join('\n') || undefined}
+            sx={{ color: missing ? 'warning.main' : 'text.secondary' }}
+        >
+            {missing
+                ? translate(missing)
+                : points.length === 1
+                  ? points[0]
+                  : countedText('house_setup_data_points', points.length, hostLanguage())}
+        </Typography>
     );
 }
 
 /** Props of {@link DeviceRow}. */
 export interface DeviceRowProps {
-    readonly device: HouseDevice;
+    readonly device: ListedDevice;
     /** The rooms it can stand in, the list's and those of ioBroker. */
     readonly rooms: readonly HouseRoom[];
     readonly connection: Connection;
@@ -118,25 +102,25 @@ export default function DeviceRow({
     focus,
     onRemoved,
 }: DeviceRowProps): ReactElement {
-    const { id, kind, name, oid } = device;
+    const { id, kind, name } = device;
+    const isGarden = isGardenDevice(device);
     const { Icon, label } = KIND_LOOKS[kind];
     const [choosing, setChoosing] = useState(false);
-    const choose = useRef<HTMLButtonElement>(null);
+    // What there is to do first in a new row: choose its data point, or for a garden device go on to its fields.
+    const first = useRef<HTMLButtonElement>(null);
     const details = useId();
-    const common = useCommon(connection, open ? oid : '');
-    const unassigned = oid !== '' && device.kind !== 'temperature' && !device.mapping;
 
     useEffect(() => {
         if (!focus) {
             return undefined;
         }
-        choose.current?.focus();
+        first.current?.focus();
         // Room and row have just opened: their place is known with the next frame.
-        const frame = requestAnimationFrame(() => choose.current?.scrollIntoView({ block: 'center' }));
+        const frame = requestAnimationFrame(() => first.current?.scrollIntoView({ block: 'center' }));
         return () => cancelAnimationFrame(frame);
     }, [focus]);
 
-    const change = (next: (current: HouseDevice) => HouseDevice, coalesceKey?: string): void =>
+    const change = (next: (current: ListedDevice) => ListedDevice, coalesceKey?: string): void =>
         edit(list => withDeviceChanged(list, id, next), coalesceKey);
 
     return (
@@ -147,6 +131,7 @@ export default function DeviceRow({
         >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <ButtonBase
+                    ref={isGarden ? first : undefined}
                     onClick={onToggle}
                     aria-expanded={open}
                     aria-controls={details}
@@ -172,34 +157,24 @@ export default function DeviceRow({
                         >
                             {name || translate(label)}
                         </Typography>
-                        <Typography
-                            component="div"
-                            variant="caption"
-                            noWrap
-                            title={oid || undefined}
-                            sx={{ color: oid && !unassigned ? 'text.secondary' : 'warning.main' }}
-                        >
-                            {!oid
-                                ? translate('house_setup_no_data_point')
-                                : unassigned
-                                  ? translate('house_setup_unassigned')
-                                  : oid}
-                        </Typography>
+                        <PointsLine device={device} />
                     </Box>
                     <ExpandMore
                         fontSize="small"
                         sx={{ color: 'text.secondary', transform: open ? 'rotate(180deg)' : undefined }}
                     />
                 </ButtonBase>
-                <IconButton
-                    ref={choose}
-                    size="small"
-                    onClick={() => setChoosing(true)}
-                    aria-label={translate('house_setup_choose_for', name || translate(label))}
-                    title={translate('house_setup_choose')}
-                >
-                    <ManageSearch fontSize="small" />
-                </IconButton>
+                {!isGarden && (
+                    <IconButton
+                        ref={first}
+                        size="small"
+                        onClick={() => setChoosing(true)}
+                        aria-label={translate('house_setup_choose_for', name || translate(label))}
+                        title={translate('house_setup_choose')}
+                    >
+                        <ManageSearch fontSize="small" />
+                    </IconButton>
+                )}
                 <IconButton
                     size="small"
                     onClick={() => {
@@ -237,78 +212,35 @@ export default function DeviceRow({
                             }
                         }}
                     />
-                    {oid && (
-                        <Typography
-                            variant="caption"
-                            color="textSecondary"
-                            sx={{ overflowWrap: 'anywhere' }}
-                        >
-                            {oid}
-                        </Typography>
-                    )}
-                    {oid && common === null && (
-                        <InfoBox
-                            tone="warning"
-                            text={translate('house_setup_object_missing')}
-                        />
-                    )}
-                    {oid && common !== undefined && device.kind !== 'temperature' && (
-                        <DeviceValues
+                    {isGardenDevice(device) ? (
+                        device.kind === 'bed' && (
+                            <BedFields
+                                bed={device}
+                                connection={connection}
+                                theme={theme}
+                                onChange={(next, coalesceKey) =>
+                                    change(current => next(current as BedDevice), coalesceKey)
+                                }
+                            />
+                        )
+                    ) : (
+                        <HouseDeviceFields
                             device={device}
-                            common={common}
-                            onChange={mapping => change(current => withMapping(current, mapping))}
-                        />
-                    )}
-                    {oid && common && (
-                        <ReportedNow
-                            connection={connection}
-                            device={device}
-                        />
-                    )}
-                    {device.kind === 'lock' && device.mapping && common && (
-                        <DoorCheck
-                            use="report"
-                            mapping={device.mapping}
-                            checked={device.checked}
-                            common={common}
-                            onChange={checked => change(current => ({ ...(current as LockDevice), checked }))}
-                        />
-                    )}
-                    {device.kind === 'lock' && oid && (
-                        <LockCommandField
-                            lock={device}
                             connection={connection}
                             theme={theme}
-                            onChange={next => change(current => next(current as LockDevice))}
+                            onChange={next => change(current => next(current as HouseDevice))}
                         />
-                    )}
-                    {device.kind === 'light' && (
-                        <Box>
-                            <SwitchList>
-                                <SwitchRow
-                                    label={translate('house_setup_stays_on')}
-                                    checked={device.staysOn === true}
-                                    onChange={on =>
-                                        change(current => {
-                                            const { staysOn: _before, ...rest } = current as typeof device;
-                                            return on ? { ...rest, staysOn: true } : rest;
-                                        })
-                                    }
-                                />
-                            </SwitchList>
-                            <InfoBox text={translate('house_setup_stays_on_note')} />
-                        </Box>
                     )}
                 </Box>
             </Collapse>
-            {choosing && (
+            {choosing && !isGarden && (
                 <DataPointBrowser
                     connection={connection}
                     theme={theme}
-                    oid={oid}
+                    oid={device.oid}
                     title={translate('house_setup_choose_for', name || translate(label))}
                     onClose={() => setChoosing(false)}
-                    onChoose={(chosen, said) => change(current => boundTo(current, chosen, said))}
+                    onChoose={(chosen, said) => change(current => boundTo(current as HouseDevice, chosen, said))}
                 />
             )}
         </Box>

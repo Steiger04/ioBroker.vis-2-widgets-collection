@@ -62,7 +62,7 @@ export function houseMessage(house: House): HouseMessage | undefined {
                     alarm: true,
                 };
             }
-            return list.devices.length || situation.incomplete ? undefined : houseMessage({ kind: 'missing' });
+            return situation.devices.length || situation.incomplete ? undefined : houseMessage({ kind: 'missing' });
         }
     }
 }

@@ -26,7 +26,8 @@ import { valueListOf } from '@/widgets/families/shared/mappingEncoding';
 import { deviceValueOfNeutral, neutralOfDeviceValue, type DeviceValue } from '@/widgets/families/shared/valueMapping';
 import { DEVICE_STATES, type DeviceStateOf, type HouseDevice, type LockDevice } from './deviceList';
 import { objectSays, opensLatch } from './deviceRecognition';
-import { deviceStateOf, type DeviceSituation, type DeviceState, type PointCommon } from './houseSituation';
+import type { PointCommon } from './deviceReports';
+import { deviceStateOf, type DeviceSituation, type DeviceState } from './houseSituation';
 
 import type { OidType } from '@/types';
 

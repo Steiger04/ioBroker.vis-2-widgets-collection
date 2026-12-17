@@ -7,7 +7,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { speak } from '@/testing/hostLanguage';
 import type { HouseDevice, HouseRoom } from '@/widgets/families/house/shared/deviceList';
-import { houseSituation, type DeviceReports } from '@/widgets/families/house/shared/houseSituation';
+import type { DeviceReports } from '@/widgets/families/house/shared/deviceReports';
+import { houseSituation } from '@/widgets/families/house/shared/houseSituation';
 import { openRows, type OpenRowsInput } from './openRows';
 
 const NOW = new Date(2026, 10, 3, 22, 30).getTime();

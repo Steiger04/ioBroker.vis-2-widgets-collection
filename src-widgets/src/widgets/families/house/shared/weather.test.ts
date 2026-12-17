@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DEMO_WEATHER } from '@/testing/houseWeather';
 import type { WeatherState } from './deviceList';
-import type { DeviceReport, DeviceReports } from './houseSituation';
+import type { DeviceReport, DeviceReports } from './deviceReports';
 import { snowLies, weatherReadings, type RecordedWeather } from './weather';
 
 const HOUR = 3_600_000;

@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DeviceList, HouseDevice } from './deviceList';
-import { deviceStateOf, houseSituation, type DeviceReport, type DeviceReports } from './houseSituation';
+import type { DeviceReport, DeviceReports } from './deviceReports';
+import { deviceStateOf, houseSituation } from './houseSituation';
 
 const SINCE = 1_800_000_000_000;
 

@@ -16,6 +16,7 @@ import {
     type HouseServer,
     type MountedHouseWidget,
     withStayingLamp,
+    NEWER_VERSION,
 } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import type { DeviceList } from '@/widgets/families/house/shared/deviceList';
@@ -120,7 +121,7 @@ describe('the tile', () => {
         ['a value nobody knows', { values: { 'demo.0.lock': 'JAMMED' } }, '1 not readable'],
         ['a silent smoke detector', { values: { 'demo.0.detector': undefined } }, '1 not readable'],
         ['a device that has not answered yet', { before: one => one.silence('demo.0.lock') }, 'Reading the devices …'],
-        ['a list of a newer version', { list: { ...HOUSE, version: 2 } }, 'Incomplete'],
+        ['a list of a newer version', { list: { ...HOUSE, version: NEWER_VERSION } }, 'Incomplete'],
         [
             'a list with an entry that is no device',
             { list: { ...HOUSE, devices: [...HOUSE.devices, { id: 'x' }] } as unknown as DeviceList },

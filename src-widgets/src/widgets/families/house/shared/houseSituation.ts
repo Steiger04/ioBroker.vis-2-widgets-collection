@@ -5,7 +5,7 @@
  * @module widgets/families/house/shared/houseSituation
  * @remarks
  * Guard rail „no false reassurance“: missing data is never a good state. The house is `calm` only when
- * every device of the list has reported something readable, nothing is open, no smoke is reported and the
+ * every device of the house has reported something readable, nothing is open, no smoke is reported and the
  * list itself was understood as a whole. A device that has not answered yet is `pending`: the house is
  * `loading`, and neither calm nor out of order. Without a connection the answers are the last known ones, and
  * the house is not calm either. A device without a data point, without a value, with a
@@ -17,42 +17,26 @@
  * it is `unconfirmed`, and the house is not calm on its word. The data points of scripts and those a user keeps himself
  * are the exception: nobody confirms a value there, so it is the report.
  *
- * A lamp that „stays on“ counts as a lamp, not as an open one. Pure.
+ * A lamp that „stays on“ counts as a lamp, not as an open one.
+ *
+ * The garden devices of the list are worked out beside it (`gardenSituation`) and are none of `devices`: „alles zu, alles
+ * aus“ says nothing of a dry Beet, so one that reports nothing readable does not take it back. Pure.
  */
-import type { VisRxWidgetStateValues } from '@iobroker/types-vis-2';
-
 import optionalNumber from '@/core/util/optionalNumber';
-import { readDataPoint, type DataPointState } from '@/widgets/families/shared/dataPointReading';
+import type { DataPointState } from '@/widgets/families/shared/dataPointReading';
 import { neutralOfDeviceValue, type DeviceValue } from '@/widgets/families/shared/valueMapping';
 import {
     DEVICE_STATES,
-    type DeviceKind,
+    isGardenDevice,
     type DeviceListReading,
     type DeviceStateOf,
     type HouseDevice,
+    type HouseKind,
     type HouseRoom,
     type MappedKind,
 } from './deviceList';
-
-/** What a data point of the house answered. */
-export interface DeviceReport {
-    /** Its state; `null` without one. */
-    readonly state: ioBroker.State | null;
-    /** While {@link state} is a command: what the device has confirmed last, as far as it was seen. */
-    readonly confirmed?: ioBroker.State;
-    /** Whether its object is there and could be read. */
-    readonly exists: boolean;
-    /** The unit its object names. */
-    readonly unit?: string;
-    /** What its object says of the data point. */
-    readonly common?: PointCommon;
-}
-
-/** What is read of the object of a data point. */
-export type PointCommon = Partial<Pick<ioBroker.StateCommon, 'type' | 'role' | 'write' | 'max' | 'states' | 'custom'>>;
-
-/** The answers by data point; one that has not answered yet is missing. */
-export type DeviceReports = Readonly<Record<string, DeviceReport | undefined>>;
+import { readState, type DeviceReport, type DeviceReports, type PointCommon } from './deviceReports';
+import { gardenSituation, type GardenSituation } from './gardenSituation';
 
 /** The neutral state of a device: one of its Geräteart, or the number of a temperature. */
 export type DeviceState = DeviceStateOf<MappedKind> | number;
@@ -100,7 +84,7 @@ export interface KindCount {
 
 /** The Lage des Hauses. */
 export interface HouseSituation {
-    /** Every device of the list, in its order. */
+    /** Every device of the house, in the order of the list; those of the garden are in {@link garden}. */
     readonly devices: readonly DeviceSituation[];
     /** What is open: windows open or tilted, unlocked locks, lamps on — in this order. */
     readonly open: readonly DeviceSituation[];
@@ -122,8 +106,10 @@ export interface HouseSituation {
     readonly loading: boolean;
     /** Whether the answers are of now; without a connection they are the last ones known. */
     readonly current: boolean;
-    /** Whether everything is closed and off, as every device of the list has said. */
+    /** Whether everything is closed and off, as every device of the house has said. */
     readonly calm: boolean;
+    /** What the garden devices of the list say. */
+    readonly garden: GardenSituation;
 }
 
 /** The state of each Geräteart that is not open. */
@@ -146,23 +132,6 @@ export function deviceStateOf(device: HouseDevice, value: DeviceValue): DeviceSt
         return brightness === undefined || brightness < 0 ? undefined : brightness > 0 ? 'on' : 'off';
     }
     return neutralOfDeviceValue<DeviceStateOf<MappedKind>>(mapping, DEVICE_STATES[device.kind], value);
-}
-
-/**
- * Whether and what a data point of the house has reported, read as the families read the host's values.
- *
- * @param oid - The data point.
- * @param state - Its state; `null` or `undefined` without one.
- * @returns What it has reported.
- */
-export function readState(oid: string, state: ioBroker.State | null | undefined): DataPointState {
-    const values = {
-        [`${oid}.val`]: state?.val,
-        [`${oid}.q`]: state?.q ?? 0,
-        [`${oid}.lc`]: state?.lc,
-        [`${oid}.ts`]: state?.ts,
-    } as VisRxWidgetStateValues;
-    return readDataPoint(values, oid);
 }
 
 /** Where users and scripts keep states of their own: nobody confirms a value there. */
@@ -252,7 +221,7 @@ function situationOfDevice(device: HouseDevice, room: HouseRoom | undefined, rep
 /** Whether a device is open: not in the closed state of its Geräteart. */
 const isOpen = ({ device, state }: DeviceSituation): boolean =>
     state !== undefined &&
-    (OPEN_KINDS as readonly DeviceKind[]).includes(device.kind) &&
+    (OPEN_KINDS as readonly HouseKind[]).includes(device.kind) &&
     state !== CLOSED[device.kind as OpenKind] &&
     !(device.kind === 'light' && device.staysOn);
 
@@ -288,13 +257,15 @@ export function houseSituation(reading: ListReading, reports: DeviceReports, cur
 function workOut(reading: ListReading, reports: DeviceReports, current: boolean): HouseSituation {
     const { list, newer, dropped } = reading;
     const rooms = new Map(list.rooms.map(room => [room.id, room]));
-    const devices = list.devices.map(device => situationOfDevice(device, rooms.get(device.room), reports));
+    const devices = list.devices.flatMap(device =>
+        isGardenDevice(device) ? [] : [situationOfDevice(device, rooms.get(device.room), reports)],
+    );
     const isUnreadable = ({ state, pending }: DeviceSituation): boolean => state === undefined && !pending;
 
     const isUnconfirmed = (one: DeviceSituation): boolean =>
         !!one.unconfirmed && one.state === 'off' && !(one.device.kind === 'light' && one.device.staysOn);
 
-    const ofKind = (kind: DeviceKind): DeviceSituation[] => devices.filter(({ device }) => device.kind === kind);
+    const ofKind = (kind: HouseKind): DeviceSituation[] => devices.filter(({ device }) => device.kind === kind);
     const countOf = (kind: OpenKind): KindCount => {
         const all = ofKind(kind);
         return {
@@ -333,5 +304,6 @@ function workOut(reading: ListReading, reports: DeviceReports, current: boolean)
             !smoke.length &&
             !open.length &&
             OPEN_KINDS.some(kind => counts[kind].total > 0),
+        garden: gardenSituation(list.devices.filter(isGardenDevice), rooms, reports, { current, incomplete }),
     };
 }

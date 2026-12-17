@@ -14,6 +14,7 @@ import {
     type HouseServer,
     type MountedHouseWidget,
     withStayingLamp,
+    NEWER_VERSION,
 } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import type { DeviceList } from '@/widgets/families/house/shared/deviceList';
@@ -225,7 +226,7 @@ describe('a list that is not certain', () => {
     });
 
     it('says below its rows what is wrong with the device list', async () => {
-        const { text } = await show({ list: { ...DEMO_HOUSE, version: 2 }, values: LAMPS_ON });
+        const { text } = await show({ list: { ...DEMO_HOUSE, version: NEWER_VERSION }, values: LAMPS_ON });
 
         expect(text('[data-house-note]')).toMatch(/^The device list comes from a newer version/);
     });
@@ -250,7 +251,7 @@ describe('an empty list', () => {
         ['a device has not answered', { before: one => one.silence('demo.0.lock') }, 'Reading the devices …'],
         ['nothing is set up', { list: null }, 'Not set up yet'],
         ['the list is none', { list: 'no list' }, 'Device list not readable'],
-        ['the list is of a newer version', { list: { ...DEMO_HOUSE, version: 2 } }, 'Incomplete'],
+        ['the list is of a newer version', { list: { ...DEMO_HOUSE, version: NEWER_VERSION } }, 'Incomplete'],
         ['there is nothing it could list', { list: NO_KIND }, 'No windows, doors or lamps set up'],
     ])('is not „Ruhe“ while %s', async (_why, scene, said) => {
         const { container, text } = await show(scene);

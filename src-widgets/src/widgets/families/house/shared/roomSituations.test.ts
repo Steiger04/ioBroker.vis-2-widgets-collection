@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DeviceList, HouseDevice } from './deviceList';
-import { houseSituation, type DeviceReports } from './houseSituation';
+import type { DeviceReports } from './deviceReports';
+import { houseSituation } from './houseSituation';
 import { doorSituation, roomSituations } from './roomSituations';
 
 const lamp = (id: string, more: object = {}): HouseDevice => ({

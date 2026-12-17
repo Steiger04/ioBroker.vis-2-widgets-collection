@@ -6,7 +6,14 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
-import { DEMO_HOUSE, mountHouseWidget, settled, type HouseScene, type MountedHouseWidget } from '@/testing/houseScene';
+import {
+    DEMO_HOUSE,
+    mountHouseWidget,
+    settled,
+    type HouseScene,
+    type MountedHouseWidget,
+    NEWER_VERSION,
+} from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 
 import HouseOpenItemsCollectionWidget from './HouseOpenItemsCollectionWidget';
@@ -104,7 +111,7 @@ describe('Einfach', () => {
     it('says that the list is not complete', async () => {
         const { container } = await mount({
             box: EINFACH,
-            list: { ...DEMO_HOUSE, version: 2 },
+            list: { ...DEMO_HOUSE, version: NEWER_VERSION },
             values: { 'demo.0.porthole': 2 },
         });
 

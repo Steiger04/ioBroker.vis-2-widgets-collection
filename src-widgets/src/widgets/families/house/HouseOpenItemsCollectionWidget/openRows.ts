@@ -10,7 +10,7 @@
  */
 import { translate } from '@/core/util/translate';
 import { formatSince } from '@/widgets/families/shared/momentText';
-import type { DeviceKind, DeviceList } from '@/widgets/families/house/shared/deviceList';
+import type { DeviceList, HouseKind } from '@/widgets/families/house/shared/deviceList';
 import { OPEN_KINDS, type DeviceSituation, type HouseSituation } from '@/widgets/families/house/shared/houseSituation';
 import { KIND_LOOKS } from '@/widgets/families/house/shared/kindLooks';
 import { STATE_LABELS } from '@/widgets/families/house/shared/stateLabels';
@@ -19,7 +19,7 @@ import { STATE_LABELS } from '@/widgets/families/house/shared/stateLabels';
 export interface OpenRow {
     /** The id of its device. */
     readonly id: string;
-    readonly kind: DeviceKind;
+    readonly kind: HouseKind;
     /** What it is in the list for; `settled`: no longer open, it lingers. */
     readonly because: 'smoke' | 'open' | 'unreadable' | 'unconfirmed' | 'settled';
     readonly title: string;
@@ -46,7 +46,7 @@ export interface RowsHouse {
 }
 
 /** How a row is named after its room. */
-const IN_ROOM: Readonly<Record<Exclude<DeviceKind, 'lock'>, string>> = {
+const IN_ROOM: Readonly<Record<Exclude<HouseKind, 'lock'>, string>> = {
     window: 'house_reihe_fenster',
     light: 'house_reihe_licht',
     smoke: 'house_reihe_rauchmelder',

@@ -11,6 +11,7 @@ import {
     type HouseScene,
     type MountedHouseWidget,
     withStayingLamp,
+    NEWER_VERSION,
 } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import { HOUSE_STATE_ID } from '@/widgets/families/house/shared/deviceList';
@@ -260,7 +261,10 @@ describe('why there is no house to show', () => {
     });
 
     it('shows a list of a newer version and says that it is one', async () => {
-        const { container } = await mount({ list: { ...DEMO_HOUSE, version: 2 }, values: { 'demo.0.porthole': 2 } });
+        const { container } = await mount({
+            list: { ...DEMO_HOUSE, version: NEWER_VERSION },
+            values: { 'demo.0.porthole': 2 },
+        });
 
         expect(line(container)).toBe('1 window');
         expect(container.textContent).toContain('comes from a newer version of the adapter');
@@ -282,7 +286,10 @@ describe('why there is no house to show', () => {
     });
 
     it('counts what is open on such a list, and says beside it that it is not all', async () => {
-        const { container } = await mount({ list: { ...DEMO_HOUSE, version: 2 }, values: { 'demo.0.porthole': 2 } });
+        const { container } = await mount({
+            list: { ...DEMO_HOUSE, version: NEWER_VERSION },
+            values: { 'demo.0.porthole': 2 },
+        });
 
         expect(counters(container)[0]).toEqual(['Windows · Incomplete', '1 open']);
     });

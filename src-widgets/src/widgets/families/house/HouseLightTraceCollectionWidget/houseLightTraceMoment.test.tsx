@@ -15,6 +15,7 @@ import {
     type HouseScene,
     type HouseServer,
     type MountedHouseWidget,
+    NEWER_VERSION,
 } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import { mockReducedMotion } from '@/testing/reducedMotion';
@@ -330,7 +331,7 @@ describe('its size stages', () => {
         ],
         [
             'that the list is not complete',
-            { list: { ...DEMO_HOUSE, version: 2 }, before: undefined },
+            { list: { ...DEMO_HOUSE, version: NEWER_VERSION }, before: undefined },
             ['–', 'Incomplete'],
         ],
         ['that the house is not set up', { list: null }, ['–', 'Not set up yet']],

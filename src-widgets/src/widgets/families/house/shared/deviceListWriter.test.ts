@@ -51,7 +51,35 @@ describe('storeDeviceList', () => {
 
         expect(writes).toHaveLength(1);
         expect(writes[0][0]).toBe(HOUSE_STATE_ID);
-        expect(readDeviceList(writes[0][1])).toEqual({ kind: 'list', list: next, newer: false, dropped: 0 });
+        expect(readDeviceList(writes[0][1])).toEqual({
+            kind: 'list',
+            list: { ...next, version: 2 },
+            newer: false,
+            dropped: 0,
+        });
+    });
+
+    it('keeps every device of a list of version 1, which has none of the garden', async () => {
+        const lamp = { id: 'd1', room: '', name: 'Spot', kind: 'light', oid: 'demo.0.spot' } as const;
+        const stored = JSON.stringify(list({ devices: [lamp] }));
+        const { connection, writes } = server(stored);
+        const bed = { id: 'd2', room: '', name: 'Herbs', kind: 'bed', minutes: 15, tooLongAfter: 60 } as const;
+
+        await storeDeviceList(connection, list({ devices: [lamp, bed], winterBreak: true }), readDeviceList(stored));
+
+        expect(readDeviceList(writes[0][1])).toMatchObject({
+            list: { devices: [lamp, bed], winterBreak: true },
+            dropped: 0,
+        });
+    });
+
+    it('stores a version that the first one, which knows no garden device, never writes over', async () => {
+        const { connection, writes } = server(undefined);
+
+        await storeDeviceList(connection, list(), { kind: 'missing' });
+
+        // Version 1 holds every list with a higher one for newer than itself.
+        expect((JSON.parse(writes[0][1] as string) as DeviceList).version).toBeGreaterThan(1);
     });
 
     it('stores the first list of a house', async () => {
@@ -62,7 +90,7 @@ describe('storeDeviceList', () => {
     });
 
     it('never writes over the list of a newer version, even one that is known', async () => {
-        const newer = JSON.stringify(list({ version: 2 }));
+        const newer = JSON.stringify(list({ version: 3 }));
         const { connection, writes } = server(newer);
 
         await expect(storeDeviceList(connection, list(), readDeviceList(newer))).resolves.toEqual({

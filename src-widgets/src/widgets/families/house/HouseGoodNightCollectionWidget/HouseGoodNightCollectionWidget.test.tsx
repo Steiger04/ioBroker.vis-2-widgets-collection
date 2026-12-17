@@ -16,9 +16,10 @@ import {
     type HouseScene,
     type HouseServer,
     withStayingLamp,
+    NEWER_VERSION,
 } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
-import type { DeviceList, HouseDevice } from '@/widgets/families/house/shared/deviceList';
+import type { DeviceKind, DeviceList } from '@/widgets/families/house/shared/deviceList';
 
 import HouseGoodNightCollectionWidget from './HouseGoodNightCollectionWidget';
 import { HOUSE_GOOD_NIGHT_START } from './houseGoodNightPlan';
@@ -51,7 +52,7 @@ const ALL_OPEN = { ...BURNING, 'demo.0.lock': 'UNLOCKED', 'demo.0.porthole': 1, 
 
 const pass = (ms: number): Promise<void> => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 
-const without = (...kinds: HouseDevice['kind'][]): DeviceList => ({
+const without = (...kinds: DeviceKind[]): DeviceList => ({
     ...HOUSE,
     devices: HOUSE.devices.filter(({ kind }) => !kinds.includes(kind)),
 });
@@ -160,7 +161,7 @@ describe('„Sleep well“ and the full moon', () => {
             'Not certain',
             '1 lamp has confirmed nothing',
         ],
-        ['a list of a newer version', { list: { ...HOUSE, version: 2 } }, 'Not certain', 'Incomplete'],
+        ['a list of a newer version', { list: { ...HOUSE, version: NEWER_VERSION } }, 'Not certain', 'Incomplete'],
         [
             'a list with an entry that is no device',
             { list: { ...HOUSE, devices: [...HOUSE.devices, { id: 'x' }] } as unknown as DeviceList },
@@ -182,7 +183,7 @@ describe('„Sleep well“ and the full moon', () => {
         ],
         [
             'an open window on a list with gaps',
-            { list: { ...HOUSE, version: 2 }, values: { 'demo.0.porthole': 2 } },
+            { list: { ...HOUSE, version: NEWER_VERSION }, values: { 'demo.0.porthole': 2 } },
             'Not certain',
             'Incomplete · 1 window open: Galley',
         ],

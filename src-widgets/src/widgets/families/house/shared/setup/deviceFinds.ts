@@ -7,13 +7,20 @@
  * name, room, Wertezuordnung and „Bleibt an“ included. Pure, and without the Type-Detector, which only
  * `deviceSearch` carries.
  */
-import type { DeviceKind, DeviceList, HouseDevice, HouseRoom, LockCommand } from '../deviceList';
+import {
+    isGardenDevice,
+    type DeviceList,
+    type HouseDevice,
+    type HouseKind,
+    type HouseRoom,
+    type LockCommand,
+} from '../deviceList';
 import type { DeviceMapping } from '../deviceRecognition';
 import { roomEntriesOf, withNewDevice, type OfferedRoom } from './houseDraft';
 
 /** A device the search found. */
 export interface DeviceFind {
-    readonly kind: DeviceKind;
+    readonly kind: HouseKind;
     /** The data point that reports it. */
     readonly oid: string;
     /** Every data point that stands for it, so it is recognised when the user has chosen another one. */
@@ -74,7 +81,9 @@ export interface FindsView {
 
 /** The device of the list that a find is. */
 const takenAs = ({ states }: DeviceFind, list: DeviceList): HouseDevice | undefined =>
-    list.devices.find(({ oid }) => oid && states.includes(oid));
+    list.devices.find(
+        (device): device is HouseDevice => !isGardenDevice(device) && device.oid !== '' && states.includes(device.oid),
+    );
 
 /**
  * What is ticked once the search is done: everything that has a room. Where the list has some of the finds already,

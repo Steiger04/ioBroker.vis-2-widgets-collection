@@ -28,10 +28,10 @@
 import ChannelDetectorModule, { Types, type PatternControl } from '@iobroker/type-detector';
 
 import { ancestorsOf, textOf } from '@/widgets/families/shared/objectName';
-import type { DeviceKind, LockCommand, MappedKind } from '../deviceList';
+import type { HouseKind, LockCommand, MappedKind } from '../deviceList';
 import { recogniseCommand, recogniseMapping, type DeviceMapping } from '../deviceRecognition';
 import type { DeviceFind, SearchResult } from './deviceFinds';
-import { DEVICE_KINDS } from './houseDraft';
+import { HOUSE_KINDS } from './houseDraft';
 
 /** The objects of ioBroker the search goes through, by id. */
 export type SearchObjects = Readonly<Record<string, ioBroker.Object>>;
@@ -44,7 +44,7 @@ const ChannelDetector =
 const LAMP = ['ON', 'ON_SET', 'SET', 'DIMMER', 'BRIGHTNESS', 'ON_ACTUAL', 'ACTUAL'] as const;
 
 /** What a type of the detector is for the house, and which of its states reports it, the best first. */
-const KIND_OF: Readonly<Partial<Record<Types, readonly [kind: DeviceKind, states: readonly string[]]>>> = {
+const KIND_OF: Readonly<Partial<Record<Types, readonly [kind: HouseKind, states: readonly string[]]>>> = {
     [Types.light]: ['light', LAMP],
     [Types.dimmer]: ['light', LAMP],
     [Types.ct]: ['light', LAMP],
@@ -103,7 +103,7 @@ interface Place {
 }
 
 /** What the detector found at a place: the data points by Geräteart, the best first. */
-type Picks = Partial<Record<DeviceKind, readonly string[]>>;
+type Picks = Partial<Record<HouseKind, readonly string[]>>;
 
 const commonOf = (objects: SearchObjects, id: string): ioBroker.StateCommon =>
     objects[id].common as ioBroker.StateCommon;
@@ -253,8 +253,8 @@ function detectorOver(
                 ignoreCache: true,
                 allowedTypes: Object.keys(KIND_OF) as Types[],
             }) ?? [];
-        const picks: Partial<Record<DeviceKind, string[]>> = {};
-        for (const kind of DEVICE_KINDS) {
+        const picks: Partial<Record<HouseKind, string[]>> = {};
+        for (const kind of HOUSE_KINDS) {
             const found = controls.flatMap(control => {
                 const [meant, names] = KIND_OF[control.type] ?? [];
                 return meant === kind
@@ -400,7 +400,7 @@ export function searchDevices(given: SearchObjects): SearchResult {
 
     /** The states that report a device of this kind, the best first; none where there is no such device. */
     const statesOf = (
-        kind: DeviceKind,
+        kind: HouseKind,
         place: Place,
         readable: readonly string[],
         picked: readonly string[],
@@ -459,7 +459,7 @@ export function searchDevices(given: SearchObjects): SearchResult {
         }
         const readable = place.states.filter(id => isReadable(commonOf(objects, id)));
         const picks = pick({ ...place, states: readable });
-        return DEVICE_KINDS.flatMap((kind): Placed[] => {
+        return HOUSE_KINDS.flatMap((kind): Placed[] => {
             // What is only called a lamp is one, and nothing else that stands beside it.
             const counts = (id: string): boolean => kind === 'light' || place.known.has(id);
             const states = statesOf(kind, place, readable.filter(counts), (picks[kind] ?? []).filter(counts));
@@ -490,7 +490,7 @@ export function searchDevices(given: SearchObjects): SearchResult {
             .map(({ place: _place, ...find }) => find)
             .sort(
                 (a, b) =>
-                    DEVICE_KINDS.indexOf(a.kind) - DEVICE_KINDS.indexOf(b.kind) ||
+                    HOUSE_KINDS.indexOf(a.kind) - HOUSE_KINDS.indexOf(b.kind) ||
                     a.name.localeCompare(b.name) ||
                     (a.oid < b.oid ? -1 : 1),
             ),

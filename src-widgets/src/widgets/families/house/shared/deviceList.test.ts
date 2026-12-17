@@ -66,7 +66,7 @@ const STORED: DeviceList = {
 };
 
 describe('readDeviceList', () => {
-    it('reads back what the window stored', () => {
+    it('reads back what the window stored, also that of version 1', () => {
         expect(listOf(STORED)).toEqual({ kind: 'list', list: STORED, newer: false, dropped: 0 });
     });
 
@@ -83,7 +83,7 @@ describe('readDeviceList', () => {
 
     it('reads an empty object as a list without devices, with the defaults', () => {
         expect(listOf({}).list).toEqual({
-            version: 1,
+            version: 2,
             building: 'house',
             emergencyNumber: '112',
             unlockAllowed: false,
@@ -101,7 +101,7 @@ describe('readDeviceList', () => {
         // Typed by hand without its quotes: it is still the number to call.
         ['emergencyNumber', 911, '911'],
         ['unlockAllowed', 'true', false],
-        ['version', 'x', 1],
+        ['version', 'x', 2],
     ] as const)('reads %s = %j as %j and keeps the rest', (key, stored, read) => {
         const { list, dropped } = listOf({ ...STORED, [key]: stored });
 
@@ -126,11 +126,11 @@ describe('readDeviceList', () => {
     });
 
     it('tells a newer list apart and reads what it knows of it', () => {
-        const { list, newer } = listOf({ ...STORED, version: 2, shutters: [] });
+        const { list, newer } = listOf({ ...STORED, version: 3, shutters: [] });
 
         expect(newer).toBe(true);
         expect(list.devices).toEqual(STORED.devices);
-        expect(list.version).toBe(2);
+        expect(list.version).toBe(3);
     });
 
     it('leaves out unusable rooms and devices, counts them and keeps the others', () => {
@@ -196,6 +196,6 @@ describe('readDeviceList', () => {
     it('reads a pattern as no data point: it would name many', () => {
         const { list } = listOf({ devices: [{ id: 'd1', kind: 'light', oid: 'demo.0.*' }] });
 
-        expect(list.devices[0].oid).toBe('');
+        expect(list.devices[0]).toHaveProperty('oid', '');
     });
 });

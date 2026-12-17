@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { HouseDevice, LightDevice, LockCommand, LockDevice } from './deviceList';
 import { commandOf, needsDoorCheck } from './deviceCommands';
-import type { DeviceSituation, PointCommon } from './houseSituation';
+import type { PointCommon } from './deviceReports';
+import type { DeviceSituation } from './houseSituation';
 
 const LAMP: LightDevice = {
     id: 'lamp',

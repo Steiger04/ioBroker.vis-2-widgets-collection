@@ -46,6 +46,7 @@ import { hostLanguage } from '@/widgets/families/shared/objectName';
 import { HOUSE_STATE_ID } from '../deviceList';
 import type { StoreFailure } from '../deviceListWriter';
 import BuildingCard from './BuildingCard';
+import { isBound } from './deviceKinds';
 import HousePreview from './HousePreview';
 import RoomsCard, { NO_ROOM, type RoomsPlace } from './RoomsCard';
 import { withPlacesByName } from './placement';
@@ -114,7 +115,7 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
     // A list that failed, or one of a newer version, is not to be changed here; during a search the finds stand there.
     const editable = !!basis && basis.kind !== 'failed' && !(newer && !changed) && !searching;
     const choosing = usePlaceChoice({ list, offered, open: roomsOpen ? place.room : undefined, edit });
-    const unbound = list.devices.filter(({ oid }) => !oid);
+    const unbound = list.devices.filter(device => !isBound(device));
 
     const requestClose = (): void => {
         if (storing) {

@@ -18,9 +18,10 @@ import SectionCard from '@/core/ui/SectionCard';
 import { translate } from '@/core/util/translate';
 import type { DeviceKind, DeviceList, HouseRoom } from '../deviceList';
 import { KIND_LOOKS } from '../kindLooks';
-import { devicesText } from './deviceKinds';
+import { devicesText, isBound } from './deviceKinds';
 import DeviceRow from './DeviceRow';
 import {
+    ADDED_KINDS,
     DEVICE_KINDS,
     newId,
     roomEntriesOf,
@@ -236,7 +237,7 @@ function RoomPanel({
                             >
                                 {translate('house_setup_by_hand')}
                             </Typography>
-                            {DEVICE_KINDS.map(kind => (
+                            {ADDED_KINDS.map(kind => (
                                 <Button
                                     key={kind}
                                     size="small"
@@ -318,7 +319,7 @@ export default function RoomsCard({
         <SectionCard
             title={translate('house_setup_rooms')}
             summary={devicesText(list.devices) || translate('house_setup_room_empty')}
-            issueCount={list.devices.filter(({ oid }) => !oid).length}
+            issueCount={list.devices.filter(device => !isBound(device)).length}
             expanded={expanded}
             onExpandedChange={onExpandedChange}
         >

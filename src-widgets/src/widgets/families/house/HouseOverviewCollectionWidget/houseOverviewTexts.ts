@@ -135,7 +135,8 @@ function counterOf(kind: OpenKind, count: Counted, known: boolean, incomplete: b
  */
 export function houseCounters(house: House, lang: string): HouseCounter[] {
     const isList = house.kind === 'list';
-    const isEmpty = house.kind === 'missing' || (isList && !house.list.devices.length && !house.situation.incomplete);
+    const isEmpty =
+        house.kind === 'missing' || (isList && !house.situation.devices.length && !house.situation.incomplete);
     const known = isEmpty || (isList && house.situation.current);
     const incomplete = isList && house.situation.incomplete;
     return OPEN_KINDS.map(kind =>

@@ -13,29 +13,55 @@ import { useMemo, type ReactElement } from 'react';
 import { translate } from '@/core/util/translate';
 import { hostLanguage } from '@/widgets/families/shared/objectName';
 import { HouseOfList, useHouse } from '../House';
-import type { HouseDevice } from '../deviceList';
+import type { ListedDevice } from '../deviceList';
+import type { Soil } from '../gardenSituation';
+import { soilNumber, soilState } from '../gardenTexts';
+import type { DeviceSituation } from '../houseSituation';
 import { EMPTY_HOUSE } from './houseDraft';
 import { STATE_LABELS } from '../stateLabels';
+
+/** What a value nobody has assigned says, or that there is none. */
+const unassignedText = (value: ioBroker.StateValue | undefined): string =>
+    value === undefined || value === null
+        ? translate('house_setup_reports_nothing')
+        : translate('house_setup_reports_unassigned', String(value));
+
+/** What a device of the house reports. */
+function deviceText({ state, unit, report }: DeviceSituation, lang: string): string {
+    return typeof state === 'number'
+        ? translate('house_setup_reports', [state.toLocaleString(lang), unit].filter(Boolean).join(' '))
+        : state !== undefined
+          ? translate('house_setup_reports', translate(STATE_LABELS[state]))
+          : unassignedText(report?.val);
+}
+
+/** What the moisture of a Beet reports, and what the widgets take from it. */
+function soilText(soil: Soil, lang: string): string {
+    const said = [soilNumber(soil, lang), soilState(soil)].filter(Boolean).join(', ');
+    return said
+        ? translate('house_setup_reports', said)
+        : unassignedText(soil.kind === 'unreadable' ? soil.value : undefined);
+}
 
 /** What the one device of the house around it reports, in words; nothing before it has answered. */
 function ReportedText(): ReactElement | null {
     const house = useHouse();
-    if (house.kind !== 'list' || house.situation.loading) {
+    if (house.kind !== 'list' || house.situation.loading || house.situation.garden.loading) {
         return null;
     }
     const {
         current,
-        devices: [{ state, unit, report }],
+        devices: [device],
+        garden: {
+            beds: [bed],
+        },
     } = house.situation;
+    const lang = hostLanguage();
     const text = !current
         ? translate('house_setup_reports_nothing')
-        : typeof state === 'number'
-          ? translate('house_setup_reports', [state.toLocaleString(hostLanguage()), unit].filter(Boolean).join(' '))
-          : state !== undefined
-            ? translate('house_setup_reports', translate(STATE_LABELS[state]))
-            : report
-              ? translate('house_setup_reports_unassigned', String(report.val))
-              : translate('house_setup_reports_nothing');
+        : device
+          ? deviceText(device, lang)
+          : soilText(bed.soil, lang);
     return (
         <Typography
             variant="body2"
@@ -51,8 +77,8 @@ function ReportedText(): ReactElement | null {
 export interface ReportedNowProps {
     /** The host's connection; it is only read over. */
     readonly connection: Connection;
-    /** The device as it stands in the working copy; it has a data point. */
-    readonly device: HouseDevice;
+    /** The device as it stands in the working copy, one of the house or a Beet; it has a data point. */
+    readonly device: Exclude<ListedDevice, { kind: 'mower' | 'barrel' }>;
 }
 
 /**

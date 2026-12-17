@@ -17,11 +17,14 @@ import {
     type DeviceKind,
     type DeviceList,
     type HouseDevice,
+    type HouseKind,
     type HouseRoom,
     type HouseWeather,
+    type ListedDevice,
     type LockCommand,
     type LockDevice,
 } from '../deviceList';
+import { GARDEN_KINDS, TOO_LONG_MINUTES, WATERING_MINUTES } from '../gardenDevices';
 
 /** The house nobody has set up yet. */
 export const EMPTY_HOUSE: DeviceList = {
@@ -34,8 +37,14 @@ export const EMPTY_HOUSE: DeviceList = {
     weather: { snowHours: SNOW_HOURS.standard },
 };
 
-/** The Gerätearten in the order they are named and offered. */
-export const DEVICE_KINDS: readonly DeviceKind[] = ['light', 'window', 'smoke', 'lock', 'temperature'];
+/** The Gerätearten of the house in the order they are named; those the search knows. */
+export const HOUSE_KINDS: readonly HouseKind[] = ['light', 'window', 'smoke', 'lock', 'temperature'];
+
+/** All Gerätearten in the order they are named. */
+export const DEVICE_KINDS: readonly DeviceKind[] = [...HOUSE_KINDS, ...GARDEN_KINDS];
+
+/** Those that can be added by hand: the window has the fields to bind them. */
+export const ADDED_KINDS: readonly DeviceKind[] = [...HOUSE_KINDS, 'bed'];
 
 /** A room of ioBroker. */
 export interface OfferedRoom {
@@ -48,7 +57,7 @@ export interface OfferedRoom {
 export interface RoomEntry {
     /** The room; `undefined` for the devices whose room the list does not have. */
     readonly room: HouseRoom | undefined;
-    readonly devices: readonly HouseDevice[];
+    readonly devices: readonly ListedDevice[];
     /** Whether the list has the room; one of ioBroker's that it has not is only offered. */
     readonly listed: boolean;
 }
@@ -143,10 +152,23 @@ function freeName(list: DeviceList, name: string): string {
  * @param device - The device; its name is numbered where the house has it already.
  * @returns The new list.
  */
-export const withNewDevice = (list: DeviceList, room: HouseRoom, device: HouseDevice): DeviceList => ({
+export const withNewDevice = (list: DeviceList, room: HouseRoom, device: ListedDevice): DeviceList => ({
     ...housing(list, room),
     devices: [...list.devices, { ...device, room: room.id, name: freeName(list, device.name) }],
 });
+
+/** A device without a data point. */
+function newDevice(kind: DeviceKind, base: { id: string; room: string; name: string }): ListedDevice {
+    switch (kind) {
+        case 'bed':
+            return { ...base, kind, minutes: WATERING_MINUTES.standard, tooLongAfter: TOO_LONG_MINUTES.standard };
+        case 'mower':
+        case 'barrel':
+            return { ...base, kind };
+        default:
+            return { ...base, kind, oid: '' };
+    }
+}
 
 /**
  * The list with a new device, still without a data point.
@@ -164,7 +186,7 @@ export const withDevice = (
     room: HouseRoom,
     kind: DeviceKind,
     { id, name }: { readonly id: string; readonly name: string },
-): DeviceList => withNewDevice(list, room, { id, room: room.id, name, kind, oid: '' });
+): DeviceList => withNewDevice(list, room, newDevice(kind, { id, room: room.id, name }));
 
 /**
  * The list with one device changed.
@@ -177,7 +199,7 @@ export const withDevice = (
 export const withDeviceChanged = (
     list: DeviceList,
     id: string,
-    change: (device: HouseDevice) => HouseDevice,
+    change: (device: ListedDevice) => ListedDevice,
 ): DeviceList => ({ ...list, devices: list.devices.map(device => (device.id === id ? change(device) : device)) });
 
 /**

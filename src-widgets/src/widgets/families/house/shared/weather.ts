@@ -24,7 +24,7 @@ import {
     type SnowDepthUnit,
     type WeatherState,
 } from './deviceList';
-import { readState, type DeviceReport, type DeviceReports } from './houseSituation';
+import { readState, type DeviceReport, type DeviceReports } from './deviceReports';
 
 /** What a data point of the weather says. */
 export type Told<T> =

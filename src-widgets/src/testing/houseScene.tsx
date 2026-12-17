@@ -22,7 +22,7 @@ import { Theme } from '@iobroker/gui-components';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 import { InjectedContentBoxContext, type ContentBox } from '@/core/widget/useContentBox';
-import { HOUSE_STATE_ID, type DeviceList } from '@/widgets/families/house/shared/deviceList';
+import { DEVICE_LIST_VERSION, HOUSE_STATE_ID, type DeviceList } from '@/widgets/families/house/shared/deviceList';
 import { StoredHouse } from '@/widgets/families/house/shared/House';
 import type { HouseConnection } from '@/widgets/families/house/shared/houseWatch';
 import { installInertResizeObserver } from './collectionScene';
@@ -38,7 +38,7 @@ export const DEMO_SINCE = Date.UTC(2026, 10, 3, 20, 15);
 
 /** An invented house: three rooms, each Geräteart once or more. */
 export const DEMO_HOUSE: DeviceList = {
-    version: 1,
+    version: DEVICE_LIST_VERSION,
     building: 'house',
     emergencyNumber: '112',
     unlockAllowed: false,
@@ -112,6 +112,8 @@ export const DEMO_VALUES: Readonly<Record<string, ioBroker.StateValue>> = {
     'demo.0.sensor': 20.5,
 };
 
+/** A version of the device list only a later adapter writes. */
+export const NEWER_VERSION = DEVICE_LIST_VERSION + 1;
 /** What the objects of its devices say; the lock's names its values, so it may be operated. */
 export const DEMO_OBJECTS: Readonly<Record<string, Record<string, unknown>>> = {
     'demo.0.lock': { type: 'string', states: { LOCKED: 'LOCKED', UNLOCKED: 'UNLOCKED' } },

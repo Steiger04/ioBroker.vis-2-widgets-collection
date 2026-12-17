@@ -138,7 +138,7 @@ export function traceTile(house: House, lanes: readonly Lane[] | undefined, now:
     if (says === 'smoke') {
         return { value: translate('house_rauch'), line, alarm: true };
     }
-    if (house.kind !== 'list' || !house.situation.current || !house.list.devices.length || !lanes) {
+    if (house.kind !== 'list' || !house.situation.current || !house.situation.devices.length || !lanes) {
         return { value: UNKNOWN, line: says === 'unknown' ? line : { text: translate('house_wird_gelesen') } };
     }
     if (!lanes.length) {

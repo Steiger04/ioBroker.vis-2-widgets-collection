@@ -115,7 +115,7 @@ const unknown = (text: string, message?: Hint['message']): HouseBrief => ({
 function briefOf(house: Extract<House, { kind: 'list' }>, lang: string): HouseBrief {
     const { list, situation } = house;
     const { smoke, current, open, counts, unreadable, unconfirmed, incomplete, loading, calm } = situation;
-    if (!list.devices.length && !incomplete) {
+    if (!situation.devices.length && !incomplete) {
         return unknown(translate('house_nicht_eingerichtet'));
     }
     if (smoke.length) {

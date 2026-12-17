@@ -19,13 +19,21 @@
  * Stored in user installations from the first release on: keys and values stay. Pure.
  */
 import { isRecord, OBJECT_BLOB, readUsableJson } from '@/core/util/usableJson';
-import { readValueMapping, type MappingShape, type ValueMapping } from '@/widgets/families/shared/valueMapping';
+import { readValueMapping, type ValueMapping } from '@/widgets/families/shared/valueMapping';
+import { GARDEN_KINDS, gardenPointsOf, readGardenDevice, type GardenDevice } from './gardenDevices';
+import { given, oidOf, shapeOf, textOf } from './storedParts';
 
 /** The id of the data point with the device list; the adapter creates it (`io-package.json`). */
 export const HOUSE_STATE_ID = 'vis-2-widgets-collection.0.house';
 
-/** The version this code writes and knows. */
-export const DEVICE_LIST_VERSION = 1;
+/**
+ * The version this code writes and knows.
+ *
+ * @remarks
+ * 2 since there are garden devices. Version 1 has none, and code that knows only that one would leave them out when
+ * storing; it never writes over a list with a higher version. A list of version 1 reads whole.
+ */
+export const DEVICE_LIST_VERSION = 2;
 
 /** The Bauformen the house can be drawn in, the default first. */
 export const BUILDINGS = ['house', 'bungalow', 'flat'] as const;
@@ -145,22 +153,38 @@ export interface TemperatureDevice extends DeviceBase {
     readonly kind: 'temperature';
 }
 
-/** A device of the house. */
+/** A device of the house: one data point reports it. */
 export type HouseDevice = LightDevice | WindowDevice | SmokeDevice | LockDevice | TemperatureDevice;
 
+/** A device of the list: of the house or of the garden. */
+export type ListedDevice = HouseDevice | GardenDevice;
+
 /**
- * The data points of a device: the one that reports it, and for a lock the one that takes its commands.
+ * Whether a device is one of the garden: it has no data point that speaks for all of it.
  *
  * @param device - The device.
- * @returns Their ids; that of a device without a data point is empty.
+ * @returns Whether it is.
  */
-export const pointsOf = (device: HouseDevice): readonly string[] => [
-    device.oid,
-    ...(device.kind === 'lock' && device.command ? [device.command.oid] : []),
-];
+export const isGardenDevice = (device: ListedDevice): device is GardenDevice =>
+    (GARDEN_KINDS as readonly string[]).includes(device.kind);
+
+/**
+ * The data points of a device: the one that reports it, and for a lock the one that takes its commands; those of a
+ * garden device.
+ *
+ * @param device - The device.
+ * @returns Their ids; none for a device without a data point.
+ */
+export const pointsOf = (device: ListedDevice): readonly string[] =>
+    isGardenDevice(device)
+        ? gardenPointsOf(device)
+        : [device.oid, device.kind === 'lock' && device.command ? device.command.oid : ''].filter(Boolean);
+
+/** A Geräteart of the house. */
+export type HouseKind = HouseDevice['kind'];
 
 /** A Geräteart. */
-export type DeviceKind = HouseDevice['kind'];
+export type DeviceKind = ListedDevice['kind'];
 
 /** The data points around the weather. */
 export interface HouseWeather {
@@ -184,8 +208,10 @@ export interface DeviceList {
     /** Whether a widget may unlock the front door (always after asking). */
     readonly unlockAllowed: boolean;
     readonly rooms: readonly HouseRoom[];
-    readonly devices: readonly HouseDevice[];
+    readonly devices: readonly ListedDevice[];
     readonly weather: HouseWeather;
+    /** Whether the water of the garden is turned off for the winter; only the user says so. */
+    readonly winterBreak?: true;
 }
 
 /** What the stored value reads as. */
@@ -202,22 +228,6 @@ export type DeviceListReading =
           /** How many entries were unusable and left out. */
           readonly dropped: number;
       };
-
-/** A stored text without the space around it; anything else reads as empty. */
-const textOf = (stored: unknown): string => (typeof stored === 'string' ? stored.trim() : '');
-
-/** The id of a data point; a pattern names many and reads as none. */
-const oidOf = (stored: unknown): string => {
-    const oid = textOf(stored);
-    return oid.includes('*') ? '' : oid;
-};
-
-/** The key with its value where there is one. */
-const given = <K extends string, V>(key: K, value: V | undefined | ''): Partial<Record<K, V>> =>
-    value === undefined || value === '' ? {} : ({ [key]: value } as Partial<Record<K, V>>);
-
-/** The shape of the Wertezuordnung of neutral states. */
-const shapeOf = <Key extends string>(keys: readonly Key[]): MappingShape<Key> => ({ keys, additions: [] });
 
 /** Reads a room; `undefined` without an id. */
 function readRoom(stored: unknown): HouseRoom | undefined {
@@ -246,17 +256,17 @@ function readLockCommand(stored: unknown): LockCommand | undefined {
 }
 
 /** Reads a device; `undefined` without an id or of an unknown Geräteart. */
-function readDevice(stored: unknown): HouseDevice | undefined {
+function readDevice(stored: unknown): ListedDevice | undefined {
     if (!isRecord(stored) || !textOf(stored.id)) {
         return undefined;
     }
     const { kind, mapping } = stored;
-    const base = {
-        id: textOf(stored.id),
-        room: textOf(stored.room),
-        name: textOf(stored.name),
-        oid: oidOf(stored.oid),
-    };
+    const entry = { id: textOf(stored.id), room: textOf(stored.room), name: textOf(stored.name) };
+    const gardenKind = GARDEN_KINDS.find(one => one === kind);
+    if (gardenKind) {
+        return readGardenDevice(gardenKind, entry, stored);
+    }
+    const base = { ...entry, oid: oidOf(stored.oid) };
     switch (kind) {
         case 'light':
             return {
@@ -367,6 +377,7 @@ export function readDeviceList(stored: unknown): DeviceListReading {
             rooms: rooms.entries,
             devices: devices.entries,
             weather: readWeather(parsed.weather),
+            ...(parsed.winterBreak === true ? { winterBreak: true as const } : {}),
         },
         newer: version > DEVICE_LIST_VERSION,
         dropped: rooms.dropped + devices.dropped,

@@ -21,7 +21,7 @@
  * Reads only. No React.
  */
 import { HOUSE_STATE_ID, readDeviceList, type DeviceListReading } from './deviceList';
-import type { DeviceReport, DeviceReports } from './houseSituation';
+import type { DeviceReport, DeviceReports } from './deviceReports';
 
 import type { Connection } from '@iobroker/gui-components';
 

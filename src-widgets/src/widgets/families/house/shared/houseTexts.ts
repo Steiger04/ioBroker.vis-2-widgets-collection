@@ -103,10 +103,10 @@ export function houseTexts(house: House, lang: string): HouseTexts {
         case 'missing':
             return { ...shared, ...notSetUp() };
         case 'list': {
-            const { list, situation } = house;
+            const { situation } = house;
             return {
                 ...shared,
-                ...(list.devices.length || situation.incomplete ? situationTexts(situation, lang) : notSetUp()),
+                ...(situation.devices.length || situation.incomplete ? situationTexts(situation, lang) : notSetUp()),
             };
         }
     }

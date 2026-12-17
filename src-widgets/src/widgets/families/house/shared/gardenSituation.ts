@@ -1,0 +1,168 @@
+/**
+ * The Lage of the garden (ADR-0147): what the garden devices of the list really report — the one place it is worked
+ * out, a part of the Lage des Hauses (`houseSituation`).
+ *
+ * @module widgets/families/house/shared/gardenSituation
+ * @remarks
+ * Guard rail „no false reassurance“: what is not known is no good state. The soil of a Beet is told apart where a widget
+ * has to say something else: a number, only dry or not, not readable, not answered yet, not measured at all, and a Beet
+ * without any data point. A number is judged only by what fits it: the default threshold is one of percent, and a raw
+ * value of a sensor stays a number nobody judges until the user says below which it is dry.
+ *
+ * Pure.
+ */
+import optionalNumber from '@/core/util/optionalNumber';
+import { neutralOfDeviceValue } from '@/widgets/families/shared/valueMapping';
+import type { HouseRoom } from './deviceList';
+import { readState, type DeviceReports } from './deviceReports';
+import { GARDEN_STATES, gardenPointsOf, type BedDevice, type GardenDevice } from './gardenDevices';
+
+/** Below which moisture a Beet is dry while the user has said nothing else (%). */
+export const DRY_BELOW_PERCENT = 20;
+
+/** The unit of a percentage, as the objects of data points name it. */
+export const PERCENT = '%';
+
+/** What is known of the soil of a Beet. */
+export type Soil =
+    | {
+          readonly kind: 'number';
+          readonly value: number;
+          /** The unit of {@link value}; empty without one. */
+          readonly unit: string;
+          /** Whether it is dry; missing where there is no threshold to go by. */
+          readonly dry?: boolean;
+          readonly since?: number;
+      }
+    /** The data point only says whether it is dry. */
+    | { readonly kind: 'rated'; readonly dry: boolean; readonly since?: number }
+    /** It reports nothing readable; `value` is what it says instead, where nobody has assigned it. */
+    | { readonly kind: 'unreadable'; readonly value?: ioBroker.StateValue }
+    /** It has not answered yet. */
+    | { readonly kind: 'pending' }
+    /** The Beet has data points, but none for its moisture. */
+    | { readonly kind: 'unmeasured' }
+    /** The Beet has no data point at all. */
+    | { readonly kind: 'unbound' };
+
+/** A Beet in the Lage of the garden. */
+export interface BedSituation {
+    readonly device: BedDevice;
+    /** Its room; `undefined` when the list does not have it. */
+    readonly room: HouseRoom | undefined;
+    readonly soil: Soil;
+}
+
+/** The Lage of the garden. */
+export interface GardenSituation {
+    /** How many garden devices the list has, those that are not shown yet too. */
+    readonly total: number;
+    /** The Beete, in the order of the list. */
+    readonly beds: readonly BedSituation[];
+    /** Whether a data point that is shown has not answered yet. */
+    readonly loading: boolean;
+    /** Whether all is well, as every Beet that is measured has said: at least one is, and none is in doubt. */
+    readonly good: boolean;
+}
+
+/**
+ * Whether the soil of a Beet is known to be dry.
+ *
+ * @param bed - The Beet.
+ * @param bed.soil - Its soil.
+ * @returns Whether it is.
+ */
+export const isDry = ({ soil }: Pick<BedSituation, 'soil'>): boolean => 'dry' in soil && soil.dry === true;
+
+/**
+ * Whether the soil of a Beet is known to be moist enough.
+ *
+ * @param bed - The Beet.
+ * @param bed.soil - Its soil.
+ * @returns Whether it is.
+ */
+export const isMoist = ({ soil }: Pick<BedSituation, 'soil'>): boolean => 'dry' in soil && soil.dry === false;
+
+/**
+ * Below which number the soil of a Beet is dry.
+ *
+ * @param bed - The Beet.
+ * @param bed.moisture - Its moisture.
+ * @param unit - The unit of the number.
+ * @returns The threshold; `undefined` where there is none to go by.
+ */
+export const dryBelowOf = ({ moisture }: Pick<BedDevice, 'moisture'>, unit: string): number | undefined =>
+    moisture?.dryBelow ?? (unit === PERCENT ? DRY_BELOW_PERCENT : undefined);
+
+/** What is known of the soil of a Beet. */
+function soilOf(bed: BedDevice, reports: DeviceReports): Soil {
+    const { moisture } = bed;
+    if (!moisture) {
+        return { kind: gardenPointsOf(bed).length ? 'unmeasured' : 'unbound' };
+    }
+    const report = reports[moisture.oid];
+    if (!report) {
+        return { kind: 'pending' };
+    }
+    const point = readState(moisture.oid, report.state);
+    if (!report.exists || point.kind !== 'reported') {
+        return { kind: 'unreadable' };
+    }
+    const since = point.lc === undefined ? {} : { since: point.lc };
+    if (moisture.mapping) {
+        const rated = neutralOfDeviceValue(moisture.mapping, GARDEN_STATES.moisture, point.value);
+        return rated ? { kind: 'rated', dry: rated === 'dry', ...since } : { kind: 'unreadable', value: point.value };
+    }
+    const value = optionalNumber(point.value);
+    const unit = report.unit?.trim() ?? '';
+    if (value === undefined || (unit === PERCENT && (value < 0 || value > 100))) {
+        return { kind: 'unreadable' };
+    }
+    const below = dryBelowOf(bed, unit);
+    return { kind: 'number', value, unit, ...(below === undefined ? {} : { dry: value < below }), ...since };
+}
+
+/**
+ * Works out the Lage of the garden.
+ *
+ * @param devices - The garden devices of the list.
+ * @param rooms - The rooms of the list by their id.
+ * @param reports - What the data points have answered so far.
+ * @param known - What is known of the list and its answers.
+ * @param known.current - Whether the answers are of now.
+ * @param known.incomplete - Whether the list is known only in part.
+ * @returns The Lage.
+ */
+export function gardenSituation(
+    devices: readonly GardenDevice[],
+    rooms: ReadonlyMap<string, HouseRoom>,
+    reports: DeviceReports,
+    { current, incomplete }: { readonly current: boolean; readonly incomplete: boolean },
+): GardenSituation {
+    const beds = devices
+        .filter(device => device.kind === 'bed')
+        .map((device): BedSituation => ({ device, room: rooms.get(device.room), soil: soilOf(device, reports) }));
+    return {
+        total: devices.length,
+        beds,
+        loading: beds.some(({ soil }) => soil.kind === 'pending'),
+        good:
+            current &&
+            !incomplete &&
+            beds.some(isMoist) &&
+            beds.every(bed => isMoist(bed) || bed.soil.kind === 'unmeasured'),
+    };
+}
+
+/** How urgent a Beet is: the lower, the sooner it is shown. */
+const urgencyOf = (bed: BedSituation): number =>
+    isDry(bed) ? 0 : isMoist(bed) || bed.soil.kind === 'unmeasured' ? 2 : 1;
+
+/**
+ * The Beete with the urgent ones first: dry, then those nobody knows about, then the others.
+ *
+ * @param beds - The Beete.
+ * @returns They, each group in the order it came in.
+ */
+export const urgentFirst = (beds: readonly BedSituation[]): readonly BedSituation[] =>
+    [...beds].sort((one, other) => urgencyOf(one) - urgencyOf(other));

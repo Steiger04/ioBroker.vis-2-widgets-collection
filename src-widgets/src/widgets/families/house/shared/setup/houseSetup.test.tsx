@@ -25,7 +25,14 @@ vi.mock('@iobroker/gui-components', async importOriginal => ({
     },
 }));
 
-import { DEMO_HOUSE, mountHouseField, mountHouseWidget, settled, type HouseServer } from '@/testing/houseScene';
+import {
+    DEMO_HOUSE,
+    mountHouseField,
+    mountHouseWidget,
+    settled,
+    type HouseServer,
+    NEWER_VERSION,
+} from '@/testing/houseScene';
 import { alerts, button, dialog, open, press, pressable, storedIn, turn, type } from '@/testing/houseSetupScene';
 import { speak } from '@/testing/hostLanguage';
 import HouseOverviewCollectionWidget from '@/widgets/families/house/HouseOverviewCollectionWidget/HouseOverviewCollectionWidget';
@@ -695,7 +702,7 @@ describe('a list stored elsewhere while the window is open', () => {
         await press('Building');
         await turn('Allow unlocking');
 
-        await server.store({ ...DEMO_HOUSE, version: 2 });
+        await server.store({ ...DEMO_HOUSE, version: NEWER_VERSION });
 
         expect(alerts().join()).toContain('comes from a newer version of the adapter');
         expect(pressable('Overwrite')).toBeUndefined();
@@ -751,7 +758,7 @@ describe('a list that cannot be stored or read', () => {
     });
 
     it('of a newer version is shown, not changed', async () => {
-        await open({ list: { ...DEMO_HOUSE, version: 2 } });
+        await open({ list: { ...DEMO_HOUSE, version: NEWER_VERSION } });
 
         expect(alerts().join()).toContain('comes from a newer version of the adapter');
         expect(pressable('Rooms and devices')).toBeUndefined();

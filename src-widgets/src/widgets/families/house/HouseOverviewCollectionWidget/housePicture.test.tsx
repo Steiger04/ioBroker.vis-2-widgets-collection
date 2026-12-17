@@ -6,7 +6,7 @@ import { createTheme } from '@mui/material';
 import { act, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DEMO_HOUSE, HouseServer, mountHouseWidget, type HouseScene } from '@/testing/houseScene';
+import { DEMO_HOUSE, HouseServer, mountHouseWidget, type HouseScene, NEWER_VERSION } from '@/testing/houseScene';
 import { contrastOrThrow } from '@/testing/contrastOracle';
 import { ruleValue } from '@/testing/cssRules';
 import { speak } from '@/testing/hostLanguage';
@@ -156,7 +156,7 @@ describe('what a room says', () => {
 
     it('nothing good while the device list has gaps: what is missing may stand there', async () => {
         const { says, door } = await show({
-            list: { ...PLACED, version: 2 } as DeviceList,
+            list: { ...PLACED, version: NEWER_VERSION } as DeviceList,
             values: { 'demo.0.reading': 35 },
         });
 

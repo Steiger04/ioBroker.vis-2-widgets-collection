@@ -12,6 +12,7 @@ import {
     withUncheckedLock,
     type HouseScene,
     type HouseServer,
+    NEWER_VERSION,
 } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import type { DeviceList } from '@/widgets/families/house/shared/deviceList';
@@ -243,7 +244,7 @@ describe('the button „All off“', () => {
             },
             'All off',
         ],
-        ['part of the list is not understood', { list: { ...HOUSE, version: 2 } }, 'All off'],
+        ['part of the list is not understood', { list: { ...HOUSE, version: NEWER_VERSION } }, 'All off'],
         ['there is no list', { list: null }, 'All off'],
     ])('does nothing while %s, and says so', async (_case, scene, label) => {
         const { button, tap, written } = await show(scene);

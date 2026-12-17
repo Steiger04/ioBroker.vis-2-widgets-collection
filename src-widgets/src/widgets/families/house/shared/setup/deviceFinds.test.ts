@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DeviceList, HouseDevice } from '../deviceList';
+import { pointsOf, type DeviceList, type HouseDevice } from '../deviceList';
 import { findsView, firstChoice, type DeviceFind, type FindsView, type SearchResult } from './deviceFinds';
 import { EMPTY_HOUSE } from './houseDraft';
 
@@ -75,7 +75,7 @@ describe('a first search', () => {
         const result = resultOf({ ...HATCH, room: ATTIC.id }, lamp('c'));
         const { list } = viewOf(result, EMPTY_HOUSE, { ticked: new Set([HATCH.oid, 'demo.0.c.on']), rooms: {} });
 
-        expect(list.devices.map(({ oid }) => oid)).toEqual([HATCH.oid]);
+        expect(list.devices.flatMap(pointsOf)).toEqual([HATCH.oid]);
         expect(list.devices[0]).not.toHaveProperty('mapping');
     });
 

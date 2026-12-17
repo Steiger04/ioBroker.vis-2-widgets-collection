@@ -176,7 +176,7 @@ function ofHouse(
             tile: { value: translate('house_rauch'), line: brief, alarm: true },
         };
     }
-    if (situation?.current && house.kind === 'list' && (house.list.devices.length || situation.incomplete)) {
+    if (situation?.current && house.kind === 'list' && (house.situation.devices.length || situation.incomplete)) {
         return undefined;
     }
     const chip: KartenkopfChip | undefined = brief.message && { text: brief.text, tone: 'hinweis' };

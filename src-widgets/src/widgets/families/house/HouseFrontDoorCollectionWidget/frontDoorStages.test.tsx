@@ -6,7 +6,14 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
-import { DEMO_HOUSE, mountHouseWidget, settled, type HouseScene, type MountedHouseWidget } from '@/testing/houseScene';
+import {
+    DEMO_HOUSE,
+    mountHouseWidget,
+    settled,
+    type HouseScene,
+    type MountedHouseWidget,
+    NEWER_VERSION,
+} from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 
 import HouseFrontDoorCollectionWidget from './HouseFrontDoorCollectionWidget';
@@ -46,7 +53,7 @@ describe('Einfach', () => {
     });
 
     it('says that something is not known', async () => {
-        const { container } = await mount({ box: EINFACH, list: { ...DEMO_HOUSE, version: 2 } });
+        const { container } = await mount({ box: EINFACH, list: { ...DEMO_HOUSE, version: NEWER_VERSION } });
 
         expect(textOf(container, '[data-house-farewell-text]')).toBe('1 window · Front door · 1 light · Incomplete');
     });

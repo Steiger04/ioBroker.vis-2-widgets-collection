@@ -12,6 +12,7 @@ import {
     type HouseScene,
     type HouseServer,
     type MountedHouseWidget,
+    NEWER_VERSION,
 } from '@/testing/houseScene';
 import { setDeviceClock } from '@/testing/deviceClock';
 import { speak } from '@/testing/hostLanguage';
@@ -95,7 +96,7 @@ describe('the lanes of the last 24 hours', () => {
     });
 
     it('claim nothing good aloud on a device list with gaps', async () => {
-        const { container } = await mount({ before: aDay, list: { ...DEMO_HOUSE, version: 2 } });
+        const { container } = await mount({ before: aDay, list: { ...DEMO_HOUSE, version: NEWER_VERSION } });
 
         expect(read(container)).toEqual([
             'Galley: Light on 2:40 AM–6:40 AM. Window: Incomplete',
