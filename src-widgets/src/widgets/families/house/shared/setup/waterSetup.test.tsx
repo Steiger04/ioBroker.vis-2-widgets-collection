@@ -115,6 +115,33 @@ describe('the valve of a Beet', () => {
     });
 });
 
+describe('from when on water runs too long', () => {
+    const TOO_LONG = 'Runs too long after (minutes)';
+
+    it('is asked where there is a valve, and stored with the Beet', async () => {
+        const { server } = await openBed();
+        expect(herbs()).not.toContain(TOO_LONG);
+        await bind('Valve', VALVE);
+        type(TOO_LONG, '90');
+        await settled();
+        await press('Apply');
+        expect(bedOf(server).tooLongAfter).toBe(90);
+    });
+
+    it('is warned of where the Beet itself is watered for as long', async () => {
+        await openBed({
+            valve: REPORTING,
+            start: { ...BY_DURATION, ends: 'confirmed' },
+            minutes: 30,
+            tooLongAfter: 31,
+        });
+        expect(group('Valve').textContent).not.toContain('is watered for');
+        type(TOO_LONG, '30');
+        await settled();
+        expect(group('Valve').textContent).toContain('This bed is watered for 30 min');
+    });
+});
+
 describe('what waters a Beet', () => {
     it('is no safe end by its duration alone: that has to be confirmed', async () => {
         const { server } = await openBed({ valve: REPORTING });
