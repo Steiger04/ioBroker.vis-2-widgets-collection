@@ -90,13 +90,25 @@ describe('several devices make one picture of a room', () => {
     });
 
     it('says nothing of a Geräteart the room has no device of', () => {
-        expect(galleyOf([lamp('a')], { a: true })).toEqual({ light: 'on', unreadable: 0, devices: 1 });
+        expect(galleyOf([lamp('a')], { a: true })).toEqual({
+            light: 'on',
+            hasLamp: true,
+            unreadable: 0,
+            devices: 1,
+        });
+    });
+
+    it('knows of a lamp whatever it reports', () => {
+        expect(galleyOf([lamp('a')], { a: null })).toMatchObject({ hasLamp: true });
+        expect(galleyOf([lamp('a')], { a: true }, false)).toMatchObject({ hasLamp: true });
+        expect(galleyOf([sash('a')], { a: 0 })).not.toHaveProperty('hasLamp');
     });
 });
 
 describe('no false reassurance', () => {
     it('does not call a room closed or dark while one of its devices is not readable', () => {
         expect(galleyOf([sash('a'), sash('b'), lamp('c'), lamp('d')], { a: 0, b: null, c: false, d: null })).toEqual({
+            hasLamp: true,
             unreadable: 2,
             devices: 4,
         });
@@ -107,15 +119,20 @@ describe('no false reassurance', () => {
     });
 
     it('says nothing of one that has not answered yet', () => {
-        expect(galleyOf([lamp('a'), lamp('b')], { a: false })).toEqual({ unreadable: 0, devices: 2 });
+        expect(galleyOf([lamp('a'), lamp('b')], { a: false })).toEqual({ hasLamp: true, unreadable: 0, devices: 2 });
     });
 
     it('takes back everything but smoke without a connection', () => {
         const devices = [lamp('a'), sash('b'), detector('c')];
 
-        expect(galleyOf(devices, { a: false, b: 0, c: false }, false)).toEqual({ unreadable: 0, devices: 3 });
+        expect(galleyOf(devices, { a: false, b: 0, c: false }, false)).toEqual({
+            hasLamp: true,
+            unreadable: 0,
+            devices: 3,
+        });
         expect(galleyOf(devices, { a: false, b: 0, c: true }, false)).toEqual({
             smoke: 'smoke',
+            hasLamp: true,
             unreadable: 0,
             devices: 3,
         });

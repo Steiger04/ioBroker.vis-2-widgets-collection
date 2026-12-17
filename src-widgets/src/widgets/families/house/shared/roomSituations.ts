@@ -20,6 +20,8 @@ export interface RoomSituation {
     readonly staying?: readonly string[];
     readonly window?: DeviceStateOf<'window'>;
     readonly smoke?: DeviceStateOf<'smoke'>;
+    /** Whether it has a lamp, whatever that reports: a place outside is drawn with one only then. */
+    readonly hasLamp?: true;
     /** How many of its devices report nothing readable. */
     readonly unreadable: number;
     /** How many of its lamps are off on nobody's word but the command. */
@@ -100,6 +102,7 @@ export function roomSituations({
             ...(light === 'on' && isStaying && { staying: burning.map(({ device }) => device.name) }),
             ...(window && { window }),
             ...(smoke && { smoke }),
+            ...(all.some(({ device }) => device.kind === 'light') && { hasLamp: true }),
             unreadable: current ? all.filter(({ state, pending }) => state === undefined && !pending).length : 0,
             ...(doubtful && { unconfirmed: doubtful }),
             ...(current && incomplete && { incomplete }),

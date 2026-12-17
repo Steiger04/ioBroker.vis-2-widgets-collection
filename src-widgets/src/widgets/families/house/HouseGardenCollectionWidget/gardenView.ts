@@ -46,7 +46,6 @@ export interface OutdoorRoom {
     readonly room: HouseRoom;
     /** What its devices say; none without a device. */
     readonly state: RoomSituation | undefined;
-    readonly hasLamp: boolean;
     /** The room as it is read aloud. */
     readonly says: string;
 }
@@ -157,9 +156,6 @@ export function outdoorRoomsOf({ list, situation }: ListedHouse, lang: string): 
                       place: id,
                       room,
                       state,
-                      hasLamp: situation.devices.some(
-                          ({ device }) => device.kind === 'light' && device.room === room.id,
-                      ),
                       says: roomText(room.name, state, lang, true),
                   },
               ]

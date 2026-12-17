@@ -114,9 +114,6 @@ const windowOf = (house: House, { room, state, garden }: RoomView): ReactElement
             building={house.list.building}
             state={state}
             garden={garden}
-            hasLamp={house.situation.devices.some(
-                ({ device, room: its }) => device.kind === 'light' && its?.id === room.id,
-            )}
             current={house.situation.current}
         />
     ) : undefined;
