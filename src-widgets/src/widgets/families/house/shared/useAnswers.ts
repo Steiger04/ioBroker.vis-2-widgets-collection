@@ -8,8 +8,14 @@
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
-import type { HouseOperator } from './houseOperator';
 import { isSameAnswer, watchDevices, type DeviceAnswers, type DeviceWatch, type HouseConnection } from './houseWatch';
+
+/** Who hears every answer at once, and may need them a little longer than the widget. */
+export interface HearsAnswers {
+    readonly takeAnswers: (answers: DeviceAnswers) => void;
+    /** Ends with the widget; `last` is called once no answer is needed any more. */
+    readonly end: (last: () => void) => void;
+}
 
 /** Nothing has answered yet. */
 const NO_ANSWERS: DeviceAnswers = { reports: {}, current: true };
@@ -25,7 +31,7 @@ const NO_ANSWERS: DeviceAnswers = { reports: {}, current: true };
 export function useAnswers(
     connection: HouseConnection,
     oids: readonly (string | undefined)[],
-    operator?: RefObject<HouseOperator | null>,
+    operator?: RefObject<HearsAnswers | null>,
 ): DeviceAnswers {
     const [answers, setAnswers] = useState(NO_ANSWERS);
     const watch = useRef<DeviceWatch | null>(null);

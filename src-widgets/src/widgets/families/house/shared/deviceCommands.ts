@@ -17,6 +17,9 @@
  * Both hold for the data point that reports it and for the one that takes its commands, where it has one of its own:
  * then only that one is written. A value that opens the latch is written for nothing.
  *
+ * A „lamp“ on a data point of the garden is no lamp: „Alles aus“ would close a valve, undoing it would open one without
+ * an end.
+ *
  * Pure; nothing is written here.
  */
 import { convertToOidType } from '@/core/state/useValueState';
@@ -188,6 +191,7 @@ export function commandOf(
     const point = commandPointOf(target);
     if (
         !device.oid ||
+        target.ofGarden ||
         !common ||
         !point.common ||
         !isWritable(point.common) ||

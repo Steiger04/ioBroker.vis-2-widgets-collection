@@ -1,5 +1,5 @@
 /**
- * What is said of the soil of a Beet, the same in every widget and in „Haus einrichten“.
+ * What is said of a garden device and of the soil of a Beet, the same in every widget and in „Haus einrichten“.
  *
  * @module widgets/families/house/shared/gardenTexts
  * @remarks
@@ -7,7 +7,26 @@
  * sensor without that unit is none of it. Pure but for the translation.
  */
 import { translate } from '@/core/util/translate';
+import type { GardenDevice, GardenKind } from './gardenDevices';
 import { PERCENT, type Soil } from './gardenSituation';
+
+/** What a garden device without a name is called. */
+const KIND_NAMES: Readonly<Record<GardenKind, string>> = {
+    bed: 'house_setup_bed',
+    mower: 'house_setup_mower',
+    barrel: 'house_setup_barrel',
+};
+
+/**
+ * What a garden device is called.
+ *
+ * @param device - The device.
+ * @param device.name - Its name.
+ * @param device.kind - Its Geräteart.
+ * @returns Its name; of one without, what it is.
+ */
+export const gardenName = ({ name, kind }: Pick<GardenDevice, 'name' | 'kind'>): string =>
+    name || translate(KIND_NAMES[kind]);
 
 /**
  * The number of the soil as it is read.

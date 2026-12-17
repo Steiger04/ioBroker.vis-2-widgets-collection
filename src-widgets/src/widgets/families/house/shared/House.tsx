@@ -25,11 +25,12 @@ import {
 } from 'react';
 
 import { pointsOf, type DeviceListReading } from './deviceList';
+import { createGardenOperator, GARDEN_IDLE, type GardenOperator } from './gardenOperator';
 import { ChoosingRooms, OperatedHouseProvider, type Vacancy } from './HouseOperation';
 import { createHouseOperator, IDLE, type DeviceWrite, type HouseOperator } from './houseOperator';
 import { houseSituation, type HouseSituation } from './houseSituation';
 import { followDeviceList, type HouseConnection, type StoredDeviceList } from './houseWatch';
-import { useAnswers } from './useAnswers';
+import { useAnswers, type HearsAnswers } from './useAnswers';
 
 /** A list that could be read, with what its devices report. */
 type ListedHouse = Extract<DeviceListReading, { kind: 'list' }> & { readonly situation: HouseSituation };
@@ -65,7 +66,7 @@ export const useHouse = (): House => useContext(HouseContext);
 function useFollowedHouse(
     connection: HouseConnection,
     list: StoredDeviceList | undefined,
-    operator?: RefObject<HouseOperator | null>,
+    operator?: RefObject<HearsAnswers | null>,
 ): House {
     const devices = list?.kind === 'list' ? list.list.devices : [];
     const answers = useAnswers(
@@ -144,7 +145,10 @@ export interface StoredHouseProps {
 export function StoredHouse({ connection, write, children }: StoredHouseProps): ReactElement {
     const [list, setList] = useState<StoredDeviceList>();
     const [state, setState] = useState(IDLE);
+    const [gardenState, setGardenState] = useState(GARDEN_IDLE);
     const operator = useRef<HouseOperator | null>(null);
+    const gardener = useRef<GardenOperator | null>(null);
+    const both = useRef<HearsAnswers | null>(null);
     const latestWrite = useRef(write);
     useEffect(() => {
         latestWrite.current = write;
@@ -152,15 +156,28 @@ export function StoredHouse({ connection, write, children }: StoredHouseProps): 
 
     // Before the devices are followed: they report to it.
     useEffect(() => {
-        const operates = createHouseOperator((id, value) => latestWrite.current(id, value), setState);
-        operator.current = operates;
+        const writes: DeviceWrite = (id, value) => latestWrite.current(id, value);
+        const house = createHouseOperator(writes, setState);
+        const garden = createGardenOperator(writes, setGardenState);
+        operator.current = house;
+        gardener.current = garden;
+        // Both need what they operate until they are through.
+        const end = (last: () => void): void => house.end(() => garden.end(last));
+        both.current = {
+            takeAnswers: next => {
+                house.takeAnswers(next);
+                garden.takeAnswers(next);
+            },
+            end,
+        };
         const stop = followDeviceList(connection, next => {
-            operates.takeList(next);
+            house.takeList(next);
+            garden.takeList(next);
             setList(next);
         });
-        return () => operates.end(stop);
+        return () => end(stop);
     }, [connection]);
-    const house = useFollowedHouse(connection, list, operator);
+    const house = useFollowedHouse(connection, list, both);
 
     return (
         <HouseContext.Provider value={house}>
@@ -168,6 +185,8 @@ export function StoredHouse({ connection, write, children }: StoredHouseProps): 
                 house={house}
                 state={state}
                 operator={operator}
+                gardenState={gardenState}
+                gardener={gardener}
             >
                 {children}
             </OperatedHouseProvider>

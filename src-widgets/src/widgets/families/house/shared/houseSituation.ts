@@ -36,6 +36,7 @@ import {
     type MappedKind,
 } from './deviceList';
 import { isOwnState, readState, type DeviceReport, type DeviceReports, type PointCommon } from './deviceReports';
+import { gardenPointsOf } from './gardenDevices';
 import { gardenSituation, type GardenSituation } from './gardenSituation';
 
 /** The neutral state of a device: one of its Geräteart, or the number of a temperature. */
@@ -60,6 +61,8 @@ export interface DeviceSituation {
     readonly report?: ioBroker.State;
     /** What its object says of the data point; missing while it can not be read. */
     readonly common?: PointCommon;
+    /** Whether a lamp is on a data point of the garden, such as a valve: only the garden operates that. */
+    readonly ofGarden?: true;
     /** What the object of a lock's command point says of it; missing while it can not be read. */
     readonly commandPoint?: PointCommon;
 }
@@ -251,9 +254,14 @@ export function houseSituation(reading: ListReading, reports: DeviceReports, cur
 function workOut(reading: ListReading, reports: DeviceReports, current: boolean): HouseSituation {
     const { list, newer, dropped } = reading;
     const rooms = new Map(list.rooms.map(room => [room.id, room]));
-    const devices = list.devices.flatMap(device =>
-        isGardenDevice(device) ? [] : [situationOfDevice(device, rooms.get(device.room), reports)],
-    );
+    const gardenPoints = new Set(list.devices.filter(isGardenDevice).flatMap(gardenPointsOf));
+    const devices = list.devices.flatMap((device): DeviceSituation[] => {
+        if (isGardenDevice(device)) {
+            return [];
+        }
+        const one = situationOfDevice(device, rooms.get(device.room), reports);
+        return [device.kind === 'light' && gardenPoints.has(device.oid) ? { ...one, ofGarden: true } : one];
+    });
     const isUnreadable = ({ state, pending }: DeviceSituation): boolean => state === undefined && !pending;
 
     const isUnconfirmed = (one: DeviceSituation): boolean =>

@@ -7,6 +7,9 @@
  */
 import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
+import type { GardenDeed } from './gardenActions';
+import type { GardenOutcome, GardenResult } from './gardenOperator';
+import { gardenName } from './gardenTexts';
 import type { Deed } from './houseActions';
 import type { Outcome } from './houseOperator';
 import type { DeviceSituation } from './houseSituation';
@@ -68,4 +71,42 @@ export function outcomeText({ deed, done, silent }: Outcome, lang: string): stri
         ...(done.length > lamps ? [doorText(deed === 'unlock' ? 'unlocked' : 'locked')] : []),
         ...(silent.length ? [silentText(silent)] : []),
     ].join('. ');
+}
+
+/** What is said of the devices of the garden that did as told. */
+const GARDEN_DONE: Readonly<Record<GardenDeed, string>> = {
+    water: 'house_wasser_laeuft_wo',
+    stop: 'house_wasser_aus_wo',
+};
+
+/** What is said of those that did not answer, and of those that could not be told. */
+const GARDEN_SILENT: Readonly<Record<GardenDeed, string>> = {
+    water: 'house_ventil_antwortet_nicht_wo',
+    stop: 'house_ventil_antwortet_nicht_wo',
+};
+const GARDEN_REFUSED: Readonly<Record<GardenDeed, string>> = {
+    water: 'house_nicht_gestartet_wo',
+    // It was to be closed and is not: what matters is the water.
+    stop: 'house_ventil_antwortet_nicht_wo',
+};
+
+/**
+ * What became of something the user had the garden do.
+ *
+ * @param outcome - The outcome.
+ * @param outcome.told - What became of each device.
+ * @returns The text: „Wasser läuft: Tomaten. Nicht gestartet: Salat“.
+ */
+export function gardenOutcomeText({ told }: GardenOutcome): string {
+    const keyOf: Readonly<Record<GardenResult, Readonly<Record<GardenDeed, string>>>> = {
+        done: GARDEN_DONE,
+        silent: GARDEN_SILENT,
+        refused: GARDEN_REFUSED,
+    };
+    const names = new Map<string, string[]>();
+    for (const { device, deed, result } of told) {
+        const key = keyOf[result][deed];
+        names.set(key, [...(names.get(key) ?? []), gardenName(device)]);
+    }
+    return [...names].map(([key, those]) => translate(key, those.join(', '))).join('. ');
 }

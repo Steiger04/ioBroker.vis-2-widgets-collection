@@ -1,0 +1,439 @@
+/**
+ * Watering and stopping (ADR-0147), over an ioBroker whose valves answer, keep silent or refuse. Guard rails: no water
+ * without a safe end, on no way, and nothing is called off before the valve has said so.
+ */
+import { act } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { DEMO_HOUSE, mountInHouse, settled, type HouseScene, type HouseServer } from '@/testing/houseScene';
+import { speak } from '@/testing/hostLanguage';
+import type { DeviceList, ListedDevice } from './deviceList';
+import type { BedDevice, WateringStart, WateringStop } from './gardenDevices';
+import { useHouseOperation, type HouseOperation } from './HouseOperation';
+
+beforeEach(() => {
+    speak('en');
+    vi.useFakeTimers();
+});
+afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+});
+
+const MINUTE = 60_000;
+
+/** A Beet whose valve takes the duration as its start and has a switch of its own to stop. */
+const bed = (id: string, part: Partial<BedDevice> = {}): BedDevice => ({
+    id,
+    room: 'yard',
+    name: id[0].toUpperCase() + id.slice(1),
+    kind: 'bed',
+    valve: { oid: `demo.0.${id}.valve`, mapping: { open: [true], closed: [false] } },
+    start: {
+        form: 'duration',
+        oid: `demo.0.${id}.run`,
+        duration: { unit: 's', written: 'number' },
+        ends: 'confirmed',
+    },
+    stop: { oid: `demo.0.${id}.halt`, value: true },
+    minutes: 15,
+    tooLongAfter: 60,
+    ...part,
+});
+const separate = (id: string, part: Partial<BedDevice> = {}): BedDevice =>
+    bed(id, {
+        start: {
+            form: 'separate',
+            oid: `demo.0.${id}.run`,
+            value: true,
+            duration: { oid: `demo.0.${id}.minutes`, unit: 'min', written: 'number' },
+            ends: 'confirmed',
+        },
+        stop: { oid: `demo.0.${id}.halt`, value: true, resetsDuration: true },
+        ...part,
+    });
+
+const listOf = (...devices: readonly ListedDevice[]): DeviceList => ({
+    ...DEMO_HOUSE,
+    devices: [...DEMO_HOUSE.devices, ...devices],
+});
+
+const pass = async (ms: number): Promise<void> => {
+    await act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+};
+const said = (): string | null | undefined => document.querySelector('[aria-live="polite"]')?.textContent;
+
+interface Operated {
+    server: HouseServer;
+    unmount: () => void;
+    now: () => HouseOperation;
+    water: (...ids: string[]) => Promise<void>;
+    stop: (...ids: string[]) => Promise<void>;
+    /** The valve of a Beet reports. */
+    valve: (id: string, value: ioBroker.StateValue) => Promise<void>;
+    written: () => string[];
+    asked: () => Record<string, string>;
+    silent: () => Record<string, string>;
+}
+
+async function operate(beds: readonly BedDevice[], scene: HouseScene & { open?: string[] } = {}): Promise<Operated> {
+    let operation: HouseOperation | undefined;
+    const Content = (): null => {
+        operation = useHouseOperation();
+        return null;
+    };
+    const { open = [], ...house } = scene;
+    const valves = Object.fromEntries(beds.map(({ id }) => [`demo.0.${id}.valve`, open.includes(id)]));
+    const { server, unmount } = await mountInHouse(<Content />, {
+        list: listOf(...beds),
+        ...house,
+        values: { ...valves, ...scene.values },
+        before: one => {
+            for (const { id } of beds) {
+                for (const part of ['run', 'halt', 'minutes']) {
+                    one.holdObject(`demo.0.${id}.${part}`, { name: part });
+                }
+            }
+            scene.before?.(one);
+        },
+    });
+    const now = (): HouseOperation => operation as HouseOperation;
+    const tap = async (does: 'water' | 'stop', ids: string[]): Promise<void> => {
+        await act(async () => {
+            now().garden(does, ids)?.run();
+            await Promise.resolve();
+        });
+        await settled();
+    };
+    return {
+        server,
+        unmount,
+        now,
+        water: (...ids) => tap('water', ids),
+        stop: (...ids) => tap('stop', ids),
+        valve: (id, value) => server.report(`demo.0.${id}.valve`, value),
+        written: () => server.writes.map(({ id, value }) => `${id.slice(7)} ${String(value)}`),
+        asked: () => Object.fromEntries(now().gardenState.asked),
+        silent: () => Object.fromEntries(now().gardenState.silent),
+    };
+}
+
+describe('no water without a safe end', () => {
+    it.each<[string, (start: WateringStart) => WateringStart]>([
+        ['the duration as the value', start => start],
+        ['a duration of its own', () => separate('herbs').start!],
+        ['opening alone', () => ({ form: 'open', oid: 'demo.0.herbs.run', value: true })],
+    ])('does not start: %s', async (_form, change) => {
+        const { ends: _ends, ...start } = change(bed('herbs').start!);
+        const { now, water, stop, written } = await operate([bed('herbs', { start: start as WateringStart })]);
+        expect(now().garden('water', ['herbs'])).toBeUndefined();
+        await water('herbs');
+        await pass(MINUTE);
+        expect(written()).toEqual([]);
+
+        await stop('herbs');
+        expect(written()).toEqual(['herbs.halt true']);
+    });
+
+    it('does not start what lost its safe end while the devices were told one after the other', async () => {
+        const beds = [bed('herbs'), bed('salad')];
+        const { server, water, written } = await operate(beds);
+        await water('herbs', 'salad');
+        expect(written()).toEqual(['herbs.run 900']);
+        const { ends: _ends, ...start } = beds[1].start!;
+        await server.store(listOf(beds[0], bed('salad', { start: start as WateringStart })));
+        await pass(5_000);
+        expect(written()).toEqual(['herbs.run 900']);
+        expect(said()).toContain('Not started: Salad');
+    });
+
+    it('does not start a valve nobody can read', async () => {
+        const { now } = await operate([bed('herbs')], { values: { 'demo.0.herbs.valve': 'stuck' } });
+        expect(now().garden('water', ['herbs'])).toBeUndefined();
+        expect(now().garden('stop', ['herbs'])).toBeDefined();
+    });
+});
+
+describe('watering', () => {
+    it('is on its way until the valve says it is open', async () => {
+        const { water, valve, asked, written } = await operate([bed('herbs')]);
+        await water('herbs');
+        expect(asked()).toEqual({ herbs: 'water' });
+        await pass(90_000);
+        expect(asked()).toEqual({ herbs: 'water' });
+        await valve('herbs', true);
+        expect(asked()).toEqual({});
+        expect(said()).toBe('Water is running: Herbs');
+        expect(written()).toEqual(['herbs.run 900']);
+    });
+
+    it('writes a duration of its own before, and does not wait for the device to confirm it', async () => {
+        const { water, written } = await operate([separate('herbs')], {
+            before: server => server.mute('demo.0.herbs.minutes'),
+        });
+        await water('herbs');
+        expect(written()).toEqual(['herbs.minutes 15']);
+        await pass(400);
+        expect(written()).toEqual(['herbs.minutes 15', 'herbs.run true']);
+    });
+
+    it.each<[string, (server: HouseServer) => void]>([
+        ['is refused', server => server.refuseWritesOf('demo.0.herbs.minutes')],
+        ['gets no answer', server => server.silenceWrites()],
+    ])('does not start when the duration %s', async (_how, before) => {
+        const { water, written, asked, silent } = await operate([separate('herbs')], { before });
+        await water('herbs');
+        await pass(10_000);
+        expect(written()).toEqual(['herbs.minutes 15']);
+        expect(asked()).toEqual({});
+        expect(silent()).toEqual({});
+        expect(said()).toBe('Not started: Herbs');
+    });
+
+    it('tells one Beet after the other, and names the one that does not answer', async () => {
+        const { water, valve, written, silent } = await operate([bed('herbs'), bed('salad'), bed('roses')]);
+        await water('herbs', 'salad', 'roses');
+        expect(written()).toEqual(['herbs.run 900']);
+        await pass(1_000);
+        expect(written()).toEqual(['herbs.run 900', 'salad.run 900', 'roses.run 900']);
+        await valve('herbs', true);
+        await valve('roses', true);
+        await pass(1_000);
+        expect(said()).toBe('Water is running: Herbs, Roses');
+        await pass(2 * MINUTE);
+        expect(silent()).toEqual({ salad: 'water' });
+        expect(said()).toBe('Salad: valve does not answer. The water may still be running.');
+    });
+
+    it('counts a tap once, and the second of a double tap is none', async () => {
+        const { now, water, stop, written } = await operate([bed('herbs')]);
+        await water('herbs');
+        await water('herbs');
+        await stop('herbs');
+        expect(written()).toEqual(['herbs.run 900']);
+        expect(now().garden('water', ['herbs'])?.held).toBe('busy');
+        await pass(600);
+        await water('herbs');
+        expect(written()).toEqual(['herbs.run 900']);
+    });
+
+    it('is stopped at once when the user wants it, also what has not been told yet', async () => {
+        const { water, stop, written } = await operate(['salad', 'herbs', 'roses'].map(id => separate(id)));
+        await water('salad', 'herbs', 'roses');
+        await pass(700);
+        // The duration of the second is out, it has not been opened.
+        expect(written().at(-1)).toBe('herbs.minutes 15');
+        await stop('roses');
+        await pass(5_000);
+        expect(written().filter(one => one.includes('run'))).toEqual(['salad.run true']);
+        expect(written().at(-1)).toBe('roses.halt true');
+    });
+
+    it('does nothing without a connection', async () => {
+        const { now, server, water, stop, written } = await operate([bed('herbs')]);
+        await server.disconnect();
+        expect(now().garden('water', ['herbs'])?.held).toBe('connection');
+        expect(now().garden('stop', ['herbs'])?.held).toBe('connection');
+        await water('herbs');
+        await stop('herbs');
+        expect(written()).toEqual([]);
+    });
+
+    it('is no way to a write-protected valve', async () => {
+        const { now } = await operate([bed('herbs')], {
+            before: server => {
+                server.holdObject('demo.0.herbs.run', { write: false });
+                server.holdObject('demo.0.herbs.halt', { write: false });
+            },
+        });
+        expect(now().garden('water', ['herbs'])).toBeUndefined();
+        expect(now().garden('stop', ['herbs'])).toBeUndefined();
+    });
+
+    it('is not held up by what the house does, nor by smoke', async () => {
+        const { now, water, stop, written } = await operate([bed('herbs')], { values: { 'demo.0.detector': true } });
+        expect(now().garden('water', ['herbs'])).toBeDefined();
+        await water('herbs');
+        await pass(600);
+        await stop('herbs');
+        expect(written()).toEqual(['herbs.run 900', 'herbs.halt true']);
+    });
+
+    it('is brought to its end when the widget goes', async () => {
+        const { server, water, written, unmount } = await operate([separate('herbs'), bed('salad')]);
+        await water('herbs', 'salad');
+        unmount();
+        await pass(5_000);
+        expect(written()).toEqual(['herbs.minutes 15', 'herbs.run true', 'salad.run 900']);
+        expect(server.open).toBe(0);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+});
+
+describe('a start nobody answers', () => {
+    it('leaves it open whether water runs, until the valve says something new', async () => {
+        const { water, valve, silent } = await operate([bed('herbs')]);
+        await water('herbs');
+        await pass(2 * MINUTE + 1_000);
+        expect(silent()).toEqual({ herbs: 'water' });
+        await valve('herbs', false);
+        expect(silent()).toEqual({});
+    });
+
+    it('is none of it where the valve said meanwhile that it is closed', async () => {
+        const { water, valve, silent } = await operate([bed('herbs')]);
+        await water('herbs');
+        await pass(MINUTE);
+        await valve('herbs', false);
+        await pass(MINUTE + 1_000);
+        expect(silent()).toEqual({});
+        expect(said()).toBe('Not started: Herbs');
+    });
+});
+
+describe('stopping', () => {
+    it('is done once the valve says it is closed, not when it was told', async () => {
+        const { stop, valve, asked, silent } = await operate([bed('herbs')], { open: ['herbs'] });
+        await stop('herbs');
+        await pass(90_000);
+        expect(asked()).toEqual({ herbs: 'stop' });
+        expect(said()).toBe('');
+        await valve('herbs', false);
+        expect(asked()).toEqual({});
+        expect(silent()).toEqual({});
+        expect(said()).toBe('Water is off: Herbs');
+    });
+
+    it('names a valve that does not answer, takes its late report, and can be told again', async () => {
+        const { stop, valve, silent, written } = await operate([bed('herbs')], { open: ['herbs'] });
+        await stop('herbs');
+        await pass(2 * MINUTE + 1_000);
+        expect(silent()).toEqual({ herbs: 'stop' });
+        expect(said()).toBe('Herbs: valve does not answer. The water may still be running.');
+
+        // That it is open still is no answer.
+        await valve('herbs', true);
+        expect(silent()).toEqual({ herbs: 'stop' });
+
+        await stop('herbs');
+        expect(written()).toEqual(['herbs.halt true', 'herbs.halt true']);
+        await pass(2 * MINUTE + 1_000);
+        await valve('herbs', false);
+        expect(silent()).toEqual({});
+    });
+
+    it('is not answered by what ioBroker still holds once the connection is back', async () => {
+        const { server, water, stop, valve, asked } = await operate([bed('herbs')]);
+        await water('herbs');
+        await pass(1_000);
+        await stop('herbs');
+        await server.disconnect();
+        await server.reconnect();
+        expect(asked()).toEqual({ herbs: 'stop' });
+        await valve('herbs', false);
+        expect(asked()).toEqual({});
+    });
+
+    it('waits for the valve where ioBroker itself does not answer', async () => {
+        const { stop, asked, silent } = await operate([bed('herbs')], {
+            open: ['herbs'],
+            before: server => server.silenceWrites(),
+        });
+        await stop('herbs');
+        await pass(MINUTE);
+        expect(asked()).toEqual({ herbs: 'stop' });
+        await pass(MINUTE + 1_000);
+        expect(silent()).toEqual({ herbs: 'stop' });
+    });
+
+    it('keeps naming it when another Beet is operated', async () => {
+        const { stop, water, silent } = await operate([bed('herbs'), bed('salad')], { open: ['herbs'] });
+        await stop('herbs');
+        await pass(2 * MINUTE + 1_000);
+        await water('salad');
+        expect(silent()).toEqual({ herbs: 'stop' });
+    });
+
+    it.each<[string, (server: HouseServer) => void]>([
+        ['refuses', server => server.refuseWritesOf('demo.0.herbs.halt')],
+        ['refuses the duration before', server => server.refuseWritesOf('demo.0.herbs.minutes')],
+    ])('is in doubt when ioBroker %s', async (_how, before) => {
+        const { stop, silent } = await operate([separate('herbs')], { open: ['herbs'], before });
+        await stop('herbs');
+        await pass(1_000);
+        expect(silent()).toEqual({ herbs: 'stop' });
+    });
+
+    it('sets a duration that would stay to 0 before', async () => {
+        const { stop, written } = await operate([separate('herbs')], { open: ['herbs'] });
+        await stop('herbs');
+        await pass(1_000);
+        expect(written()).toEqual(['herbs.minutes 0', 'herbs.halt true']);
+    });
+
+    it('does not stop what would open again after its duration', async () => {
+        const { stop, written } = await operate([separate('herbs')], {
+            open: ['herbs'],
+            before: server => server.refuseWritesOf('demo.0.herbs.minutes'),
+        });
+        await stop('herbs');
+        await pass(1_000);
+        expect(written()).toEqual(['herbs.minutes 0']);
+    });
+
+    it('is also there for water a schedule has started', async () => {
+        const { valve, stop, written } = await operate([bed('herbs')]);
+        await valve('herbs', true);
+        await stop('herbs');
+        expect(written()).toEqual(['herbs.halt true']);
+    });
+
+    describe('every Beet of a device with one command', () => {
+        const all: WateringStop = { oid: 'demo.0.device.halt', value: true, stopsAll: true };
+        const before = (server: HouseServer): void => server.holdObject(all.oid, {});
+        const beds = ['herbs', 'salad', 'roses'].map(id => bed(id, { stop: all }));
+
+        it('writes it once and waits for all of them', async () => {
+            const { stop, valve, written, asked, silent } = await operate(beds, { open: ['herbs', 'salad'], before });
+            await stop('herbs');
+            await pass(1_000);
+            expect(written()).toEqual(['device.halt true']);
+            expect(asked()).toEqual({ herbs: 'stop', salad: 'stop' });
+            await valve('herbs', false);
+            await valve('salad', false);
+            expect(asked()).toEqual({});
+            expect(silent()).toEqual({});
+            expect(said()).toBe('Water is off: Herbs, Salad');
+        });
+    });
+});
+
+describe('the rest of the house', () => {
+    it('touches no valve with „all off“, a tap on the room or on a lamp that is none', async () => {
+        const valveLamp: ListedDevice = {
+            id: 'socket',
+            room: 'library',
+            name: 'Socket',
+            kind: 'light',
+            oid: 'demo.0.herbs.switch',
+            mapping: { on: [true], off: [false] },
+        };
+        const onSwitch = bed('herbs', {
+            valve: { oid: 'demo.0.herbs.switch', mapping: { open: [true], closed: [false] } },
+            start: { form: 'open', oid: 'demo.0.herbs.switch', value: true, ends: 'confirmed' },
+            stop: { oid: 'demo.0.herbs.switch', value: false },
+        });
+        const { now, written } = await operate([onSwitch], {
+            list: listOf(onSwitch, valveLamp),
+            values: { 'demo.0.herbs.switch': true, 'demo.0.lantern': true },
+        });
+        expect(now().device('socket')).toBeUndefined();
+        expect(now().room('library')?.does).toBe('on');
+        await act(async () => {
+            now().off('house')?.run();
+            await Promise.resolve();
+        });
+        await pass(10_000);
+        expect(written()).toEqual(['lantern false']);
+    });
+});
