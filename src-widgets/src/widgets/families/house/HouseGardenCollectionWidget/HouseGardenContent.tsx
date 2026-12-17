@@ -43,6 +43,7 @@ import {
     houseGardenDialogHeight,
     houseGardenPlan,
     houseGardenStage,
+    holdsLine,
     type HouseGardenPartSizes,
 } from './houseGardenPlan';
 
@@ -55,6 +56,14 @@ const COUNTER_ICONS: Readonly<Record<PlateTopic, ComponentType<SvgIconProps>>> =
 
 /** The night sky behind the tile, whatever the hour, and the colour of the text on it. */
 const TILE_SURFACE: TileGround['surface'] = { paint: 'rgb(10, 18, 40)', text: '#ffffff' };
+
+/** A note takes no more of the picture: what is most urgent stands first. */
+const TWO_LINES = {
+    display: '-webkit-box',
+    WebkitBoxOrient: 'vertical',
+    WebkitLineClamp: '2',
+    overflow: 'hidden',
+} as const;
 
 /** The garden of a house; nothing without one. */
 const Picture = ({
@@ -156,7 +165,12 @@ function PicturePlace({
                         color: message?.alarm ? 'inherit' : label,
                     }}
                 >
-                    {note}
+                    <Box
+                        title={note}
+                        sx={TWO_LINES}
+                    >
+                        {note}
+                    </Box>
                 </Box>
             ))}
         </>
@@ -207,12 +221,13 @@ export default function HouseGardenContent(): ReactElement {
             dialogContentHeight={area => houseGardenDialogHeight(area, { measures })}
             tile={{ ...view.tile, ground: tileGroundOf(house, view) }}
             renderStage={(stage, box) => {
-                const { sizes, layout } = houseGardenPlan(stage, box, { measures });
+                const plan = houseGardenPlan(stage, box, { measures });
+                const { sizes, layout } = plan;
                 const { head, parts } = sizes;
+                const isLineInHead = holdsLine(plan, box, { line, chip: chip?.text }, { measures });
                 const below = [
                     ...(dark.length ? [silentText(dark)] : []),
-                    // Einfach has no second line.
-                    ...(layout || !line ? [] : [line]),
+                    ...(isLineInHead || !line ? [] : [line]),
                     ...notes,
                 ];
                 return (
@@ -229,7 +244,7 @@ export default function HouseGardenContent(): ReactElement {
                     >
                         <Kartenkopf
                             name={name ?? typeName}
-                            secondLine={layout && line}
+                            secondLine={isLineInHead ? line : undefined}
                             chips={chip ? [chip] : []}
                             form="zeile"
                             symbol={layout?.symbol ? <LocalFloristOutlined sx={{ fontSize: head.icon }} /> : undefined}

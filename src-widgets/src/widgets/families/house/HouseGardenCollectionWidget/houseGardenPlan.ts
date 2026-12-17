@@ -214,6 +214,35 @@ export function houseGardenPlan(stage: DrawnStage, box: MeasuredBox, input: Hous
 }
 
 /**
+ * Whether the Kartenkopf of Voll has room for its second line beside the chip. Where it has none, the line stands below
+ * the picture, as in Einfach: the names of the beds are the user's, and may be long.
+ *
+ * @param plan - The plan of Voll.
+ * @param box - The measured box inside the Inhaltsabstand.
+ * @param says - What the Kartenkopf says.
+ * @param says.line - The line.
+ * @param says.chip - The text of the chip, where there is one.
+ * @param input - What the plan reads beyond the box.
+ * @returns Whether it fits.
+ */
+export function holdsLine(
+    plan: HouseGardenPlan,
+    box: MeasuredBox,
+    { line, chip }: { readonly line: string; readonly chip: string | undefined },
+    { measures = STANDARD_THEME_MEASURES }: HouseGardenInput = {},
+): boolean {
+    const { sizes, layout } = plan;
+    const content = {
+        form: 'zeile',
+        symbol: layout?.symbol,
+        secondLine: true,
+        chips: chip === undefined ? [] : [chip],
+        lines: { second: line.length },
+    } as const;
+    return !!layout && kartenkopfNeed(sizes.head, content, measures).width <= box.width;
+}
+
+/**
  * The height Voll needs in the Mini-Dialog: that of the lowest layout its width holds.
  *
  * @param area - The dialog's area.
