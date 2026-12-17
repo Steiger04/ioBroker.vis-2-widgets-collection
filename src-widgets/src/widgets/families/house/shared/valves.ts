@@ -13,7 +13,7 @@
  *
  * Pure.
  */
-import type { BedSituation } from './gardenSituation';
+import type { BedSituation, GardenSituation } from './gardenSituation';
 import { isOverdue, waterStatus, type OperatedWater, type WaterStatus } from './waterStatus';
 
 const MINUTE = 60_000;
@@ -99,3 +99,31 @@ export function valvesOf(beds: readonly BedSituation[], operated: OperatedWater,
         late,
     };
 }
+
+/** A Beet with where its water stands. */
+export interface WateredBed {
+    readonly bed: BedSituation;
+    readonly status: WaterStatus;
+    /** Whether it runs too long; not once it closes or its valve does not answer. */
+    readonly tooLong: boolean;
+}
+
+/**
+ * Where the water of each Beet stands.
+ *
+ * @param garden - The garden.
+ * @param garden.beds - Its Beete.
+ * @param garden.valves - Its valves, with what has gone past its time.
+ * @param operated - Where operating the garden stands.
+ * @returns The Beete that have water.
+ */
+export const wateredBeds = (
+    { beds, valves: { late } }: Pick<GardenSituation, 'beds' | 'valves'>,
+    operated: OperatedWater,
+): readonly WateredBed[] =>
+    beds
+        .map(bed => {
+            const status = waterStatus(bed, operated, late.overdue);
+            return { bed, status, tooLong: status.kind === 'running' && late.tooLong.has(bed.device.id) };
+        })
+        .filter(({ status }) => status.kind !== 'none');

@@ -363,6 +363,15 @@ export const isOutdoors = (opening: Place['opening']): opening is OutdoorArea =>
     opening !== 'gate' && 'outdoors' in opening;
 
 /**
+ * Whether a place is the garden: there the garden devices of its room are drawn.
+ *
+ * @param opening - What the place is; none for a room without one.
+ * @returns Whether it is.
+ */
+export const isGarden = (opening: Place['opening'] | undefined): boolean =>
+    !!opening && isOutdoors(opening) && opening.outdoors === 'garden';
+
+/**
  * The place a room has.
  *
  * @param room - The room.

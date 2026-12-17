@@ -15,8 +15,8 @@
  * tilted or open, `fire=<room>` where the smoke is, `mute=<room>` a lamp that does not react, `unrecorded=<rooms>` and
  * `refused=<rooms>` rooms whose devices are not recorded or whose recording cannot be read, `answer=<ms>` the time a
  * recording takes. `beds=34,x,-,v` the beds by the moisture of their soil in percent: not readable, without a data point
- * and without one. `water=12,on,off,x,stuck,-` their valves: how many minutes the water still runs, running without saying
- * so, closed, not readable, told to close without an answer, and none. `mowers=mowing:63,docked` the mowers by their
+ * and without one. `water=12,on,late,off,x,stuck,-` their valves: how many minutes the water still runs, running without
+ * saying so, running for longer than the bed is to have, closed, not readable, told to close without an answer, and none. `mowers=mowing:63,docked` the mowers by their
  * state, which may be one that is not assigned, and their battery in percent; they go where they are sent unless
  * `mute=mower`. `barrels=72,x,-` the rain barrels by their level in percent: not readable, and without a data point.
  * `winter=yes` the winter break. The scene of the garden has its places outside, three beds with valves, a mower and a
@@ -417,13 +417,18 @@ let reports = 0;
 /** A valve that was told to close and does not answer: since when its water runs, and when it was told. */
 const STUCK = { since: HOUSE_NOW - 24 * 60_000, told: HOUSE_NOW - 4 * 60_000 } as const;
 
+/** Since when the water of a valve runs that is open for too long. */
+const LATE_SINCE = HOUSE_NOW - 92 * 60_000;
+
 const stateOf = (id: string): ioBroker.State => ({
     val: valueOf(id),
     ack: !(id.endsWith('.halt') && valueOf(id) === true),
     ts: moments.get(id) ?? (id.endsWith('.halt') ? STUCK.told : HOUSE_NOW),
     lc:
         id.endsWith('.valve') && !changed.has(id)
-            ? STUCK.since
+            ? water[Number(roomOf(id).slice('bed-'.length))] === 'late'
+                ? LATE_SINCE
+                : STUCK.since
             : (moments.get(id) ??
               (/\.(light|window|door)$/.test(id) ? (recordsOf(id).at(-1)?.ts ?? HOUSE_NOW) : HOUSE_NOW)),
     q: 0,

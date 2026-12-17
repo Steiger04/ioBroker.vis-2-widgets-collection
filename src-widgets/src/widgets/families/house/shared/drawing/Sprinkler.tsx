@@ -1,7 +1,7 @@
 /**
  * The sprinkler of a bed, with its water.
  *
- * @module widgets/families/house/HouseGardenCollectionWidget/Sprinkler
+ * @module widgets/families/house/shared/drawing/Sprinkler
  * @remarks
  * In a `Drawing`, from the upper left corner of the bed's box at 0/0. Full water is water the valve reports. While the
  * valve is told something, or does not answer, the water is pale: it may be running. A valve that reports closed, and
@@ -9,9 +9,9 @@
  */
 import type { ReactElement } from 'react';
 
-import { tinted } from '@/widgets/families/house/shared/drawing/dayPhase';
-import { path } from '@/widgets/families/house/shared/drawing/pathText';
-import type { WaterStatus } from '@/widgets/families/house/shared/waterStatus';
+import type { WaterStatus } from '../waterStatus';
+import { tinted } from './dayPhase';
+import { path } from './pathText';
 
 /** How high the water rises and how far it reaches to a side, in shares of the width of the bed. */
 const JET = { height: 62, reach: 0.56 } as const;

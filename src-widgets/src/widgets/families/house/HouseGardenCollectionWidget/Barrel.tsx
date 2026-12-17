@@ -11,7 +11,7 @@ import type { ReactElement } from 'react';
 
 import { tinted } from '@/widgets/families/house/shared/drawing/dayPhase';
 import LyingSnow from '@/widgets/families/house/shared/drawing/LyingSnow';
-import { spot } from '@/widgets/families/house/shared/drawing/pathText';
+import QuestionMark from '@/widgets/families/house/shared/drawing/QuestionMark';
 
 /** Its size. */
 export const BARREL = { width: 40, height: 56 } as const;
@@ -60,21 +60,7 @@ export default function Barrel({ level }: { level: number | undefined }): ReactE
                     fill={tinted('#58b4f0')}
                 />
             ) : null}
-            {level === undefined ? (
-                <>
-                    <path
-                        d="M-3.2-31.4q0-3.4 3.2-3.4t3.2 3q0 2-2 3-1.2.7-1.2 2"
-                        fill="none"
-                        stroke="#ffffff"
-                        strokeWidth={1.9}
-                        strokeLinecap="round"
-                    />
-                    <path
-                        d={spot(0, -23.6, 1.3)}
-                        fill="#ffffff"
-                    />
-                </>
-            ) : null}
+            {level === undefined ? <QuestionMark y={-29} /> : null}
             <LyingSnow d="M-22-59Q-20-68-8-67 4-71 13-66 22-65 22-59z" />
         </g>
     );

@@ -11,11 +11,11 @@
  */
 import type { ReactElement } from 'react';
 
+import Mower, { MowerStation, type MowerLook } from '@/widgets/families/house/shared/drawing/Mower';
 import TapTarget, { type Tap } from '@/widgets/families/house/shared/drawing/TapTarget';
 import { path } from '@/widgets/families/house/shared/drawing/pathText';
 import { useStrayTaps } from '@/widgets/families/house/shared/useStrayTaps';
 
-import Mower, { MowerStation, type MowerLook } from './Mower';
 import type { MowerView } from './mowerView';
 
 /** How many mowers the picture has room for. */

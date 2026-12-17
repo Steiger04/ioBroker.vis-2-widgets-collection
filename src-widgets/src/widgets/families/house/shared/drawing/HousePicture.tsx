@@ -20,6 +20,8 @@
  * The small one stands low under the night, whatever the hour, without names: the sky above it is free for what its
  * widget hangs there.
  *
+ * The garden devices of the room at the place of the garden are only shown: what a tap there does is the light's.
+ *
  * A report redraws only the room it is about: every room, the garden and the walls are drawn for themselves.
  */
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, type ReactElement, type ReactNode } from 'react';
@@ -31,6 +33,7 @@ import { useHouseOperation } from '../HouseOperation';
 import type { HouseSituation } from '../houseSituation';
 import { doorSituation, roomSituations } from '../roomSituations';
 import { outsideText } from '../outsideTexts';
+import { roomGarden } from '../roomGarden';
 import { doorText, roomText } from '../roomTexts';
 import Balcony from './Balcony';
 import { BeforeWindows, Building } from './Building';
@@ -47,6 +50,7 @@ import { path } from './pathText';
 import {
     doorAreaOf,
     drawnPlan,
+    isGarden,
     isOutdoors,
     LEAST_UNIT_WITH_NAMES,
     needsItsName,
@@ -455,7 +459,11 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
         }
         const tap: Tappable =
             room && operation.chooseRoom ? { does: 'choose' } : tappable(room && operation.room(room.id));
-        return { place, room, tap, state: room && states?.get(room.id) };
+        const garden =
+            room && situation && isGarden(place.opening)
+                ? roomGarden(situation, room.id, operation.gardenState)
+                : undefined;
+        return { place, room, tap, state: room && states?.get(room.id), garden };
     });
     const doorMarked = !!highlight?.door;
     // While something stands out, the other names give way.
@@ -475,7 +483,7 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
                         sx={smallSx(plan)}
                         current={current}
                     >
-                        {rooms.map(({ place, room, tap, state, free }) => {
+                        {rooms.map(({ place, room, tap, state, garden, free }) => {
                             if (free) {
                                 return (
                                     <Label
@@ -501,7 +509,7 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
                                     slot={alone ? aloneIn(plan, place) : place.label}
                                     plan={plan}
                                     tone={alarm ? 'alarm' : marked ? 'marked' : 'quiet'}
-                                    unsure={!!(state?.unreadable || state?.unconfirmed)}
+                                    unsure={!!(state?.unreadable || state?.unconfirmed || garden?.unsure)}
                                     target={room.id}
                                     onTap={tap.does && !tap.held ? tapRoom : undefined}
                                     alone={place.beside?.label}
@@ -558,7 +566,7 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
                         {...doorTap}
                         onTap={tapDoor}
                     />
-                    {rooms.map(({ place, room, tap, state, free }) => (
+                    {rooms.map(({ place, room, tap, state, garden, free }) => (
                         <RoomInPlace
                             key={place.id}
                             place={place}
@@ -567,10 +575,12 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
                             window={state?.window}
                             smoke={state?.smoke}
                             hasLamp={!!room && withLamp.has(room.id)}
+                            water={garden?.seen}
+                            mower={garden?.mower}
                             says={
                                 free
                                     ? free.says(place.id)
-                                    : room && roomText(room.name, state, lang, isOutdoors(place.opening))
+                                    : room && roomText(room.name, state, lang, isOutdoors(place.opening), garden)
                             }
                             hint={free?.hint}
                             target={free ? place.id : room?.id}

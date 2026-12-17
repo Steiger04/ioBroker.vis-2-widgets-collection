@@ -25,6 +25,7 @@ import { LABEL_COLORS } from '@/widgets/families/house/shared/drawing/HousePictu
 import Outdoors from '@/widgets/families/house/shared/drawing/Outdoors';
 import { useDrawnOutside } from '@/widgets/families/house/shared/drawing/outside';
 import RaisedBed from '@/widgets/families/house/shared/drawing/RaisedBed';
+import Sprinkler from '@/widgets/families/house/shared/drawing/Sprinkler';
 import TapTarget, { tapOf, tappable, type Tap, type Tappable } from '@/widgets/families/house/shared/drawing/TapTarget';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import { outsideText } from '@/widgets/families/house/shared/outsideTexts';
@@ -39,7 +40,6 @@ import { GARDEN_SCENES, GARDEN_VIEW, NARROW_GARDEN_VIEW, type GardenScene } from
 import type { BedView, OutdoorRoom, PlateText, PlateTopic } from './gardenView';
 import { mowerAction, mowerActionText } from './mowerAction';
 import type { MowerView } from './mowerView';
-import Sprinkler from './Sprinkler';
 
 /** How many beds the picture has room for. */
 export const BEDS_AT_ONCE = 3;

@@ -12,11 +12,11 @@ import { countedText } from '@/widgets/families/shared/countedText';
 import { formatSince } from '@/widgets/families/shared/momentText';
 import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 import type { CounterTexts } from '@/widgets/families/house/shared/Counter';
-import type { BedSituation, GardenSituation } from '@/widgets/families/house/shared/gardenSituation';
 import { gardenName } from '@/widgets/families/house/shared/gardenTexts';
 import type { HouseTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
-import { waterStatus, type OperatedWater, type WaterStatus } from '@/widgets/families/house/shared/waterStatus';
+import type { WateredBed } from '@/widgets/families/house/shared/valves';
+import type { OperatedWater, WaterStatus } from '@/widgets/families/house/shared/waterStatus';
 import { minutesLeft, waterText, type Said } from '@/widgets/families/house/shared/waterTexts';
 import type { PlateText } from './gardenView';
 
@@ -27,34 +27,6 @@ export interface WaterInput {
     /** The current time (ms). */
     readonly now: number;
 }
-
-/** A bed with where its water stands. */
-export interface WateredBed {
-    readonly bed: BedSituation;
-    readonly status: WaterStatus;
-    /** Whether it runs too long; not once it closes or its valve does not answer. */
-    readonly tooLong: boolean;
-}
-
-/**
- * Where the water of each bed stands.
- *
- * @param garden - The garden.
- * @param garden.beds - Its beds.
- * @param garden.valves - Its valves, with what has gone past its time.
- * @param operated - Where operating the garden stands.
- * @returns The beds that have water.
- */
-export const wateredBeds = (
-    { beds, valves: { late } }: Pick<GardenSituation, 'beds' | 'valves'>,
-    operated: OperatedWater,
-): readonly WateredBed[] =>
-    beds
-        .map(bed => {
-            const status = waterStatus(bed, operated, late.overdue);
-            return { bed, status, tooLong: status.kind === 'running' && late.tooLong.has(bed.device.id) };
-        })
-        .filter(({ status }) => status.kind !== 'none');
 
 /**
  * The water of a bed on its plate.

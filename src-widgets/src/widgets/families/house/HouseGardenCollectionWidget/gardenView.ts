@@ -26,13 +26,14 @@ import { houseTexts } from '@/widgets/families/house/shared/houseTexts';
 import { roomSituations, type RoomSituation } from '@/widgets/families/house/shared/roomSituations';
 import { roomText } from '@/widgets/families/house/shared/roomTexts';
 import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
+import { wateredBeds, type WateredBed } from '@/widgets/families/house/shared/valves';
 import type { WaterStatus } from '@/widgets/families/house/shared/waterStatus';
 import { waterSaid } from '@/widgets/families/house/shared/waterTexts';
 import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 
 import { barrelLine, barrelViews, withBarrels, type BarrelView } from './barrelView';
 import { mowerCounter, mowerLine, mowerName, mowerViews, type MowerView } from './mowerView';
-import { waterCounter, wateredBeds, waterLine, waterPlate, type WateredBed, type WaterInput } from './waterView';
+import { waterCounter, waterLine, waterPlate, type WaterInput } from './waterView';
 
 /** A place outside with its room. */
 export interface OutdoorRoom {
