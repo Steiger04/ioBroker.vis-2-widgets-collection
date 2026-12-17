@@ -73,6 +73,8 @@ export interface DeviceSituation {
     readonly report?: ioBroker.State;
     /** What its object says of the data point; missing while it can not be read. */
     readonly common?: PointCommon;
+    /** What the object of a lock's command point says of it; missing while it can not be read. */
+    readonly commandPoint?: PointCommon;
 }
 
 /** The Gerätearten a house can have open, in the order they are named. */
@@ -200,11 +202,10 @@ export function stateInReport(
 }
 
 /** Works out one device. */
-function situationOfDevice(
-    device: HouseDevice,
-    room: HouseRoom | undefined,
-    report: DeviceReport | undefined,
-): DeviceSituation {
+function situationOfDevice(device: HouseDevice, room: HouseRoom | undefined, reports: DeviceReports): DeviceSituation {
+    const report = reports[device.oid];
+    const told = device.kind === 'lock' && device.command ? reports[device.command.oid] : undefined;
+    const commandPoint = told?.exists && told.common ? { commandPoint: told.common } : {};
     if (!device.oid) {
         return { device, room, state: undefined };
     }
@@ -213,7 +214,7 @@ function situationOfDevice(
     }
     const { exists, unit, common } = report;
     const { state, point } = readReport(device, report);
-    const about = exists && common ? { common } : {};
+    const about = { ...(exists && common ? { common } : {}), ...commandPoint };
     if (!exists || point.kind !== 'reported') {
         return { device, room, state: undefined, ...about };
     }
@@ -250,7 +251,7 @@ export function houseSituation(
 ): HouseSituation {
     const { list, newer, dropped } = reading;
     const rooms = new Map(list.rooms.map(room => [room.id, room]));
-    const devices = list.devices.map(device => situationOfDevice(device, rooms.get(device.room), reports[device.oid]));
+    const devices = list.devices.map(device => situationOfDevice(device, rooms.get(device.room), reports));
     const isUnreadable = ({ state, pending }: DeviceSituation): boolean => state === undefined && !pending;
 
     const ofKind = (kind: DeviceKind): DeviceSituation[] => devices.filter(({ device }) => device.kind === kind);

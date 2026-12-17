@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { MappedKind } from './deviceList';
-import { mappingShapeFor, recogniseMapping } from './deviceRecognition';
+import { mappingShapeFor, recogniseCommand, recogniseMapping } from './deviceRecognition';
 
 /** The `common` of an invented state. */
 const common = (part: Record<string, unknown>): ioBroker.StateCommon =>
@@ -64,6 +64,27 @@ describe('recogniseMapping', () => {
 
     it('does not recognise a data point without an object', () => {
         expect(recogniseMapping('light', undefined)).toBeUndefined();
+    });
+});
+
+describe('recogniseCommand', () => {
+    it.each<[string, Record<string, unknown>, object | undefined]>([
+        [
+            'a target with the latch beside',
+            { type: 'number', states: { 0: 'LOCKED', 1: 'UNLOCKED', 2: 'OPEN' } },
+            { locked: [0], unlocked: [1] },
+        ],
+        [
+            'commands',
+            { type: 'number', states: { 1: 'unlock', 2: 'lock', 3: 'unlatch' } },
+            { locked: [2], unlocked: [1] },
+        ],
+        ['a switch', { type: 'boolean', role: 'switch.lock' }, { locked: [false], unlocked: [true] }],
+        ['a button', { type: 'boolean', role: 'button' }, undefined],
+        ['a list with a word nobody knows', { type: 'number', states: { 0: 'LOCKED', 1: 'PARTY' } }, undefined],
+        ['a list that only opens the latch', { type: 'number', states: { 0: 'OPEN' } }, undefined],
+    ])('reads %s', (_name, part, mapping) => {
+        expect(recogniseCommand(common(part))).toEqual(mapping);
     });
 });
 

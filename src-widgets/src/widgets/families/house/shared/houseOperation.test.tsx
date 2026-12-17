@@ -201,6 +201,35 @@ describe('the front door opens only where it is allowed, and only after yes', ()
         expect(written()).toEqual([]);
     });
 
+    it('is told at the command point of its own and believed at its report', async () => {
+        const told = withDevice(HOUSE, 'lock', {
+            command: { oid: 'demo.0.target', mapping: { locked: [0], unlocked: [1] } },
+        });
+        const { server, now, tap, written, question } = await operate({
+            list: told,
+            values: { 'demo.0.lock': 'UNLOCKED', 'demo.0.target': 0 },
+            before: it =>
+                it.holdObject('demo.0.target', {
+                    name: 'Target',
+                    type: 'number',
+                    states: { 0: 'LOCKED', 1: 'UNLOCKED', 2: 'OPEN' },
+                }),
+        });
+        await tap(now().door);
+        expect(written()).toEqual(['target 0']);
+        // The command counts for nothing until the lock itself reports.
+        expect(now().door?.does).toBe('lock');
+        await server.report('demo.0.lock', 'LOCKED');
+        expect(now().silent).toEqual([]);
+        expect(now().door?.does).toBe('unlock');
+
+        await pass(600);
+        await tap(now().door);
+        await pass(600);
+        await tap(() => question()?.yes.click());
+        expect(written()).toEqual(['target 0', 'target 1']);
+    });
+
     it('closes the question by itself once it makes no sense any more', async () => {
         const { server, question } = await asked();
         await server.report('demo.0.lock', 'UNLOCKED');

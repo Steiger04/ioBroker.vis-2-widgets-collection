@@ -28,6 +28,7 @@
  */
 import type { DeviceValue } from '@/widgets/families/shared/valueMapping';
 import { commandOf, type CommandedState } from './deviceCommands';
+import { pointsOf, type HouseDevice } from './deviceList';
 import { hindranceOf, type ActionPlan, type Deed, type OperatedHouse } from './houseActions';
 import { houseSituation, type DeviceSituation, type DeviceState, type HouseSituation } from './houseSituation';
 import type { DeviceAnswers, StoredDeviceList } from './houseWatch';
@@ -127,6 +128,9 @@ interface Step {
     readonly value?: DeviceValue;
 }
 
+/** The data points of a device as one text: another one of them is another door. */
+const pointsText = (device: HouseDevice): string => pointsOf(device).join(' ');
+
 const pause = (ms: number): Promise<void> => new Promise(resolve => void setTimeout(resolve, ms));
 
 /**
@@ -176,7 +180,7 @@ export function createHouseOperator(write: DeviceWrite, onState: (state: Operato
     /** The brightness each dimmer was seen at last. */
     const brightness = new Map<string, number>();
     let undoable: Undoable | undefined;
-    /** The question whether to unlock: the data point of each lock, and when it was asked. */
+    /** The question whether to unlock: the data points of each lock, and when it was asked. */
     let question: { readonly locks: ReadonlyMap<string, string>; readonly at: number } | undefined;
     let outcome: Outcome | undefined;
     let outcomes = 0;
@@ -203,13 +207,13 @@ export function createHouseOperator(write: DeviceWrite, onState: (state: Operato
         house?.situation.devices.find(({ device }) => device.id === id);
 
     /** Whether this lock may be unlocked now: allowed, still the one that was asked about, locked, and operable. */
-    const mayUnlock = (id: string, oid: string): boolean => {
+    const mayUnlock = (id: string, points: string): boolean => {
         const lock = deviceOf(id);
         return (
             !!house?.list.unlockAllowed &&
             house.situation.current &&
             lock?.device.kind === 'lock' &&
-            lock.device.oid === oid &&
+            pointsText(lock.device) === points &&
             lock.state === 'locked' &&
             !!commandOf(lock, 'unlocked', house.situation)
         );
@@ -248,7 +252,7 @@ export function createHouseOperator(write: DeviceWrite, onState: (state: Operato
             undoable = undefined;
             changed = true;
         }
-        if (question && ![...question.locks].every(([id, oid]) => mayUnlock(id, oid))) {
+        if (question && ![...question.locks].every(([id, points]) => mayUnlock(id, points))) {
             question = undefined;
             changed = true;
         }
@@ -346,7 +350,7 @@ export function createHouseOperator(write: DeviceWrite, onState: (state: Operato
             // list lets stay on by now does.
             const staysOn = device?.device.kind === 'light' && device.device.staysOn;
             const isOpen = device && (value !== undefined || (device.state !== to && !(to === 'off' && staysOn)));
-            const allowed = to !== 'unlocked' || (device && mayUnlock(id, device.device.oid));
+            const allowed = to !== 'unlocked' || (device && mayUnlock(id, pointsText(device.device)));
             const did = isOpen && allowed ? tell(device, to, value) : undefined;
             if (did) {
                 answered.push({ id, did });
@@ -423,7 +427,7 @@ export function createHouseOperator(write: DeviceWrite, onState: (state: Operato
             const locks = targets.filter(({ to }) => to === 'unlocked');
             if (locks.length) {
                 question = {
-                    locks: new Map(locks.map(({ device: { device } }) => [device.id, device.oid])),
+                    locks: new Map(locks.map(({ device: { device } }) => [device.id, pointsText(device)])),
                     at: performance.now(),
                 };
                 publish();
@@ -456,7 +460,7 @@ export function createHouseOperator(write: DeviceWrite, onState: (state: Operato
             }
             question = undefined;
             publish();
-            if (yes && [...asked.locks].every(([id, oid]) => mayUnlock(id, oid))) {
+            if (yes && [...asked.locks].every(([id, points]) => mayUnlock(id, points))) {
                 void runSequence(
                     'unlock',
                     [...asked.locks.keys()].map(id => ({ id, to: 'unlocked' })),

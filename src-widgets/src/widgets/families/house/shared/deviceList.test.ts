@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { readDeviceList, type DeviceList, type DeviceListReading } from './deviceList';
+import { readDeviceList, type DeviceList, type DeviceListReading, type LockDevice } from './deviceList';
 
 /** The list of a reading that has one. */
 const listOf = (stored: unknown): Extract<DeviceListReading, { kind: 'list' }> => {
@@ -53,6 +53,7 @@ const STORED: DeviceList = {
             oid: 'demo.0.bolt',
             mapping: { locked: [1], unlocked: [0] },
             checked: true,
+            command: { oid: 'demo.0.target', mapping: { locked: [0], unlocked: [1] }, checked: true },
         },
     ],
     weather: {
@@ -179,6 +180,17 @@ describe('readDeviceList', () => {
         const { devices } = listOf({ devices: [{ id: 'd1', kind: 'lock', oid: 'demo.0.bolt', checked }] }).list;
 
         expect(devices[0]).not.toHaveProperty('checked');
+    });
+
+    it.each([
+        ['x', undefined],
+        [{ mapping: { locked: [0] } }, undefined],
+        [{ oid: 'demo.0.*' }, undefined],
+        [{ oid: 'demo.0.target', mapping: 'x', checked: 'yes' }, { oid: 'demo.0.target' }],
+    ])('reads the command point %j of a lock as %j', (command, read) => {
+        const { devices } = listOf({ devices: [{ id: 'd1', kind: 'lock', oid: 'demo.0.bolt', command }] }).list;
+
+        expect((devices[0] as LockDevice).command).toEqual(read);
     });
 
     it('reads a pattern as no data point: it would name many', () => {

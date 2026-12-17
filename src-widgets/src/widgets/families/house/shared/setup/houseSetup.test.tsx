@@ -337,6 +337,20 @@ describe('what the values of a data point mean', () => {
 
 describe('what a device reports right now', () => {
     const CHECKED = 'Checked at the door: what it reports is right';
+    const COMMAND_CHECKED = 'Checked at the door: the commands are right';
+    /** What a state of a mapping can be given besides what it has. */
+    const choicesOf = (mapping: string, state: string): string[] => {
+        const input = dialog()!.querySelector<HTMLInputElement>(
+            `[data-value-mapping="${mapping}"] [data-neutral-key="${state}"] input`,
+        )!;
+        act(() => {
+            input.focus();
+            input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        });
+        const offered = [...document.querySelectorAll('[role="option"]')].map(one => one.textContent ?? '');
+        act(() => input.blur());
+        return offered;
+    };
     const row = (id: string): Element => dialog()!.querySelector(`[data-house-device="${id}"]`)!;
     const reports = (id: string): string | null | undefined =>
         row(id).querySelector('[data-house-reports]')?.textContent;
@@ -413,6 +427,63 @@ describe('what a device reports right now', () => {
             oid: 'demo.0.bolt',
             mapping: { locked: [true], unlocked: [false] },
             checked: true,
+        });
+    });
+
+    it('is told at a data point of its own where the lock has one, which never opens the latch', async () => {
+        const COMMANDS = 'Data point for commands';
+        const { server } = await open({
+            before: it => {
+                it.holdObject('demo.0.target', {
+                    name: 'Target',
+                    role: 'state',
+                    type: 'number',
+                    states: { 0: 'LOCKED', 1: 'UNLOCKED', 2: 'OPEN' },
+                });
+                it.holdObject('demo.0.lever', { name: 'Lever', role: 'state', type: 'number' });
+            },
+        });
+        await press('Porch');
+        await press('Lock', row('lock'));
+        expect(row('lock').textContent).toContain('Without it commands go to the data point that reports the lock.');
+
+        await press(`Choose data point: ${COMMANDS}`);
+        await pick('demo.0.target');
+        expect(row('lock').textContent).toContain('A value that opens the latch is not offered');
+        expect(choicesOf('lock-command', 'unlocked')).toEqual(['Not available', 'LOCKED']);
+        expect(row('lock').textContent).not.toContain(CHECKED);
+        expect(row('lock').textContent).not.toContain(COMMAND_CHECKED);
+        await press('Apply');
+
+        expect(storedIn(server).devices.find(({ id }) => id === 'lock')).toMatchObject({
+            oid: 'demo.0.lock',
+            command: { oid: 'demo.0.target', mapping: { locked: [0], unlocked: [1] } },
+        });
+    });
+
+    it('is confirmed for its commands too, where their data point does not name them', async () => {
+        const list = {
+            ...DEMO_HOUSE,
+            devices: DEMO_HOUSE.devices.map(one =>
+                one.id === 'lock'
+                    ? { ...one, command: { oid: 'demo.0.lever', mapping: { locked: [7], unlocked: [8] } } }
+                    : one,
+            ),
+        };
+        const { server } = await open({
+            list,
+            before: it => it.holdObject('demo.0.lever', { name: 'Lever', role: 'state', type: 'number' }),
+        });
+        await press('Porch');
+        await press('Lock', row('lock'));
+        expect(row('lock').textContent).toContain('check at the door what they do');
+
+        await turn(COMMAND_CHECKED);
+        expect(row('lock').textContent).not.toContain('check at the door what they do');
+        await press('Apply');
+
+        expect(storedIn(server).devices.find(({ id }) => id === 'lock')).toMatchObject({
+            command: { oid: 'demo.0.lever', mapping: { locked: [7], unlocked: [8] }, checked: true },
         });
     });
 

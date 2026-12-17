@@ -57,6 +57,20 @@ describe('a first search', () => {
         expect(view.roomless.map(({ find, ticked }) => [find.oid, ticked])).toEqual([['demo.0.c.on', false]]);
     });
 
+    it('adds a lock with its command point', () => {
+        const command = { oid: 'demo.0.target', mapping: { locked: [0], unlocked: [1] } };
+        const bolt: DeviceFind = {
+            kind: 'lock',
+            oid: 'demo.0.bolt',
+            states: [],
+            name: 'Bolt',
+            room: ATTIC.id,
+            command,
+        };
+
+        expect(viewOf(resultOf(bolt), EMPTY_HOUSE).list.devices).toEqual([expect.objectContaining({ command })]);
+    });
+
     it('never makes up a mapping, and adds no device without a room', () => {
         const result = resultOf({ ...HATCH, room: ATTIC.id }, lamp('c'));
         const { list } = viewOf(result, EMPTY_HOUSE, { ticked: new Set([HATCH.oid, 'demo.0.c.on']), rooms: {} });

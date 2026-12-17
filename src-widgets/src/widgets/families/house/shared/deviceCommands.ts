@@ -14,6 +14,8 @@
  * With swapped values „Abschließen“ would open the door, and reading the value back does not tell: it is swapped there
  * too. So a lock is operated only where somebody vouches for its Wertezuordnung: its object, which says the same, or
  * the user, who checked it at the door (`checked`). Until then it is shown and never written ({@link needsDoorCheck}).
+ * Both hold for the data point that reports it and for the one that takes its commands, where it has one of its own:
+ * then only that one is written. A value that opens the latch is written for nothing.
  *
  * Pure; nothing is written here.
  */
@@ -21,10 +23,10 @@ import isOidReadOnly from '@/core/state/isOidReadOnly';
 import { convertToOidType } from '@/core/state/useValueState';
 import optionalNumber from '@/core/util/optionalNumber';
 import { valueListOf } from '@/widgets/families/shared/mappingEncoding';
-import { deviceValueOfNeutral, type DeviceValue } from '@/widgets/families/shared/valueMapping';
-import type { DeviceStateOf, HouseDevice, LockDevice } from './deviceList';
-import { followsFromObject } from './deviceRecognition';
-import { deviceStateOf, type DeviceSituation, type PointCommon } from './houseSituation';
+import { deviceValueOfNeutral, neutralOfDeviceValue, type DeviceValue } from '@/widgets/families/shared/valueMapping';
+import { DEVICE_STATES, type DeviceStateOf, type HouseDevice, type LockDevice } from './deviceList';
+import { objectSays, opensLatch } from './deviceRecognition';
+import { deviceStateOf, type DeviceSituation, type DeviceState, type PointCommon } from './houseSituation';
 
 import type { OidType } from '@/types';
 
@@ -46,11 +48,33 @@ const DOOR_ROLE = /(^|\.)(lock|door)(\.|$)/;
 /** A label that calls a value the open one of a lock. */
 const OPENING_LABEL = /unlock|open|aufgeschlossen|aufschl|entriegel|offen|öffn/i;
 
+/** Where a device is written, and what its values mean there. */
+interface CommandPoint {
+    readonly oid: string;
+    /** What its object says; missing while it can not be read. */
+    readonly common: PointCommon | undefined;
+    /** The state a value stands for there. */
+    readonly stateOf: (value: DeviceValue) => DeviceState | undefined;
+}
+
+/** The command point of a device: for a lock its own where it has one, else the data point that reports it. */
+function commandPointOf({ device, common, commandPoint }: DeviceSituation): CommandPoint {
+    if (device.kind === 'lock' && device.command) {
+        const { oid, mapping } = device.command;
+        return {
+            oid,
+            common: commandPoint,
+            stateOf: value => neutralOfDeviceValue(mapping, DEVICE_STATES.lock, value),
+        };
+    }
+    return { oid: device.oid, common, stateOf: value => deviceStateOf(device, value) };
+}
+
 /** The value a device's state is written as, before it takes the type of its data point. */
 function storedValue(
     device: HouseDevice,
     to: CommandedState,
-    { common }: DeviceSituation,
+    { common }: CommandPoint,
     brightness: number | undefined,
 ): DeviceValue | undefined {
     switch (device.kind) {
@@ -61,8 +85,12 @@ function storedValue(
             }
             return to === 'on' || to === 'off' ? deviceValueOfNeutral(mapping, to) : undefined;
         }
-        case 'lock':
-            return to === 'locked' || to === 'unlocked' ? deviceValueOfNeutral(device.mapping, to) : undefined;
+        case 'lock': {
+            const { mapping } = device.command ?? device;
+            return to === 'locked' || to === 'unlocked'
+                ? mapping?.[to]?.find(value => !opensLatch(common, value))
+                : undefined;
+        }
         default:
             return undefined;
     }
@@ -72,47 +100,73 @@ function storedValue(
  * Whether a value could open a door.
  *
  * @param value - The value in the type of its data point.
- * @param target - The device it is written to.
+ * @param kind - The Geräteart it is written to.
+ * @param point - The data point it is written to.
  * @param devices - Every device of the house.
  * @returns Whether it is not safe to write without having been asked.
  */
-function mayOpenADoor(value: DeviceValue, target: DeviceSituation, devices: readonly DeviceSituation[]): boolean {
-    const {
-        device: { kind, oid },
-        common,
-    } = target;
-    const locks = devices.filter(({ device }) => device.kind === 'lock' && device.oid === oid);
-    if (kind !== 'lock' && (locks.length > 0 || DOOR_ROLE.test(common?.role ?? ''))) {
+function mayOpenADoor(
+    value: DeviceValue,
+    kind: HouseDevice['kind'],
+    { oid, common }: CommandPoint,
+    devices: readonly DeviceSituation[],
+): boolean {
+    /** What the value means to each lock of the list that reports or takes its commands there. */
+    const meanings = devices.flatMap(({ device }) =>
+        device.kind === 'lock'
+            ? [device, ...(device.command ? [device.command] : [])]
+                  .filter(one => one.oid === oid)
+                  .map(({ mapping }) => ({
+                      unlocks: !!mapping?.unlocked?.some(one => String(one) === String(value)),
+                      locks: neutralOfDeviceValue(mapping, DEVICE_STATES.lock, value) === 'locked',
+                  }))
+            : [],
+    );
+    if (kind !== 'lock' && (meanings.length > 0 || DOOR_ROLE.test(common?.role ?? ''))) {
         return true;
     }
-    const isUnlocking = ({ device }: DeviceSituation): boolean =>
-        device.kind === 'lock' &&
-        (deviceStateOf(device, value) !== 'locked' ||
-            !!device.mapping?.unlocked?.some(one => String(one) === String(value)));
     const label = (common && valueListOf(common as ioBroker.StateCommon))?.find(
         ([one]) => String(one) === String(value),
     )?.[1];
-    return locks.some(isUnlocking) || (kind === 'lock' && !!label && OPENING_LABEL.test(label));
+    return (
+        meanings.some(({ unlocks, locks }) => unlocks || !locks) ||
+        (kind === 'lock' && !!label && OPENING_LABEL.test(label))
+    );
 }
 
 /** Whether a data point can be written. */
 const isWritable = (common: PointCommon | undefined): boolean =>
     common !== undefined && !isOidReadOnly({ write: common.write });
 
-/** Whether somebody vouches for what the values of a lock mean: its object, or the user who checked it at the door. */
-const isVouchedFor = ({ mapping, checked }: LockDevice, common: PointCommon | undefined): boolean =>
-    checked === true || followsFromObject('lock', mapping, common);
+/**
+ * Whether somebody vouches for what the values of a lock mean, those it reports and those it is told: the object of
+ * the data point, or the user who checked it at the door.
+ */
+const isVouchedFor = (
+    { command, ...report }: LockDevice,
+    { common, commandPoint }: Pick<DeviceSituation, 'common' | 'commandPoint'>,
+): boolean =>
+    (report.checked === true || objectSays('report', report.mapping, common) === 'same') &&
+    (!command || command.checked === true || objectSays('command', command.mapping, commandPoint) === 'same');
 
 /**
- * Whether a lock is operated only once the user has checked at the door that what it reports is right.
+ * Whether a lock is operated only once the user has checked at the door that its values are right.
  *
  * @param target - The device.
- * @param target.device - What is stored of it.
- * @param target.common - What its object says.
  * @returns Whether that is what keeps it from being operated.
  */
-export const needsDoorCheck = ({ device, common }: DeviceSituation): boolean =>
-    device.kind === 'lock' && !!device.oid && !!device.mapping && isWritable(common) && !isVouchedFor(device, common);
+export function needsDoorCheck(target: DeviceSituation): boolean {
+    const { device, common } = target;
+    return (
+        device.kind === 'lock' &&
+        !!device.oid &&
+        !!common &&
+        !!device.mapping &&
+        !!(device.command ?? device).mapping &&
+        isWritable(commandPointOf(target).common) &&
+        !isVouchedFor(device, target)
+    );
+}
 
 /** What a command depends on beyond the device. */
 export interface CommandInputs {
@@ -140,15 +194,22 @@ export function commandOf(
 ): DeviceCommand | undefined {
     const { device, common } = target;
     const { devices, value, brightness } = inputs;
-    if (!device.oid || !common || !isWritable(common) || (device.kind === 'lock' && !isVouchedFor(device, common))) {
+    const point = commandPointOf(target);
+    if (
+        !device.oid ||
+        !common ||
+        !point.common ||
+        !isWritable(point.common) ||
+        (device.kind === 'lock' && !isVouchedFor(device, target))
+    ) {
         return undefined;
     }
-    const raw = value ?? storedValue(device, to, target, brightness);
-    const written = raw === undefined ? undefined : convertToOidType(raw, common.type as OidType | undefined);
-    if (written === undefined || deviceStateOf(device, written) !== to) {
+    const raw = value ?? storedValue(device, to, point, brightness);
+    const written = raw === undefined ? undefined : convertToOidType(raw, point.common.type as OidType | undefined);
+    if (written === undefined || point.stateOf(written) !== to) {
         return undefined;
     }
-    return to !== 'unlocked' && mayOpenADoor(written, target, devices)
+    return to !== 'unlocked' && mayOpenADoor(written, device.kind, point, devices)
         ? undefined
-        : { oid: device.oid, value: written };
+        : { oid: point.oid, value: written };
 }

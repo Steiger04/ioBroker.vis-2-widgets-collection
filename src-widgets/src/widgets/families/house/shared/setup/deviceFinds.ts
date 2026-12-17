@@ -7,7 +7,7 @@
  * name, room, Wertezuordnung and „Bleibt an“ included. Pure, and without the Type-Detector, which only
  * `deviceSearch` carries.
  */
-import type { DeviceKind, DeviceList, HouseDevice, HouseRoom } from '../deviceList';
+import type { DeviceKind, DeviceList, HouseDevice, HouseRoom, LockCommand } from '../deviceList';
 import type { DeviceMapping } from '../deviceRecognition';
 import { roomEntriesOf, withNewDevice, type OfferedRoom } from './houseDraft';
 
@@ -22,6 +22,8 @@ export interface DeviceFind {
     /** The id of its room in ioBroker. */
     readonly room?: string;
     readonly mapping?: DeviceMapping;
+    /** Where a lock takes its commands, when that is another data point. */
+    readonly command?: LockCommand;
 }
 
 /** The result of a search. */
@@ -125,9 +127,16 @@ export function findsView(
         hasRooms: offered.length > 0,
         chosen: toTake.length,
         list: toTake.reduce((grown, { find, target }) => {
-            const { kind, oid, name, mapping } = find;
+            const { kind, oid, name, mapping, command } = find;
             // Recognised for this very kind, see `deviceSearch`.
-            const device = { id: idOf(find), name, kind, oid, ...(mapping ? { mapping } : {}) } as HouseDevice;
+            const device = {
+                id: idOf(find),
+                name,
+                kind,
+                oid,
+                ...(mapping ? { mapping } : {}),
+                ...(command ? { command } : {}),
+            } as HouseDevice;
             return target ? withNewDevice(grown, target, device) : grown;
         }, list),
     };

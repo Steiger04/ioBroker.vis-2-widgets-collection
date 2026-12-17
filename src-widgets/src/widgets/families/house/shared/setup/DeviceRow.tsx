@@ -24,6 +24,7 @@ import DataPointBrowser from './DataPointBrowser';
 import { KIND_LOOKS } from './deviceKinds';
 import DoorCheck from './DoorCheck';
 import { boundTo, withDeviceChanged, withDeviceIn, withMapping, withoutDevice } from './houseDraft';
+import LockCommandField from './LockCommandField';
 import ReportedNow from './ReportedNow';
 import SetupField from './SetupField';
 import { STATE_LABELS } from '../stateLabels';
@@ -266,10 +267,19 @@ export default function DeviceRow({
                     )}
                     {device.kind === 'lock' && device.mapping && common && (
                         <DoorCheck
+                            use="report"
                             mapping={device.mapping}
                             checked={device.checked}
                             common={common}
                             onChange={checked => change(current => ({ ...(current as LockDevice), checked }))}
+                        />
+                    )}
+                    {device.kind === 'lock' && oid && (
+                        <LockCommandField
+                            lock={device}
+                            connection={connection}
+                            theme={theme}
+                            onChange={next => change(current => next(current as LockDevice))}
                         />
                     )}
                     {device.kind === 'light' && (

@@ -2563,5 +2563,12 @@
     "house_setup_lock_unnamed": "O ponto de dados não indica qual dos seus valores significa trancada. Se os valores estiverem trocados, “Trancar” destranca a porta. Verifique na porta se o que ela informa está correto.",
     "house_setup_lock_until_checked": "Até confirmar aqui, os widgets da casa não operam a fechadura.",
     "house_setup_lock_checked": "Verificado na porta: o que ela informa está correto",
-    "house_schloss_ungeprueft": "Ainda não operada: %s. Verifique-a na porta e confirme em “Configurar a casa”."
+    "house_schloss_ungeprueft": "Ainda não operada: %s. Verifique-a na porta e confirme em “Configurar a casa”.",
+    "house_setup_lock_command": "Ponto de dados para comandos",
+    "house_setup_lock_command_without": "Sem isto, os comandos vão para o ponto de dados que informa a fechadura. Defina um apenas quando a fechadura recebe os comandos noutro ponto de dados.",
+    "house_setup_lock_command_assign": "O ponto de dados não indica o que os seus valores fazem. Atribua-os; até lá, os widgets da casa não operam a fechadura.",
+    "house_setup_lock_command_readonly": "Este ponto de dados não pode ser gravado, por isso os widgets da casa não operam a fechadura.",
+    "house_setup_lock_command_latch": "Não é oferecido um valor que abre o trinco: os widgets da casa nunca o gravam.",
+    "house_setup_lock_command_check": "O ponto de dados não indica esta atribuição. Se os valores estiverem trocados, “Trancar” destranca a porta. Defina ambos os valores uma vez na lista de objetos do ioBroker e verifique na porta o que fazem.",
+    "house_setup_lock_command_checked": "Verificado na porta: os comandos estão corretos"
 }

@@ -18,6 +18,8 @@
  *   none. What a thermostat says of the window beside it is no window.
  * - A value list that can only be a window handle, a smoke detector or a lock counts without role and function; the
  *   detector takes smoke from a boolean alone.
+ * - A lock may report itself at one data point and take its commands at another: the one that can only be read
+ *   reports.
  * - A group of lamps is none. The virtual channels of one Homematic actuator are one device, and so is what its
  *   adapter calls one lamp, whatever channels it has.
  *
@@ -26,8 +28,8 @@
 import ChannelDetectorModule, { Types, type PatternControl } from '@iobroker/type-detector';
 
 import { ancestorsOf, textOf } from '@/widgets/families/shared/objectName';
-import type { DeviceKind, MappedKind } from '../deviceList';
-import { recogniseMapping, type DeviceMapping } from '../deviceRecognition';
+import type { DeviceKind, LockCommand, MappedKind } from '../deviceList';
+import { recogniseCommand, recogniseMapping, type DeviceMapping } from '../deviceRecognition';
 import type { DeviceFind, SearchResult } from './deviceFinds';
 import { DEVICE_KINDS } from './houseDraft';
 
@@ -56,7 +58,7 @@ const KIND_OF: Readonly<Partial<Record<Types, readonly [kind: DeviceKind, states
     [Types.door]: ['window', ['ACTUAL']],
     [Types.contact]: ['window', ['ACTUAL']],
     [Types.fireAlarm]: ['smoke', ['ACTUAL']],
-    [Types.lock]: ['lock', ['SET', 'ACTUAL']],
+    [Types.lock]: ['lock', ['ACTUAL', 'SET']],
     [Types.temperature]: ['temperature', ['ACTUAL']],
     [Types.thermostat]: ['temperature', ['ACTUAL']],
     [Types.airCondition]: ['temperature', ['ACTUAL']],
@@ -107,6 +109,7 @@ const commonOf = (objects: SearchObjects, id: string): ioBroker.StateCommon =>
     objects[id].common as ioBroker.StateCommon;
 
 const isReadable = ({ read }: ioBroker.StateCommon): boolean => read !== false;
+const isWritable = ({ write }: ioBroker.StateCommon): boolean => write !== false;
 
 /** The rooms or functions, by id. */
 const membershipsOf = (objects: SearchObjects, prefix: string): readonly Membership[] =>
@@ -424,10 +427,30 @@ export function searchDevices(given: SearchObjects): SearchResult {
                     // The child lock of a thermostat.
                     return [];
                 }
-                return picked.length ? picked : readable.filter(id => recogniseMapping(kind, common(id)));
+                return picked.length
+                    ? picked
+                    : readable
+                          .filter(id => recogniseMapping(kind, common(id)))
+                          // What can only be read reports; what can be written may be no more than the last command.
+                          .sort((a, b) => Number(isWritable(common(a))) - Number(isWritable(common(b))));
             default:
                 return picked;
         }
+    };
+
+    /** Where a lock takes its commands, when its report can only be read: what the place has with the words for it. */
+    const commandOf = (place: Place, report: string): LockCommand | undefined => {
+        if (isWritable(commonOf(objects, report))) {
+            return undefined;
+        }
+        for (const oid of place.states) {
+            const common = commonOf(objects, oid);
+            const mapping = place.known.has(oid) && isWritable(common) ? recogniseCommand(common) : undefined;
+            if (mapping) {
+                return { oid, mapping };
+            }
+        }
+        return undefined;
     };
 
     const finds = places.flatMap(place => {
@@ -446,15 +469,17 @@ export function searchDevices(given: SearchObjects): SearchResult {
             const [oid] = states;
             const room = states.map(id => roomOf(id, rooms)).find(Boolean);
             const mapping = kind === 'temperature' ? undefined : mappingOf(kind, commonOf(objects, oid));
+            const command = kind === 'lock' ? commandOf(place, oid) : undefined;
             return [
                 {
                     place,
                     kind,
                     oid,
-                    states,
+                    states: command ? [...new Set([...states, command.oid])] : states,
                     name: nameOf(objects, place.id),
                     ...(room ? { room } : {}),
                     ...(mapping ? { mapping } : {}),
+                    ...(command ? { command } : {}),
                 },
             ];
         });

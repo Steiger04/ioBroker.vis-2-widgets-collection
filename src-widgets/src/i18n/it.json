@@ -2563,5 +2563,12 @@
     "house_setup_lock_unnamed": "Il punto dati non indica quale dei suoi valori significhi bloccata. Se i valori sono scambiati, “Blocca” sblocca la porta. Controlla alla porta se ciò che segnala è corretto.",
     "house_setup_lock_until_checked": "Finché non lo confermi qui, i widget della casa non azionano la serratura.",
     "house_setup_lock_checked": "Controllato alla porta: ciò che segnala è corretto",
-    "house_schloss_ungeprueft": "Non ancora azionata: %s. Controllala alla porta e confermala in “Configura la casa”."
+    "house_schloss_ungeprueft": "Non ancora azionata: %s. Controllala alla porta e confermala in “Configura la casa”.",
+    "house_setup_lock_command": "Punto dati per i comandi",
+    "house_setup_lock_command_without": "Senza di esso i comandi vanno al punto dati che segnala la serratura. Impostane uno solo se la serratura riceve i comandi da un altro punto dati.",
+    "house_setup_lock_command_assign": "Il punto dati non indica cosa fanno i suoi valori. Assegnali; fino ad allora i widget della casa non azionano la serratura.",
+    "house_setup_lock_command_readonly": "Questo punto dati non è scrivibile, quindi i widget della casa non azionano la serratura.",
+    "house_setup_lock_command_latch": "Un valore che apre il chiavistello non viene offerto: i widget della casa non lo scrivono mai.",
+    "house_setup_lock_command_check": "Il punto dati non indica questa assegnazione. Se i valori sono scambiati, “Blocca” sblocca la porta. Imposta entrambi i valori una volta nell'elenco oggetti di ioBroker e controlla alla porta cosa fanno.",
+    "house_setup_lock_command_checked": "Controllato alla porta: i comandi sono corretti"
 }

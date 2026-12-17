@@ -2563,5 +2563,12 @@
     "house_setup_lock_unnamed": "Le point de données ne nomme pas laquelle de ses valeurs signifie verrouillée. Si les valeurs sont inversées, « Verrouiller » déverrouille la porte. Vérifiez à la porte que ce qu'elle signale est correct.",
     "house_setup_lock_until_checked": "Tant que vous ne l'avez pas confirmé ici, les widgets de la maison ne commandent pas la serrure.",
     "house_setup_lock_checked": "Vérifié à la porte : ce qu'elle signale est correct",
-    "house_schloss_ungeprueft": "Pas encore commandée : %s. Vérifiez-la à la porte et confirmez-la sous « Configurer la maison »."
+    "house_schloss_ungeprueft": "Pas encore commandée : %s. Vérifiez-la à la porte et confirmez-la sous « Configurer la maison ».",
+    "house_setup_lock_command": "Point de données pour les commandes",
+    "house_setup_lock_command_without": "Sans lui, les commandes vont au point de données qui signale la serrure. N'en définissez un que si la serrure reçoit ses commandes sur un autre point de données.",
+    "house_setup_lock_command_assign": "Le point de données n'indique pas ce que font ses valeurs. Attribuez-les ; d'ici là, les widgets de la maison ne commandent pas la serrure.",
+    "house_setup_lock_command_readonly": "Ce point de données ne peut pas être écrit, donc les widgets de la maison ne commandent pas la serrure.",
+    "house_setup_lock_command_latch": "Une valeur qui ouvre le loquet n'est pas proposée : les widgets de la maison ne l'écrivent jamais.",
+    "house_setup_lock_command_check": "Le point de données ne nomme pas lui-même cette attribution. Si les valeurs sont inversées, « Verrouiller » déverrouille la porte. Définissez une fois les deux valeurs dans la liste des objets d'ioBroker et vérifiez à la porte ce qu'elles font.",
+    "house_setup_lock_command_checked": "Vérifié à la porte : les commandes sont correctes"
 }

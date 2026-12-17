@@ -24,7 +24,7 @@ import {
     type RefObject,
 } from 'react';
 
-import type { DeviceListReading } from './deviceList';
+import { pointsOf, type DeviceListReading } from './deviceList';
 import { ChoosingRooms, OperatedHouseProvider, type Vacancy } from './HouseOperation';
 import { createHouseOperator, IDLE, type DeviceWrite, type HouseOperator } from './houseOperator';
 import { houseSituation, type HouseSituation } from './houseSituation';
@@ -70,7 +70,7 @@ function useFollowedHouse(
     const devices = list?.kind === 'list' ? list.list.devices : [];
     const answers = useAnswers(
         connection,
-        devices.map(({ oid }) => oid),
+        devices.flatMap(device => pointsOf(device)),
         operator,
     );
 

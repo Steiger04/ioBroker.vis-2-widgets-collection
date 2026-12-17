@@ -8,7 +8,7 @@
  * removed and comes back is the same one for the widget of a room. Nothing here reaches ioBroker's rooms. Pure.
  */
 import { isEmptyMapping } from '@/widgets/families/shared/valueMapping';
-import { recogniseMapping, recogniseWeather, type DeviceMapping } from '../deviceRecognition';
+import { recogniseCommand, recogniseMapping, recogniseWeather, type DeviceMapping } from '../deviceRecognition';
 import {
     BUILDINGS,
     DEVICE_LIST_VERSION,
@@ -19,6 +19,7 @@ import {
     type HouseDevice,
     type HouseRoom,
     type HouseWeather,
+    type LockCommand,
     type LockDevice,
 } from '../deviceList';
 
@@ -211,6 +212,12 @@ function unmapped(device: MappedDevice): HouseDevice {
     return rest;
 }
 
+/** A command point of a lock, not checked at the door. */
+const commandAt = (oid: string, mapping: LockCommand['mapping']): LockCommand => ({
+    oid,
+    ...(mapping && !isEmptyMapping(mapping) ? { mapping } : {}),
+});
+
 /**
  * The device with another mapping; an empty one counts as none. What the user checked at the door was the one before.
  *
@@ -226,7 +233,7 @@ export const withMapping = (device: HouseDevice, mapping: DeviceMapping | undefi
 /**
  * A device bound to a data point: its Wertezuordnung is the one the data point prefills, or none — never the one
  * of the data point before, which may say the opposite.
- * What the user checked at the door was that one, too.
+ * What the user checked at the door was that one, too, with the commands of a lock.
  *
  * @param device - The device.
  * @param oid - The id of the data point.
@@ -238,8 +245,34 @@ export function boundTo(device: HouseDevice, oid: string, common: ioBroker.State
         return { ...device, oid };
     }
     // Recognised for the kind of this very device.
-    return withMapping({ ...device, oid }, recogniseMapping(device.kind, common));
+    const bound = withMapping({ ...device, oid }, recogniseMapping(device.kind, common));
+    return bound.kind === 'lock' && bound.command
+        ? { ...bound, command: commandAt(bound.command.oid, bound.command.mapping) }
+        : bound;
 }
+
+/**
+ * A lock that takes its commands at a data point of its own, with the Wertezuordnung that one prefills or none.
+ *
+ * @param lock - The lock.
+ * @param oid - The id of the data point.
+ * @param common - The `common` of its object; `undefined` where it could not be read.
+ * @returns The lock.
+ */
+export const toldAt = (lock: LockDevice, oid: string, common: ioBroker.StateCommon | undefined): LockDevice => ({
+    ...lock,
+    command: commandAt(oid, recogniseCommand(common)),
+});
+
+/**
+ * A lock with another Wertezuordnung of its commands. What the user checked at the door was the one before.
+ *
+ * @param lock - The lock; it has a command point.
+ * @param mapping - The mapping.
+ * @returns The lock.
+ */
+export const withCommandMapping = (lock: LockDevice, mapping: LockCommand['mapping']): LockDevice =>
+    lock.command ? { ...lock, command: commandAt(lock.command.oid, mapping) } : lock;
 
 /**
  * The list with its weather changed.

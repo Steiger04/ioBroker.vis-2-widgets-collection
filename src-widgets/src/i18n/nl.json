@@ -2563,5 +2563,12 @@
     "house_setup_lock_unnamed": "Het datapunt geeft niet aan welke van zijn waarden vergrendeld betekent. Als de waarden verwisseld zijn, ontgrendelt “Vergrendelen” de deur. Controleer bij de deur of wat het meldt klopt.",
     "house_setup_lock_until_checked": "Tot je het hier bevestigt, bedienen de huiswidgets het slot niet.",
     "house_setup_lock_checked": "Bij de deur gecontroleerd: wat het meldt klopt",
-    "house_schloss_ungeprueft": "Nog niet bediend: %s. Controleer het bij de deur en bevestig het onder “Huis instellen”."
+    "house_schloss_ungeprueft": "Nog niet bediend: %s. Controleer het bij de deur en bevestig het onder “Huis instellen”.",
+    "house_setup_lock_command": "Datapunt voor commando's",
+    "house_setup_lock_command_without": "Zonder dit gaan commando's naar het datapunt dat het slot meldt. Stel er alleen een in als het slot zijn commando's op een ander datapunt ontvangt.",
+    "house_setup_lock_command_assign": "Het datapunt geeft niet aan wat zijn waarden doen. Wijs ze toe; tot die tijd bedienen de huiswidgets het slot niet.",
+    "house_setup_lock_command_readonly": "Dit datapunt kan niet worden beschreven, dus de huiswidgets bedienen het slot niet.",
+    "house_setup_lock_command_latch": "Een waarde die de dagschoot opent wordt niet aangeboden: de huiswidgets schrijven die nooit.",
+    "house_setup_lock_command_check": "Het datapunt geeft deze toewijzing zelf niet aan. Als de waarden verwisseld zijn, ontgrendelt “Vergrendelen” de deur. Stel beide waarden eenmalig in de objectenlijst van ioBroker in en controleer bij de deur wat ze doen.",
+    "house_setup_lock_command_checked": "Bij de deur gecontroleerd: de commando's kloppen"
 }

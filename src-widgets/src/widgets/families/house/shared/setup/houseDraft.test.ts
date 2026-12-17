@@ -3,12 +3,14 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import type { DeviceList, HouseDevice } from '../deviceList';
+import type { DeviceList, HouseDevice, LockDevice } from '../deviceList';
 import {
     boundTo,
     EMPTY_HOUSE,
     withoutRoom,
     roomEntriesOf,
+    toldAt,
+    withCommandMapping,
     withDevice,
     withDeviceChanged,
     withDeviceIn,
@@ -127,6 +129,37 @@ describe('the devices', () => {
         });
         expect(withMapping(bolt, { locked: [0], unlocked: [1] })).not.toHaveProperty('checked');
         expect(withMapping(bolt, undefined)).not.toHaveProperty('checked');
+    });
+
+    it('keep their command point with another report, but not the word of the user on it', () => {
+        const bolt: LockDevice = {
+            id: 'bolt',
+            room: 'x',
+            name: 'Bolt',
+            kind: 'lock',
+            oid: 'demo.0.bolt',
+            mapping: { locked: [1], unlocked: [0] },
+            checked: true,
+            command: { oid: 'demo.0.target', mapping: { locked: [7], unlocked: [8] }, checked: true },
+        };
+        const target = {
+            type: 'number',
+            role: 'state',
+            states: { 0: 'LOCKED', 1: 'UNLOCKED', 2: 'OPEN' },
+        } as unknown as ioBroker.StateCommon;
+
+        expect(boundTo(bolt, 'demo.0.other', undefined)).toMatchObject({
+            command: { oid: 'demo.0.target', mapping: { locked: [7], unlocked: [8] } },
+        });
+        expect((boundTo(bolt, 'demo.0.other', undefined) as LockDevice).command).not.toHaveProperty('checked');
+        expect(toldAt(bolt, 'demo.0.lever', target)).toEqual({
+            ...bolt,
+            command: { oid: 'demo.0.lever', mapping: { locked: [0], unlocked: [1] } },
+        });
+        expect(withCommandMapping(bolt, { locked: [8], unlocked: [7] })).toEqual({
+            ...bolt,
+            command: { oid: 'demo.0.target', mapping: { locked: [8], unlocked: [7] } },
+        });
     });
 
     it('take the mapping of the data point chosen, and lose that of the one before', () => {

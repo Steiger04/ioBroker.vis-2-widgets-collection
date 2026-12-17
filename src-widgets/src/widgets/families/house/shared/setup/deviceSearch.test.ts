@@ -234,6 +234,67 @@ it('finds a lock, and leaves its values open where nothing says what they mean',
     ]);
 });
 
+describe('a lock with a data point for its commands', () => {
+    const LATCH = { 0: 'LOCKED', 1: 'UNLOCKED', 2: 'OPEN' };
+
+    it('is reported by the one and told at the other', () => {
+        expect(
+            found(
+                holder('bolt.0.H3', 'device', 'Boathouse', {
+                    lock: ['switch.lock', 'boolean', WRITE],
+                    state: ['state', 'boolean'],
+                    unlatch: ['button', 'boolean', { write: true, read: false }],
+                }),
+                room('shore', 'Shore', 'bolt.0.H3'),
+            ),
+        ).toEqual([
+            {
+                kind: 'lock',
+                oid: 'bolt.0.H3.state',
+                states: expect.arrayContaining(['bolt.0.H3.state', 'bolt.0.H3.lock']) as string[],
+                name: 'Boathouse',
+                room: 'enum.rooms.shore',
+                command: { oid: 'bolt.0.H3.lock', mapping: { locked: [false], unlocked: [true] } },
+            },
+        ]);
+    });
+
+    it.each([true, false])('is known by its values too, the latch left out (target readable: %s)', read => {
+        const [find, ...others] = found(
+            holder('wire.0.H4.1', 'channel', 'Porch', {
+                LOCK_STATE: ['state', 'number', { states: { 0: 'UNKNOWN', 1: 'LOCKED', 2: 'UNLOCKED' } }],
+                LOCK_TARGET_LEVEL: ['state', 'number', { read, write: true, states: LATCH }],
+            }),
+            room('porch', 'Porch', 'wire.0.H4.1'),
+        );
+
+        expect(others).toEqual([]);
+        expect(find).toMatchObject({
+            oid: 'wire.0.H4.1.LOCK_STATE',
+            mapping: { locked: [1], unlocked: [2] },
+            command: { oid: 'wire.0.H4.1.LOCK_TARGET_LEVEL', mapping: { locked: [0], unlocked: [1] } },
+        });
+        expect(find.states).toContain('wire.0.H4.1.LOCK_TARGET_LEVEL');
+    });
+
+    it('has none where one data point does both, or nothing says what another one is for', () => {
+        const finds = found(
+            holder('bolt.0.H5', 'device', 'Gatehouse', {
+                lock: ['switch.lock', 'boolean', WRITE],
+                volume: ['level.volume', 'number', WRITE],
+            }),
+            holder('bolt.0.H6', 'device', 'Shed', {
+                report: ['state', 'number', { states: { 1: 'LOCKED', 2: 'UNLOCKED' } }],
+                volume: ['level.volume', 'number', WRITE],
+            }),
+            room('porch', 'Porch', 'bolt.0.H5', 'bolt.0.H6'),
+        );
+
+        expect(finds.map(({ oid }) => oid)).toEqual(['bolt.0.H5.lock', 'bolt.0.H6.report']);
+        expect(finds.some(find => 'command' in find)).toBe(false);
+    });
+});
+
 describe('where the search looks', () => {
     const contact = holder('wire.0.K1.1', 'channel', 'Skylight', { STATE: ['sensor.window', 'boolean'] });
 

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import type { HouseDevice, LightDevice, LockDevice } from './deviceList';
+import type { HouseDevice, LightDevice, LockCommand, LockDevice } from './deviceList';
 import { commandOf, needsDoorCheck } from './deviceCommands';
 import type { DeviceSituation, PointCommon } from './houseSituation';
 
@@ -137,6 +137,77 @@ describe('a lock whose values could be swapped', () => {
         ['that has not answered', { ...being(UNCHECKED), common: undefined, pending: true }],
     ])('is not to be checked where that would not help: one %s', (_case, target) => {
         expect(needsDoorCheck(target)).toBe(false);
+    });
+});
+
+describe('a lock that takes its commands at a data point of its own', () => {
+    const TARGET = { type: 'number', states: { 0: 'LOCKED', 1: 'UNLOCKED', 2: 'OPEN' } } as const;
+    const REPORTS: PointCommon = { type: 'number', states: { 0: 'UNKNOWN', 1: 'LOCKED', 2: 'UNLOCKED' }, write: false };
+    const BOLT: LockDevice = {
+        ...LOCK,
+        mapping: { locked: [1], unlocked: [2] },
+        checked: undefined,
+        command: { oid: 'demo.0.target', mapping: { locked: [0], unlocked: [1] } },
+    };
+    const bolt = (
+        command: Partial<LockCommand> = {},
+        commandPoint: PointCommon | undefined = TARGET,
+        more: Partial<LockDevice> = {},
+    ): DeviceSituation => ({
+        ...being({ ...BOLT, ...more, command: { ...BOLT.command!, ...command } }, REPORTS),
+        commandPoint,
+    });
+
+    it('is written there, in the values it has there', () => {
+        const target = bolt();
+
+        expect(commandOf(target, 'locked', { devices: [target] })).toEqual({ oid: 'demo.0.target', value: 0 });
+        expect(commandOf(target, 'unlocked', { devices: [target] })).toEqual({ oid: 'demo.0.target', value: 1 });
+    });
+
+    it('never has its latch opened, whatever the mapping says', () => {
+        const checked = true;
+
+        expect(commanded(bolt({ mapping: { locked: [0], unlocked: [2] }, checked }), 'unlocked')).toBeUndefined();
+        expect(commanded(bolt({ mapping: { locked: [2], unlocked: [1] }, checked }), 'locked')).toBeUndefined();
+        expect(commanded(bolt({ mapping: { locked: [0], unlocked: [2, 1] }, checked }), 'unlocked')).toBe(1);
+        const german = { type: 'number', states: { 0: 'zu', 1: 'auf', 2: 'Falle öffnen' } } as const;
+        expect(
+            commanded(bolt({ mapping: { locked: [0], unlocked: [2] }, checked }, german), 'unlocked'),
+        ).toBeUndefined();
+        expect(commanded(bolt({ checked }, german), 'unlocked')).toBe(1);
+    });
+
+    it.each<[string, DeviceSituation, boolean]>([
+        ['the command values could be swapped', bolt({ mapping: { locked: [1], unlocked: [0] } }), true],
+        ['the command point does not name its values', bolt({}, { type: 'number' }), true],
+        ['the report could be swapped', bolt({}, TARGET, { mapping: { locked: [2], unlocked: [1] } }), true],
+        ['the command point has no mapping', bolt({ mapping: undefined }), false],
+        ['the command point is write-protected', bolt({}, { ...TARGET, write: false }), false],
+        ['the command point can not be read', { ...bolt(), commandPoint: undefined }, false],
+    ])('is told nothing where %s; its report is never written instead', (_case, target, toCheck) => {
+        expect(commanded(target, 'locked')).toBeUndefined();
+        expect(commanded(target, 'unlocked')).toBeUndefined();
+        expect(needsDoorCheck(target)).toBe(toCheck);
+    });
+
+    it('is operated once the user checked the command and the report at the door', () => {
+        const both = bolt({ mapping: { locked: [7], unlocked: [8] }, checked: true }, { type: 'number' }, LOCK);
+
+        expect(commanded(both, 'locked')).toBe(7);
+        expect(needsDoorCheck(both)).toBe(false);
+    });
+
+    it('keeps a lamp from its command point as from its report', () => {
+        const lamp = being({ ...LAMP, oid: 'demo.0.target', mapping: { on: [1], off: [0] } }, { type: 'number' });
+
+        expect(commandOf(lamp, 'off', { devices: [lamp, bolt()] })).toBeUndefined();
+    });
+
+    it('is not locked with a value another lock is unlocked with there', () => {
+        const other = being({ ...LOCK, id: 'other', oid: 'demo.0.target', mapping: { locked: [1], unlocked: [0] } });
+
+        expect(commandOf(bolt(), 'locked', { devices: [bolt(), other] })).toBeUndefined();
     });
 });
 

@@ -114,6 +114,16 @@ export interface SmokeDevice extends DeviceBase {
     readonly mapping?: ValueMapping<DeviceStateOf<'smoke'>>;
 }
 
+/** Where a lock takes its commands, when that is not the data point that reports it. */
+export interface LockCommand {
+    /** The id of the data point. */
+    readonly oid: string;
+    /** What is written there; a value that opens the latch stands for none of the states. */
+    readonly mapping?: ValueMapping<DeviceStateOf<'lock'>>;
+    /** Whether the user checked at the door that {@link mapping} is right, as {@link LockDevice.checked}. */
+    readonly checked?: true;
+}
+
 /** A door lock. */
 export interface LockDevice extends DeviceBase {
     readonly kind: 'lock';
@@ -123,6 +133,8 @@ export interface LockDevice extends DeviceBase {
      * of the data point does not say what its values mean, nothing operates the lock without it.
      */
     readonly checked?: true;
+    /** Its command point; without one the data point that reports it is written. */
+    readonly command?: LockCommand;
 }
 
 /** A room temperature. */
@@ -132,6 +144,17 @@ export interface TemperatureDevice extends DeviceBase {
 
 /** A device of the house. */
 export type HouseDevice = LightDevice | WindowDevice | SmokeDevice | LockDevice | TemperatureDevice;
+
+/**
+ * The data points of a device: the one that reports it, and for a lock the one that takes its commands.
+ *
+ * @param device - The device.
+ * @returns Their ids; that of a device without a data point is empty.
+ */
+export const pointsOf = (device: HouseDevice): readonly string[] => [
+    device.oid,
+    ...(device.kind === 'lock' && device.command ? [device.command.oid] : []),
+];
 
 /** A Geräteart. */
 export type DeviceKind = HouseDevice['kind'];
@@ -207,6 +230,18 @@ function readRoom(stored: unknown): HouseRoom | undefined {
     };
 }
 
+/** What is stored of a data point of a lock: its Wertezuordnung, and the word of the user on it. */
+const readLockPoint = ({ mapping, checked }: Record<string, unknown>): Pick<LockCommand, 'mapping' | 'checked'> => ({
+    ...given('mapping', readValueMapping(mapping, shapeOf(DEVICE_STATES.lock))),
+    ...(checked === true ? { checked: true as const } : {}),
+});
+
+/** Reads the command point of a lock; `undefined` without a data point. */
+function readLockCommand(stored: unknown): LockCommand | undefined {
+    const oid = isRecord(stored) ? oidOf(stored.oid) : '';
+    return oid ? { oid, ...readLockPoint(stored as Record<string, unknown>) } : undefined;
+}
+
 /** Reads a device; `undefined` without an id or of an unknown Geräteart. */
 function readDevice(stored: unknown): HouseDevice | undefined {
     if (!isRecord(stored) || !textOf(stored.id)) {
@@ -237,12 +272,7 @@ function readDevice(stored: unknown): HouseDevice | undefined {
         case 'smoke':
             return { ...base, kind, ...given('mapping', readValueMapping(mapping, shapeOf(DEVICE_STATES.smoke))) };
         case 'lock':
-            return {
-                ...base,
-                kind,
-                ...given('mapping', readValueMapping(mapping, shapeOf(DEVICE_STATES.lock))),
-                ...(stored.checked === true ? { checked: true as const } : {}),
-            };
+            return { ...base, kind, ...readLockPoint(stored), ...given('command', readLockCommand(stored.command)) };
         case 'temperature':
             return { ...base, kind };
         default:

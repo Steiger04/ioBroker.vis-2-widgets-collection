@@ -2563,5 +2563,12 @@
     "house_setup_lock_unnamed": "Punkt danych nie podaje, która z jego wartości oznacza zaryglowane. Jeśli wartości są zamienione, „Zarygluj” odryglowuje drzwi. Sprawdź przy drzwiach, czy to, co zgłaszają, jest prawidłowe.",
     "house_setup_lock_until_checked": "Dopóki tego tutaj nie potwierdzisz, widgety domu nie obsługują zamka.",
     "house_setup_lock_checked": "Sprawdzono przy drzwiach: to, co zgłaszają, jest prawidłowe",
-    "house_schloss_ungeprueft": "Jeszcze nie obsługiwane: %s. Sprawdź to przy drzwiach i potwierdź w sekcji „Skonfiguruj dom”."
+    "house_schloss_ungeprueft": "Jeszcze nie obsługiwane: %s. Sprawdź to przy drzwiach i potwierdź w sekcji „Skonfiguruj dom”.",
+    "house_setup_lock_command": "Punkt danych dla poleceń",
+    "house_setup_lock_command_without": "Bez niego polecenia trafiają do punktu danych, który zgłasza stan zamka. Ustaw go tylko tam, gdzie zamek przyjmuje polecenia w innym punkcie danych.",
+    "house_setup_lock_command_assign": "Punkt danych nie określa, co robią jego wartości. Przypisz je; do tego czasu widgety domu nie obsługują zamka.",
+    "house_setup_lock_command_readonly": "Ten punkt danych nie może być zapisywany, więc widgety domu nie obsługują zamka.",
+    "house_setup_lock_command_latch": "Wartość otwierająca zatrzask nie jest oferowana: widgety domu nigdy jej nie zapisują.",
+    "house_setup_lock_command_check": "Punkt danych sam nie podaje tego przypisania. Jeśli wartości są zamienione, „Zarygluj” odryglowuje drzwi. Ustaw obie wartości raz na liście obiektów ioBroker i sprawdź przy drzwiach, co robią.",
+    "house_setup_lock_command_checked": "Sprawdzono przy drzwiach: polecenia są prawidłowe"
 }

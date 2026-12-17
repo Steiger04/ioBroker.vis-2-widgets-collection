@@ -2563,5 +2563,12 @@
     "house_setup_lock_unnamed": "El punto de datos no indica cuál de sus valores significa bloqueada. Si los valores están intercambiados, «Bloquear» desbloquea la puerta. Compruebe en la puerta si lo que indica es correcto.",
     "house_setup_lock_until_checked": "Hasta que lo confirme aquí, los widgets de la casa no manejan la cerradura.",
     "house_setup_lock_checked": "Comprobado en la puerta: lo que indica es correcto",
-    "house_schloss_ungeprueft": "Aún no se maneja: %s. Compruébelo en la puerta y confírmelo en «Configurar la casa»."
+    "house_schloss_ungeprueft": "Aún no se maneja: %s. Compruébelo en la puerta y confírmelo en «Configurar la casa».",
+    "house_setup_lock_command": "Punto de datos para comandos",
+    "house_setup_lock_command_without": "Sin él, los comandos van al punto de datos que indica el estado de la cerradura. Defina uno solo si la cerradura recibe sus comandos en otro punto de datos.",
+    "house_setup_lock_command_assign": "El punto de datos no indica qué hacen sus valores. Asígnelos; hasta entonces, los widgets de la casa no manejan la cerradura.",
+    "house_setup_lock_command_readonly": "No se puede escribir en este punto de datos, por lo que los widgets de la casa no manejan la cerradura.",
+    "house_setup_lock_command_latch": "No se ofrece ningún valor que abra el pestillo: los widgets de la casa nunca lo escriben.",
+    "house_setup_lock_command_check": "El punto de datos no indica esta asignación por sí mismo. Si los valores están intercambiados, «Bloquear» desbloquea la puerta. Defina ambos valores una vez en la lista de objetos de ioBroker y compruebe en la puerta qué hacen.",
+    "house_setup_lock_command_checked": "Comprobado en la puerta: los comandos son correctos"
 }

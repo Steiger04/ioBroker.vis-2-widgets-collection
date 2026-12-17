@@ -10,10 +10,15 @@
  * reads as „meldet nichts Lesbares“, never as closed.
  *
  * Used when a data point is chosen, never at runtime — but for a lock: whether its object says the same as what is
- * stored decides whether it may be operated ({@link followsFromObject}). Pure.
+ * stored decides whether it may be operated ({@link objectSays}). Pure.
  */
-import { mappingOfEncoding } from '@/widgets/families/shared/mappingEncoding';
-import { booleanMapping, type MappingShape, type ValueMapping } from '@/widgets/families/shared/valueMapping';
+import { mappingOfEncoding, valueListOf } from '@/widgets/families/shared/mappingEncoding';
+import {
+    booleanMapping,
+    type DeviceValue,
+    type MappingShape,
+    type ValueMapping,
+} from '@/widgets/families/shared/valueMapping';
 import { DEVICE_STATES, type DeviceStateOf, type DimmerRule, type MappedKind, type WeatherState } from './deviceList';
 
 /** A state of any Geräteart. */
@@ -82,6 +87,20 @@ const KNOWLEDGE: Readonly<Record<MappedKind, KindKnowledge>> = {
     },
 };
 
+/** What the labels of a lock's command point tell it to do; `none` for one that is known to do something else. */
+const COMMAND_LABELS: KindKnowledge['labels'] = [
+    ['LOCKED', 'locked'],
+    ['LOCK', 'locked'],
+    ['UNLOCKED', 'unlocked'],
+    ['UNLOCK', 'unlocked'],
+    ['OPEN', 'none'],
+    ['UNLATCH', 'none'],
+    ['UNKNOWN', 'none'],
+];
+
+/** A label that calls a value the one that opens the latch: the door stands open then, not only unlocked. */
+const LATCH_LABEL = /open|öffn|oeffn|latch|falle/i;
+
 /** The roles of a number that is the brightness of a lamp: above 0 is on. */
 const DIMMER_ROLES: readonly string[] = ['level.dimmer', 'level.brightness', 'value.dimmer'];
 
@@ -118,6 +137,37 @@ export function recogniseMapping(
 }
 
 /**
+ * The Wertezuordnung the command point of a lock prefills.
+ *
+ * @param common - The `common` of the data point; `undefined` without one.
+ * @returns The mapping; `undefined` when the object does not say what its values do.
+ */
+export const recogniseCommand = (
+    common: ioBroker.StateCommon | undefined,
+): ValueMapping<DeviceStateOf<'lock'>> | undefined =>
+    (common && common.type !== 'boolean'
+        ? mappingOfEncoding<AnyState | 'none'>(
+              { kind: 'labels', labels: COMMAND_LABELS },
+              { keys: DEVICE_STATES.lock, additions: [] },
+              common,
+          )
+        : recogniseMapping('lock', common)) as ValueMapping<DeviceStateOf<'lock'>> | undefined;
+
+/**
+ * Whether a value is the one that opens the latch of a door, as far as the data point names it. Such a value is never
+ * written.
+ *
+ * @param common - The `common` of the data point.
+ * @param value - The value.
+ * @returns Whether it is.
+ */
+export const opensLatch = (common: Partial<ioBroker.StateCommon> | undefined, value: DeviceValue): boolean =>
+    !!common &&
+    !!valueListOf(common as ioBroker.StateCommon)?.some(
+        ([one, label]) => String(one) === String(value) && LATCH_LABEL.test(label),
+    );
+
+/**
  * The Wertezuordnung a data point prefills for the weather. Only a rain sensor says what its values mean; the codes of
  * a weather adapter are its own.
  *
@@ -133,45 +183,35 @@ const inOrder = (
     { keys }: MappingShape<AnyState>,
 ): Record<string, unknown> => Object.fromEntries(keys.map(key => [key, mapping?.[key]]));
 
-/** Whether two mappings of a Geräteart mean the same, whatever the order and the type of their values. */
-function meansTheSame(kind: MappedKind, one: DeviceMapping, other: DeviceMapping): boolean {
-    const meaning = (of: DeviceMapping): string =>
-        JSON.stringify('dimmer' in of ? of : DEVICE_STATES[kind].map(state => (of[state] ?? []).map(String).sort()));
-    return meaning(one) === meaning(other);
-}
+/** What a Wertezuordnung of a lock says, whatever the order and the type of its values. */
+const meaningOf = (mapping: ValueMapping<DeviceStateOf<'lock'>>): string =>
+    JSON.stringify(DEVICE_STATES.lock.map(state => (mapping[state] ?? []).map(String).sort()));
+
+/** What a data point of a lock is for: it reports the lock, or takes its commands. */
+export type LockPointUse = 'report' | 'command';
 
 /**
- * Whether the data point itself says what a mapping says.
+ * Whether the data point of a lock itself says what its mapping says.
  *
- * @param kind - The Geräteart.
+ * @param use - What the data point is for.
  * @param mapping - The mapping; none says nothing.
  * @param common - The `common` of the data point.
- * @returns Whether its object names the same meaning; `false` where it names none.
+ * @returns `same`, or `other` where its object names another meaning, `nothing` where it names none.
  */
-export function followsFromObject(
-    kind: MappedKind,
-    mapping: DeviceMapping | undefined,
+export function objectSays(
+    use: LockPointUse,
+    mapping: ValueMapping<DeviceStateOf<'lock'>> | undefined,
     common: Partial<ioBroker.StateCommon> | undefined,
-): boolean {
-    const recognised = recogniseMapping(kind, common as ioBroker.StateCommon | undefined);
-    return !!mapping && !!recognised && meansTheSame(kind, mapping, recognised);
-}
-
-/**
- * Whether a mapping says something else than the data point itself.
- *
- * @param kind - The Geräteart.
- * @param mapping - The mapping; none says nothing.
- * @param common - The `common` of the data point.
- * @returns Whether they differ; `false` where the object does not say what its values mean.
- */
-export function isOtherwiseMapped(
-    kind: MappedKind,
-    mapping: DeviceMapping | undefined,
-    common: ioBroker.StateCommon,
-): boolean {
-    const recognised = recogniseMapping(kind, common);
-    return !!mapping && !!recognised && !meansTheSame(kind, mapping, recognised);
+): 'same' | 'other' | 'nothing' {
+    const said = common as ioBroker.StateCommon | undefined;
+    const recognised =
+        use === 'command'
+            ? recogniseCommand(said)
+            : (recogniseMapping('lock', said) as ValueMapping<DeviceStateOf<'lock'>> | undefined);
+    if (!mapping || !recognised) {
+        return 'nothing';
+    }
+    return meaningOf(mapping) === meaningOf(recognised) ? 'same' : 'other';
 }
 
 /**
