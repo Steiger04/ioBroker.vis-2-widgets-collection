@@ -227,7 +227,7 @@ describe('the line of a garden with a mower', () => {
 
     it('leaves out one that rests in its station', async () => {
         const { container } = await show(garden([[mower('dolly'), VALUES.docked, 91]], { beds: { herbs: 40 } }));
-        expect(container.querySelector('[data-garden-picture]')!.previousElementSibling!.textContent).not.toContain(
+        expect(container.querySelector('[data-house-picture]')!.previousElementSibling!.textContent).not.toContain(
             'Dolly',
         );
         expect(container.textContent).toContain('All is well');

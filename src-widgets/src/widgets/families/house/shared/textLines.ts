@@ -7,6 +7,15 @@
 /** One line that ends with an ellipsis. */
 export const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
 
+/**
+ * Some lines, the last of them with an ellipsis where there is more.
+ *
+ * @param lines - How many.
+ * @returns The styles.
+ */
+export const atMostLines = (lines: number) =>
+    ({ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: lines, overflow: 'hidden' }) as const;
+
 /** The widths of characters (em), the first group a character is in. */
 const GLYPHS: readonly (readonly [RegExp, number])[] = [
     [/[\p{M}]/u, 0],

@@ -19,7 +19,7 @@
  */
 import BedtimeOutlined from '@mui/icons-material/BedtimeOutlined';
 import { Box, useTheme } from '@mui/material';
-import { useContext, useState, type ReactElement, type ReactNode } from 'react';
+import { useContext, useState, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
@@ -27,21 +27,20 @@ import { NOT_SET_UP } from '@/widgets/families/house/shared/deviceList';
 import HousePicture from '@/widgets/families/house/shared/drawing/HousePicture';
 import Outdoors from '@/widgets/families/house/shared/drawing/Outdoors';
 import { TAP_FOCUS_SX, type Tap } from '@/widgets/families/house/shared/drawing/TapTarget';
-import { useHouse, type House } from '@/widgets/families/house/shared/House';
+import { isDrawn, useHouse, type House } from '@/widgets/families/house/shared/House';
 import { houseBrief } from '@/widgets/families/house/shared/houseBrief';
-import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
 import { OnlyShown, useHouseOperation, type HouseAction } from '@/widgets/families/house/shared/HouseOperation';
 import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import { houseTexts } from '@/widgets/families/house/shared/houseTexts';
 import { mainAction } from '@/widgets/families/house/shared/mainAction';
 import MainActionButton from '@/widgets/families/house/shared/MainActionButton';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
-import { ONE_LINE } from '@/widgets/families/house/shared/textLines';
+import PicturePlace from '@/widgets/families/house/shared/PicturePlace';
+import { atMostLines, ONE_LINE } from '@/widgets/families/house/shared/textLines';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
-import { OnRaisedSurface, useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
+import { useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
-import { useToneColors } from '@/widgets/families/shared/toneSurface';
 import type { HouseGoodNightCollectionContextProps } from '@/types';
 
 import { goodNightView, type GoodNightView } from './goodNightView';
@@ -58,13 +57,7 @@ import {
 import Moon, { type MoonProps } from './Moon';
 
 /** Two lines that end with an ellipsis. */
-const TWO_LINES = {
-    display: '-webkit-box',
-    WebkitLineClamp: 2,
-    WebkitBoxOrient: 'vertical',
-    overflow: 'hidden',
-    overflowWrap: 'anywhere',
-} as const;
+const TWO_LINES = { ...atMostLines(2), overflowWrap: 'anywhere' } as const;
 
 /**
  * The large word. What cuts it off at the side does not cut it at the top and the bottom: its accents and descenders
@@ -106,12 +99,9 @@ const mayWait = (house: House): boolean =>
 const moonTap = (action: HouseAction | undefined, does: string | undefined): Tap | undefined =>
     action && { hint: action.held ? undefined : does, held: !!action.held, onTap: action.run };
 
-/** The small house under the moon; nothing while nobody knows its Bauform. */
-function SmallHouse({ house, moon }: { house: House; moon: MoonLook }): ReactElement | null {
+/** The small house under the moon. */
+function SmallHouse({ house, moon }: { house: House; moon: MoonLook }): ReactElement {
     const { chooseRoom } = useHouseOperation();
-    if (house.kind !== 'list' && house.kind !== 'missing') {
-        return null;
-    }
     const picture = (
         <HousePicture
             {...(house.kind === 'list' ? { list: house.list, situation: house.situation } : { list: NOT_SET_UP })}
@@ -127,55 +117,7 @@ function SmallHouse({ house, moon }: { house: House; moon: MoonLook }): ReactEle
             )}
         />
     );
-    return (
-        <Box sx={{ position: 'relative', flex: 1, alignSelf: 'stretch', minHeight: 0 }}>
-            {chooseRoom ? picture : <OnlyShown>{picture}</OnlyShown>}
-        </Box>
-    );
-}
-
-/** Props of {@link Place}. */
-interface PlaceProps {
-    readonly radius: number;
-    /** Whether it stands in the colours of the smoke alarm. */
-    readonly alarm: boolean;
-    /** Where it stands beside the other parts. */
-    readonly sx?: Readonly<Record<string, unknown>>;
-    readonly children: ReactNode;
-}
-
-/** The raised place of the picture and of a message. */
-function Place({ radius, alarm, sx, children }: PlaceProps): ReactElement {
-    const { raised, hairline } = useNeutralColors();
-    const colors = useToneColors('störung');
-    return (
-        <Box
-            data-house-picture=""
-            sx={{
-                position: 'relative',
-                flex: 1,
-                minWidth: 0,
-                minHeight: 0,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxSizing: 'border-box',
-                border: 1,
-                // The translucent Haarlinie lies over the card beneath, not over the part's own surface.
-                backgroundClip: 'padding-box',
-                borderColor: alarm ? 'transparent' : hairline,
-                bgcolor: alarm ? colors.surface : raised.first.surface,
-                color: alarm ? colors.text : undefined,
-                borderRadius: `${radius}px`,
-                textAlign: 'center',
-                overflow: 'hidden',
-                ...sx,
-            }}
-        >
-            <OnRaisedSurface level="first">{children}</OnRaisedSurface>
-        </Box>
-    );
+    return chooseRoom ? picture : <OnlyShown>{picture}</OnlyShown>;
 }
 
 /** Props of {@link Simple}. */
@@ -193,21 +135,15 @@ function Simple({ name, view: { message, words }, moon, silent, parts }: SimpleP
     const { socket } = useContext(CollectionContext);
     const { label } = useNeutralColors();
     const werttext = useWerttext();
+    const place = { Symbol: BedtimeOutlined, sizes: parts, radius: parts.simpleRadius };
     if (message) {
         return (
-            <Place
-                radius={parts.simpleRadius}
-                alarm={!!message.alarm}
-                // A message of many rooms can be read to its end.
-                sx={{ width: '100%', height: '100%', justifyContent: 'safe center', overflow: 'auto' }}
-            >
-                <HouseMessageText
+            <Box sx={{ display: 'flex', width: '100%', height: '100%', minHeight: 0 }}>
+                <PicturePlace
+                    {...place}
                     message={message}
-                    oneLine
-                    sizes={parts}
-                    padding={parts.gapUnits}
                 />
-            </Place>
+            </Box>
         );
     }
     const line = silent ?? words?.short;
@@ -246,27 +182,26 @@ function Simple({ name, view: { message, words }, moon, silent, parts }: SimpleP
                     </Box>
                 </Box>
             </Box>
-            <Place
-                radius={parts.simpleRadius}
-                alarm={false}
-                sx={{ flex: '1 1 0' }}
-            >
-                <Outdoors
-                    connection={socket}
-                    alwaysNight
-                >
-                    <Box
-                        component="svg"
-                        viewBox={ALONE.viewBox}
-                        sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', ...TAP_FOCUS_SX }}
+            <PicturePlace
+                {...place}
+                picture={
+                    <Outdoors
+                        connection={socket}
+                        alwaysNight
                     >
-                        <Moon
-                            {...moon}
-                            at={ALONE.at}
-                        />
-                    </Box>
-                </Outdoors>
-            </Place>
+                        <Box
+                            component="svg"
+                            viewBox={ALONE.viewBox}
+                            sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', ...TAP_FOCUS_SX }}
+                        >
+                            <Moon
+                                {...moon}
+                                at={ALONE.at}
+                            />
+                        </Box>
+                    </Outdoors>
+                }
+            />
         </Box>
     );
 }
@@ -306,7 +241,6 @@ export default function HouseGoodNightContent(): ReactElement {
         lang,
     } = useContext(CollectionContext) as HouseGoodNightCollectionContextProps;
     const theme = useTheme();
-    const { label, line: symbolColor } = useNeutralColors();
     const reducedMotion = useReducedMotion();
     const now = useHouse();
     const operation = useHouseOperation();
@@ -332,7 +266,7 @@ export default function HouseGoodNightContent(): ReactElement {
             name={name}
             typeName={typeName}
             dialogSize={HOUSE_GOOD_NIGHT_START.dialogSize}
-            dialogContentHeight={() => houseGoodNightDialogHeight({ measures })}
+            dialogContentHeight={area => houseGoodNightDialogHeight(area, { measures })}
             tile={briefTile(brief, {
                 smoke: translate('house_rauch'),
                 open: translate('house_noch', String(brief.open)),
@@ -344,12 +278,6 @@ export default function HouseGoodNightContent(): ReactElement {
                 if (!layout) {
                     return <Simple {...{ name: name ?? typeName, view, moon, silent, parts }} />;
                 }
-                const picture = (
-                    <SmallHouse
-                        house={house}
-                        moon={moon}
-                    />
-                );
                 return (
                     <Box
                         sx={{
@@ -370,41 +298,21 @@ export default function HouseGoodNightContent(): ReactElement {
                             symbol={layout.symbol ? <BedtimeOutlined sx={{ fontSize: head.icon }} /> : undefined}
                             sizes={head}
                         />
-                        <Place
+                        <PicturePlace
+                            picture={
+                                isDrawn(house) ? (
+                                    <SmallHouse
+                                        house={house}
+                                        moon={moon}
+                                    />
+                                ) : undefined
+                            }
+                            Symbol={BedtimeOutlined}
+                            message={message}
+                            notes={[...(silent ? [silent] : []), ...notes]}
+                            sizes={parts}
                             radius={parts.pictureRadius}
-                            alarm={!!message?.alarm}
-                        >
-                            {message ? (
-                                <HouseMessageText
-                                    message={message}
-                                    sizes={parts}
-                                    padding={parts.gapUnits}
-                                />
-                            ) : house.kind === 'list' ? null : (
-                                <BedtimeOutlined
-                                    aria-hidden
-                                    sx={{ fontSize: parts.pictureSymbol, color: symbolColor }}
-                                />
-                            )}
-                            {picture}
-                            {[...(silent ? [silent] : []), ...notes].map(note => (
-                                <Box
-                                    key={note}
-                                    data-house-note=""
-                                    sx={{
-                                        flex: 'none',
-                                        maxWidth: '100%',
-                                        boxSizing: 'border-box',
-                                        px: parts.gapUnits,
-                                        py: 0.75,
-                                        fontSize: parts.note,
-                                        color: message?.alarm ? 'inherit' : label,
-                                    }}
-                                >
-                                    {note}
-                                </Box>
-                            ))}
-                        </Place>
+                        />
                         <Words {...{ words, parts }} />
                         <MainActionButton
                             action={action}

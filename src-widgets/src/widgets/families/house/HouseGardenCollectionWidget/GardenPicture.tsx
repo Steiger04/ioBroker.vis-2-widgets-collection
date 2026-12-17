@@ -214,7 +214,7 @@ function Pager({
 /** The light of a place outside with its tap. */
 function Light({
     scene,
-    outdoors: { place, room, state, hasLamp, says },
+    outdoors: { place, room, state, says },
     tap,
     onTap,
 }: {
@@ -232,7 +232,7 @@ function Light({
             marks={{ 'data-house-place': place, 'data-house-room': room.id }}
         >
             <light.Lights
-                hasLamp={hasLamp}
+                hasLamp={!!state?.hasLamp}
                 light={state?.light}
                 window={state?.window}
                 smoke={state?.smoke}

@@ -425,7 +425,6 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
     const taken = useMemo(() => roomsByPlace(list), [list]);
     const states = useMemo(() => situation && roomSituations(situation), [situation]);
     const door = situation && doorSituation(situation);
-    const withLamp = new Set(situation?.devices.flatMap(({ device }) => (device.kind === 'light' ? device.room : [])));
 
     const operation = useHouseOperation();
     // Too small to find a place in.
@@ -571,7 +570,7 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
                             light={state?.light}
                             window={state?.window}
                             smoke={state?.smoke}
-                            hasLamp={!!room && withLamp.has(room.id)}
+                            hasLamp={!!state?.hasLamp}
                             water={garden?.seen}
                             mower={garden?.mower}
                             says={

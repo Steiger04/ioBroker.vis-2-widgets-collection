@@ -102,6 +102,7 @@ describe('a Beet in the window', () => {
 
     it('is asked below which number it is dry where that is not a percentage', async () => {
         const { server } = await openBed({ oid: MOISTURE }, { ...SENSOR, unit: 'mV' }, 431);
+        expect(pressable('Herbs')!.textContent).toContain('Details missing');
         expect(threshold()!.placeholder).toBe('');
         expect(herbs().textContent).toContain('is not a percentage');
         expect(reports()).toBe('Reports right now: 431 mV');

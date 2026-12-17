@@ -27,9 +27,7 @@ import { NOT_SET_UP } from '@/widgets/families/house/shared/deviceList';
 import HousePicture, { type Highlight } from '@/widgets/families/house/shared/drawing/HousePicture';
 import { roomsByPlace } from '@/widgets/families/house/shared/drawing/places';
 import Counter from '@/widgets/families/house/shared/Counter';
-import { useHouse, type House } from '@/widgets/families/house/shared/House';
-import type { HouseMessage } from '@/widgets/families/house/shared/houseMessages';
-import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
+import { isDrawn, useHouse, type House } from '@/widgets/families/house/shared/House';
 import { doubtTexts, houseBrief } from '@/widgets/families/house/shared/houseBrief';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/HouseSizeStages';
@@ -40,10 +38,10 @@ import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/hou
 import { mainAction } from '@/widgets/families/house/shared/mainAction';
 import MainActionButton from '@/widgets/families/house/shared/MainActionButton';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
+import PicturePlace from '@/widgets/families/house/shared/PicturePlace';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
-import { OnRaisedSurface, useNeutralColors } from '@/widgets/families/shared/neutralSurface';
+import { OnRaisedSurface } from '@/widgets/families/shared/neutralSurface';
 import { themeMeasures, type TileGround } from '@/widgets/families/shared/SizeStages';
-import { useToneColors } from '@/widgets/families/shared/toneSurface';
 import type { HouseOverviewCollectionContextProps } from '@/types';
 
 import { HOUSE_OVERVIEW_TYPE_NAME } from './houseOverviewFields';
@@ -52,7 +50,6 @@ import {
     houseOverviewDialogHeight,
     houseOverviewPlan,
     houseOverviewStage,
-    type HouseOverviewPartSizes,
 } from './houseOverviewPlan';
 import { houseCounters } from './houseOverviewTexts';
 
@@ -81,9 +78,6 @@ function Drawing({ house, highlight }: { house: House; highlight?: Highlight }):
         <HousePicture list={NOT_SET_UP} />
     );
 }
-
-/** Whether there is a house to draw: not while nobody knows its Bauform. */
-const isDrawn = ({ kind }: House): boolean => kind === 'list' || kind === 'missing';
 
 /**
  * What lies behind the tile: the house at its end, without its names.
@@ -132,67 +126,6 @@ function leftOutIn(house: House, { line, chip }: HouseTexts): string[] {
 }
 
 /**
- * The place of the picture: a message, the house and the notes on its list.
- *
- * @param props - Component props.
- * @param props.house - The house.
- * @param props.highlight - What stands out in it.
- * @param props.message - The message.
- * @param props.notes - Who did not react, and what is to know of the device list.
- * @param props.parts - The sizes.
- * @returns The content of the picture's place.
- */
-function PicturePlace({
-    house,
-    highlight,
-    message,
-    notes,
-    parts,
-}: {
-    house: House;
-    highlight: Highlight | undefined;
-    message: HouseMessage | undefined;
-    notes: readonly string[];
-    parts: HouseOverviewPartSizes;
-}): ReactElement {
-    const { label, line } = useNeutralColors();
-    const textSx = { flex: 'none', px: parts.gapUnits, maxWidth: '100%', boxSizing: 'border-box' } as const;
-    return (
-        <>
-            {message ? (
-                <HouseMessageText
-                    message={message}
-                    sizes={parts}
-                    padding={parts.gapUnits}
-                />
-            ) : null}
-            {isDrawn(house) ? (
-                <Box sx={{ position: 'relative', flex: 1, alignSelf: 'stretch', minHeight: 0 }}>
-                    <Drawing
-                        house={house}
-                        highlight={highlight}
-                    />
-                </Box>
-            ) : message ? null : (
-                <HomeOutlined
-                    aria-hidden
-                    sx={{ fontSize: parts.pictureSymbol, color: line }}
-                />
-            )}
-            {notes.map(note => (
-                <Box
-                    key={note}
-                    data-house-note=""
-                    sx={{ ...textSx, py: 0.75, fontSize: parts.note, color: message?.alarm ? 'inherit' : label }}
-                >
-                    {note}
-                </Box>
-            ))}
-        </>
-    );
-}
-
-/**
  * What a counter speaks of, as far as it is in the picture: what is open and what can not be relied on.
  *
  * @param house - The house.
@@ -224,8 +157,6 @@ export default function HouseOverviewContent(): ReactElement {
         lang,
     } = useContext(CollectionContext) as HouseOverviewCollectionContextProps;
     const theme = useTheme();
-    const { raised, hairline } = useNeutralColors();
-    const alarm = useToneColors('störung');
     const house = useHouse();
     const operation = useHouseOperation();
     const { silent } = operation;
@@ -238,15 +169,6 @@ export default function HouseOverviewContent(): ReactElement {
     const typeName = translate(HOUSE_OVERVIEW_TYPE_NAME);
     const name = data.bezeichnung || undefined;
     const measures = themeMeasures(theme);
-    // The translucent Haarlinie lies over the card beneath, not over the part's own surface.
-    const raisedSx = {
-        bgcolor: raised.first.surface,
-        backgroundClip: 'padding-box',
-        border: 1,
-        borderColor: hairline,
-        boxSizing: 'border-box',
-    } as const;
-
     return (
         <HouseSizeStages
             rule={(box, input) => houseOverviewStage(box, input)}
@@ -296,34 +218,21 @@ export default function HouseOverviewContent(): ReactElement {
                             symbol={layout?.symbol ? <HomeOutlined sx={{ fontSize: head.icon }} /> : undefined}
                             sizes={head}
                         />
-                        <Box
-                            data-house-picture=""
-                            sx={{
-                                ...raisedSx,
-                                ...(message?.alarm
-                                    ? { bgcolor: alarm.surface, color: alarm.text, borderColor: 'transparent' }
-                                    : {}),
-                                flex: 1,
-                                minHeight: 0,
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                borderRadius: `${parts.pictureRadius}px`,
-                                textAlign: 'center',
-                                overflow: 'hidden',
-                            }}
-                        >
-                            <OnRaisedSurface level="first">
-                                <PicturePlace
-                                    house={house}
-                                    highlight={highlight}
-                                    message={message}
-                                    notes={below}
-                                    parts={parts}
-                                />
-                            </OnRaisedSurface>
-                        </Box>
+                        <PicturePlace
+                            picture={
+                                isDrawn(house) ? (
+                                    <Drawing
+                                        house={house}
+                                        highlight={highlight}
+                                    />
+                                ) : undefined
+                            }
+                            Symbol={HomeOutlined}
+                            message={message}
+                            notes={below}
+                            sizes={parts}
+                            radius={parts.pictureRadius}
+                        />
                         {layout ? (
                             <Box
                                 sx={{

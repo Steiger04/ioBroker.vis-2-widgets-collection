@@ -16,23 +16,17 @@ import {
     type CounterLayout,
 } from '@/widgets/families/house/shared/counterPlan';
 import { pictureAt, type PictureNeed } from '@/widgets/families/house/shared/pictureNeed';
+import {
+    designSizes,
+    layoutPlan,
+    startOf,
+    type DrawnPlan,
+    type PlanInput,
+} from '@/widgets/families/house/shared/sizePlan';
 import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
-import {
-    KARTENKOPF_DAMPED_TEXTS,
-    kartenkopfSizes,
-    type KartenkopfSizes,
-} from '@/widgets/families/shared/kartenkopfSizes';
-import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';
-import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '@/widgets/families/shared/SizeStages';
-import {
-    arrangementHolds,
-    arrangementLeastBox,
-    boxStage,
-    chooseArrangement,
-    type Arrangement,
-} from '@/widgets/families/shared/stageChoice';
-import { showsVoll, startArrangementOf, type StartArrangement } from '@/widgets/families/shared/startArrangement';
-import type { DrawnStage, MeasuredBox, SizeStage } from '@/widgets/families/shared/stageRule';
+import { STANDARD_THEME_MEASURES } from '@/widgets/families/shared/SizeStages';
+import type { StartArrangement } from '@/widgets/families/shared/startArrangement';
+import type { MeasuredBox } from '@/widgets/families/shared/stageRule';
 
 /** The design measures of the parts below the Kartenkopf. */
 export const HOUSE_GARDEN_DESIGN = {
@@ -50,16 +44,6 @@ export const HOUSE_GARDEN_DESIGN = {
     actionPadUnits: 2.5,
     actionText: 15.5,
 } as const;
-
-/** The sizes of the parts below the Kartenkopf. */
-export type HouseGardenPartSizes = { readonly [Key in keyof typeof HOUSE_GARDEN_DESIGN]: number };
-
-/** The sizes the widget draws at: the Maßstab and every measure at it. */
-export interface HouseGardenSizes {
-    readonly scale: number;
-    readonly head: KartenkopfSizes;
-    readonly parts: HouseGardenPartSizes;
-}
 
 /** The picture beside long words, and the small one: the plates of three beds stand beside each other in 11 px. */
 const LARGE_PICTURE: PictureNeed = { least: { width: 0, height: 240 }, design: { width: 0, height: 328 } };
@@ -80,51 +64,31 @@ export interface HouseGardenLayout extends CounterLayout {
 /** The Start-Anordnung's Kartenkopf, unshortened: the type name, and a line with two beds in the longest language. */
 export const HOUSE_GARDEN_START_HEAD: KartenkopfLines = { name: 10, second: 40 };
 
-/** What the plan reads beyond the box. */
-export interface HouseGardenInput {
-    /** The Kartenkopf's lines that stand unshortened (the Start-Anordnung). */
-    readonly headLines?: KartenkopfLines;
-    /** The theme's measures; the standard where left out. */
-    readonly measures?: ThemeMeasures;
-}
+const SIZES = designSizes(HOUSE_GARDEN_DESIGN, {
+    texts: ['note', 'text', 'counterLabel', 'counterValue', 'actionText'],
+});
 
-/** The least Maßstab: every text keeps 11 px, the Kartenkopf damped. */
-const LEAST = leastScale({
-    controls: [],
-    texts: [
-        HOUSE_GARDEN_DESIGN.note,
-        HOUSE_GARDEN_DESIGN.text,
-        HOUSE_GARDEN_DESIGN.counterLabel,
-        HOUSE_GARDEN_DESIGN.counterValue,
-        HOUSE_GARDEN_DESIGN.actionText,
+/** The layout a placed widget starts with, and that of the narrowest box. */
+const START_LAYOUT: HouseGardenLayout = { counters: 'row', words: 'long', symbol: true };
+const NARROWEST_LAYOUT: HouseGardenLayout = { counters: 'stacked', words: 'short', symbol: false };
+
+/** The layouts of Voll in ranks: an earlier one gives up less. */
+const LAYOUTS: readonly (readonly HouseGardenLayout[])[] = [
+    [START_LAYOUT],
+    [
+        { counters: 'row', words: 'short', symbol: true },
+        { ...NARROWEST_LAYOUT, symbol: true },
     ],
-    damped: KARTENKOPF_DAMPED_TEXTS,
-});
+    [NARROWEST_LAYOUT],
+];
 
-/** The sizes at a Maßstab. */
-const sizesAt = (scale: number): HouseGardenSizes => ({
-    scale,
-    head: kartenkopfSizes(headScale(scale)),
-    parts: scaled(HOUSE_GARDEN_DESIGN, scale),
-});
-
-/** An arrangement of Voll. */
-interface VollArrangement extends Arrangement {
-    readonly layout: HouseGardenLayout;
-}
-
-/** Voll in a layout. */
-const vollArrangement = (
-    layout: HouseGardenLayout,
-    { headLines, measures = STANDARD_THEME_MEASURES }: HouseGardenInput,
-): VollArrangement => ({
-    layout,
-    least: LEAST,
-    need: scale => {
-        const { head, parts } = sizesAt(scale);
+const PLAN = layoutPlan<HouseGardenLayout, typeof HOUSE_GARDEN_DESIGN>({
+    sizes: SIZES,
+    ranks: LAYOUTS,
+    voll(layout, { scale, head, parts, headLines, measures }) {
         const { spacing } = measures;
         const gap = parts.gapUnits * spacing;
-        const picture = pictureAt(layout.words === 'long' ? LARGE_PICTURE : SMALL_PICTURE, scale, LEAST);
+        const picture = pictureAt(layout.words === 'long' ? LARGE_PICTURE : SMALL_PICTURE, scale, SIZES.least);
         const kartenkopf = kartenkopfNeed(
             head,
             { form: 'zeile', symbol: layout.symbol, secondLine: true, chips: [null], lines: headLines },
@@ -143,31 +107,9 @@ const vollArrangement = (
                 parts.action,
         };
     },
-});
-
-/** The layout a placed widget starts with, and that of the narrowest box. */
-const START_LAYOUT: HouseGardenLayout = { counters: 'row', words: 'long', symbol: true };
-const NARROWEST_LAYOUT: HouseGardenLayout = { counters: 'stacked', words: 'short', symbol: false };
-
-/** The layouts of Voll in ranks: an earlier one gives up less. */
-const LAYOUTS: readonly (readonly HouseGardenLayout[])[] = [
-    [START_LAYOUT],
-    [
-        { counters: 'row', words: 'short', symbol: true },
-        { ...NARROWEST_LAYOUT, symbol: true },
-    ],
-    [NARROWEST_LAYOUT],
-];
-
-const vollArrangements = (input: HouseGardenInput): VollArrangement[][] =>
-    LAYOUTS.map(rank => rank.map(layout => vollArrangement(layout, input)));
-
-/** Einfach: the name with the chip over the picture. */
-const einfachArrangement = ({ measures = STANDARD_THEME_MEASURES }: HouseGardenInput): Arrangement => ({
-    least: LEAST,
-    need: scale => {
-        const { head, parts } = sizesAt(scale);
-        const picture = pictureAt(SMALL_PICTURE, scale, LEAST);
+    // The name with the chip over the picture.
+    einfach({ scale, head, parts, measures }) {
+        const picture = pictureAt(SMALL_PICTURE, scale, SIZES.least);
         const kartenkopf = kartenkopfNeed(head, { form: 'zeile', chips: [null] }, measures);
         return {
             width: Math.max(kartenkopf.width, picture.width),
@@ -176,42 +118,14 @@ const einfachArrangement = ({ measures = STANDARD_THEME_MEASURES }: HouseGardenI
     },
 });
 
-/**
- * The stage of a box: Voll while one of its layouts holds, else Einfach while the picture has its least size, else the
- * tile.
- *
- * @param box - The measured box inside the Inhaltsabstand.
- * @param input - What the plan reads beyond the box.
- * @returns The stage.
- */
-export const houseGardenStage = (box: MeasuredBox, input: HouseGardenInput = {}): SizeStage =>
-    boxStage({ voll: vollArrangements(input).flat(), einfach: [einfachArrangement(input)] }, box);
+/** The stage of a box. */
+export const houseGardenStage = PLAN.stage;
 
 /** The plan of a drawn stage. */
-export interface HouseGardenPlan {
-    readonly sizes: HouseGardenSizes;
-    /** How the parts of Voll stand; none in Einfach. */
-    readonly layout?: HouseGardenLayout;
-}
+export const houseGardenPlan = PLAN.plan;
 
-/**
- * The widget's plan in a stage: the arrangement and the largest Maßstab at which its design fits the box, never below
- * the least.
- *
- * @param stage - The drawn stage.
- * @param box - The measured box inside the Inhaltsabstand.
- * @param input - What the plan reads beyond the box.
- * @returns The plan.
- */
-export function houseGardenPlan(stage: DrawnStage, box: MeasuredBox, input: HouseGardenInput = {}): HouseGardenPlan {
-    if (stage === 'einfach') {
-        const einfach = einfachArrangement(input);
-        return { sizes: sizesAt(chooseArrangement([[einfach]], box, einfach).scale) };
-    }
-    const floor = vollArrangement(NARROWEST_LAYOUT, input);
-    const { arrangement, scale } = chooseArrangement(vollArrangements(input), box, floor);
-    return { sizes: sizesAt(scale), layout: arrangement.layout };
-}
+/** The height Voll needs in the Mini-Dialog. */
+export const houseGardenDialogHeight = PLAN.dialogHeight;
 
 /**
  * Whether the Kartenkopf of Voll has room for its second line beside the chip. Where it has none, the line stands below
@@ -227,10 +141,10 @@ export function houseGardenPlan(stage: DrawnStage, box: MeasuredBox, input: Hous
  * @returns Whether it fits.
  */
 export function holdsLine(
-    plan: HouseGardenPlan,
+    plan: DrawnPlan<HouseGardenLayout, typeof HOUSE_GARDEN_DESIGN>,
     box: MeasuredBox,
     { line, chip }: { readonly line: string; readonly chip: string | undefined },
-    { measures = STANDARD_THEME_MEASURES }: HouseGardenInput = {},
+    { measures = STANDARD_THEME_MEASURES }: PlanInput = {},
 ): boolean {
     const { sizes, layout } = plan;
     const content = {
@@ -243,34 +157,11 @@ export function holdsLine(
     return !!layout && kartenkopfNeed(sizes.head, content, measures).width <= box.width;
 }
 
-/**
- * The height Voll needs in the Mini-Dialog: that of the lowest layout its width holds.
- *
- * @param area - The dialog's area.
- * @param input - What the plan reads beyond the box.
- * @returns The height in px.
- */
-export function houseGardenDialogHeight(area: MeasuredBox, input: HouseGardenInput = {}): number {
-    const needs = vollArrangements(input)
-        .flat()
-        .map(arrangement => arrangementLeastBox(arrangement));
-    const held = needs.filter(({ width }) => width <= area.width);
-    return Math.ceil(Math.min(...(held.length ? held : needs.slice(-1)).map(({ height }) => height)));
-}
-
-/** Voll with the long words and the Kartenkopf unshortened. */
-const START = vollArrangement(START_LAYOUT, { headLines: HOUSE_GARDEN_START_HEAD });
-
-/** The Start-Anordnung of the widget „Garten“ (ADR-0122 Nachtrag 2026-11-30, K2). */
-export const HOUSE_GARDEN_START: StartArrangement = startArrangementOf({
-    least: arrangementLeastBox(START),
+/** The Start-Anordnung of the widget „Garten“: with the long words. */
+export const HOUSE_GARDEN_START: StartArrangement = startOf({
+    arrangement: input => PLAN.voll(START_LAYOUT, input),
+    headLines: HOUSE_GARDEN_START_HEAD,
     stage: houseGardenStage,
-    shows: box =>
-        arrangementHolds(START, box) &&
-        showsVoll(
-            box,
-            { stage: houseGardenStage, plan: (inBox, input) => houseGardenPlan('voll', inBox, input) },
-            { counted: { headLines: HOUSE_GARDEN_START_HEAD }, drawn: {} },
-            ({ layout }) => layout?.words === START_LAYOUT.words,
-        ),
+    plan: houseGardenPlan,
+    draws: ({ layout }) => layout?.words === START_LAYOUT.words,
 });

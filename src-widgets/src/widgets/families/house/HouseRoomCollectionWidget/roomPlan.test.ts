@@ -44,6 +44,6 @@ describe('the size stages of the widget „Raum“', () => {
         ['a telephone', { width: 296, height: 560 }],
         ['a telephone on its side', { width: 700, height: 220 }],
     ])('leaves nothing out in the dialog on %s', (_name, area) => {
-        expect(roomStage({ ...area, height: Math.max(area.height, roomDialogHeight()) })).toBe('voll');
+        expect(roomStage({ ...area, height: Math.max(area.height, roomDialogHeight(area)) })).toBe('voll');
     });
 });

@@ -15,12 +15,12 @@ import type { ReactElement } from 'react';
 import { FieldGrid, InfoBox, OptionalNumberField } from '@/core/ui/controls';
 import { translate } from '@/core/util/translate';
 import { rangeOf } from '../barrelSituation';
-import { PERCENT } from '../deviceReports';
 import type { BarrelDevice } from '../gardenDevices';
 import DataPointField from './DataPointField';
+import { lacksRange } from './deviceGaps';
 import { readWarning } from './pointWarnings';
 import ReportedNow from './ReportedNow';
-import { useCommon } from './useCommon';
+import { unitOf, useCommon } from './useCommon';
 
 type Level = NonNullable<BarrelDevice['level']>;
 
@@ -45,7 +45,7 @@ function rangeNote(level: Level, unit: string): ReactElement | null {
         return null;
     }
     const isBegun = level.empty !== undefined || level.full !== undefined;
-    return isBegun || unit !== PERCENT ? (
+    return lacksRange(level, unit) ? (
         <InfoBox
             tone="warning"
             text={translate(isBegun ? 'house_setup_level_incomplete' : 'house_setup_level_missing')}
@@ -78,7 +78,7 @@ export interface BarrelFieldsProps {
 export default function BarrelFields({ barrel, onChange, connection, theme }: BarrelFieldsProps): ReactElement {
     const { level } = barrel;
     const common = useCommon(connection, level?.oid ?? '');
-    const unit = common?.unit?.trim() ?? '';
+    const unit = common ? unitOf(common) : '';
     const endField = (end: End, { [end]: value }: Level): ReactElement => {
         const [plain, inUnit] = ENDS[end];
         return (

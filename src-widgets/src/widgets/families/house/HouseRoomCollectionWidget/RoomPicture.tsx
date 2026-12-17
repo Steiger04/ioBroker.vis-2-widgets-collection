@@ -56,8 +56,6 @@ export interface RoomPictureProps {
     readonly state: RoomSituation;
     /** Its garden devices; only of a room at the place of the garden that has some. */
     readonly garden?: RoomGarden;
-    /** Whether it has a lamp: without one no light is drawn outside. */
-    readonly hasLamp: boolean;
     /** Whether what its devices say is of now. */
     readonly current: boolean;
 }
@@ -106,7 +104,7 @@ const Facade = ({ interior, says, state: { light, window, smoke } }: FacadeProps
 );
 
 /** Props of {@link Outside}. */
-interface OutsideProps extends Pick<RoomPictureProps, 'state' | 'garden' | 'hasLamp'> {
+interface OutsideProps extends Pick<RoomPictureProps, 'state' | 'garden'> {
     /** The id of the place. */
     readonly place: string;
     readonly area: OutdoorArea;
@@ -115,8 +113,9 @@ interface OutsideProps extends Pick<RoomPictureProps, 'state' | 'garden' | 'hasL
 }
 
 /** The place outside, with what it says. */
-function Outside({ place, area, says, hasLamp, garden, state: { light, window, smoke } }: OutsideProps): ReactElement {
+function Outside({ place, area, says, garden, state }: OutsideProps): ReactElement {
     const { Scene, layer, sky } = nearViewOf(area);
+    const { hasLamp, light, window, smoke } = state;
     return (
         <>
             {sky ? null : (
@@ -135,7 +134,7 @@ function Outside({ place, area, says, hasLamp, garden, state: { light, window, s
                 {...LAYER}
                 {...layer}
             >
-                <Scene {...{ hasLamp, light, window, smoke, water: garden?.seen, mower: garden?.mower }} />
+                <Scene {...{ hasLamp: !!hasLamp, light, window, smoke, water: garden?.seen, mower: garden?.mower }} />
             </svg>
         </>
     );
@@ -149,25 +148,17 @@ function Outside({ place, area, says, hasLamp, garden, state: { light, window, s
  * @param props.building - The Bauform of its house.
  * @param props.state - What its devices say.
  * @param props.garden - Its garden devices.
- * @param props.hasLamp - Whether it has a lamp.
  * @param props.current - Whether what its devices say is of now.
  * @returns The picture.
  */
-export default function RoomPicture({
-    room,
-    building,
-    state,
-    garden,
-    hasLamp,
-    current,
-}: RoomPictureProps): ReactElement {
+export default function RoomPicture({ room, building, state, garden, current }: RoomPictureProps): ReactElement {
     const { socket, lang } = useContext(CollectionContext);
     const place = placeOf(room, building);
     const opening = place?.opening;
     const outdoors = !!opening && isOutdoors(opening);
     const says = roomText(room.name, state, lang, outdoors, garden);
     const picture = outdoors ? (
-        <Outside {...{ place: place.id, area: opening, says, hasLamp, garden, state }} />
+        <Outside {...{ place: place.id, area: opening, says, garden, state }} />
     ) : (
         <Facade {...{ says, state, interior: interiorOf(opening) }} />
     );

@@ -17,7 +17,7 @@ vi.mock('@iobroker/gui-components', async importOriginal => ({
 }));
 
 import { DEMO_HOUSE, settled, type HouseServer, type MountedHouseWidget } from '@/testing/houseScene';
-import { dialog, open, press, storedIn, turn, type } from '@/testing/houseSetupScene';
+import { dialog, open, press, pressable, storedIn, turn, type } from '@/testing/houseSetupScene';
 import { speak } from '@/testing/hostLanguage';
 import type { ListedDevice } from '../deviceList';
 import type { BarrelDevice, BedDevice } from '../gardenDevices';
@@ -59,7 +59,29 @@ const reports = (): string | undefined => dialog()!.querySelector('[data-house-r
 const barrelOf = (server: HouseServer): BarrelDevice =>
     storedIn(server).devices.find(device => device.kind === 'barrel') as BarrelDevice;
 
+/** What the row of the Regentonne says, its details aside. */
+const rowSays = (): string => pressable('Butt')!.textContent ?? '';
+
 describe('a Regentonne in the window', () => {
+    it('says in its closed row that the values of empty and full are missing, until both are set', async () => {
+        await openBarrel({ oid: DISTANCE });
+        await press('Butt');
+        expect(rowSays()).toContain('Values for empty and full missing');
+
+        await press('Butt');
+        type('Value when empty (cm), not set', '120');
+        await settled();
+        expect(rowSays()).toContain('Values for empty and full missing');
+        type('Value when full (cm), not set', '20');
+        await settled();
+        expect(rowSays()).toContain(DISTANCE);
+    });
+
+    it('says nothing is missing of a level in percent', async () => {
+        await openBarrel({ oid: LEVEL });
+        expect(rowSays()).toContain(LEVEL);
+    });
+
     it('is added by hand, and needs no more than a level in percent', async () => {
         const { server } = await openWith([]);
         await press('Galley');

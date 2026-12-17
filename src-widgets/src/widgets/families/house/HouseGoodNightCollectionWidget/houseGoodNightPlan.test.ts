@@ -46,7 +46,7 @@ describe('the size stages of the widget „Gute Nacht“', () => {
         ['a telephone', { width: 296, height: 560 }],
         ['a telephone on its side', { width: 700, height: 220 }],
     ])('leaves nothing out in the dialog on %s', (_name, area) => {
-        expect(houseGoodNightStage({ ...area, height: Math.max(area.height, houseGoodNightDialogHeight()) })).toBe(
+        expect(houseGoodNightStage({ ...area, height: Math.max(area.height, houseGoodNightDialogHeight(area)) })).toBe(
             'voll',
         );
     });
