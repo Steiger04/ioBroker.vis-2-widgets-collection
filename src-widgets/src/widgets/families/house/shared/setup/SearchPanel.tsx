@@ -160,12 +160,9 @@ function RoomlessFinds({ view, house }: Pick<DeviceSearch, 'house'> & { readonly
                 >
                     {translate('house_setup_no_room')}
                 </Typography>
-                <Typography
-                    variant="caption"
-                    color="textSecondary"
-                >
-                    {translate(rooms.length ? 'house_setup_search_roomless' : 'house_setup_search_no_target')}
-                </Typography>
+                <InfoBox
+                    text={translate(rooms.length ? 'house_setup_search_roomless' : 'house_setup_search_no_target')}
+                />
             </Box>
             {roomless.map(row => (
                 <Box

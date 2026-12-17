@@ -18,6 +18,7 @@ import CollectionProvider from '@/core/widget/CollectionProvider';
 import { WIDGET_FRAME_KEYS } from '@/core/theme/widgetFrame';
 import { translate } from '@/core/util/translate';
 import type { AllCollectionContextProps } from '@/types';
+import { InfoBox } from '@/core/ui/controls';
 import { hostLanguage } from '@/widgets/families/shared/objectName';
 import type { Vacancy } from '../HouseOperation';
 import { HouseOfList } from '../House';
@@ -202,12 +203,7 @@ export default function HousePreview({
                     </HouseOfList>
                 )}
             </Box>
-            <Typography
-                variant="caption"
-                color="textSecondary"
-            >
-                {note ?? translate('house_setup_preview_note')}
-            </Typography>
+            <InfoBox text={note ?? translate('house_setup_preview_note')} />
         </Box>
     );
 }
