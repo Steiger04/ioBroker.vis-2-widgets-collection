@@ -10,7 +10,7 @@ const NOW = Date.UTC(2026, 0, 20, 12);
 
 /** What a data point answered; `undefined` as the value for one without any. */
 const report = (val: ioBroker.StateValue | undefined, unit?: string, lc = NOW - 2 * HOUR): DeviceReport => ({
-    state: val === undefined ? null : ({ val, ack: true, ts: lc, lc, from: 'demo', q: 0 } as ioBroker.State),
+    state: val === undefined ? null : { val, ack: true, ts: lc, lc, from: 'demo', q: 0 },
     exists: true,
     ...(unit ? { unit } : {}),
 });
