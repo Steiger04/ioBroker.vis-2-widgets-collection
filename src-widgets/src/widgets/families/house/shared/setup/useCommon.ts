@@ -7,6 +7,14 @@ import { useEffect, useState } from 'react';
 import type { Connection } from '@iobroker/gui-components';
 
 /**
+ * The unit of a data point.
+ *
+ * @param common - The `common` of its object.
+ * @returns The unit; empty where it names none.
+ */
+export const unitOf = (common: ioBroker.StateCommon): string => common.unit?.trim() ?? '';
+
+/**
  * Reads the object of a data point.
  *
  * @param connection - The host's connection.

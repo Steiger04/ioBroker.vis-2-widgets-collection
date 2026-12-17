@@ -13,7 +13,8 @@ import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
 import { hostLanguage } from '@/widgets/families/shared/objectName';
 import { KIND_LOOKS } from '../kindLooks';
-import { isGarden, type DeviceFind, type FindGroup, type FindRow, type FindsView } from './deviceFinds';
+import { deviceOf, type FindGroup, type FindRow, type FindsView } from './deviceFinds';
+import { gapOf } from './deviceGaps';
 import type { DeviceSearch } from './useDeviceSearch';
 
 /** What is found, in words: „24 Geräte, davon 2 ohne Raum“. */
@@ -39,23 +40,11 @@ const Group = ({ name, children }: { readonly name: string; readonly children: R
     </Box>
 );
 
-/** What the user still has to see to once a find is taken over; `undefined` where there is nothing. */
-function openAt(find: DeviceFind): string | undefined {
-    if (!isGarden(find)) {
-        return find.mapping || find.kind === 'temperature' ? undefined : 'house_setup_unassigned';
-    }
-    const { parts } = find;
-    if (parts.kind === 'mower' && parts.state && !parts.state.mapping) {
-        return 'house_setup_unassigned';
-    }
-    return parts.kind === 'bed' && parts.start && !parts.start.ends ? 'house_setup_search_unsafe' : undefined;
-}
-
 /** What a find is: its symbol, its name and the adapter it comes from. */
 function FindText({ row: { find, taken } }: { readonly row: FindRow }): ReactElement {
     const { Icon, label } = KIND_LOOKS[find.kind];
     const [adapter] = find.oid.split('.', 1);
-    const open = taken ? undefined : openAt(find);
+    const open = taken ? undefined : gapOf(deviceOf(find));
     return (
         <>
             <Icon

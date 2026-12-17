@@ -132,6 +132,29 @@ describe('the valve of a Beet', () => {
         expect(bedOf(server).valve).toEqual({ oid: VALVE });
     });
 
+    it('says in its row what is still missing, one after the other', async () => {
+        const row = (): string => pressable('Herbs')!.textContent ?? '';
+        await openBed({
+            valve: REPORTING,
+            queue: { oid: LEVEL },
+            start: BY_DURATION,
+        });
+        expect(row()).toContain('Values not assigned');
+
+        await press('Remove data point: Data point of the queue');
+        expect(row()).toContain('Waters only once you confirm');
+
+        // A number: nobody knows which one stops the water.
+        await bind(STOP, RUN);
+        expect(row()).toContain('Details missing');
+
+        await press('Remove data point: Data point that stops the water');
+        expect(row()).toContain('Waters only once you confirm');
+
+        await turn(SAFE);
+        expect(row()).toContain('2 data points');
+    });
+
     it('says how long the water still runs with it', async () => {
         await openBed(
             { valve: REPORTING, remaining: { oid: LEFT, form: 'min' } },

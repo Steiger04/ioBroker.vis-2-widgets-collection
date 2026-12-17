@@ -4,8 +4,8 @@
  * @module widgets/families/house/shared/setup/DeviceRow
  * @remarks
  * Choosing a data point reads its object and prefills the Wertezuordnung in the same step (ADR-0120). What the
- * object does not say stays open, and the row says so. A garden device has several data points and none that stands for
- * it: its row says how many there are, and each is chosen at its own field.
+ * object does not say stays open, and the row says what is still missing (`deviceGaps`). A garden device has several
+ * data points and none that stands for it: its row says how many there are, and each is chosen at its own field.
  */
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
@@ -24,38 +24,26 @@ import { KIND_LOOKS } from '../kindLooks';
 import BarrelFields from './BarrelFields';
 import BedFields from './BedFields';
 import DataPointBrowser from './DataPointBrowser';
+import { gapOf } from './deviceGaps';
 import { boundTo, withDeviceChanged, withDeviceIn, withoutDevice } from './houseDraft';
 import HouseDeviceFields from './HouseDeviceFields';
 import MowerFields from './MowerFields';
 import SetupField from './SetupField';
+import { unitOf, useCommon } from './useCommon';
 import type { EditHouse } from './useHouseSetup';
 
-/** Whether a data point of the device is chosen whose values nobody has assigned yet. */
-function isUnassigned(device: ListedDevice): boolean {
-    switch (device.kind) {
-        case 'bed':
-            return (
-                (!!device.moisture?.mapping && !Object.keys(device.moisture.mapping).length) ||
-                (!!device.valve && !device.valve.mapping)
-            );
-        case 'mower':
-            return [device.state, device.error].some(point => point && !point.mapping);
-        case 'barrel':
-        case 'temperature':
-            return false;
-        default:
-            return device.oid !== '' && !device.mapping;
-    }
-}
-
 /** What the row says of the data points of its device: what is missing, else the one there is or how many. */
-function PointsLine({ device }: { readonly device: ListedDevice }): ReactElement {
+function PointsLine({
+    device,
+    connection,
+}: {
+    readonly device: ListedDevice;
+    readonly connection: Connection;
+}): ReactElement {
     const points = pointsOf(device);
-    const missing = !points.length
-        ? 'house_setup_no_data_point'
-        : isUnassigned(device)
-          ? 'house_setup_unassigned'
-          : undefined;
+    // Only of the level of a Regentonne it hangs on the object whether something is missing.
+    const common = useCommon(connection, (device.kind === 'barrel' && device.level?.oid) || '');
+    const missing = gapOf(device, common ? unitOf(common) : undefined);
     return (
         <Typography
             component="div"
@@ -175,7 +163,10 @@ export default function DeviceRow({
                         >
                             {name || translate(label)}
                         </Typography>
-                        <PointsLine device={device} />
+                        <PointsLine
+                            device={device}
+                            connection={connection}
+                        />
                     </Box>
                     <ExpandMore
                         fontSize="small"

@@ -130,8 +130,14 @@ const takenAs = (find: DeviceFind, list: DeviceList): ListedDevice | undefined =
     );
 };
 
-/** A find as a device of the list; its room comes with {@link withNewDevice}. */
-function deviceOf(find: DeviceFind, id: string): ListedDevice {
+/**
+ * A find as a device of the list.
+ *
+ * @param find - The find.
+ * @param id - Its id there; empty as long as it is none yet.
+ * @returns The device; its room comes with {@link withNewDevice}.
+ */
+export function deviceOf(find: DeviceFind, id: string = ''): ListedDevice {
     const base = { id, room: '', name: find.name };
     if (isGarden(find)) {
         return { ...base, ...find.parts };
