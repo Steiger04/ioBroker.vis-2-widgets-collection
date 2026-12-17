@@ -39,7 +39,7 @@ import {
     type ServiceMessageDevice,
     type ServiceMessageStatus,
 } from './centralServiceMessages';
-import { ancestorsOf } from './objectName';
+import { ancestorsOf } from '@/widgets/families/shared/objectName';
 
 /** What of the socket the Zusatz uses. */
 export type ServiceMessageSocket = Pick<

@@ -7,7 +7,7 @@
  * A time on the clock of the widget's zone becomes the moment that clock shows it, and a time of day its next
  * occurrence, both by the family's clock of the zone (`widgets/families/datetime/shared/zoneClock`). Pure.
  */
-import type { Now } from '@/widgets/families/datetime/shared/now';
+import type { Now } from '@/widgets/families/shared/now';
 import { momentOnClock, nextOccurrence } from '@/widgets/families/datetime/shared/zoneClock';
 import type { PointReading } from './pointReading';
 

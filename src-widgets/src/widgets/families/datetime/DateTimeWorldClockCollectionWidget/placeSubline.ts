@@ -13,8 +13,8 @@
  */
 import { calendarDayOf } from '@/widgets/families/datetime/shared/calendarDay';
 import { durationText } from '@/widgets/families/datetime/shared/durationText';
-import { HOUR, MINUTE } from '@/widgets/families/datetime/shared/durations';
-import { formatterOf } from '@/widgets/families/datetime/shared/formatters';
+import { HOUR, MINUTE } from '@/widgets/families/shared/durations';
+import { formatterOf } from '@/widgets/families/shared/formatters';
 import { translate } from '@/core/util/translate';
 
 /** Between the difference and the word of the day. */

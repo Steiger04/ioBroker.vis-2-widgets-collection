@@ -6,10 +6,10 @@
  * @remarks
  * One Heizzone, read once through the Heizzonen-Lesung (`widgets/families/heating/shared/zoneReading`) and its status rule
  * (`widgets/families/heating/shared/zoneStatus`), as the Raumthermostat reads it:
- * - **Kartenkopf** (`widgets/families/heating/shared/Kartenkopf`): the zone's Bezeichnung, else the translated type name,
+ * - **Kartenkopf** (`widgets/families/shared/Kartenkopf`): the zone's Bezeichnung, else the translated type name,
  *   the Unterzeile, and the status rule's chip — Boost a neutral capsule (`heizt`), Urlaub as the rule
  *   draws it. A text such as „Alle Räume senken ab“ is one of the own zone's (ADR-0121).
- * - **Hinweiszeile** (`widgets/families/heating/shared/HintLine`) as in the Raumthermostat.
+ * - **Hinweiszeile** (`widgets/families/shared/HintLine`) as in the Raumthermostat.
  * - **Boost surface** (`BoostSurface`, what it shows and writes in `boostSurfaceModel`): the ring counts the
  *   remaining time down, locally between two reports (`widgets/families/heating/shared/clock`); „Boost starten“ writes the
  *   ordered sequence duration → Boost (`widgets/families/heating/shared/useOrderedWrite`), „Boost beenden“ the family's
@@ -44,12 +44,12 @@ import { useContext, useState, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { useClock } from '@/widgets/families/heating/shared/clock';
-import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
-import HintLine from '@/widgets/families/heating/shared/HintLine';
-import Kartenkopf from '@/widgets/families/heating/shared/Kartenkopf';
+import { countTileContent } from '@/widgets/families/shared/CountTileContent';
+import HintLine from '@/widgets/families/shared/HintLine';
+import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { HEATING_TEMPERATURE_DEFAULTS } from '@/widgets/families/heating/shared/heatingValueFields';
 import { headerKeys } from '@/widgets/families/heating/shared/meaningCatalog';
-import HeatingSizeStages from '@/widgets/families/heating/shared/HeatingSizeStages';
+import TileStages from '@/widgets/families/shared/TileStages';
 import { themeMeasures, type StageDialog } from '@/widgets/families/shared/SizeStages';
 import { useOrderedWrite } from '@/widgets/families/heating/shared/useOrderedWrite';
 import { readZone } from '@/widgets/families/heating/shared/zoneReading';
@@ -69,7 +69,7 @@ import HolidaySurface from './HolidaySurface';
 import { useHolidaySurface } from './useHolidaySurface';
 import { boostFullCircle, boostStartSteps, boostSurface } from './boostSurfaceModel';
 import type { HeatingBoostHolidayCollectionContextProps } from '@/types';
-import type { CountTileText } from '@/widgets/families/heating/shared/countTile';
+import type { CountTileText } from '@/widgets/families/shared/countTile';
 import type { Pill } from '@/widgets/families/shared/PillRow';
 
 import type { WidgetData } from '@iobroker/types-vis-2';
@@ -322,7 +322,7 @@ export default function BoostHolidayContent(): ReactElement {
     );
 
     return (
-        <HeatingSizeStages
+        <TileStages
             rule={boostHolidayStage}
             data={shape}
             ansicht={data.ansicht}

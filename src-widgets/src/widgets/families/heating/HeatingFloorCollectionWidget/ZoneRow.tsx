@@ -22,7 +22,7 @@ import type { ReactElement } from 'react';
 import EntrySurface from '@/widgets/families/heating/shared/EntrySurface';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { formatReading, NO_VALUE } from '@/widgets/families/heating/shared/readingFormat';
-import { messageSignColor } from '@/widgets/families/heating/shared/tones';
+import { messageSignColor } from '@/widgets/families/shared/tones';
 import WarningTriangle from '@/widgets/families/shared/WarningTriangle';
 import { useWerttext } from '@/widgets/families/shared/neutralSurface';
 import { MIN_GRAPHIC_CONTRAST } from '@/widgets/families/shared/colorStepping';

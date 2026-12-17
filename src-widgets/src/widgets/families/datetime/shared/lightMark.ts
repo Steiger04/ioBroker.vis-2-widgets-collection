@@ -8,8 +8,8 @@
  * (no place) it is the core alone. Plain gradients, without filter or blending, for a wall tablet to carry it. Pure.
  */
 import { sunLight } from './courseColors';
-import { NOW_MARK } from './sky';
-import { HORIZON } from './sun';
+import { NOW_MARK } from '@/widgets/families/shared/sky';
+import { HORIZON } from '@/widgets/families/shared/sun';
 
 /** From how high on, in degrees, the core of the sun is no redder than that of a higher one. */
 const WARM = 14;
@@ -34,7 +34,7 @@ export interface LightMark {
 /**
  * The mark at a height of the sun.
  *
- * @param height - The height in degrees (`widgets/families/datetime/shared/sun`); none without a place.
+ * @param height - The height in degrees (`widgets/families/shared/sun`); none without a place.
  * @returns Its colours.
  */
 export function lightMarkOf(height: number | undefined): LightMark {

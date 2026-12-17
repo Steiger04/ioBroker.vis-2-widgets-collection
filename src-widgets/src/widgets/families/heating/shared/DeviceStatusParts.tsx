@@ -27,9 +27,9 @@ import type { ReactElement } from 'react';
 
 import { RowAcknowledge } from './AcknowledgeButton';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
-import { useToneColors } from './toneSurface';
+import { useToneColors } from '@/widgets/families/shared/toneSurface';
 import { OnRaisedSurface, useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
-import { formatSince } from './readingFormat';
+import { formatSince } from '@/widgets/families/shared/momentText';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import { dimmedSx } from './zoneStatus';
 import { translate } from '@/core/util/translate';

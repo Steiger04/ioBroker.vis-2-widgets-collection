@@ -9,14 +9,14 @@
  * - Zones n = 1 … `eintragAnzahl`, read by the house types' shared reading
  *   (`widgets/families/heating/shared/houseEntries`) through the house types' shell (`widgets/families/heating/shared/useHouseType`) with
  *   name, second line and entry dialog; circuits in circuit order (`floorCircuits`).
- * - The Kartenkopf (`widgets/families/heating/shared/Kartenkopf`): the widget's Bezeichnung, else the translated type
+ * - The Kartenkopf (`widgets/families/shared/Kartenkopf`): the widget's Bezeichnung, else the translated type
  *   name; the chip „k von b Kreisen geöffnet“ and the Meldungs-Chip (`widgets/families/heating/shared/deviceMessages`).
  *   In Voll as a row with the fixed type symbol and as second line the Unterzeile and „n Heizkreise
  *   · b belegt“; in Einfach a row of name and chips that stands above the scrolling zone rows.
  * - The size stages (`widgets/families/shared/SizeStages`) measure the box and keep the Inhaltsabstand and the
  *   Eckeneinzug; the type's rule and plan (`floorHeatingStages`) choose the stage and size every
  *   part. Voll: bars, zone buttons and the detail bar; Einfach: one row per zone (`ZoneRow`); Mini:
- *   the house types' count tile (`widgets/families/heating/shared/CountTileContent`) with „k von b“ and „Heizkreise
+ *   the house types' count tile (`widgets/families/shared/CountTileContent`) with „k von b“ and „Heizkreise
  *   geöffnet“ — the triangle for a Meldung is the size-stage module's.
  * - The selected zone is view state only — the first zone at the start and again when the selected
  *   one goes; selecting writes nothing. It highlights its circuits, the others are dimmed.
@@ -35,13 +35,13 @@ import { useContext, useState, type ReactElement, type ReactNode } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { thermostatDialog } from '@/widgets/families/heating/shared/ThermostatContent';
-import type { CountTileText } from '@/widgets/families/heating/shared/countTile';
-import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
+import type { CountTileText } from '@/widgets/families/shared/countTile';
+import { countTileContent } from '@/widgets/families/shared/CountTileContent';
 import { messageChip } from '@/widgets/families/heating/shared/deviceMessages';
 import { entryMessages } from '@/widgets/families/heating/shared/houseEntries';
-import Kartenkopf, { type KartenkopfChip } from '@/widgets/families/heating/shared/Kartenkopf';
+import Kartenkopf, { type KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 import { NO_VALUE } from '@/widgets/families/heating/shared/readingFormat';
-import HeatingSizeStages from '@/widgets/families/heating/shared/HeatingSizeStages';
+import TileStages from '@/widgets/families/shared/TileStages';
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
 import { FLOOR_HEATING_ENTRIES } from './floorHeatingFields';
 import { useHouseType } from '@/widgets/families/heating/shared/useHouseType';
@@ -245,7 +245,7 @@ export default function FloorHeatingContent(): ReactElement {
 
     return (
         <>
-            <HeatingSizeStages
+            <TileStages
                 rule={floorHeatingStage}
                 data={shape}
                 ansicht={data.ansicht}

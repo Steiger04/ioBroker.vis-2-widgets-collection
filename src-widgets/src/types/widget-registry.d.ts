@@ -280,6 +280,55 @@ export interface WidgetFieldMappings {
     tplDateTimeSunMoonCollectionWidget: ['base', 'common', 'commonObject', 'dateTimeSunMoon'];
 
     /**
+     * Haus - what is open, on or not locked in the house, and smoke (ADR-0147)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its devices stand in the device list of the installation.
+     */
+    tplHouseOverviewCollectionWidget: ['base', 'common', 'commonObject', 'houseOverview'];
+
+    /**
+     * Noch offen - the list of what is open, on or not locked, with since when (ADR-0147)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its devices stand in the device list of the installation.
+     */
+    tplHouseOpenItemsCollectionWidget: ['base', 'common', 'commonObject', 'houseOpenItems'];
+
+    /**
+     * Lichtspur - the last 24 hours of light, windows and front door (ADR-0147)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its devices stand in the device list of the installation.
+     */
+    tplHouseLightTraceCollectionWidget: ['base', 'common', 'commonObject', 'houseLightTrace'];
+    tplHouseRoomCollectionWidget: ['base', 'common', 'commonObject', 'houseRoom'];
+
+    /**
+     * Garten - the beds with the moisture of their soil, and the light outside (ADR-0147)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its devices stand in the device list of the installation.
+     */
+    tplHouseGardenCollectionWidget: ['base', 'common', 'commonObject', 'houseGarden'];
+
+    /**
+     * Haustür - the front door and whether one can go: what is still open, the lamps and the lock (ADR-0147)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its devices stand in the device list of the installation.
+     */
+    tplHouseFrontDoorCollectionWidget: ['base', 'common', 'commonObject', 'houseFrontDoor'];
+
+    /**
+     * Gute Nacht - a moon that gets fuller the less is open, and turns everything off (ADR-0147)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its devices stand in the device list of the installation.
+     */
+    tplHouseGoodNightCollectionWidget: ['base', 'common', 'commonObject', 'houseGoodNight'];
+
+    /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme
      *
      * @remarks

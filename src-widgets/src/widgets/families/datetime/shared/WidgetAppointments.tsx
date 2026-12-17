@@ -17,8 +17,8 @@ import { AppointmentsContext, type AppointmentSource } from './appointmentSource
 import { calendarDayOf } from './calendarDay';
 import { formatDate } from './dateFormat';
 import { readHolidayDate, type HolidayValues } from './holiday';
-import { isNotSet, isWithoutValue, useReported } from './missing';
-import { useNow } from './now';
+import { isNotSet, isWithoutValue, useReported } from '@/widgets/families/shared/missing';
+import { useNow } from '@/widgets/families/shared/now';
 import { useTellPanel } from './panelReport';
 import { isStale, upcomingAppointments } from './upcoming';
 

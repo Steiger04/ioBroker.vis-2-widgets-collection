@@ -883,6 +883,53 @@ export type DateTimeSunMoonCollectionContextProps = CollectionContextProps<
 >;
 
 /**
+ * React Context props for Haus (house family).
+ */
+export type HouseOverviewCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHouseOverviewCollectionWidget']
+>;
+
+/**
+ * React Context props for Noch offen (house family).
+ */
+export type HouseOpenItemsCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHouseOpenItemsCollectionWidget']
+>;
+
+/**
+ * React Context props for Lichtspur (house family).
+ */
+export type HouseLightTraceCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHouseLightTraceCollectionWidget']
+>;
+
+/**
+ * React Context props for Raum (house family).
+ */
+export type HouseRoomCollectionContextProps = CollectionContextProps<WidgetRegistry['tplHouseRoomCollectionWidget']>;
+
+/**
+ * React Context props for Garten (house family).
+ */
+export type HouseGardenCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHouseGardenCollectionWidget']
+>;
+
+/**
+ * React Context props for Haustür (house family).
+ */
+export type HouseFrontDoorCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHouseFrontDoorCollectionWidget']
+>;
+
+/**
+ * React Context props for Gute Nacht (house family).
+ */
+export type HouseGoodNightCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHouseGoodNightCollectionWidget']
+>;
+
+/**
  * Union of all widget-specific context types.
  *
  * @remarks
@@ -926,7 +973,14 @@ export type AllCollectionContextProps =
     | DateTimeCalendarCollectionContextProps
     | DateTimeAlarmCollectionContextProps
     | DateTimePeriodCollectionContextProps
-    | DateTimeSunMoonCollectionContextProps;
+    | DateTimeSunMoonCollectionContextProps
+    | HouseOverviewCollectionContextProps
+    | HouseOpenItemsCollectionContextProps
+    | HouseLightTraceCollectionContextProps
+    | HouseRoomCollectionContextProps
+    | HouseFrontDoorCollectionContextProps
+    | HouseGoodNightCollectionContextProps
+    | HouseGardenCollectionContextProps;
 
 /**
  * Generate context type for a specific widget ID.

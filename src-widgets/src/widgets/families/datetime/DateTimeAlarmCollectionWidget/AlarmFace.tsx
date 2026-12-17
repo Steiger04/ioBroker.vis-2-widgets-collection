@@ -20,7 +20,7 @@ import { useId, useRef, type ReactElement } from 'react';
 
 import useCardElement from '@/core/widget/useCardElement';
 import useCardSurface from '@/core/widget/useCardSurface';
-import ActiveSwitch from '@/widgets/families/datetime/shared/ActiveSwitch';
+import ToggleSwitch from '@/widgets/families/shared/ToggleSwitch';
 import Digits from '@/widgets/families/datetime/shared/Digits';
 import { useStellmeldungColour, type Stellmeldung } from '@/widgets/families/datetime/shared/stellmeldung';
 import TimeSetter, { DayPeriod, type TimeHold } from '@/widgets/families/datetime/shared/TimeSetter';
@@ -281,7 +281,7 @@ function Parts(props: AlarmFaceProps): ReactElement {
                     nameLine
                 )}
                 {switched ? (
-                    <ActiveSwitch
+                    <ToggleSwitch
                         on={active.on}
                         locked={activeHeld}
                         name={switchName}

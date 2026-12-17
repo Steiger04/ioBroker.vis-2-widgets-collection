@@ -9,7 +9,7 @@
  * in ms, days on the clock of the widget's zone, so a day across the night the clocks change is the same time on the
  * clock the next day. A pill is lit while Bis is what it would set. Pure.
  */
-import { DAY, HOUR, MINUTE } from '@/widgets/families/datetime/shared/durations';
+import { DAY, HOUR, MINUTE } from '@/widgets/families/shared/durations';
 import type { FormKind } from '@/widgets/families/datetime/shared/stellwertForms';
 import type { StellwertSet } from '@/widgets/families/datetime/shared/stellwerte';
 import { clockAt, momentOnClock } from '@/widgets/families/datetime/shared/zoneClock';

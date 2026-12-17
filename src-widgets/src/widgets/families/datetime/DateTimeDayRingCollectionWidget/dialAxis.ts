@@ -7,7 +7,7 @@
  * second hand onto the next tick each second. Nothing glides. On the days the clocks change the hands follow the
  * clock, as the ring does (`ringAxis`). Pure.
  */
-import { SECOND } from '@/widgets/families/datetime/shared/durations';
+import { SECOND } from '@/widgets/families/shared/durations';
 import { clockMinutesOf } from './ringAxis';
 
 /**

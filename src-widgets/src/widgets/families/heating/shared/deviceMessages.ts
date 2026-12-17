@@ -34,12 +34,12 @@ import { translate } from '@/core/util/translate';
 import { DEVICE, type MeaningField, type NeutralKey } from './meaningCatalog';
 import { formatReading, NO_VALUE } from './readingFormat';
 
-import type { KartenkopfChip } from './Kartenkopf';
-import type { HeatingTone } from './tones';
+import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
+import type { Tone } from '@/widgets/families/shared/tones';
 import type { MeaningReading, ValveReading } from './zoneReading';
 
 /** The level of a Meldung: what tones it (ADR-0124 Nr. 2). */
-export type MessageLevel = Extract<HeatingTone, 'störung' | 'hinweis'>;
+export type MessageLevel = Extract<Tone, 'störung' | 'hinweis'>;
 
 /** A cause of a Meldung. */
 export type MessageCause =

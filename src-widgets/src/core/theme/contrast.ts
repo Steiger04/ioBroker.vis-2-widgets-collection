@@ -321,7 +321,7 @@ export function solidMix(top: string, under: string, opacity = 1): string | unde
 /**
  * Two solid colours laid one over the other, as one colour: drawn over any surface it gives what
  * `top` over `under` over that surface gives (source-over composes) — for two translucent tints that
- * paint as one (a tint on a translucent level, `widgets/families/heating/shared/tones`). The mixing formula of
+ * paint as one (a tint on a translucent level, `widgets/families/shared/tones`). The mixing formula of
  * {@link solidMix}, without an opaque ground.
  *
  * @param top - A solid colour, translucent or opaque; an alpha past 0..1 is clamped, as CSS paints it.

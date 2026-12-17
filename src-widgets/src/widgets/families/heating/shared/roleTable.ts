@@ -13,19 +13,8 @@
  * One Bedeutung binds by no role of its own but beside its partner: „Betriebsart setzen“
  * ({@link RoleEntry.pair}, ADR-0119 Nachtrag K5).
  */
+import type { MappingEncoding } from '@/widgets/families/shared/mappingEncoding';
 import type { MeaningField, NeutralKey } from './meaningCatalog';
-
-/**
- * How a role's values map onto the neutral values:
- * - `boolean`: a boolean data point; `true` reads as the Bedeutung's `trueKey`, or — `inverted` —
- *   as the other key (a role that names the disturbed state, such as `indicator.unreach`).
- * - `labels`: the labels of the value list (`common.states`), compared without case; the state is
- *   recognised only when every label maps. A neutral value takes the device values of its labels
- *   in the order listed here (the first is the write value).
- */
-export type RoleEncoding =
-    | { readonly kind: 'boolean'; readonly inverted: boolean }
-    | { readonly kind: 'labels'; readonly labels: readonly (readonly [label: string, neutral: NeutralKey])[] };
 
 /** One entry: the roles it recognises, the Bedeutung, and the encoding of a Bedeutung with fixed values. */
 export interface RoleEntry {
@@ -34,7 +23,7 @@ export interface RoleEntry {
     /** The Bedeutung they bind to. */
     readonly meaning: MeaningField;
     /** How the values map; none for a Bedeutung without a Wertezuordnung (a measured or set value). */
-    readonly encoding?: RoleEncoding;
+    readonly encoding?: MappingEncoding<NeutralKey>;
     /**
      * The device-wide prefill takes the state only when the device also holds a candidate for this
      * Bedeutung — a reading that means the Bedeutung only beside it. The pick of the one field by

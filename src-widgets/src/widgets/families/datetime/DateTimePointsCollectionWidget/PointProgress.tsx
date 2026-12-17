@@ -14,8 +14,8 @@ import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
-import { MINUTE } from '@/widgets/families/datetime/shared/durations';
-import { useMomentReading } from '@/widgets/families/datetime/shared/now';
+import { MINUTE } from '@/widgets/families/shared/durations';
+import { useMomentReading } from '@/widgets/families/shared/now';
 import { MIN_GRAPHIC_CONTRAST } from '@/widgets/families/shared/colorStepping';
 import { useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
 import type { PointProgress as Progress } from './pointReading';

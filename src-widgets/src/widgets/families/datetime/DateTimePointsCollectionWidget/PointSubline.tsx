@@ -15,9 +15,9 @@ import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
-import { MINUTE } from '@/widgets/families/datetime/shared/durations';
-import type { Reported } from '@/widgets/families/datetime/shared/missing';
-import { useMomentReading } from '@/widgets/families/datetime/shared/now';
+import { MINUTE } from '@/widgets/families/shared/durations';
+import type { Reported } from '@/widgets/families/shared/missing';
+import { useMomentReading } from '@/widgets/families/shared/now';
 import { TIME_TEXT } from '@/widgets/families/datetime/shared/timeAndDate';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import { currentPoint } from './pointAppointment';

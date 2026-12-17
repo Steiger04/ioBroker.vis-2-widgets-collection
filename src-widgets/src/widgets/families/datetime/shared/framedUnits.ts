@@ -17,6 +17,7 @@
  * name as it stands alone.
  */
 import { translate } from '@/core/util/translate';
+import { numberOf, pluralCategoryOf } from '@/widgets/families/shared/countedText';
 import { dateOf, wholeDateFormatOf } from './calendarDay';
 
 /** The units a framing word stands before. */
@@ -24,46 +25,6 @@ export type FramedUnit = 'day' | 'hour' | 'minute';
 
 /** The key segment of each unit. */
 const UNIT_KEYS: Readonly<Record<FramedUnit, string>> = { day: 'tag', hour: 'stunde', minute: 'minute' };
-
-/** The plural categories the catalog keeps; any other (`zero`, `two`) reads as `other`. */
-const CATEGORIES: readonly Intl.LDMLPluralRule[] = ['one', 'few', 'many', 'other'];
-
-/** The plural rules and the number format by language, each made once: a list may write its values every minute. */
-const rules = new Map<string, Intl.PluralRules>();
-const numbers = new Map<string, Intl.NumberFormat>();
-
-/** The plural category of a count in a language, among those the catalog keeps. */
-function categoryOf(count: number, lang: string): Intl.LDMLPluralRule {
-    let known = rules.get(lang);
-    if (!known) {
-        known = new Intl.PluralRules(lang);
-        rules.set(lang, known);
-    }
-    const category = known.select(count);
-    return CATEGORIES.includes(category) ? category : 'other';
-}
-
-/** A count written as the language writes a number. */
-function numberOf(count: number, lang: string): string {
-    let known = numbers.get(lang);
-    if (!known) {
-        known = new Intl.NumberFormat(lang);
-        numbers.set(lang, known);
-    }
-    return known.format(count);
-}
-
-/**
- * A count in the form its plural category asks for, from a key per category (`<key>_one`, `<key>_other` …; `%s`
- * the number): „1 Termin“, „5 Termine“.
- *
- * @param key - The key without its category.
- * @param count - The count.
- * @param lang - The language.
- * @returns The text.
- */
-export const countedText = (key: string, count: number, lang: string): string =>
-    translate(`${key}_${categoryOf(count, lang)}`, numberOf(count, lang));
 
 /**
  * A count of a unit after a framing word, written out in the case it asks for: „3 Tagen“, „1 минуту“.
@@ -79,7 +40,7 @@ export const framedUnitText = (
     count: number,
     lang: string,
     written = numberOf(count, lang),
-): string => translate(`datetime_vorlesen_gerahmt_${UNIT_KEYS[unit]}_${categoryOf(count, lang)}`, written);
+): string => translate(`datetime_vorlesen_gerahmt_${UNIT_KEYS[unit]}_${pluralCategoryOf(count, lang)}`, written);
 
 /**
  * The name of a Wochentag after a framing word, in the case it asks for: „bis Samstag“, ru „до субботы“.

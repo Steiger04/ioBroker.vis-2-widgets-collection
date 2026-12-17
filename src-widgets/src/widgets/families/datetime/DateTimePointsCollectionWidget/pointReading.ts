@@ -10,12 +10,12 @@
  * the value. A `termin` reads a list of Termine, of which its row shows the next one at a „now“ ({@link
  * module:widgets/families/datetime/DateTimePointsCollectionWidget/pointAppointment}). A Zeitpunkt or a Restdauer whose source reports nothing is
  * empty. Whatever does not read by its settings is unreadable („–“), and so is an entry whose Deutung, form or unit this reading does not know: nothing is guessed.
- * Waiting for the state and its absence are the family's rule (`widgets/families/datetime/shared/missing`), above this reading. A
+ * Waiting for the state and its absence are the family's rule (`widgets/families/shared/missing`), above this reading. A
  * Bezugspunkt that needs the widget's zone or „now“ stays as read, and becomes a moment only where it is shown ({@link
  * module:widgets/families/datetime/DateTimePointsCollectionWidget/pointReference}). Pure.
  */
 import { readAppointments, unreadableEntries, type Appointment } from '@/widgets/families/datetime/shared/appointments';
-import { isWithoutValue } from '@/widgets/families/datetime/shared/missing';
+import { isWithoutValue } from '@/widgets/families/shared/missing';
 import type { PointEntry } from './pointsFields';
 import { readDuration, type DurationUnit } from '@/widgets/families/shared/timeFormat';
 import type { Behind } from './distance';

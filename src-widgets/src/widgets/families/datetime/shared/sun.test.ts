@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { calendarDayOf, startOfDay } from './calendarDay';
-import { HORIZON, daylightOf, sunAzimuth, sunHeight, type Daylight } from './sun';
+import { HORIZON, daylightOf, sunAzimuth, sunHeight, type Daylight } from '@/widgets/families/shared/sun';
 
 const MINUTE = 60_000;
 

@@ -4,7 +4,7 @@
  *
  * @module widgets/families/datetime/DateTimeSunMoonCollectionWidget/MoonView
  * @remarks
- * Everything reads the widget's one „now“ (`widgets/families/datetime/shared/now`) by the minute; the picture is drawn anew only for a new
+ * Everything reads the widget's one „now“ (`widgets/families/shared/now`) by the minute; the picture is drawn anew only for a new
  * phase step (`widgets/families/datetime/shared/MoonPicture`). Without a Standort it shows the moon as in the north and no moonrise and
  * moonset; while one is awaited the picture and the times keep their room, empty.
  */
@@ -16,10 +16,10 @@ import { useContext, useMemo, type ReactElement, type ReactNode } from 'react';
 import useCardSurface from '@/core/widget/useCardSurface';
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
 import { useLocation } from '@/widgets/families/datetime/shared/location';
-import type { Reported } from '@/widgets/families/datetime/shared/missing';
+import type { Reported } from '@/widgets/families/shared/missing';
 import { moonInk } from '@/widgets/families/datetime/shared/moon';
 import MoonPicture from '@/widgets/families/datetime/shared/MoonPicture';
-import { useNow } from '@/widgets/families/datetime/shared/now';
+import { useNow } from '@/widgets/families/shared/now';
 import { translate } from '@/core/util/translate';
 import { blackOrWhite } from '@/widgets/families/shared/colorStepping';
 import { InMiniDialogContext } from '@/widgets/families/shared/MiniDialog';

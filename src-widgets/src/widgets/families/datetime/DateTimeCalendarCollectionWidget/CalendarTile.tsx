@@ -14,7 +14,7 @@ import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { dateOf } from '@/widgets/families/datetime/shared/calendarDay';
-import { formatterOf } from '@/widgets/families/datetime/shared/formatters';
+import { formatterOf } from '@/widgets/families/shared/formatters';
 import { useStellmeldungColour, type Stellmeldung } from '@/widgets/families/datetime/shared/stellmeldung';
 import { TILE_ROW_GAP } from '@/widgets/families/shared/SizeStages';
 import type { MeasuredBox } from '@/widgets/families/shared/stageRule';

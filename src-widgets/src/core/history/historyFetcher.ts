@@ -36,6 +36,9 @@ export const pickAutoInstance = (obj: unknown): string | null => {
     return first || null;
 };
 
+/** The part of the host's connection a history is read over. */
+export type HistoryConnection = Pick<Connection, 'getObject' | 'getHistory'>;
+
 /** The records a history fetch answers. */
 export type HistoryRecords = { ts: number; val: ioBroker.StateValue | null }[];
 
@@ -68,7 +71,7 @@ function raceTimeout<T>(id: string, options: unknown, real: Promise<T>): Promise
  * instance per OID (cached for the fetcher's lifetime) before the actual fetch.
  */
 export const createHistoryFetcher = (
-    socket: Connection,
+    socket: HistoryConnection,
 ): ((id: string, options: ioBroker.GetHistoryOptions) => Promise<HistoryRecords>) => {
     // Auto resolution cache, per fetcher (= per socket): an OID's configured history
     // adapter rarely changes while a fetcher lives. It holds the pending resolution, so
@@ -120,7 +123,7 @@ export const createHistoryFetcher = (
  *   outlast the timeout.
  */
 export const createRecordedHistoryFetcher =
-    (socket: Connection) =>
+    (socket: HistoryConnection) =>
     (id: string, optionsAt: (instance: string) => ioBroker.GetHistoryOptions): Promise<HistoryRecords | null> => {
         const real = (async (): Promise<HistoryRecords | null> => {
             let instance: string | null;

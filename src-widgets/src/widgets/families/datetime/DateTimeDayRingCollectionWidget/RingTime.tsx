@@ -12,7 +12,7 @@ import type { ReactElement } from 'react';
 import { colonBlink } from '@/widgets/families/datetime/shared/blink';
 import Digits from '@/widgets/families/datetime/shared/Digits';
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
-import { useNow } from '@/widgets/families/datetime/shared/now';
+import { useNow } from '@/widgets/families/shared/now';
 import { TIME_TEXT, spokenTime, timeParts } from '@/widgets/families/datetime/shared/timeAndDate';
 import type { DayRingInput } from './dayRingPlan';
 import { TIME_ASIDE, TIME_LINE } from './dayRingTexts';

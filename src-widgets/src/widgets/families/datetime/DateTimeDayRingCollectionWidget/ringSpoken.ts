@@ -9,7 +9,7 @@
  */
 import { lacksEnd, type TimedAppointment } from '@/widgets/families/datetime/shared/appointments';
 import { calendarDayOf, startOfDay } from '@/widgets/families/datetime/shared/calendarDay';
-import type { Now } from '@/widgets/families/datetime/shared/now';
+import type { Now } from '@/widgets/families/shared/now';
 import { formatTimeOfDay, type TimeOfDayFormat } from '@/widgets/families/datetime/shared/timeOfDay';
 import { whenText } from '@/widgets/families/datetime/shared/whenText';
 import { translate } from '@/core/util/translate';

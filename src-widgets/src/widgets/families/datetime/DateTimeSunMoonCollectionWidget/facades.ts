@@ -4,11 +4,11 @@
  * @module widgets/families/datetime/DateTimeSunMoonCollectionWidget/facades
  * @remarks
  * The house stands square, its front facing the Hausdrehung, in degrees clockwise from north (180: south). A facade is
- * besonnt while the sun stands above the horizon — above the horizon of the sun times (`widgets/families/datetime/shared/sun`), its edge
+ * besonnt while the sun stands above the horizon — above the horizon of the sun times (`widgets/families/shared/sun`), its edge
  * lifted by the air — and less than 90° off the facade's outward normal; on the horizon or exactly side-on it is not.
  * Pure; all angles in degrees.
  */
-import { HORIZON } from '@/widgets/families/datetime/shared/sun';
+import { HORIZON } from '@/widgets/families/shared/sun';
 
 /** A facade of the house. */
 export interface Facade {

@@ -17,7 +17,7 @@ const LOCAL_TEST_SCENES = [
 const NOT_PRODUCTION = [TEST_FILE, TESTING, PREVIEW, ...LOCAL_TEST_SCENES];
 // The widget families below widgets/families/ (besides their common shared/), as a regex
 // alternation without a group of its own: the rules wrap it as they need.
-const FAMILIES = ['heating', 'datetime'].join('|');
+const FAMILIES = ['heating', 'datetime', 'house'].join('|');
 
 // A widget folder: a module of the collection's Set or of a family (the families' shared/
 // folders are excluded where the rules use this).
@@ -101,7 +101,7 @@ export default {
         },
         {
             name: 'families-shared-not-to-family',
-            comment: 'widgets/families/shared/ serves both families and never imports from one of them.',
+            comment: 'widgets/families/shared/ serves every family and never imports from one of them.',
             severity: 'error',
             from: { path: `^${SRC}/widgets/families/shared/` },
             to: { path: `^${SRC}/widgets/families/(?:${FAMILIES})/` },
@@ -109,7 +109,7 @@ export default {
         {
             name: 'no-family-to-other-family',
             comment:
-                'Heating and date & time never import each other: what both need lives in widgets/families/shared/.',
+                'The widget families never import each other: what two of them need lives in widgets/families/shared/.',
             severity: 'error',
             // `$1` is the importer's family, the group around FAMILIES in `from.path`.
             from: { path: `^${SRC}/widgets/families/(${FAMILIES})/` },

@@ -16,12 +16,12 @@
  * Everything reads through the Gerätelesung (`widgets/families/heating/shared/zoneReading` `readZone`) and the device's
  * Gerätebefund (`widgets/families/heating/shared/useDeviceFinding` `useDeviceFinding`: its rows, the worst and its name) —
  * nothing is written by reading or rendering.
- * - **Kartenkopf** (`widgets/families/heating/shared/Kartenkopf`): the Gerätebefund's name — the Bezeichnung, else the
+ * - **Kartenkopf** (`widgets/families/shared/Kartenkopf`): the Gerätebefund's name — the Bezeichnung, else the
  *   name of the device above the main Bedeutung's data point, else the translated type name; the chip
  *   of the worst Meldung in its tone, none without a Meldung. Voll adds the symbol and the Unterzeile.
  * - **Voll:** the Meldungsbox and the condition groups (`DeviceStatusParts`, `deviceStatusGroups`),
  *   the groups scrolling where they do not fit.
- * - **Einfach:** one line (`widgets/families/heating/shared/HintLine`: the first Meldung toned, else the quiet „Alles in
+ * - **Einfach:** one line (`widgets/families/shared/HintLine`: the first Meldung toned, else the quiet „Alles in
  *   Ordnung“) and the values Batterie, Funk, Ventil (`deviceStatusValues`).
  * - **Mini:** the family's value tile: the worst Meldung's short text with its „seit“, else „OK“ in the
  *   Neutralstufe; a tap opens Voll in the Mini-Dialog.
@@ -38,15 +38,15 @@ import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { useClock } from './clock';
-import { countTileContent } from './CountTileContent';
+import { countTileContent } from '@/widgets/families/shared/CountTileContent';
 import { useDeviceFinding, useListedFinding, type OwnFinding } from './useDeviceFinding';
 import type { DialogDescription } from './EntryDialog';
-import HintLine from './HintLine';
-import Kartenkopf, { type KartenkopfChip } from './Kartenkopf';
+import HintLine from '@/widgets/families/shared/HintLine';
+import Kartenkopf, { type KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 import { headerKeys } from './meaningCatalog';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
-import { formatSince } from './readingFormat';
-import HeatingSizeStages from './HeatingSizeStages';
+import { formatSince } from '@/widgets/families/shared/momentText';
+import TileStages from '@/widgets/families/shared/TileStages';
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
 import type { DrawnStage, MeasuredBox } from '@/widgets/families/shared/stageRule';
 import { readZone, type ZoneReading } from './zoneReading';
@@ -315,7 +315,7 @@ function DeviceStatusView({ entry, device, central }: DeviceStatusViewProps): Re
     };
 
     return (
-        <HeatingSizeStages
+        <TileStages
             rule={deviceStatusStage}
             data={shape}
             ansicht={data.ansicht}

@@ -10,9 +10,9 @@
  * where it can be empty and does not hide; a Termin of a list what lies ahead, „läuft“ and the quiet word, never what is
  * over. So `weiter` makes the column of the values wide, `fertig` narrow. Pure.
  */
-import { DAY, HOUR, MINUTE, SECOND } from '@/widgets/families/datetime/shared/durations';
+import { DAY, HOUR, MINUTE, SECOND } from '@/widgets/families/shared/durations';
 import { distanceText, type Resolution } from './distance';
-import type { Now } from '@/widgets/families/datetime/shared/now';
+import type { Now } from '@/widgets/families/shared/now';
 import type { PointEntry } from './pointsFields';
 import { translate } from '@/core/util/translate';
 import { behindOf } from './pointReading';

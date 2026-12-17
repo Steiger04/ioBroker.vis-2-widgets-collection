@@ -33,6 +33,13 @@ import HeatingHistoryCollection from '@/widgets/families/heating/HeatingHistoryC
 import HeatingRoomOverviewCollection from '@/widgets/families/heating/HeatingRoomOverviewCollectionWidget/HeatingRoomOverviewCollection';
 import HeatingServiceMessagesCollection from '@/widgets/families/heating/HeatingServiceMessagesCollectionWidget/HeatingServiceMessagesCollection';
 import HeatingThermostatCollection from '@/widgets/families/heating/HeatingThermostatCollectionWidget/HeatingThermostatCollection';
+import HouseFrontDoorCollection from '@/widgets/families/house/HouseFrontDoorCollectionWidget/HouseFrontDoorCollection';
+import HouseGardenCollection from '@/widgets/families/house/HouseGardenCollectionWidget/HouseGardenCollection';
+import HouseGoodNightCollection from '@/widgets/families/house/HouseGoodNightCollectionWidget/HouseGoodNightCollection';
+import HouseLightTraceCollection from '@/widgets/families/house/HouseLightTraceCollectionWidget/HouseLightTraceCollection';
+import HouseOpenItemsCollection from '@/widgets/families/house/HouseOpenItemsCollectionWidget/HouseOpenItemsCollection';
+import HouseRoomCollection from '@/widgets/families/house/HouseRoomCollectionWidget/HouseRoomCollection';
+import HouseOverviewCollection from '@/widgets/families/house/HouseOverviewCollectionWidget/HouseOverviewCollection';
 import InputCollection from '@/widgets/collection/InputCollectionWidget/InputCollection';
 import JsonTableCollection from '@/widgets/collection/JsonTableCollectionWidget/JsonTableCollection';
 import Light2Collection from '@/widgets/collection/Light2CollectionWidget/Light2Collection';
@@ -309,6 +316,48 @@ export const FIXTURES: Partial<Record<WidgetName, WidgetFixture>> = {
     },
     DateTimeSunMoonCollectionWidget: {
         body: DateTimeSunMoonCollection,
+        extraContext: { lang: 'en' },
+        data: CHROME,
+        values: {},
+    },
+    HouseOverviewCollectionWidget: {
+        body: HouseOverviewCollection,
+        extraContext: { lang: 'en' },
+        data: CHROME,
+        values: {},
+    },
+    HouseOpenItemsCollectionWidget: {
+        body: HouseOpenItemsCollection,
+        extraContext: { lang: 'en' },
+        data: CHROME,
+        values: {},
+    },
+    HouseLightTraceCollectionWidget: {
+        body: HouseLightTraceCollection,
+        extraContext: { lang: 'en' },
+        data: CHROME,
+        values: {},
+    },
+    HouseGardenCollectionWidget: {
+        body: HouseGardenCollection,
+        extraContext: { lang: 'en' },
+        data: CHROME,
+        values: {},
+    },
+    HouseRoomCollectionWidget: {
+        body: HouseRoomCollection,
+        extraContext: { lang: 'en' },
+        data: CHROME,
+        values: {},
+    },
+    HouseFrontDoorCollectionWidget: {
+        body: HouseFrontDoorCollection,
+        extraContext: { lang: 'en' },
+        data: CHROME,
+        values: {},
+    },
+    HouseGoodNightCollectionWidget: {
+        body: HouseGoodNightCollection,
         extraContext: { lang: 'en' },
         data: CHROME,
         values: {},

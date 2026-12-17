@@ -126,6 +126,10 @@ export const UI_ONLY_CUSTOM_FIELDS: readonly UiOnlyCustomField[] = [
         name: 'hinweis:',
         reason: 'Tagesblick: the notes of the widget on the canvas, store nothing (ADR-0127)',
     },
+    {
+        name: 'haus:einrichten',
+        reason: 'button of „Haus einrichten“: the devices stand in the device list of the installation, not in the widget (ADR-0147)',
+    },
 ];
 
 /** Whether a field name is covered by {@link UI_ONLY_CUSTOM_FIELDS}. */

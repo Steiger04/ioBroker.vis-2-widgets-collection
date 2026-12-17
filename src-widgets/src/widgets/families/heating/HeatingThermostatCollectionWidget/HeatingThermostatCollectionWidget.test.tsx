@@ -21,7 +21,7 @@ import { contrastOrThrow } from '@/testing/contrastOracle';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '@/core/widget/useContentBox';
-import { toneColors } from '@/widgets/families/heating/shared/tones';
+import { toneColors } from '@/widgets/families/shared/tones';
 import { accentColors } from '@/widgets/families/shared/accentColors';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import { resolveCollectionTheme } from '@/core/theme/resolveCollectionTheme';

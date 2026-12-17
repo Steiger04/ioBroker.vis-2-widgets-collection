@@ -18,7 +18,7 @@
  * - **Einfach:** the Kartenkopf as a row (name and chip), one line (the first Meldung toned, else the
  *   quiet „Alles in Ordnung“) and up to three values Batterie, Funk, Ventil. It holds while all of
  *   them fit at the least Maßstab.
- * - **Mini:** the family's value tile (`widgets/families/heating/shared/countTile`): the worst Meldung's short text, else
+ * - **Mini:** the family's value tile (`widgets/families/shared/countTile`): the worst Meldung's short text, else
  *   „OK“, with its footer line where it keeps 11 px.
  *
  * The bounds are the family's (`SCALE_BOUNDS`: no font below 11 px, at most 2.0; the type has no ±).
@@ -27,18 +27,18 @@
  * are in the theme's spacing units, the others in px; the plan counts the units with the theme's
  * spacing (`ThemeMeasures`). Pure; no component.
  */
-import { countTilePlan, type CountTilePlan, type CountTileText } from './countTile';
-import { HINT_LINE_DESIGN, hintLineHeight, type HintLineSizes } from './HintLine';
-import { kartenkopfNeed, type KartenkopfChipText, type KartenkopfLines } from './Kartenkopf';
+import { countTilePlan, type CountTilePlan, type CountTileText } from '@/widgets/families/shared/countTile';
+import { HINT_LINE_DESIGN, hintLineHeight, type HintLineSizes } from '@/widgets/families/shared/HintLine';
+import { kartenkopfNeed, type KartenkopfChipText, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
     KARTENKOPF_DESIGN,
     kartenkopfSizes,
     textWidth,
     type KartenkopfSizes,
-} from './partSizes';
+} from '@/widgets/families/shared/kartenkopfSizes';
 import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';
-import type { TileArea } from './HeatingSizeStages';
+import type { TileArea } from '@/widgets/families/shared/TileStages';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '@/widgets/families/shared/SizeStages';
 import {
     arrangementHolds,

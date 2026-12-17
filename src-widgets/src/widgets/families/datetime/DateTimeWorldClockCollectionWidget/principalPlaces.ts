@@ -7,7 +7,7 @@
  * edges (Kashgar keeps Shanghai's time and sun, about 3 hours apart). `UTC`, `Etc/*`, an offset and a
  * zone newer than the table have none.
  */
-import type { GeoPoint } from '@/widgets/families/datetime/shared/sun';
+import type { GeoPoint } from '@/widgets/families/shared/sun';
 import { isZone } from '@/widgets/families/datetime/shared/zones';
 import { PRINCIPAL_PLACES } from './principalPlaceTable';
 

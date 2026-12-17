@@ -5,7 +5,7 @@
  *
  * @module widgets/families/heating/HeatingHistoryCollectionWidget/HistoryContent
  * @remarks
- * - **Kartenkopf** (`widgets/families/heating/shared/Kartenkopf`): the Bezeichnung, else the translated type name; the
+ * - **Kartenkopf** (`widgets/families/shared/Kartenkopf`): the Bezeichnung, else the translated type name; the
  *   second line the Unterzeile and „Ist jetzt x °C“ once Ist has reported. Beside it the segment
  *   Heute / 7 Tage (`widgets/families/heating/shared/Segment`), a view state that starts at Heute and is never stored.
  * - **Fetch** (`useRecordedHistory`): each series at the instance its object records with; the end
@@ -22,7 +22,7 @@
  * - **Stages** (`historyStages`, the type's plan — the one size source): Voll as above; Einfach the
  *   Kartenkopf's name with „Ist jetzt“ and the reported Ist beside it, below today's small curve of
  *   Ist (`todayCurveOption`, the same hull, reduced) from the same fetch; the tile the Ist with the
- *   footer line „Ist jetzt“ (`widgets/families/heating/shared/countTile`). A tap on Einfach — as on the tile — opens the
+ *   footer line „Ist jetzt“ (`widgets/families/shared/countTile`). A tap on Einfach — as on the tile — opens the
  *   widget's one Mini-Dialog, which draws Voll there from the same fetch; inside the dialog Einfach
  *   opens nothing (ADR-0122 Nr. 7). Every close of that dialog returns the range to Heute, so the
  *   widget fetches today again (Einfach and the tile show only today).
@@ -41,13 +41,13 @@ import { useContext, useMemo, useState, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { useClock } from '@/widgets/families/heating/shared/clock';
-import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
+import { countTileContent } from '@/widgets/families/shared/CountTileContent';
 import EntrySurface from '@/widgets/families/heating/shared/EntrySurface';
-import Kartenkopf from '@/widgets/families/heating/shared/Kartenkopf';
+import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { headerKeys } from '@/widgets/families/heating/shared/meaningCatalog';
 import { formatReading, NO_VALUE, type ReadingKind } from '@/widgets/families/heating/shared/readingFormat';
 import Segment, { type SegmentPart, type SegmentSymbol } from '@/widgets/families/heating/shared/Segment';
-import HeatingSizeStages from '@/widgets/families/heating/shared/HeatingSizeStages';
+import TileStages from '@/widgets/families/shared/TileStages';
 import { themeMeasures, type StageDialog } from '@/widgets/families/shared/SizeStages';
 import type { DrawnStage, MeasuredBox } from '@/widgets/families/shared/stageRule';
 import { readZone } from '@/widgets/families/heating/shared/zoneReading';
@@ -688,7 +688,7 @@ export default function HistoryContent(): ReactElement {
     };
 
     return (
-        <HeatingSizeStages
+        <TileStages
             rule={historyStage}
             data={shape}
             ansicht={data.ansicht}

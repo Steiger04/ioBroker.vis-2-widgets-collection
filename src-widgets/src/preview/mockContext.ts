@@ -6,9 +6,10 @@
  * Reuses the real {@link module:core/widget/CollectionProvider.default}, which runs
  * {@link module:core/theme/useCollectionTheme.useCollectionTheme} on the supplied host
  * theme — so the palette derivations (`withPrimaryAsText` → blue text,
- * `withDerivedSecondary`) apply exactly as in production. The only socket
- * touchpoint is that hook's mount effect; the stub below (getState → null) keeps
- * it from crashing and yields the clean host theme with no persisted user theme.
+ * `withDerivedSecondary`) apply exactly as in production. The socket is touched
+ * by that hook's mount effect and by the house widgets, which follow their device
+ * list; the stub below (getState → null) keeps them from crashing and yields the
+ * clean host theme with no persisted user theme.
  */
 
 import { Theme } from '@iobroker/gui-components';
@@ -25,6 +26,9 @@ const stubSocket = {
     getState: (): Promise<null> => Promise.resolve(null),
     subscribeState: (): Promise<void> => Promise.resolve(),
     unsubscribeState: (): void => undefined,
+    registerConnectionHandler: (): void => undefined,
+    unregisterConnectionHandler: (): void => undefined,
+    getSystemConfig: (): Promise<object> => Promise.resolve({ common: {}, native: {} }),
 } as unknown as AllCollectionContextProps['socket'];
 
 const noop = (): void => undefined;
@@ -49,7 +53,8 @@ export function buildPreviewContext(scene: PreviewScene): AllCollectionContextPr
         refService: { current: null },
         style: {},
         widget: { data, style: widget.style ?? {} },
-        setValue: noop,
+        // As `Generic` does: only a scene whose devices can be operated brings a way to write.
+        setValue: scene.context.socket?.setState ?? noop,
         setState: noop,
         values,
         isSignalVisible: () => false,

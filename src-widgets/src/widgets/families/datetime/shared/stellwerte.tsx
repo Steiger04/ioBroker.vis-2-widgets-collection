@@ -27,16 +27,16 @@
  *   Stellwerte of a running sequence are locked for a while ({@link Stellwert.held}), with `aria-disabled`, so the
  *   focus stays (Nr. 3).
  */
-import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
-import { InMiniDialogContext } from '@/widgets/families/shared/MiniDialog';
+import LiveRegion, { DialogLiveRegion, type Announcement } from '@/widgets/families/shared/LiveRegion';
 import isOidReadOnly from '@/core/state/isOidReadOnly';
 import useValueState, { type UseValueStateReturn, type WriteTicket } from '@/core/state/useValueState';
 import writeSequence from './writeSequence';
 import { translate } from '@/core/util/translate';
-import { PATIENCE, useReported } from './missing';
-import { useWidgetZone } from './now';
+import { PATIENCE, useReported } from '@/widgets/families/shared/missing';
+import { useWidgetZone } from '@/widgets/families/shared/now';
 import { STELLWERT_LABELS, type StellwertName } from './stellwertFields';
 import {
     fitsDataPoint,
@@ -146,12 +146,6 @@ export interface WriteHow {
      * off.
      */
     readonly activate?: StellwertStep;
-}
-
-/** What the live region says: the text, and a count so that the same text is said again. */
-export interface Announcement {
-    readonly text: string;
-    readonly count: number;
 }
 
 /** A „nicht gespeichert“ of one Stellwert: the action it came from and the `ts` reported when it was written. */
@@ -469,19 +463,6 @@ export function useStellwert<A extends StellwertArt>(
     };
 }
 
-/** Out of sight, still read: the region speaks, it is not seen. */
-const UNSEEN: CSSProperties = {
-    position: 'absolute',
-    width: 1,
-    height: 1,
-    margin: -1,
-    padding: 0,
-    border: 0,
-    overflow: 'hidden',
-    clip: 'rect(0 0 0 0)',
-    whiteSpace: 'nowrap',
-};
-
 /**
  * The widget's polite live region: one per widget, it says once what the user's own action changes (ADR-0143 Nr. 7).
  * Each announcement is a new node, so the same text is said again.
@@ -490,30 +471,21 @@ const UNSEEN: CSSProperties = {
  * @param props.writing - The widget's writing.
  * @returns The region.
  */
-export function StellwertLiveRegion({ writing }: { writing: StellwertWriting }): ReactElement {
-    const { announcement } = writing;
-    return (
-        <div
-            aria-live="polite"
-            style={UNSEEN}
-        >
-            {announcement ? <span key={announcement.count}>{announcement.text}</span> : null}
-        </div>
-    );
-}
+export const StellwertLiveRegion = ({ writing }: { writing: StellwertWriting }): ReactElement => (
+    <LiveRegion announcement={writing.announcement} />
+);
 
 /**
- * The widget's live region once more inside its Mini-Dialog: a modal dialog hides the rest of the page from
- * assistive technology, the region above the stages with it, so what the user's own action changes there is said from
+ * The widget's live region once more inside its Mini-Dialog: what the user's own action changes there is said from
  * within. Nothing outside the dialog.
  *
  * @param props - Component props.
  * @param props.writing - The widget's writing.
  * @returns The region in the Mini-Dialog, else nothing.
  */
-export function StellwertDialogLiveRegion({ writing }: { writing: StellwertWriting }): ReactElement | null {
-    return useContext(InMiniDialogContext) ? <StellwertLiveRegion writing={writing} /> : null;
-}
+export const StellwertDialogLiveRegion = ({ writing }: { writing: StellwertWriting }): ReactElement => (
+    <DialogLiveRegion announcement={writing.announcement} />
+);
 
 /**
  * What a switch of Aktiv says beside its state (spec „Aktiv leer oder unlesbar“): „nicht gesetzt“ for an empty one,

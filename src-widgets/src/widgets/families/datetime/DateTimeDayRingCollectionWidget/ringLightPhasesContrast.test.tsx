@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
 import { Theme as HostTheme } from '@iobroker/gui-components';
 
 import { LIGHT_PHASES } from './lightPhases';
-import { NOW_MARK } from '@/widgets/families/datetime/shared/sky';
+import { NOW_MARK } from '@/widgets/families/shared/sky';
 import { deltaE2000, labOf } from '@/testing/colorDifference';
 import { THEMES, graphicGrounds } from '@/testing/contrastGrounds';
 import { contrastOrThrow } from '@/testing/contrastOracle';

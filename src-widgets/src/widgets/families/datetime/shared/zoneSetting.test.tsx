@@ -11,7 +11,7 @@ import { CollectionContext } from '@/core/state/CollectionContext';
 import { setDeviceClock, setDeviceZone } from '@/testing/deviceClock';
 import { renderComponent } from '@/testing/testHarness';
 import { setWebServer } from '@/testing/webServer';
-import { useNow, ZoneContext } from './now';
+import { useNow, ZoneContext } from '@/widgets/families/shared/now';
 import WidgetSources from './WidgetSources';
 import { usePlaceZone } from './zoneSetting';
 

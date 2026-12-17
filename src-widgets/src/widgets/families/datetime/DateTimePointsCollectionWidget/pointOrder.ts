@@ -12,9 +12,9 @@
  * of the list. A tie keeps the
  * order of the list. The order reads „now“ by the minute. Pure.
  */
-import { MINUTE } from '@/widgets/families/datetime/shared/durations';
-import type { Reported } from '@/widgets/families/datetime/shared/missing';
-import type { Moment } from '@/widgets/families/datetime/shared/now';
+import { MINUTE } from '@/widgets/families/shared/durations';
+import type { Reported } from '@/widgets/families/shared/missing';
+import type { Moment } from '@/widgets/families/shared/now';
 import type { PointsData } from './pointsFields';
 import { courseAt, hidesAt } from './pointCourse';
 import { currentPoint } from './pointAppointment';

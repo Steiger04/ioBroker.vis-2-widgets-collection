@@ -5,12 +5,12 @@
  * @remarks
  * Tag above 6°; Goldene Stunde from 6° to −4°; Blaue Stunde to −6°; Nautische Dämmerung to −12°; Astronomische
  * Dämmerung to −18°; Nacht below. The height is that of the sun's centre without the lift of the air
- * (`widgets/families/datetime/shared/sun`), as twilight is counted. A limit belongs to the brighter phase. Like the Himmelstöne they
+ * (`widgets/families/shared/sun`), as twilight is counted. A limit belongs to the brighter phase. Like the Himmelstöne they
  * follow the height and not the clock, so a polar day, where some phases never come and one reaches over midnight,
  * needs no rule of its own. Pure.
  */
-import { MINUTE } from '@/widgets/families/datetime/shared/durations';
-import { sunHeight, type GeoPoint } from '@/widgets/families/datetime/shared/sun';
+import { MINUTE } from '@/widgets/families/shared/durations';
+import { sunHeight, type GeoPoint } from '@/widgets/families/shared/sun';
 
 /** The Lichtphasen, from the day down to the night. */
 export const LIGHT_PHASES = [
@@ -31,7 +31,7 @@ const LOWEST = [6, -4, -6, -12, -18] as const;
 /**
  * The Lichtphase of a sun height.
  *
- * @param height - The height of the sun in degrees (`widgets/families/datetime/shared/sun`).
+ * @param height - The height of the sun in degrees (`widgets/families/shared/sun`).
  * @returns The phase.
  */
 export function lightPhaseOf(height: number): LightPhase {

@@ -14,7 +14,7 @@
  */
 import { useEffect, useState } from 'react';
 
-import { ancestorsOf, deviceAbove } from './objectName';
+import { ancestorsOf, deviceAbove } from '@/widgets/families/shared/objectName';
 
 import type { Connection } from '@iobroker/gui-components';
 

@@ -3,17 +3,17 @@
  *
  * @module widgets/families/datetime/DateTimeSunMoonCollectionWidget/moonTimes
  * @remarks
- * As with the sun (`widgets/families/datetime/shared/sun`): where the height over the place (`widgets/families/datetime/shared/moonPosition`) crosses the
+ * As with the sun (`widgets/families/shared/sun`): where the height over the place (`widgets/families/datetime/shared/moonPosition`) crosses the
  * horizon, so the drawing and the times beside it fit. The horizon of the moon is where its upper edge stands 34′
  * below the line, lifted by the air: its centre then stands that and its radius low, as almanacs count it. The moon
  * rises about 50 minutes later each day, so some days have no moonrise or no moonset, and near the poles it may
  * stay up or down for days. Pure.
  */
 import { daySpanOf } from '@/widgets/families/datetime/shared/calendarDay';
-import { MINUTE, SECOND } from '@/widgets/families/datetime/shared/durations';
+import { MINUTE, SECOND } from '@/widgets/families/shared/durations';
 import { moonPosition } from '@/widgets/families/datetime/shared/moonPosition';
-import type { Now } from '@/widgets/families/datetime/shared/now';
-import type { GeoPoint } from '@/widgets/families/datetime/shared/sun';
+import type { Now } from '@/widgets/families/shared/now';
+import type { GeoPoint } from '@/widgets/families/shared/sun';
 
 /** The lift of the air at the horizon, in degrees. */
 const REFRACTION = 34 / 60;

@@ -20,10 +20,10 @@ import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import EntrySurface from '@/widgets/families/heating/shared/EntrySurface';
-import Kartenkopf from '@/widgets/families/heating/shared/Kartenkopf';
+import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { formatReading, NO_VALUE, readingText } from '@/widgets/families/heating/shared/readingFormat';
-import { messageSignColor } from '@/widgets/families/heating/shared/tones';
+import { messageSignColor } from '@/widgets/families/shared/tones';
 import WarningTriangle from '@/widgets/families/shared/WarningTriangle';
 import { useWerttext } from '@/widgets/families/shared/neutralSurface';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';

@@ -1,0 +1,71 @@
+/**
+ * The design measures of the Kartenkopf (ADR-0123), its sizes at a factor (ADR-0122 Nachtrag „Maßstab und
+ * Anordnungswahl“) and the estimate of a text's width its need counts with.
+ *
+ * @module widgets/families/shared/kartenkopfSizes
+ * @remarks
+ * A type's plan hands the Kartenkopf its sizes at the damped factor of the Maßstab
+ * (`widgets/families/shared/scaleRule`); the part sets none of its own. Measures named `…Units` are in the
+ * theme's spacing units, the others in px. Pure; no component.
+ */
+import { scaled } from './scaleRule';
+
+/** The Kartenkopf's design measures. */
+export const KARTENKOPF_DESIGN = {
+    /** The name line's font and its line (1.3 × the font). */
+    name: 19,
+    nameLine: 24.7,
+    /** The second line's font. */
+    second: 12.5,
+    /** Between the name and the second line. */
+    textGapUnits: 0.25,
+    /** Between symbol, lines and chips in the row form. */
+    rowGapUnits: 1.5,
+    /** Between lines and chips in the stacked form. */
+    stackGapUnits: 1.25,
+    /** The type symbol's box and the symbol in it. */
+    symbol: 44,
+    icon: 22,
+    /** The chip: height, font, gap between sign and text, inner padding, the Meldung's triangle. */
+    chipHeight: 30,
+    chipFont: 12.5,
+    chipGap: 7,
+    chipPadUnits: 1.5,
+    chipMarkWidth: 9,
+    chipMarkHeight: 8,
+    /** Between two chips. */
+    chipRowGapUnits: 1,
+} as const;
+
+/** The Kartenkopf's sizes. */
+export type KartenkopfSizes = { readonly [Key in keyof typeof KARTENKOPF_DESIGN]: number };
+
+/** The Kartenkopf's texts at the design, which follow the Maßstab damped: name, second line, chip. */
+export const KARTENKOPF_DAMPED_TEXTS = [
+    KARTENKOPF_DESIGN.name,
+    KARTENKOPF_DESIGN.second,
+    KARTENKOPF_DESIGN.chipFont,
+] as const;
+
+/**
+ * The width a text takes per character and px of its font: the family's estimate of a text whose
+ * content varies, with a reserve over the theme font's average.
+ */
+const GLYPH_EM = 0.6;
+
+/**
+ * The estimated width of a text.
+ *
+ * @param chars - Its characters.
+ * @param font - Its font in px.
+ * @returns The width in px.
+ */
+export const textWidth = (chars: number, font: number): number => chars * GLYPH_EM * font;
+
+/**
+ * The Kartenkopf's sizes at a factor.
+ *
+ * @param factor - The damped factor of the Maßstab.
+ * @returns The sizes.
+ */
+export const kartenkopfSizes = (factor: number): KartenkopfSizes => scaled(KARTENKOPF_DESIGN, factor);

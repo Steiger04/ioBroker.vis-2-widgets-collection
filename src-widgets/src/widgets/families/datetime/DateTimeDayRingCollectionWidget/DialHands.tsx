@@ -9,7 +9,7 @@
  */
 import type { ReactElement } from 'react';
 
-import { useNow } from '@/widgets/families/datetime/shared/now';
+import { useNow } from '@/widgets/families/shared/now';
 import { useOwnTextColour } from '@/widgets/families/datetime/shared/ownTextColour';
 import { hourAngleOf, minuteAngleOf } from './dialAxis';
 import type { DialLine } from './dialPlan';

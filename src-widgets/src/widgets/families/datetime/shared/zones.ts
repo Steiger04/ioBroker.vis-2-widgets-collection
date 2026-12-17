@@ -4,13 +4,6 @@
  * @module widgets/families/datetime/shared/zones
  */
 
-/**
- * The zone of the device.
- *
- * @returns Its IANA name.
- */
-export const deviceZone = (): string => new Intl.DateTimeFormat().resolvedOptions().timeZone;
-
 /** What the browser said of each name it was asked about: making a formatter costs far more than asking twice. */
 const known = new Map<string, boolean>();
 

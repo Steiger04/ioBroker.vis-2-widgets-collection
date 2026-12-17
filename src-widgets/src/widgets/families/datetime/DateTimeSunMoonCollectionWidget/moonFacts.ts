@@ -15,8 +15,8 @@ import { mainPhasesFrom, type MainPhaseName } from '@/widgets/families/datetime/
 import { moonLightOf, SYNODIC_MONTH } from '@/widgets/families/datetime/shared/moonPosition';
 import { moonTimesOn, type MoonTimes } from './moonTimes';
 import { moonWord } from '@/widgets/families/datetime/shared/moonWords';
-import type { Now } from '@/widgets/families/datetime/shared/now';
-import type { GeoPoint } from '@/widgets/families/datetime/shared/sun';
+import type { Now } from '@/widgets/families/shared/now';
+import type { GeoPoint } from '@/widgets/families/shared/sun';
 import { dateText, timeText, type TimeAndDateSettings } from '@/widgets/families/datetime/shared/timeAndDate';
 import { translate } from '@/core/util/translate';
 

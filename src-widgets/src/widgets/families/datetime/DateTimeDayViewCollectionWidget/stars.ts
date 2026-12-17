@@ -7,14 +7,7 @@
  * (Orion, the Plough, Cassiopeia), J2000, precessed to the date by the rigorous angles of Meeus, „Astronomical
  * Algorithms“, chapter 21, which is good to far below the size a star is drawn. Pure.
  */
-import {
-    azimuthOf,
-    centuriesOf,
-    cos,
-    siderealTimeOf,
-    sin,
-    type GeoPoint,
-} from '@/widgets/families/datetime/shared/sun';
+import { azimuthOf, centuriesOf, cos, siderealTimeOf, sin, type GeoPoint } from '@/widgets/families/shared/sun';
 
 /** A star of the catalogue. */
 export interface Star {

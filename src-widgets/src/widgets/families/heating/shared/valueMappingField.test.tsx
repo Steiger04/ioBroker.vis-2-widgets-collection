@@ -224,7 +224,7 @@ describe('Wertezuordnung in the panel — a value list from commonStates', () =>
 
         expect(neutralRows(container, 'betriebsart')).toEqual(['auto', 'manuell', 'aus', 'boost', 'urlaub']);
         expect(openOptions(neutralRow(container, 'betriebsart', 'aus'))).toEqual([
-            't:heating_zuordnung_nicht_vorhanden',
+            't:widget_family_zuordnung_nicht_vorhanden',
             'AUTO-MODE',
             'MANU-MODE',
             'PARTY-MODE',
@@ -243,10 +243,12 @@ describe('Wertezuordnung in the panel — a value list from commonStates', () =>
     it('keeps the other neutral keys and reports the whole mapping', () => {
         const container = mount({ w1: { ...BOUND, betriebsartZuordnung: { auto: [0], manuell: [1] } } });
 
-        choose(neutralRow(container, 'betriebsart', 'aus'), 't:heating_zuordnung_nicht_vorhanden');
+        choose(neutralRow(container, 'betriebsart', 'aus'), 't:widget_family_zuordnung_nicht_vorhanden');
 
         expect(patches).toEqual([{ betriebsartZuordnung: { auto: [0], manuell: [1], aus: [] } }]);
-        expect(chipsOf(neutralRow(container, 'betriebsart', 'aus'))).toEqual(['t:heating_zuordnung_nicht_vorhanden']);
+        expect(chipsOf(neutralRow(container, 'betriebsart', 'aus'))).toEqual([
+            't:widget_family_zuordnung_nicht_vorhanden',
+        ]);
     });
 
     it('shows a stored mapping: device values by their labels, „not available“ for an empty list', () => {
@@ -255,7 +257,9 @@ describe('Wertezuordnung in the panel — a value list from commonStates', () =>
         });
 
         expect(chipsOf(neutralRow(container, 'betriebsart', 'auto'))).toEqual(['AUTO-MODE']);
-        expect(chipsOf(neutralRow(container, 'betriebsart', 'aus'))).toEqual(['t:heating_zuordnung_nicht_vorhanden']);
+        expect(chipsOf(neutralRow(container, 'betriebsart', 'aus'))).toEqual([
+            't:widget_family_zuordnung_nicht_vorhanden',
+        ]);
         expect(chipsOf(neutralRow(container, 'betriebsart', 'boost'))).toEqual([]);
     });
 
@@ -311,7 +315,9 @@ describe('Wertezuordnung in the panel — free input', () => {
     it('offers only „not available“ without a value list', () => {
         const container = mount({ w1: WINDOW_TEXT });
 
-        expect(openOptions(neutralRow(container, 'fenster', 'zu'))).toEqual(['t:heating_zuordnung_nicht_vorhanden']);
+        expect(openOptions(neutralRow(container, 'fenster', 'zu'))).toEqual([
+            't:widget_family_zuordnung_nicht_vorhanden',
+        ]);
     });
 
     it('stores typed numbers of a number data point as numbers and drops what is no number', () => {
@@ -443,10 +449,10 @@ describe('Wertezuordnung in the panel — unit and time format', () => {
 
         expect(neutralRows(container, 'boostRestzeit')).toEqual([]);
         expect(openOptions(additionRow(container, 'boostRestzeit'))).toEqual([
-            't:heating_einheit_s',
-            't:heating_einheit_min',
-            't:heating_zeitformat_timestamp',
-            't:heating_zeitformat_iso',
+            't:widget_family_einheit_s',
+            't:widget_family_einheit_min',
+            't:widget_family_zeitformat_timestamp',
+            't:widget_family_zeitformat_iso',
         ]);
     });
 
@@ -455,10 +461,10 @@ describe('Wertezuordnung in the panel — unit and time format', () => {
             w1: { boostRestzeit: REMAINING, boostRestzeitObject: { _id: REMAINING, type: 'number' } },
         });
 
-        choose(additionRow(container, 'boostRestzeit'), 't:heating_einheit_min');
+        choose(additionRow(container, 'boostRestzeit'), 't:widget_family_einheit_min');
         expect(stored.w1.boostRestzeitZuordnung).toEqual({ einheit: 'min' });
 
-        choose(additionRow(container, 'boostRestzeit'), 't:heating_zeitformat_timestamp');
+        choose(additionRow(container, 'boostRestzeit'), 't:widget_family_zeitformat_timestamp');
         expect(patches.at(-1)).toEqual({ boostRestzeitZuordnung: { zeitformat: 'timestamp' } });
     });
 
@@ -468,8 +474,8 @@ describe('Wertezuordnung in the panel — unit and time format', () => {
         });
 
         expect(openOptions(additionRow(container, 'urlaubEnde'))).toEqual([
-            't:heating_zeitformat_timestamp',
-            't:heating_zeitformat_iso',
+            't:widget_family_zeitformat_timestamp',
+            't:widget_family_zeitformat_iso',
         ]);
         type(additionRow(container, 'urlaubEnde'), 'YYYY_MM_DD HH:mm');
 
@@ -506,7 +512,7 @@ describe('Wertezuordnung in the panel — numbered entry and multi-selection', (
         });
         expect(chipsOf(neutralRow(container, 'betriebsart', 'auto'))).toEqual(['AUTO-MODE']);
 
-        choose(neutralRow(container, 'betriebsart', 'aus'), 't:heating_zuordnung_nicht_vorhanden');
+        choose(neutralRow(container, 'betriebsart', 'aus'), 't:widget_family_zuordnung_nicht_vorhanden');
 
         expect(patches).toEqual([{ betriebsartZuordnung: { auto: [0], aus: [] } }]);
         expect(stored.w2.betriebsartZuordnung).toEqual({ auto: [0], aus: [] });
@@ -542,7 +548,7 @@ describe('Wertezuordnung in the panel — the effective value of a mapping the p
         const container = await mountRead({ w1: { betriebsart: WTH2_MODE } });
         expect(chipsOf(neutralRow(container, 'betriebsart', 'auto'))).toEqual(['AUTO-MODE']);
 
-        choose(neutralRow(container, 'betriebsart', 'aus'), 't:heating_zuordnung_nicht_vorhanden');
+        choose(neutralRow(container, 'betriebsart', 'aus'), 't:widget_family_zuordnung_nicht_vorhanden');
 
         expect(patches).toEqual([{ betriebsartZuordnung: { auto: [0], manuell: [1], urlaub: [2], aus: [] } }]);
     });

@@ -40,7 +40,7 @@ import { setpointSteps, type SetpointStepKey, type SetpointSteps } from './setpo
 import { stepWrite, type WriteStep } from './useOrderedWrite';
 import { operatingModeTarget, zoneOff } from './zoneOff';
 import type { MeaningField, NeutralKey } from './meaningCatalog';
-import type { DeviceValue } from './valueMapping';
+import type { DeviceValue } from '@/widgets/families/shared/valueMapping';
 import type { ZoneReading } from './zoneReading';
 import type { ZoneStatus } from './zoneStatus';
 

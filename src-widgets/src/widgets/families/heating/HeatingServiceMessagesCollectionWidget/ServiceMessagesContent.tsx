@@ -9,7 +9,7 @@
  *   Gerätelesung; what the list says of each — its rows, its name — is its Gerätebefund
  *   (`widgets/families/heating/shared/useDeviceFinding`, `useListedFindings`): named by its Bezeichnung, else by its device
  *   object (the device of its `erreichbarkeit{n}`), else „Gerät n“.
- * - **Kartenkopf** (`widgets/families/heating/shared/Kartenkopf`): the widget's Bezeichnung, else the translated type
+ * - **Kartenkopf** (`widgets/families/shared/Kartenkopf`): the widget's Bezeichnung, else the translated type
  *   name; as second line its Unterzeile and the count of the Meldungen; the Meldungs-Chip.
  * - **List:** one row per (device, cause), Störungen first, then the newest (`serviceMessageRows`),
  *   „Gerät · seit“ by the family's clock; without a row „Keine Meldungen“.
@@ -43,20 +43,20 @@ import { useContext, useState, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { useClock } from '@/widgets/families/heating/shared/clock';
-import { countTileContent } from '@/widgets/families/heating/shared/CountTileContent';
+import { countTileContent } from '@/widgets/families/shared/CountTileContent';
 import EntryDialog from '@/widgets/families/heating/shared/EntryDialog';
 import { CENTRAL_SWITCH } from '@/widgets/families/heating/shared/centralServiceMessagesFields';
 import { ListedFindingsContext, useListedFindings } from '@/widgets/families/heating/shared/useDeviceFinding';
 import { readListEntries } from '@/widgets/families/heating/shared/houseEntries';
-import Kartenkopf from '@/widgets/families/heating/shared/Kartenkopf';
+import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { headerKeys } from '@/widgets/families/heating/shared/meaningCatalog';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
-import { formatSince } from '@/widgets/families/heating/shared/readingFormat';
+import { formatSince } from '@/widgets/families/shared/momentText';
 import {
     QUIET_DEVICES_SWITCH,
     SERVICE_MESSAGES_ENTRIES,
 } from '@/widgets/families/heating/shared/serviceMessagesFields';
-import HeatingSizeStages from '@/widgets/families/heating/shared/HeatingSizeStages';
+import TileStages from '@/widgets/families/shared/TileStages';
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
 import type { DrawnStage, MeasuredBox } from '@/widgets/families/shared/stageRule';
 import { readMeaning } from '@/widgets/families/heating/shared/zoneReading';
@@ -328,7 +328,7 @@ export default function ServiceMessagesContent(): ReactElement {
 
     return (
         <>
-            <HeatingSizeStages
+            <TileStages
                 rule={serviceMessagesStage}
                 data={shape}
                 ansicht={data.ansicht}

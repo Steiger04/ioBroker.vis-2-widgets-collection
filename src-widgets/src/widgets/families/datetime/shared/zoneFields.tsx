@@ -13,7 +13,7 @@ import { guardWidgetData } from '@/core/fields/fieldFactories';
 import { translate } from '@/core/util/translate';
 import { isBinding } from '@/core/util/usableWidgetData';
 import TimeZoneField from './TimeZoneField';
-import { deviceZone } from './zones';
+import { deviceZone } from '@/widgets/families/shared/deviceZone';
 
 import type { ExtendedField } from '@/types/field-definitions/extended-field';
 

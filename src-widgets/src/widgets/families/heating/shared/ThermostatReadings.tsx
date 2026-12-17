@@ -20,7 +20,7 @@ import { Box, Typography, useTheme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
 import { formatReading, NO_VALUE, type ReadingKind } from './readingFormat';
-import { toneColors, type HeatingTone } from './tones';
+import { toneColors, type Tone } from '@/widgets/families/shared/tones';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import { translate } from '@/core/util/translate';
 import type { MeaningReading, ZoneReading } from './zoneReading';
@@ -36,7 +36,7 @@ export interface ThermostatReading {
     /** Its text: the value with its unit, a label, or „–“. */
     readonly text: string;
     /** The tone of the value, where it has one (open window `kühl`, low battery `hinweis`). */
-    readonly tone?: HeatingTone;
+    readonly tone?: Tone;
 }
 
 /**

@@ -32,6 +32,13 @@ import type { DateTimeCalendarFieldsRxData } from './date-time-calendar-fields';
 import type { DateTimeAlarmFieldsRxData } from './date-time-alarm-fields';
 import type { DateTimePeriodFieldsRxData } from './date-time-period-fields';
 import type { DateTimeSunMoonFieldsRxData } from './date-time-sun-moon-fields';
+import type { HouseFrontDoorFieldsRxData } from './house-front-door-fields';
+import type { HouseOpenItemsFieldsRxData } from './house-open-items-fields';
+import type { HouseLightTraceFieldsRxData } from './house-light-trace-fields';
+import type { HouseRoomFieldsRxData } from './house-room-fields';
+import type { HouseGardenFieldsRxData } from './house-garden-fields';
+import type { HouseGoodNightFieldsRxData } from './house-good-night-fields';
+import type { HouseOverviewFieldsRxData } from './house-overview-fields';
 
 /**
  * Registry of all available field definitions for vis-2 Collection widgets.
@@ -190,6 +197,24 @@ export interface FieldDefinitions {
     dateTimePeriod: DateTimePeriodFieldsRxData;
     /** Sonne & Mond field types (Darstellung, clock, Standort) */
     dateTimeSunMoon: DateTimeSunMoonFieldsRxData;
+
+    /** Haus field types (the widget's own; its devices stand in the installation's device list) */
+    houseOverview: HouseOverviewFieldsRxData;
+    /** Noch offen field types (the widget's own; its devices stand in the installation's device list) */
+    houseOpenItems: HouseOpenItemsFieldsRxData;
+
+    /** Lichtspur field types (the widget's own; its devices stand in the installation's device list) */
+    houseLightTrace: HouseLightTraceFieldsRxData;
+    houseRoom: HouseRoomFieldsRxData;
+
+    /** Garten field types (the widget's own; its devices stand in the installation's device list) */
+    houseGarden: HouseGardenFieldsRxData;
+
+    /** Haustür field types (the widget's own; its devices stand in the installation's device list) */
+    houseFrontDoor: HouseFrontDoorFieldsRxData;
+
+    /** Gute Nacht field types (the widget's own; its devices stand in the installation's device list) */
+    houseGoodNight: HouseGoodNightFieldsRxData;
 }
 
 /**

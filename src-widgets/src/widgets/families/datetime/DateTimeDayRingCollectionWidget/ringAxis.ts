@@ -7,8 +7,8 @@
  * stays at the top, an hour that is skipped is never reached, and the Jetzt-Marke jumps back once a year when an hour
  * is repeated. Pure.
  */
-import { MINUTE } from '@/widgets/families/datetime/shared/durations';
-import { formatterOf } from '@/widgets/families/datetime/shared/formatters';
+import { MINUTE } from '@/widgets/families/shared/durations';
+import { formatterOf } from '@/widgets/families/shared/formatters';
 
 /** Minutes on a clock in a day. */
 const MINUTES_OF_DAY = 24 * 60;

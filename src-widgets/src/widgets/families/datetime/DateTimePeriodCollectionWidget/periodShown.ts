@@ -6,7 +6,7 @@
  * @module widgets/families/datetime/DateTimePeriodCollectionWidget/periodShown
  */
 import { calendarDayOf } from '@/widgets/families/datetime/shared/calendarDay';
-import { DAY, MINUTE } from '@/widgets/families/datetime/shared/durations';
+import { DAY, MINUTE } from '@/widgets/families/shared/durations';
 import type { TimeSetterValue } from '@/widgets/families/datetime/shared/TimeSetter';
 import { clockAt } from '@/widgets/families/datetime/shared/zoneClock';
 import { translate } from '@/core/util/translate';

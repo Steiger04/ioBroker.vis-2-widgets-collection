@@ -10,8 +10,8 @@ import { translate } from '@/core/util/translate';
 import { daysOf, lacksEnd, type Appointment } from './appointments';
 import { calendarDayOf } from './calendarDay';
 import { formatDate, longestDate } from './dateFormat';
-import { DAY } from './durations';
-import type { Now } from './now';
+import { DAY } from '@/widgets/families/shared/durations';
+import type { Now } from '@/widgets/families/shared/now';
 import { formatTimeOfDay, longestTimes, type TimeOfDayFormat } from './timeOfDay';
 
 /** From so many days on a weekday would be today's or lie behind it. */

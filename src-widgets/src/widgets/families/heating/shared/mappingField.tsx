@@ -5,7 +5,7 @@
  * @module widgets/families/heating/shared/mappingField
  * @remarks
  * A custom field that stores nothing under its own name: its name `zuordnung:<field>` is no data
- * key, the mapping lands under `<field>Zuordnung` (`widgets/families/heating/shared/valueMapping`). So the palette
+ * key, the mapping lands under `<field>Zuordnung` (`meaningKeys`). So the palette
  * stores no default (a missing mapping stays „not mapped“, which the Lese-Naht reads), the
  * Rückfall-Regel leaves the object alone, and under a multi-selection vis-2 keeps the field — its
  * name is counted once per widget (see `core/fields/stateEditorFields`). Hidden while the Bedeutung is

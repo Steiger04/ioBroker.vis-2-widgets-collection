@@ -8,7 +8,7 @@
  */
 import type { ReactElement } from 'react';
 
-import { useMomentReading } from '@/widgets/families/datetime/shared/now';
+import { useMomentReading } from '@/widgets/families/shared/now';
 import { currentPoint } from './pointAppointment';
 import type { PointRow } from './pointRows';
 

@@ -48,13 +48,15 @@
  *   operating mode's text `urlaub`); `plannedHoliday` carries it for the Urlaub surface.
  */
 import { messageCause, messagesOf, type MessageLevel } from './deviceMessages';
-import { formatReading, formatSince, formatUntil, NO_VALUE } from './readingFormat';
+import { formatReading, NO_VALUE } from './readingFormat';
+import { formatSince, formatUntil } from '@/widgets/families/shared/momentText';
 import { translate } from '@/core/util/translate';
 import { durationClockText } from '@/widgets/families/shared/timeFormat';
 import { zoneOff } from './zoneOff';
-import type { TileStatus } from './HeatingSizeStages';
+import type { Hint } from '@/widgets/families/shared/HintLine';
+import type { TileStatus } from '@/widgets/families/shared/TileStages';
 import type { NeutralKey } from './meaningCatalog';
-import type { HeatingTone } from './tones';
+import type { Tone } from '@/widgets/families/shared/tones';
 import type { ZoneReading } from './zoneReading';
 
 /**
@@ -85,7 +87,7 @@ export type ZoneMessage = MessageLevel;
 /** The chip of the Kartenkopf. */
 export interface ZoneChip {
     readonly text: string;
-    readonly tone: HeatingTone;
+    readonly tone: Tone;
     /**
      * The text a type's plan counts where the chip's own text changes while it shows (the Boost's
      * countdown): its longest form, so the arrangement holds while it counts down. Its text where
@@ -95,11 +97,7 @@ export interface ZoneChip {
 }
 
 /** The hint line. */
-export interface ZoneHint {
-    readonly text: string;
-    /** The Meldung it reports; none for a quiet line. */
-    readonly message?: ZoneMessage;
-}
+export type ZoneHint = Hint;
 
 /** The status of one Heizzone. */
 export interface ZoneStatus {
@@ -204,7 +202,7 @@ function holidayOf(zone: ZoneReading, now: number, mode: NeutralKey | undefined)
 }
 
 /** The chip's tone as the tile's dot shows it: a Meldung's tone has its own sign. */
-const dotTone = (tone: HeatingTone | undefined): TileStatus['tone'] =>
+const dotTone = (tone: Tone | undefined): TileStatus['tone'] =>
     tone === 'heizt' || tone === 'kühl' ? tone : 'neutral';
 
 /**

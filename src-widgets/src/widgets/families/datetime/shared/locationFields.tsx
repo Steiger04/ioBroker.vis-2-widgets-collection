@@ -12,8 +12,9 @@
  */
 import { translate } from '@/core/util/translate';
 import { isBinding } from '@/core/util/usableWidgetData';
-import { FURTHEST, coordinateOf, isNowhere } from './location';
-import { displayField, noteField, textField } from './PanelNote';
+import { FURTHEST, coordinateOf, isNowhere } from '@/widgets/families/shared/geoPoint';
+import { displayField } from '@/widgets/families/shared/panelDisplay';
+import { noteField, textField } from './PanelNote';
 import PlaceInForce from './PlaceInForce';
 
 import type { ExtendedField } from '@/types/field-definitions/extended-field';

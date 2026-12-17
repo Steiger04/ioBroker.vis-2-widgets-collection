@@ -18,7 +18,7 @@
  *   bar of the valve mean, the mean in %) in a scroll area. It holds while the Kartenkopf row and
  *   one zone row fit at the least Maßstab; it draws at the largest Maßstab at which every row fits,
  *   and at the least one where they scroll.
- * - **Mini:** the house types' count tile (`widgets/families/heating/shared/countTile`) with what the content says in it
+ * - **Mini:** the house types' count tile (`widgets/families/shared/countTile`) with what the content says in it
  *   („k von b“, the footer „Heizkreise geöffnet“ where it keeps 11 px).
  *
  * The bounds are the family's (`SCALE_BOUNDS`: ± not below 40 px, no font below 11 px, at most
@@ -28,18 +28,18 @@
  * in the theme's spacing units, the others in px; the plan counts the units with the theme's spacing
  * (`ThemeMeasures`). Pure; no component.
  */
-import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/heating/shared/Kartenkopf';
+import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
 import {
     KARTENKOPF_DAMPED_TEXTS,
     KARTENKOPF_DESIGN,
     kartenkopfSizes,
     textWidth,
     type KartenkopfSizes,
-} from '@/widgets/families/heating/shared/partSizes';
+} from '@/widgets/families/shared/kartenkopfSizes';
 import { PILL_DESIGN } from '@/widgets/families/shared/pillSizes';
 import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';
-import { countTilePlan, type CountTilePlan, type CountTileText } from '@/widgets/families/heating/shared/countTile';
-import type { TileArea } from '@/widgets/families/heating/shared/HeatingSizeStages';
+import { countTilePlan, type CountTilePlan, type CountTileText } from '@/widgets/families/shared/countTile';
+import type { TileArea } from '@/widgets/families/shared/TileStages';
 import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '@/widgets/families/shared/SizeStages';
 import {
     arrangementLeastBox,

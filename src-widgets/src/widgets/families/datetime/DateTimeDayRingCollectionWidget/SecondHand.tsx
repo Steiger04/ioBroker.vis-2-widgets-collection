@@ -11,7 +11,7 @@ import { useTheme } from '@mui/material/styles';
 import type { ReactElement } from 'react';
 
 import { familyAccent } from '@/widgets/families/datetime/shared/familyTones';
-import { useNow } from '@/widgets/families/datetime/shared/now';
+import { useNow } from '@/widgets/families/shared/now';
 import { useOwnTextColour } from '@/widgets/families/datetime/shared/ownTextColour';
 import { secondAngleOf } from './dialAxis';
 import { Hand, layerOf } from './DialHands';

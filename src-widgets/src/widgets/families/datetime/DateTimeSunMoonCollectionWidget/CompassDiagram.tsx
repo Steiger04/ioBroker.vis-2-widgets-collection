@@ -16,7 +16,7 @@ import useCardSurface from '@/core/widget/useCardSurface';
 import { courseColors, sunLight } from '@/widgets/families/datetime/shared/courseColors';
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
 import { lightMarkOf } from '@/widgets/families/datetime/shared/lightMark';
-import type { Reported } from '@/widgets/families/datetime/shared/missing';
+import type { Reported } from '@/widgets/families/shared/missing';
 import { compassGround, sunColors } from '@/widgets/families/datetime/shared/sunColors';
 import { translate } from '@/core/util/translate';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';

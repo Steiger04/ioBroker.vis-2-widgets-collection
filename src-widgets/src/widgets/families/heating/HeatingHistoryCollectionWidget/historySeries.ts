@@ -9,13 +9,13 @@
  * days plus today. Ist and the valves are means per step (Heute 5 min, 7 Tage 1 h), the set point
  * its changes (a step curve). Ist and the valves are asked raw with their quality and meaned per
  * step on the client: a history instance averages every record it holds, the placeholder a device
- * has not yet reported (quality 0x20, `NOT_YET_REPORTED_QUALITY` of the Heizzonen-Lesung) included —
+ * has not yet reported (quality 0x20, `NOT_YET_REPORTED_QUALITY`) included —
  * its re-log draws the curve down to 0. So a record of that quality drops here, as the Heizzonen-Lesung
  * reads it as not reported; the same step binning lets two valves meet in one step. Only numbers
  * count; a record outside the window drops, except the set point's last value before the window,
  * which starts its step at the window's start. Pure; no socket, no component.
  */
-import { NOT_YET_REPORTED_QUALITY } from '@/widgets/families/heating/shared/zoneReading';
+import { NOT_YET_REPORTED_QUALITY } from '@/widgets/families/shared/dataPointReading';
 import { windowToOptions } from '@/core/history/historyOptions';
 
 /** The range the Verlauf shows: today or the last seven days (a view state, not stored). */

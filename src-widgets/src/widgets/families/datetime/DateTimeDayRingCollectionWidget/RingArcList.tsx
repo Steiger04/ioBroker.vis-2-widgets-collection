@@ -12,7 +12,7 @@ import type { ReactElement } from 'react';
 
 import { appointmentCountOf } from '@/widgets/families/datetime/shared/appointmentFields';
 import { useAppointments } from '@/widgets/families/datetime/shared/appointmentSource';
-import { useNow } from '@/widgets/families/datetime/shared/now';
+import { useNow } from '@/widgets/families/shared/now';
 import { timeFormatOf } from '@/widgets/families/datetime/shared/timeAndDate';
 import { translate } from '@/core/util/translate';
 import type { DayRingInput } from './dayRingPlan';

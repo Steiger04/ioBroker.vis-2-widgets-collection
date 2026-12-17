@@ -14,7 +14,7 @@ import { AA_TEXT, contrastRatio, glassMixes, solidMix } from '@/core/theme/contr
 import { surfaceMaterialOf } from '@/core/theme/surfaceMaterial';
 import { drawnOver, groundOf, readColor, readableOnGrounds, readsOn } from '@/widgets/families/shared/colorStepping';
 import { fittingScale } from '@/widgets/families/shared/scaleRule';
-import { skyAt } from '@/widgets/families/datetime/shared/sky';
+import { skyAt } from '@/widgets/families/shared/sky';
 
 /** What the text holds on the colours measured: the ones between them, and rounding, may take a little off. */
 const CONTRAST = AA_TEXT + 0.03;

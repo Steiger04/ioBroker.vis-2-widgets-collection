@@ -24,7 +24,7 @@ import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { readingText } from '@/widgets/families/heating/shared/readingFormat';
 import WarningTriangle from '@/widgets/families/shared/WarningTriangle';
 import { useWerttext } from '@/widgets/families/shared/neutralSurface';
-import { messageSignColor, stackedTint } from '@/widgets/families/heating/shared/tones';
+import { messageSignColor, stackedTint } from '@/widgets/families/shared/tones';
 import { accentColors } from '@/widgets/families/shared/accentColors';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import type { HouseEntry } from '@/widgets/families/heating/shared/houseEntries';

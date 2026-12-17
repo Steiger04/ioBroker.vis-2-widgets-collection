@@ -16,9 +16,9 @@
  */
 import { lacksEnd, type Appointment } from '@/widgets/families/datetime/shared/appointments';
 import { calendarDayOf, startOfDay } from '@/widgets/families/datetime/shared/calendarDay';
-import { MINUTE } from '@/widgets/families/datetime/shared/durations';
-import type { Reported } from '@/widgets/families/datetime/shared/missing';
-import type { Moment, Now } from '@/widgets/families/datetime/shared/now';
+import { MINUTE } from '@/widgets/families/shared/durations';
+import type { Reported } from '@/widgets/families/shared/missing';
+import type { Moment, Now } from '@/widgets/families/shared/now';
 import { isStale, upcomingAppointments } from '@/widgets/families/datetime/shared/upcoming';
 import type { PointReading } from './pointReading';
 

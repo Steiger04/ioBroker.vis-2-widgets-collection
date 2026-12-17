@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { startOfDay } from './calendarDay';
-import { daylightOf, type GeoPoint } from './sun';
+import { daylightOf, type GeoPoint } from '@/widgets/families/shared/sun';
 import { glowOf, sunCourse, type CoursePoint, type SunCourse } from './sunCurve';
 
 const MINUTE = 60_000;

@@ -16,3 +16,11 @@ dac9de8dc25ce108065cffc1e2c7e829c7cb5997
 5bff8cb6fd7d058e8f2eddf6aa7b0c3616a05ef5
 # Dissolve lib, components, hooks and Generic into the core areas
 833604728e022ec3392cd2db2d2ef7163035f50c
+# Move the value mapping and the reading of a data point from the heating to widgets/families/shared
+5cfa925c6ed057dc794305856c258e288660f659
+# Move the sun, the place and the now from date and time to widgets/families/shared
+7b5daf941faff7b0721a9ac1c8207982fce01ef4
+# Move the card header and the tones from the heating to widgets/families/shared
+1877f465b3fd114d88e549fc8a413e20cb402f86
+# Move the text of an object name from the heating to widgets/families/shared
+b877a5ce1791adfa80450662f6bc6b1f5838b5a1

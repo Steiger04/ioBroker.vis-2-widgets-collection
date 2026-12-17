@@ -11,9 +11,9 @@
  */
 import { translate } from '@/core/util/translate';
 import { calendarDayOf } from '@/widgets/families/datetime/shared/calendarDay';
-import { DAY, MINUTE } from '@/widgets/families/datetime/shared/durations';
+import { DAY, MINUTE } from '@/widgets/families/shared/durations';
 import { durationText } from '@/widgets/families/datetime/shared/durationText';
-import type { Now } from '@/widgets/families/datetime/shared/now';
+import type { Now } from '@/widgets/families/shared/now';
 import { weekdayName } from '@/widgets/families/datetime/shared/weekdays';
 import { nextOccurrence } from '@/widgets/families/datetime/shared/zoneClock';
 

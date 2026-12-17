@@ -8,8 +8,8 @@
  */
 import type { ReactElement } from 'react';
 
-import { MINUTE } from '@/widgets/families/datetime/shared/durations';
-import { useNowReading, type Now } from '@/widgets/families/datetime/shared/now';
+import { MINUTE } from '@/widgets/families/shared/durations';
+import { useNowReading, type Now } from '@/widgets/families/shared/now';
 import { barGeometry, type BarGeometry } from './barGeometry';
 import PeriodBar from './PeriodBar';
 import type { Art, PeriodEnd, PeriodLage } from './periodLage';

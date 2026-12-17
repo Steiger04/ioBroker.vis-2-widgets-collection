@@ -30,7 +30,7 @@ import { InjectedContentBoxContext, type ContentBox } from '@/core/widget/useCon
 import { naturalIdOrder } from '@/widgets/families/heating/shared/naturalIdOrder';
 import { numberedListPatch } from '@/widgets/families/shared/numberedList';
 import { pickedCircuitsAsync } from './pickedCircuits';
-import { stackedTint, toneColors } from '@/widgets/families/heating/shared/tones';
+import { stackedTint, toneColors } from '@/widgets/families/shared/tones';
 import { accentColors } from '@/widgets/families/shared/accentColors';
 import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import { werttextOn } from '@/widgets/families/shared/werttext';

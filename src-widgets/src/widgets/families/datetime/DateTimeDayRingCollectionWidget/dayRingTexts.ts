@@ -6,7 +6,7 @@
  * Counted with the widest of each, never with the time or the day it is: the size never follows the clock.
  */
 import { longestDate, SHORT_DATE } from '@/widgets/families/datetime/shared/dateFormat';
-import { formatterOf } from '@/widgets/families/datetime/shared/formatters';
+import { formatterOf } from '@/widgets/families/shared/formatters';
 import { LIGHT_PHASES } from './lightPhases';
 import { polarNames } from '@/widgets/families/datetime/shared/sunTimes';
 import type { MeasuredText, MeasuredTexts } from '@/widgets/families/datetime/shared/textWidths';

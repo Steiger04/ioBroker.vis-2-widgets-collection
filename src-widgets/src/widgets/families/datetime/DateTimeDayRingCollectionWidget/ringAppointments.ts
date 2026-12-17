@@ -11,7 +11,7 @@
 import { daysOf, lacksEnd, type TimedAppointment } from '@/widgets/families/datetime/shared/appointments';
 import type { AppointmentSource } from '@/widgets/families/datetime/shared/appointmentSource';
 import { calendarDayOf, startOfDay } from '@/widgets/families/datetime/shared/calendarDay';
-import type { Now } from '@/widgets/families/datetime/shared/now';
+import type { Now } from '@/widgets/families/shared/now';
 import { isStale, upcomingAppointments } from '@/widgets/families/datetime/shared/upcoming';
 import { clockMinutesOf } from './ringAxis';
 

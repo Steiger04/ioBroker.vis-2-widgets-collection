@@ -4,14 +4,14 @@
  *
  * @module widgets/families/datetime/DateTimeSunMoonCollectionWidget/compassFacts
  * @remarks
- * Everything comes from the family's sun (`widgets/families/datetime/shared/sun`): its height and azimuth now, the sunrises and sunsets of
+ * Everything comes from the family's sun (`widgets/families/shared/sun`): its height and azimuth now, the sunrises and sunsets of
  * the calendar day in the Zone des Widgets (`widgets/families/datetime/shared/sunCore`), and its path, sampled over that day. The sun
  * stands above the horizon while it is higher than the horizon of the sun times ({@link HORIZON}), as the facades
  * take it (`facades`): so its place, its sides, its path and the polar day say what its times say. Sunrise and sunset
  * are written as everywhere in the family: of several the next still to come, after the last of them the last. Pure.
  */
 import type { DaySun } from '@/widgets/families/datetime/shared/sunCore';
-import { HORIZON, sunAzimuth, sunHeight, type GeoPoint } from '@/widgets/families/datetime/shared/sun';
+import { HORIZON, sunAzimuth, sunHeight, type GeoPoint } from '@/widgets/families/shared/sun';
 import { timeText, type TimeAndDateSettings } from '@/widgets/families/datetime/shared/timeAndDate';
 import { translate } from '@/core/util/translate';
 import { compassPointOf, facadesOf, type Facade } from './facades';

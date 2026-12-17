@@ -92,6 +92,17 @@ The alarm clock is in this set too. It writes data points as soon as someone ope
 
 The period is in this set, too; its example prompts are on the page [Period](En-DateTime-Period-Widget.md#ai-assistant). You set From and Until at the widget, the assistant binds only the data points you name.
 
+## House Widgets
+
+The house widgets form a set of their own: its technical name is `vis-2-widgets-collection-house`, in the widget palette the group is called "Widget collection · House". Name the set ID literally in every request. It contains the [House](En-House-Overview-Widget.md#ai-assistant), the [Room](En-House-Room-Widget.md#ai-assistant), the [Front Door](En-House-Front-Door-Widget.md#ai-assistant), [Good Night](En-House-Good-Night-Widget.md#ai-assistant), the [Light Trace](En-House-Light-Trace-Widget.md#ai-assistant), [Still Open](En-House-Open-Items-Widget.md#ai-assistant) and the [Garden](En-House-Garden-Widget.md#ai-assistant).
+
+- "Which widgets does the set `vis-2-widgets-collection-house` offer?"
+- "Put the house from the set `vis-2-widgets-collection-house` on the view 'Start'."
+- "In the set `vis-2-widgets-collection-house`, create the front door and the list 'Still open' for the view 'Hall'."
+- "Put the garden from the set `vis-2-widgets-collection-house` on the view 'Garden'."
+
+These widgets have no data point fields. Lamps, windows, smoke detectors, locks, temperatures, beds, robot mowers and rain barrels are in one list for the whole installation, and you fill it yourself in the window [Set up house](En-House-Setup.md). According to its guide the assistant does not look for devices for it and does not write the list. For the [Room](En-House-Room-Widget.md#choosing-the-room) you choose the room yourself afterwards. For the [Garden](En-House-Garden-Widget.md#watering-with-a-safe-end) you confirm yourself that a valve closes on its own. The example prompts of the house widgets have not been checked with a language model yet.
+
 ## Theme by AI
 
 The vis-2 assistant can change the theme of the collection: colors including surface material and theme gradient, font, shape and widget frame of all collection widgets, without you opening the [Theme Studio](En-Theme-Studio.md). It edits the same theme as the studio. The theme applies **to the whole installation**, not per project or view: a change takes effect in every project.

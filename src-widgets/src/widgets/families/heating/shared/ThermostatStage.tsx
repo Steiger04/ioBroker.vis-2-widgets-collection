@@ -26,9 +26,9 @@ import { Box } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { ThermostatDial, ThermostatStagePlan, ThermostatTilePlan } from './thermostatStages';
-import type { KartenkopfForm } from './Kartenkopf';
-import type { TileContent } from './HeatingSizeStages';
-import type { HintLineProps } from './HintLine';
+import type { KartenkopfForm } from '@/widgets/families/shared/Kartenkopf';
+import type { TileContent } from '@/widgets/families/shared/TileStages';
+import type { HintLineProps } from '@/widgets/families/shared/HintLine';
 
 /** How the Meldung's hint line looks in a place (its sizes come with the parts). */
 export type MessageLook = Omit<HintLineProps, 'hint' | 'sizes'>;

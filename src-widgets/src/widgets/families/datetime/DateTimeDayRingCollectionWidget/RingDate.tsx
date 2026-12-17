@@ -12,7 +12,7 @@ import type { ReactElement } from 'react';
 
 import { calendarDayOf } from '@/widgets/families/datetime/shared/calendarDay';
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
-import { useNow } from '@/widgets/families/datetime/shared/now';
+import { useNow } from '@/widgets/families/shared/now';
 import { dateText, spokenDate } from '@/widgets/families/datetime/shared/timeAndDate';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import type { DayRingInput } from './dayRingPlan';

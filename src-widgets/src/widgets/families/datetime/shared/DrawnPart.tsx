@@ -6,7 +6,7 @@
  * @remarks
  * The drawing is `aria-hidden`; its text lies over it, unseen and as large as the part, so who explores the page by
  * touch finds it there. The part's box is positioned for that (`position: relative`, as every part in its
- * arrangement). With the rule for missing values ({@link module:widgets/families/datetime/shared/missing}):
+ * arrangement). With the rule for missing values ({@link module:widgets/families/shared/missing}):
  * - loading: the room stays, empty and silent, so nothing flashes up;
  * - missing: empty and silent as well, unless the part has a word for it; then its drawing shows its own sign
  *   („––:––“, „–“) and the word is read;
@@ -17,7 +17,7 @@
 import { Box, type BoxProps } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
-import type { Reported } from './missing';
+import type { Reported } from '@/widgets/families/shared/missing';
 
 /** What a part gives to be drawn and read; the rest goes to the box of the drawing. */
 export type DrawnPartProps<T> = Omit<BoxProps, 'children'> & {

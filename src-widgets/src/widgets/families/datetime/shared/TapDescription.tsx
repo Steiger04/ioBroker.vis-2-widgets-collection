@@ -5,7 +5,7 @@
  */
 import { useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
 
-import { useNow } from './now';
+import { useNow } from '@/widgets/families/shared/now';
 import { spokenDate, spokenTime, type TimeAndDateSettings } from './timeAndDate';
 
 /** Tells whenever the focus moves on the page. */

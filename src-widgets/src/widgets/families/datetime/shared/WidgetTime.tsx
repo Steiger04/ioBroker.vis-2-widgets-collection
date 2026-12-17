@@ -4,7 +4,7 @@
  * @module widgets/families/datetime/shared/WidgetTime
  * @remarks
  * Stands around the whole widget, so its frame, its parts and its Mini-Dialog share one “now”
- * (`widgets/families/datetime/shared/now`). A zone the browser does not know, a bound one without a value, or a server that has
+ * (`widgets/families/shared/now`). A zone the browser does not know, a bound one without a value, or a server that has
  * not answered yet gives no time, never the device's: nobody could tell that it is wrong.
  *
  * Time and zone are told apart: the clock difference goes for every zone in the widget, so a line that shows
@@ -17,8 +17,8 @@ import { CollectionContext } from '@/core/state/CollectionContext';
 import type { CollectionContextProps } from '@/types';
 import type { DateTimeClockFieldsRxData } from '@/types/field-definitions/date-time-fields';
 import { translate } from '@/core/util/translate';
-import { isWithoutValue, useReported } from './missing';
-import { ClockDifferenceContext, DEVICE_ZONE, ZoneContext } from './now';
+import { isWithoutValue, useReported } from '@/widgets/families/shared/missing';
+import { ClockDifferenceContext, DEVICE_ZONE, ZoneContext } from '@/widgets/families/shared/now';
 import { useTellPanel } from './panelReport';
 import { useClockDifference, useServerSilence } from './serverClock';
 import { settleZone } from './zoneSetting';

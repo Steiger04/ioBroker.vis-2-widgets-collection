@@ -5,7 +5,7 @@
  *
  * @module widgets/families/datetime/DateTimeSunMoonCollectionWidget/CycleView
  * @remarks
- * Everything reads the widget's one „now“ (`widgets/families/datetime/shared/now`) by the minute; every small moon is a Mondbild of its
+ * Everything reads the widget's one „now“ (`widgets/families/shared/now`) by the minute; every small moon is a Mondbild of its
  * place in the cycle (`widgets/families/datetime/shared/MoonPicture`), drawn once. Without a Standort the moons stand as in the north;
  * while one is awaited the drawing keeps its room, empty. The tile is that of the Darstellung Mond.
  */
@@ -15,11 +15,11 @@ import { useContext, useMemo, type ReactElement } from 'react';
 import useCardSurface from '@/core/widget/useCardSurface';
 import DrawnPart from '@/widgets/families/datetime/shared/DrawnPart';
 import { useLocation } from '@/widgets/families/datetime/shared/location';
-import type { Reported } from '@/widgets/families/datetime/shared/missing';
+import type { Reported } from '@/widgets/families/shared/missing';
 import { moonInk } from '@/widgets/families/datetime/shared/moon';
 import MoonPicture from '@/widgets/families/datetime/shared/MoonPicture';
-import { useNow } from '@/widgets/families/datetime/shared/now';
-import { NOW_MARK } from '@/widgets/families/datetime/shared/sky';
+import { useNow } from '@/widgets/families/shared/now';
+import { NOW_MARK } from '@/widgets/families/shared/sky';
 import { blackOrWhite } from '@/widgets/families/shared/colorStepping';
 import { InMiniDialogContext } from '@/widgets/families/shared/MiniDialog';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';

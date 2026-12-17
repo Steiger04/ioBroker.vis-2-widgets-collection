@@ -1,0 +1,460 @@
+/**
+ * The picture of the widget „Garten“: the beds with their plates before the house, the mowers on the lawn and the
+ * Regentonnen behind them, and the light outside.
+ *
+ * @module widgets/families/house/HouseGardenCollectionWidget/GardenPicture
+ * @remarks
+ * Fills the positioned element around it. It has room for {@link BEDS_AT_ONCE} beds; where there are more, two buttons
+ * in the sky go through them, the urgent ones first, so every bed can be reached. The plates are elements of the page:
+ * their text never gets smaller than a text may be, and is cut off before it reaches the next one. Read aloud, a bed
+ * says everything its plate says, and more.
+ *
+ * A tap on a bed waters it, and stops its water while it runs; one on a mower sends it off or to its station; one on the
+ * light of a place outside switches it. In the preview of „Haus einrichten“ a tap chooses the room.
+ */
+import ChevronLeft from '@mui/icons-material/ChevronLeft';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+import { Box, IconButton } from '@mui/material';
+import { useContext, useState, type ReactElement } from 'react';
+
+import { CollectionContext } from '@/core/state/CollectionContext';
+import { translate } from '@/core/util/translate';
+import type { Building } from '@/widgets/families/house/shared/deviceList';
+import DrawingStage, { LABEL_PADDING, unitOf, units } from '@/widgets/families/house/shared/drawing/DrawingStage';
+import { LABEL_COLORS } from '@/widgets/families/house/shared/drawing/HousePicture';
+import Outdoors from '@/widgets/families/house/shared/drawing/Outdoors';
+import { useDrawnOutside } from '@/widgets/families/house/shared/drawing/outside';
+import RaisedBed from '@/widgets/families/house/shared/drawing/RaisedBed';
+import Sprinkler from '@/widgets/families/house/shared/drawing/Sprinkler';
+import TapTarget, { tapOf, tappable, type Tap, type Tappable } from '@/widgets/families/house/shared/drawing/TapTarget';
+import FittingText from '@/widgets/families/house/shared/FittingText';
+import { useHouseOperation, type GardenAction } from '@/widgets/families/house/shared/HouseOperation';
+import { outsideText } from '@/widgets/families/house/shared/outsideTexts';
+import { useStrayTaps } from '@/widgets/families/house/shared/useStrayTaps';
+import { SCALE_BOUNDS } from '@/widgets/families/shared/scaleRule';
+
+import type { BarrelView } from './barrelView';
+import { PLANTS } from './BedPlants';
+import { bedAction, bedActionText, bedDeed } from './gardenMainAction';
+import GardenBarrels, { drawnBarrels } from './GardenBarrels';
+import GardenMowers, { drawnMowers, type MowerTap } from './GardenMowers';
+import { GARDEN_SCENES, GARDEN_VIEW, NARROW_GARDEN_VIEW, type GardenScene } from './gardenScenes';
+import type { BedView, OutdoorRoom, PlateTopic } from './gardenView';
+import { mowerAction, mowerActionText } from './mowerAction';
+import type { MowerView } from './mowerView';
+import { keptApart, type PlateSpot } from './plateSpots';
+import type { PlateText } from './plateTexts';
+
+/** How many beds the picture has room for. */
+export const BEDS_AT_ONCE = 3;
+
+/** A bed of the picture: its size, how far down it stands, the middle of the row and the way to the next one. */
+const BED = { width: 154, height: 24, y: 42, middle: 69, pitch: 188 } as const;
+
+/** Where the plate of a bed stands below its upper edge, and what it may take up. */
+const PLATE = { y: 18, width: 176 } as const;
+
+/** Below these widths of the picture (px) the plates are larger in the drawing, and it keeps the beds alone. */
+const SMALL = 680;
+const NARROW = 480;
+
+/** The colours of a plate by what it says; the dark one is the family's for a text on the drawing. */
+const PLATE_COLORS: Readonly<Record<PlateText['tone'], { background: string; color: string }>> = {
+    quiet: LABEL_COLORS.marked,
+    dry: { background: '#ffd591', color: '#14181e' },
+    alarm: LABEL_COLORS.alarm,
+    unsure: LABEL_COLORS.quiet,
+};
+
+/** What is different in a small picture. */
+const SMALL_SX = {
+    '& .house-label': { fontSize: `max(${SCALE_BOUNDS.minText}px, ${units(18)})`, fontWeight: 600 },
+    [`@container (max-width: ${SMALL}px)`]: {
+        '& .house-label': { fontSize: `max(${SCALE_BOUNDS.minText}px, ${units(21)})` },
+    },
+    [`@container (max-width: ${NARROW}px)`]: {
+        '--house-unit': unitOf(NARROW_GARDEN_VIEW),
+        left: `calc(50% + ${units(
+            GARDEN_VIEW.x + GARDEN_VIEW.width / 2 - NARROW_GARDEN_VIEW.x - NARROW_GARDEN_VIEW.width / 2,
+        )})`,
+    },
+};
+
+/** Where the bed at a place of the row begins: the row stands in the middle, however many there are. */
+const bedAt = (index: number, count: number): number =>
+    BED.middle - BED.width / 2 + (index - (count - 1) / 2) * BED.pitch;
+
+/**
+ * Where the plate of a bed stands.
+ *
+ * @param index - The place of the bed in the row.
+ * @param count - How many beds are in the row.
+ * @returns The place.
+ */
+export const bedPlate = (index: number, count: number): PlateSpot => ({
+    x: bedAt(index, count) + BED.width / 2,
+    y: BED.y + PLATE.y,
+    width: PLATE.width,
+    left: 0.5,
+});
+
+/** The picture as it is read aloud before its parts. */
+const usePictureText = (): string =>
+    [translate('house_garten_bild'), outsideText(useDrawnOutside())].filter(Boolean).join('. ');
+
+/** The drawing with what it says. */
+function Scene({ children }: { children: React.ReactNode }): ReactElement {
+    const { x, y, width, height } = GARDEN_VIEW;
+    return (
+        <svg
+            role="group"
+            aria-label={usePictureText()}
+            viewBox={`${x} ${y} ${width} ${height}`}
+        >
+            {children}
+        </svg>
+    );
+}
+
+/** A plate that is shown. */
+interface ShownPlate {
+    /** The id of the device it stands at. */
+    readonly id: string;
+    readonly plate: PlateText;
+    readonly spot: PlateSpot;
+}
+
+/** A plate at its place. */
+function Plate({
+    plate,
+    spot: { x, y, width, left },
+}: {
+    readonly plate: PlateText;
+    readonly spot: PlateSpot;
+}): ReactElement {
+    const { texts, tone } = plate;
+    return (
+        <div
+            aria-hidden
+            className="house-label"
+            data-garden-plate={tone}
+            style={{
+                left: `${((x - GARDEN_VIEW.x) / GARDEN_VIEW.width) * 100}%`,
+                top: `${((y - GARDEN_VIEW.y) / GARDEN_VIEW.height) * 100}%`,
+                maxWidth: `${(width / GARDEN_VIEW.width) * 100}%`,
+                ...(left === 0.5 ? {} : { transform: `translateX(${-100 * left}%)` }),
+                ...PLATE_COLORS[tone],
+            }}
+        >
+            <FittingText
+                texts={texts}
+                room={`(${units(width)} - ${2 * LABEL_PADDING}em)`}
+            />
+        </div>
+    );
+}
+
+/** The buttons that go through the beds. */
+function Pager({
+    first,
+    last,
+    total,
+    onTurn,
+}: {
+    first: number;
+    last: number;
+    total: number;
+    onTurn: (by: 1 | -1) => void;
+}): ReactElement {
+    const step = (by: 1 | -1, label: string, disabled: boolean): ReactElement => (
+        <IconButton
+            size="small"
+            color="inherit"
+            aria-label={label}
+            title={label}
+            // Not `disabled`: the focus stays where the last bed was reached.
+            aria-disabled={disabled || undefined}
+            onClick={() => !disabled && onTurn(by)}
+            sx={{
+                p: 0.5,
+                opacity: disabled ? 0.4 : 1,
+                '&.Mui-focusVisible': { outline: '2px solid currentColor', outlineOffset: -2 },
+            }}
+        >
+            {by < 0 ? <ChevronLeft /> : <ChevronRight />}
+        </IconButton>
+    );
+    return (
+        <Box
+            role="group"
+            aria-label={translate('house_beete_blaettern')}
+            data-garden-pager=""
+            sx={{
+                position: 'absolute',
+                top: 8,
+                right: 8,
+                display: 'flex',
+                alignItems: 'center',
+                borderRadius: 999,
+                fontSize: 12.5,
+                fontWeight: 500,
+                fontVariantNumeric: 'tabular-nums',
+                ...LABEL_COLORS.quiet,
+            }}
+        >
+            {step(-1, translate('house_beete_zurueck'), first === 1)}
+            <span aria-live="polite">
+                {translate('house_beete_von', first === last ? String(first) : `${first}–${last}`, String(total))}
+            </span>
+            {step(1, translate('house_beete_weiter'), last === total)}
+        </Box>
+    );
+}
+
+/** The light of a place outside with its tap. */
+function Light({
+    scene,
+    outdoors: { place, room, state, hasLamp, says },
+    tap,
+    onTap,
+}: {
+    scene: GardenScene;
+    outdoors: OutdoorRoom;
+    tap: Tappable;
+    onTap: () => void;
+}): ReactElement | null {
+    const light = scene.lights[place];
+    return light ? (
+        <TapTarget
+            says={says}
+            tap={tapOf(tap, onTap)}
+            area={light.area}
+            marks={{ 'data-house-place': place, 'data-house-room': room.id }}
+        >
+            <light.Lights
+                hasLamp={hasLamp}
+                light={state?.light}
+                window={state?.window}
+                smoke={state?.smoke}
+            />
+        </TapTarget>
+    ) : null;
+}
+
+/**
+ * A bed with its tap. What the tap does changes as its valve reports, so one that was meant to stop the water never
+ * starts it ({@link useStrayTaps}).
+ */
+function Bed({
+    bed,
+    x,
+    tap,
+    current,
+}: {
+    bed: BedView;
+    x: number;
+    tap: Tap | undefined;
+    current: boolean;
+}): ReactElement {
+    const { id, says, dry, plant, water } = bed;
+    const strayTaps = useStrayTaps(bedDeed(water));
+    const Plants = PLANTS[plant % PLANTS.length];
+    return (
+        <g {...strayTaps}>
+            <TapTarget
+                says={says}
+                tap={tap}
+                area={{ x: x - 6, y: -26, width: 166, height: 96 }}
+                marks={{ 'data-garden-bed': id }}
+            >
+                <g transform={`translate(${x} ${BED.y})`}>
+                    <RaisedBed
+                        width={BED.width}
+                        height={BED.height}
+                        dry={dry}
+                        fixture={
+                            <Sprinkler
+                                width={BED.width}
+                                // What ran before the connection was lost may have ended since.
+                                water={current || water === 'none' ? water : 'pending'}
+                            />
+                        }
+                    >
+                        <Plants
+                            width={BED.width}
+                            wilted={dry}
+                        />
+                    </RaisedBed>
+                </g>
+            </TapTarget>
+        </g>
+    );
+}
+
+/** The tap that does something in the garden, with what it does in words; none where there is nothing to do. */
+const tapDoing = (action: GardenAction | undefined, textOf: (action: GardenAction) => string): Tap | undefined =>
+    action && {
+        hint: action.held ? undefined : textOf(action),
+        held: !!action.held,
+        onTap: action.run,
+    };
+
+/** Props of {@link GardenPicture}. */
+export interface GardenPictureProps {
+    readonly building: Building;
+    /** The beds in the order they are gone through. */
+    readonly beds: readonly BedView[];
+    readonly mowers: readonly MowerView[];
+    readonly barrels: readonly BarrelView[];
+    /** The places outside that have a room. */
+    readonly rooms: readonly OutdoorRoom[];
+    /** What the plates speak of; without one they say the names of what they stand at. */
+    readonly topic: PlateTopic | undefined;
+    /** Whether what the picture shows is of now. */
+    readonly current: boolean;
+    /** Whether it is only to be looked at, without plates and buttons. */
+    readonly bare?: boolean;
+}
+
+/**
+ * The picture.
+ *
+ * @param props - Component props, see {@link GardenPictureProps}.
+ * @param props.building - The Bauform: a flat has a balcony.
+ * @param props.beds - The beds.
+ * @param props.mowers - The mowers.
+ * @param props.barrels - The Regentonnen.
+ * @param props.rooms - The places outside with their rooms.
+ * @param props.topic - What the plates say.
+ * @param props.current - Whether it is of now.
+ * @param props.bare - Whether it is only to be looked at.
+ * @returns The picture.
+ */
+export default function GardenPicture({
+    building,
+    beds,
+    mowers,
+    barrels,
+    rooms,
+    topic,
+    current,
+    bare,
+}: GardenPictureProps): ReactElement {
+    const { socket, lang } = useContext(CollectionContext);
+    const { room: lightOf, garden, chooseRoom } = useHouseOperation();
+    const [page, setPage] = useState(0);
+    const last = Math.max(0, Math.ceil(beds.length / BEDS_AT_ONCE) - 1);
+    // Beds may go from the list while the last of them are shown.
+    const at = Math.min(page, last);
+    const shown = beds.slice(at * BEDS_AT_ONCE, (at + 1) * BEDS_AT_ONCE);
+    const strayTaps = useStrayTaps(shown.map(({ id }) => id).join(' '));
+    const scene = GARDEN_SCENES[building];
+    const drawn = drawnMowers(mowers);
+    const standing = drawnBarrels(barrels);
+    /** In the preview a tap chooses the room of what is tapped. */
+    const choosing = (id: string | undefined): Tap | undefined =>
+        chooseRoom && id !== undefined ? tapOf({ does: 'choose' }, () => chooseRoom(id)) : undefined;
+    const nameOn = (name: string): PlateText | undefined => (current ? { texts: [name], tone: 'quiet' } : undefined);
+    const tapOnBed = (bed: BedView): Tap | undefined =>
+        chooseRoom ? choosing(bed.room) : tapDoing(bedAction(bed, garden), action => bedActionText(action, bed, lang));
+    const tapOnMower = ({ id, lasts, room }: MowerView): MowerTap | undefined => {
+        const action = chooseRoom ? undefined : mowerAction(id, garden);
+        const tap = chooseRoom ? choosing(room) : tapDoing(action, one => mowerActionText(one, lasts, lang));
+        return tap && { ...tap, does: action?.does };
+    };
+    /** The plate of a bed. One whose water somebody has to look after says so whatever the others speak of. */
+    const plateOn = ({ name, alarm, plates }: BedView): PlateText | undefined =>
+        alarm ? plates.water : topic === undefined ? nameOn(name) : plates[topic];
+
+    /** What stands at a place of the picture; nothing where its plate has nothing to say. */
+    const plateAt = (id: string, plate: PlateText | undefined, spot: PlateSpot): readonly ShownPlate[] =>
+        plate ? [{ id, plate, spot }] : [];
+    const plates = [
+        ...shown.flatMap((bed, index) => plateAt(bed.id, plateOn(bed), bedPlate(index, shown.length))),
+        ...standing.flatMap(({ barrel: { id, name, plate }, plate: spot }) =>
+            // They hold water and speak with it.
+            plateAt(id, topic === 'water' ? plate : topic === undefined ? nameOn(name) : undefined, spot),
+        ),
+        ...drawn.flatMap(({ mower: { id, name, plate, urgent }, plate: spot }) =>
+            plateAt(id, topic === 'mower' || urgent ? plate : topic === undefined ? nameOn(name) : undefined, spot),
+        ),
+    ];
+    const spots = keptApart(plates.map(({ spot }) => spot));
+
+    const lights = rooms.map(outdoors => {
+        const { id } = outdoors.room;
+        return (
+            <Light
+                key={id}
+                scene={scene}
+                outdoors={outdoors}
+                tap={chooseRoom ? { does: 'choose' } : tappable(lightOf(id))}
+                onTap={() => (chooseRoom ? chooseRoom(id) : lightOf(id)?.run())}
+            />
+        );
+    });
+    const isInFront = (_light: ReactElement, index: number): boolean => !!scene.lights[rooms[index].place]?.front;
+    return (
+        <Outdoors
+            connection={socket}
+            front={
+                bare ? undefined : (
+                    <>
+                        <DrawingStage
+                            view={GARDEN_VIEW}
+                            sx={SMALL_SX}
+                            current={current}
+                        >
+                            {plates.map(({ id, plate }, index) => (
+                                <Plate
+                                    key={id}
+                                    plate={plate}
+                                    spot={spots[index]}
+                                />
+                            ))}
+                        </DrawingStage>
+                        {last > 0 ? (
+                            <Pager
+                                first={at * BEDS_AT_ONCE + 1}
+                                last={at * BEDS_AT_ONCE + shown.length}
+                                total={beds.length}
+                                onTurn={by => setPage(at + by)}
+                            />
+                        ) : null}
+                    </>
+                )
+            }
+        >
+            <DrawingStage
+                view={GARDEN_VIEW}
+                sx={SMALL_SX}
+                current={current}
+            >
+                <Scene>
+                    <scene.Ground />
+                    {lights.filter((light, index) => !isInFront(light, index))}
+                    <GardenBarrels
+                        barrels={standing}
+                        tapOn={({ room }) => choosing(room)}
+                    />
+                    <GardenMowers
+                        mowers={drawn}
+                        tapOn={tapOnMower}
+                    />
+                    <g {...strayTaps}>
+                        {shown.map((bed, index) => (
+                            <Bed
+                                key={bed.id}
+                                bed={bed}
+                                x={bedAt(index, shown.length)}
+                                tap={tapOnBed(bed)}
+                                current={current}
+                            />
+                        ))}
+                    </g>
+                    {lights.filter(isInFront)}
+                </Scene>
+            </DrawingStage>
+        </Outdoors>
+    );
+}

@@ -17,7 +17,8 @@
  */
 import { useState } from 'react';
 
-import { formatReading, formatUntil } from '@/widgets/families/heating/shared/readingFormat';
+import { formatReading } from '@/widgets/families/heating/shared/readingFormat';
+import { formatUntil } from '@/widgets/families/shared/momentText';
 import { stepDown, stepUp } from '@/widgets/families/heating/shared/setpointScale';
 import { translate } from '@/core/util/translate';
 import {
