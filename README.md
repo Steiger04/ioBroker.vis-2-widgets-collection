@@ -114,6 +114,12 @@ reads them from there.
 
 ## Changelog
 
+### **WORK IN PROGRESS**
+
+- (steiger04) The house widgets say that everything is off only after every garden valve has answered
+- (steiger04) The house widgets notice a stuck valve on every screen, even after a second stop
+- (steiger04) Small fixes in the house widgets
+
 ### 3.6.0 (2026-12-17)
 
 - (steiger04) Seven new house widgets: house, room, front door, good night, light trace, still open and garden
