@@ -20,7 +20,9 @@
  * A lamp that „stays on“ counts as a lamp, not as an open one.
  *
  * The garden devices of the list are worked out beside it (`gardenSituation`) and are none of `devices`: „alles zu, alles
- * aus“ says nothing of a dry Beet, so one that reports nothing readable does not take it back. Pure.
+ * aus“ says nothing of a dry Beet, a mower or a Regentonne, so one that reports nothing readable does not take it back.
+ * Water is the exception: the house is calm only while no valve is in trouble (`valves`). What a device says is in the
+ * Lage as it stands; what it was told and what has gone past its time comes in with {@link withWater}. Pure.
  */
 import optionalNumber from '@/core/util/optionalNumber';
 import type { DataPointState } from '@/widgets/families/shared/dataPointReading';
@@ -38,6 +40,8 @@ import {
 import { isOwnState, readState, type DeviceReport, type DeviceReports, type PointCommon } from './deviceReports';
 import { gardenPointsOf } from './gardenDevices';
 import { gardenSituation, type GardenSituation } from './gardenSituation';
+import { valvesOf, type LateWater } from './valves';
+import type { OperatedWater } from './waterStatus';
 
 /** The neutral state of a device: one of its Geräteart, or the number of a temperature. */
 export type DeviceState = DeviceStateOf<MappedKind> | number;
@@ -105,15 +109,57 @@ export interface HouseSituation {
      * may be open, so nothing is said to be closed or off as a whole.
      */
     readonly incomplete: boolean;
-    /** Whether a device has not answered yet. */
+    /** Whether a device has not answered yet; of the garden only the valves count. */
     readonly loading: boolean;
     /** Whether the answers are of now; without a connection they are the last ones known. */
     readonly current: boolean;
-    /** Whether everything is closed and off, as every device of the house has said. */
+    /** Whether everything is closed and off, as every device of the house has said, and no valve is in trouble. */
     readonly calm: boolean;
     /** What the garden devices of the list say. */
     readonly garden: GardenSituation;
 }
+
+/**
+ * How much of the house is open: the devices, and the valves that are open when they should not be, or may be.
+ *
+ * @param situation - The Lage des Hauses.
+ * @param situation.open - What is open of the house.
+ * @param situation.garden - The garden.
+ * @returns The number.
+ */
+export const openCount = ({ open, garden }: Pick<HouseSituation, 'open' | 'garden'>): number =>
+    open.length + garden.valves.open.length;
+
+/**
+ * How many devices report nothing readable that the calm of the house needs: its own, and the valves.
+ *
+ * @param situation - The Lage des Hauses.
+ * @param situation.unreadable - Those of the house.
+ * @param situation.garden - The garden.
+ * @returns The number.
+ */
+export const unreadableCount = ({ unreadable, garden }: Pick<HouseSituation, 'unreadable' | 'garden'>): number =>
+    unreadable.length + garden.valves.unreadable.length;
+
+/**
+ * Whether there is something to say of the house: a device, a list known only in part, or a valve nobody may overlook.
+ *
+ * @param situation - The Lage des Hauses.
+ * @returns Whether there is.
+ */
+export const isToldOf = (situation: HouseSituation): boolean =>
+    situation.devices.length > 0 || situation.incomplete || hasValveTrouble(situation);
+
+/**
+ * Whether a valve does not answer, runs too long or can not be read.
+ *
+ * @param situation - The Lage des Hauses.
+ * @param situation.garden - The garden.
+ * @param situation.garden.valves - Its valves.
+ * @returns Whether one does.
+ */
+export const hasValveTrouble = ({ garden: { valves } }: Pick<HouseSituation, 'garden'>): boolean =>
+    valves.open.length + valves.unreadable.length > 0;
 
 /** The state of each Geräteart that is not open. */
 const CLOSED: Readonly<Record<OpenKind, DeviceState>> = { window: 'closed', lock: 'locked', light: 'off' };
@@ -285,7 +331,8 @@ function workOut(reading: ListReading, reports: DeviceReports, current: boolean)
     const unreadable = devices.filter(isUnreadable);
     const unconfirmed = devices.filter(isUnconfirmed);
     const incomplete = newer || dropped > 0;
-    const loading = devices.some(({ pending }) => pending);
+    const garden = gardenSituation(list.devices, rooms, reports, { current, incomplete });
+    const loading = devices.some(({ pending }) => pending) || garden.beds.some(({ water }) => water.kind === 'pending');
     return {
         devices,
         open,
@@ -302,10 +349,33 @@ function workOut(reading: ListReading, reports: DeviceReports, current: boolean)
             !incomplete &&
             !loading &&
             !unreadable.length &&
+            !garden.valves.unreadable.length &&
             !unconfirmed.length &&
             !smoke.length &&
             !open.length &&
             OPEN_KINDS.some(kind => counts[kind].total > 0),
-        garden: gardenSituation(list.devices, rooms, reports, { current, incomplete }),
+        garden,
+    };
+}
+
+/**
+ * The Lage with what the valves were told and what has gone past its time: both can only take its calm away.
+ *
+ * @param situation - The Lage as the devices report it.
+ * @param operated - What the Beete were told.
+ * @param late - Which water has gone past its time.
+ * @returns The Lage; the same without a Beet.
+ */
+export function withWater(situation: HouseSituation, operated: OperatedWater, late: LateWater): HouseSituation {
+    const { garden } = situation;
+    if (!garden.beds.length) {
+        return situation;
+    }
+    const valves = valvesOf(garden.beds, operated, late);
+    const isInOrder = !valves.open.length;
+    return {
+        ...situation,
+        calm: situation.calm && isInOrder,
+        garden: { ...garden, valves, good: garden.good && isInOrder },
     };
 }

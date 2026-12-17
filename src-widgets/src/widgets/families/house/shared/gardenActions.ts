@@ -21,6 +21,9 @@ import type { BedSituation, GardenSituation } from './gardenSituation';
 import { WENT_HOME, WENT_OFF } from './mowerCommands';
 import { mowerState, type MowerSituation, type MowerState } from './mowerSituation';
 
+/** How long a device of the garden may take to report that it did as told (ms). */
+export const REPORT_MS = 120_000;
+
 /** What the family can have the garden do. */
 export type GardenDeed = 'water' | 'stop' | 'go' | 'dock';
 

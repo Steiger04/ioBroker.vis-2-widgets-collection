@@ -24,13 +24,20 @@ import {
     uncheckedLocks,
 } from '@/widgets/families/house/shared/houseMessages';
 import type { HouseOperation } from '@/widgets/families/house/shared/HouseOperation';
-import type { HouseSituation, OpenKind } from '@/widgets/families/house/shared/houseSituation';
+import {
+    hasValveTrouble,
+    openCount,
+    type HouseSituation,
+    type OpenKind,
+} from '@/widgets/families/house/shared/houseSituation';
 import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/houseTexts';
 import { allOffText } from '@/widgets/families/house/shared/mainAction';
 import { deedText, deviceName, silentText } from '@/widgets/families/house/shared/operationTexts';
 import { doorSituation, type DoorSituation } from '@/widgets/families/house/shared/roomSituations';
 import { doorText } from '@/widgets/families/house/shared/roomTexts';
 import { STATE_LABELS } from '@/widgets/families/house/shared/stateLabels';
+import { gardenName } from '@/widgets/families/house/shared/gardenTexts';
+import { openValvesInFull } from '@/widgets/families/house/shared/valveTexts';
 import { countedText } from '@/widgets/families/shared/countedText';
 
 /** What is said to who goes. */
@@ -64,13 +71,15 @@ function restText(situation: HouseSituation, lang: string): string {
         : kinds.map(kind => AT_REST[kind](situation, lang)).join('. ');
 }
 
-/** What keeps one from going: who did not react, who is not readable, the windows, the lamps, the list itself. */
+/** What keeps one from going: water that should not run, who did not react, who is not readable, the windows, the lamps, the list itself. */
 function waitText(house: Extract<House, { kind: 'list' }>, silent: HouseOperation['silent'], lang: string): string {
-    const { open, unreadable, unconfirmed, counts } = house.situation;
+    const { open, unreadable, unconfirmed, counts, garden } = house.situation;
+    const unread = [...unreadable.map(deviceName), ...garden.valves.unreadable.map(({ device }) => gardenName(device))];
     const ofKind = (kind: OpenKind): string[] => placesOf(open.filter(({ device }) => device.kind === kind));
     const said = [
+        ...openValvesInFull(garden.valves),
         ...(silent.length ? [silentText(silent)] : []),
-        ...(unreadable.length ? [translate('house_nicht_lesbar_wo', listed(unreadable.map(deviceName), lang))] : []),
+        ...(unread.length ? [translate('house_nicht_lesbar_wo', listed(unread, lang))] : []),
         ...(unconfirmed.length ? [translate('house_unbestaetigt_wo', listed(unconfirmed.map(deviceName), lang))] : []),
         ...(counts.window.open ? [translate('house_spur_fenster', listed(ofKind('window'), lang))] : []),
         ...(counts.light.open ? [translate('house_licht_an_wo', listed(ofKind('light'), lang))] : []),
@@ -116,14 +125,15 @@ export function farewellOf(house: House, silent: HouseOperation['silent'], lang:
         return { says: 'calm', word: translate('house_geh_ruhig'), text, line };
     }
     const { open, unreadable, unconfirmed, incomplete } = situation;
-    if (!open.length && !unreadable.length && !unconfirmed.length && !incomplete) {
+    const isKnown = !unreadable.length && !unconfirmed.length && !incomplete;
+    if (!open.length && isKnown && !hasValveTrouble(situation)) {
         return { says: 'message', word: translate('house_wird_gelesen'), text: '', line: '' };
     }
     return {
         says: 'wait',
         word: translate('house_moment_noch'),
         text: waitText(house, silent, lang),
-        line: open.length ? [texts.line, ...doubtTexts({ incomplete })].join(' · ') : brief,
+        line: openCount(situation) ? [texts.line, ...doubtTexts({ incomplete })].join(' · ') : brief,
     };
 }
 
@@ -226,7 +236,7 @@ export function farewellStep(house: House, operation: HouseOperation, lang: stri
     }
     const { unreadable, unconfirmed, unknown, open } = counts.light;
     const lampsSay = (): string => {
-        if (unreadable || unconfirmed || open) {
+        if (unreadable || unconfirmed || open || hasValveTrouble(situation)) {
             return houseTexts(house, lang).line;
         }
         if (incomplete) {

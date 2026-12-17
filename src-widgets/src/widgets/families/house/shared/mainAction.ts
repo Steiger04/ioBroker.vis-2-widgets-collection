@@ -3,12 +3,13 @@
  *
  * @module widgets/families/house/shared/mainAction
  * @remarks
- * Guard rail „no false reassurance“: it says that all is off only when every lamp and every lock has reported so. Pure
- * but for the translation.
+ * Guard rail „no false reassurance“: it says that all is off only when every lamp and every lock has reported so, and
+ * no water may be running. Pure but for the translation.
  */
 import { translate } from '@/core/util/translate';
 import type { House } from './House';
 import type { HouseOperation } from './HouseOperation';
+import { hasValveTrouble } from './houseSituation';
 
 /** The one button of a widget. */
 export interface MainAction {
@@ -27,9 +28,17 @@ export interface HouseMainAction extends MainAction {
     readonly kind: 'off' | 'undo' | 'rest';
 }
 
-/** Whether every lamp that goes out with the others has reported that it is out, and every lock that it is locked. */
+/**
+ * Whether every lamp that goes out with the others has reported that it is out, every lock that it is locked, and no
+ * valve is in trouble.
+ */
 function allIsOff(house: House): boolean {
-    if (house.kind !== 'list' || house.situation.incomplete || !house.situation.current) {
+    if (
+        house.kind !== 'list' ||
+        house.situation.incomplete ||
+        !house.situation.current ||
+        hasValveTrouble(house.situation)
+    ) {
         return false;
     }
     const { light, lock } = house.situation.counts;

@@ -21,6 +21,8 @@ import { readState, type DeviceReports } from './deviceReports';
 import { startOf, stopOf, type Commanding } from './gardenCommands';
 import { GARDEN_STATES, gardenPointsOf, type BedDevice } from './gardenDevices';
 import { isAtWork, isAwaited, isInDoubt, isStuck, mowerSituation, type MowerSituation } from './mowerSituation';
+import { NOTHING_LATE, valvesOf, type ValvesSituation } from './valves';
+import { NOTHING_TOLD } from './waterStatus';
 
 /** Below which moisture a Beet is dry while the user has said nothing else (%). */
 export const DRY_BELOW_PERCENT = 20;
@@ -71,6 +73,8 @@ export interface GardenSituation {
     readonly beds: readonly BedSituation[];
     /** The mowers, in the order of the list. */
     readonly mowers: readonly MowerSituation[];
+    /** The valves nobody may overlook: what does not answer, runs too long or can not be read. */
+    readonly valves: ValvesSituation;
     /** Whether a data point that is shown has not answered yet. */
     readonly loading: boolean;
     /**
@@ -183,6 +187,7 @@ export function gardenSituation(
         total: devices.filter(isGardenDevice).length,
         beds,
         mowers,
+        valves: valvesOf(beds, NOTHING_TOLD, NOTHING_LATE),
         loading:
             beds.some(({ soil, water }) => soil.kind === 'pending' || water.kind === 'pending') ||
             mowers.some(isAwaited),

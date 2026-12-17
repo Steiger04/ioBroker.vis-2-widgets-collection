@@ -2304,6 +2304,7 @@
     "house_chip_schliesst": "Closing …",
     "house_ventil_oeffnet_wo": "Valve opening: %s",
     "house_ventil_schliesst_wo": "Valve closing: %s",
+    "house_wasser_zu_lange_wo": "Water running too long: %s",
     "house_pruefen": "Check",
     "house_min": "%s min",
     "house_unklar": "unclear",

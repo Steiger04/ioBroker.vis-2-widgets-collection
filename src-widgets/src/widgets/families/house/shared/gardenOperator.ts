@@ -25,15 +25,12 @@
 import type { DeviceCommand } from './commandPoints';
 import { isGardenDevice } from './deviceList';
 import type { GardenDevice } from './gardenDevices';
-import { GARDEN_DEEDS, type DeedReport, type GardenDeed } from './gardenActions';
+import { GARDEN_DEEDS, REPORT_MS, type DeedReport, type GardenDeed } from './gardenActions';
 import type { GardenSituation } from './gardenSituation';
 import { PACE_MS, REPEAT_MS, type DeviceWrite } from './houseOperator';
 import { houseSituation } from './houseSituation';
 import type { DeviceAnswers, StoredDeviceList } from './houseWatch';
 import { inTime, NO_ANSWER } from './inTime';
-
-/** How long a device of the garden may take to report that it did as told (ms). */
-export const REPORT_MS = 120_000;
 
 /** How long ioBroker may take to take a value (ms). */
 const TAKEN_MS = 5_000;

@@ -11,7 +11,16 @@ import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
 import type { Hint } from '@/widgets/families/shared/HintLine';
 import type { House } from './House';
-import { OPEN_KINDS, type DeviceSituation, type HouseSituation, type OpenKind } from './houseSituation';
+import {
+    isToldOf,
+    OPEN_KINDS,
+    openCount,
+    unreadableCount,
+    type DeviceSituation,
+    type HouseSituation,
+    type OpenKind,
+} from './houseSituation';
+import { openValveTexts } from './valveTexts';
 
 /** The Lage in brief. */
 export interface HouseBrief {
@@ -20,7 +29,7 @@ export interface HouseBrief {
      * said; `unknown`: none of it, the line says why.
      */
     readonly says: 'smoke' | 'open' | 'calm' | 'unknown';
-    /** How many devices are open. */
+    /** How many devices are open, with the valves that should not be. */
     readonly open: number;
     /** Where, what or why. */
     readonly line: Hint;
@@ -55,15 +64,17 @@ export const doubtTexts = ({ unreadable, unconfirmed, incomplete }: Doubts): str
  * The devices of the house that can not be relied on, in full.
  *
  * @param situation - The Lage des Hauses.
- * @param situation.unreadable - Those that report nothing readable.
- * @param situation.unconfirmed - The lamps that have confirmed nothing.
  * @param lang - The language.
  * @returns The parts of the line.
  */
-export const doubtfulDevices = ({ unreadable, unconfirmed }: HouseSituation, lang: string): string[] => [
-    ...(unreadable.length ? [countedText('house_geraete_unlesbar', unreadable.length, lang)] : []),
-    ...(unconfirmed.length ? [countedText('house_lampen_unbestaetigt', unconfirmed.length, lang)] : []),
-];
+export function doubtfulDevices(situation: HouseSituation, lang: string): string[] {
+    const unreadable = unreadableCount(situation);
+    const unconfirmed = situation.unconfirmed.length;
+    return [
+        ...(unreadable ? [countedText('house_geraete_unlesbar', unreadable, lang)] : []),
+        ...(unconfirmed ? [countedText('house_lampen_unbestaetigt', unconfirmed, lang)] : []),
+    ];
+}
 
 /** Where some devices are: the rooms, each once, for a device without one its name. */
 export const placesOf = (some: readonly DeviceSituation[]): string[] => [
@@ -114,25 +125,32 @@ const unknown = (text: string, message?: Hint['message']): HouseBrief => ({
 /** The Lage of a house whose devices are known. */
 function briefOf(house: Extract<House, { kind: 'list' }>, lang: string): HouseBrief {
     const { list, situation } = house;
-    const { smoke, current, open, counts, unreadable, unconfirmed, incomplete, loading, calm } = situation;
-    if (!situation.devices.length && !incomplete) {
+    const { smoke, current, counts, unconfirmed, incomplete, loading, calm, garden } = situation;
+    const open = openCount(situation);
+    if (!isToldOf(situation)) {
         return unknown(translate('house_nicht_eingerichtet'));
     }
     if (smoke.length) {
         const text = smokePlaces(smoke) || translate('house_rauch_anweisung', list.emergencyNumber);
-        return { says: 'smoke', open: open.length, line: { text, message: 'störung' } };
+        return { says: 'smoke', open, line: { text, message: 'störung' } };
     }
     if (!current) {
         return unknown(translate('house_chip_keine_verbindung'), 'hinweis');
     }
-    const doubts = doubtTexts({ unreadable: unreadable.length, unconfirmed: unconfirmed.length, incomplete });
-    const first = OPEN_KINDS.find(kind => counts[kind].open);
-    if (first) {
+    const doubts = doubtTexts({
+        unreadable: unreadableCount(situation),
+        unconfirmed: unconfirmed.length,
+        incomplete,
+    });
+    if (open) {
+        const first = OPEN_KINDS.find(kind => counts[kind].open);
+        const water = openValveTexts(garden.valves);
+        const is = water.length || !first ? water : [openText[first](counts[first].open, lang)];
         return {
             says: 'open',
-            open: open.length,
+            open,
             line: {
-                text: [...doubts, openText[first](counts[first].open, lang)].join(' · '),
+                text: [...doubts, ...is].join(' · '),
                 ...(doubts.length ? { message: 'hinweis' } : {}),
             },
         };
