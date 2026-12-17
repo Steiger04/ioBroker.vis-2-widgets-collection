@@ -184,6 +184,23 @@ export const Building = memo(function Building({ form, beside }: BuildingProps):
 });
 
 /**
+ * The railing of the balcony with its floor, where they are at the flat.
+ *
+ * @returns The railing.
+ */
+export const BalconyRailing = (): ReactElement => (
+    <>
+        {face('M126-146h118v4H126zM126-118h118v5H126z', ink('frame'))}
+        <path
+            d={`M130-142v24${'m11-24v24'.repeat(10)}`}
+            stroke={ink('frame')}
+            strokeWidth={2.5}
+        />
+        <LyingSnow d="M124-146q4-6 14-5 46-4 92 0 12 0 14 5z" />
+    </>
+);
+
+/**
  * What stands before the windows: the balcony of the flat, and what the season puts beside the front door.
  *
  * @param props - Component props.
@@ -193,17 +210,7 @@ export const Building = memo(function Building({ form, beside }: BuildingProps):
 export const BeforeWindows = memo(function BeforeWindows({ form }: { form: BuildingForm }): ReactElement {
     return (
         <>
-            {form === 'flat' ? (
-                <>
-                    {face('M126-146h118v4H126zM126-118h118v5H126z', ink('frame'))}
-                    <path
-                        d={`M130-142v24${'m11-24v24'.repeat(10)}`}
-                        stroke={ink('frame')}
-                        strokeWidth={2.5}
-                    />
-                    <LyingSnow d="M124-146q4-6 14-5 46-4 92 0 12 0 14 5z" />
-                </>
-            ) : null}
+            {form === 'flat' ? <BalconyRailing /> : null}
             <BesideDoor
                 {...BUILDING_PLANS[form].besideDoor}
                 size={0.95}
