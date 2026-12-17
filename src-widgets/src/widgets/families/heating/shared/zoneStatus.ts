@@ -48,7 +48,8 @@
  *   operating mode's text `urlaub`); `plannedHoliday` carries it for the Urlaub surface.
  */
 import { messageCause, messagesOf, type MessageLevel } from './deviceMessages';
-import { formatReading, formatSince, formatUntil, NO_VALUE } from './readingFormat';
+import { formatReading, NO_VALUE } from './readingFormat';
+import { formatSince, formatUntil } from '@/widgets/families/shared/momentText';
 import { translate } from '@/core/util/translate';
 import { durationClockText } from '@/widgets/families/shared/timeFormat';
 import { zoneOff } from './zoneOff';

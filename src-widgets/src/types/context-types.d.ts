@@ -890,6 +890,13 @@ export type HouseOverviewCollectionContextProps = CollectionContextProps<
 >;
 
 /**
+ * React Context props for Noch offen (house family).
+ */
+export type HouseOpenItemsCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHouseOpenItemsCollectionWidget']
+>;
+
+/**
  * React Context props for Lichtspur (house family).
  */
 export type HouseLightTraceCollectionContextProps = CollectionContextProps<
@@ -947,6 +954,7 @@ export type AllCollectionContextProps =
     | DateTimePeriodCollectionContextProps
     | DateTimeSunMoonCollectionContextProps
     | HouseOverviewCollectionContextProps
+    | HouseOpenItemsCollectionContextProps
     | HouseLightTraceCollectionContextProps
     | HouseRoomCollectionContextProps;
 

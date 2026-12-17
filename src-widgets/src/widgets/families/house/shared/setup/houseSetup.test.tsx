@@ -451,6 +451,7 @@ describe('the preview', () => {
         ).toEqual([
             ['House', 'true'],
             ['Room', 'false'],
+            ['Still open', 'false'],
         ]);
     });
 

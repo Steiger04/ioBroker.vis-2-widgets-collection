@@ -288,6 +288,14 @@ export interface WidgetFieldMappings {
     tplHouseOverviewCollectionWidget: ['base', 'common', 'commonObject', 'houseOverview'];
 
     /**
+     * Noch offen - the list of what is open, on or not locked, with since when (ADR-0147)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its devices stand in the device list of the installation.
+     */
+    tplHouseOpenItemsCollectionWidget: ['base', 'common', 'commonObject', 'houseOpenItems'];
+
+    /**
      * Lichtspur - the last 24 hours of light, windows and front door (ADR-0147)
      *
      * @remarks

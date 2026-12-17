@@ -22,7 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '@/core/widget/useContentBox';
-import { formatSince } from '@/widgets/families/heating/shared/readingFormat';
+import { formatSince } from '@/widgets/families/shared/momentText';
 import {
     ANLAGE_FALMOT,
     ANLAGE_WTH2,

@@ -45,7 +45,7 @@ import HintLine from '@/widgets/families/shared/HintLine';
 import Kartenkopf, { type KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 import { headerKeys } from './meaningCatalog';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
-import { formatSince } from './readingFormat';
+import { formatSince } from '@/widgets/families/shared/momentText';
 import TileStages from '@/widgets/families/shared/TileStages';
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
 import type { DrawnStage, MeasuredBox } from '@/widgets/families/shared/stageRule';

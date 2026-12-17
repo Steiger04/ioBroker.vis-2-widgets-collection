@@ -8,6 +8,9 @@
  */
 import type { ComponentType } from 'react';
 
+import HouseOpenItemsContent from '@/widgets/families/house/HouseOpenItemsCollectionWidget/HouseOpenItemsContent';
+import { HOUSE_OPEN_ITEMS_TYPE_NAME } from '@/widgets/families/house/HouseOpenItemsCollectionWidget/openItemsFields';
+import { HOUSE_OPEN_ITEMS_START } from '@/widgets/families/house/HouseOpenItemsCollectionWidget/openItemsPlan';
 import HouseOverviewContent from '@/widgets/families/house/HouseOverviewCollectionWidget/HouseOverviewContent';
 import { HOUSE_OVERVIEW_TYPE_NAME } from '@/widgets/families/house/HouseOverviewCollectionWidget/houseOverviewFields';
 import { HOUSE_OVERVIEW_START } from '@/widgets/families/house/HouseOverviewCollectionWidget/houseOverviewPlan';
@@ -23,9 +26,11 @@ export interface HousePreviewRow {
     readonly Content: ComponentType;
     /** The size it is shown in, where there is room (px). */
     readonly size: { readonly width: number; readonly height: number };
+    /** Whether it shows the one room that is open in the window. */
+    readonly showsOpenRoom?: boolean;
 }
 
-/** The widgets of the preview. */
+/** The widgets of the preview; the first is the one with the picture of the house. */
 export const HOUSE_PREVIEWS: readonly HousePreviewRow[] = [
     {
         id: 'overview',
@@ -38,5 +43,12 @@ export const HOUSE_PREVIEWS: readonly HousePreviewRow[] = [
         label: HOUSE_ROOM_TYPE_NAME,
         Content: HouseRoomContent,
         size: ROOM_START.size,
+        showsOpenRoom: true,
+    },
+    {
+        id: 'openItems',
+        label: HOUSE_OPEN_ITEMS_TYPE_NAME,
+        Content: HouseOpenItemsContent,
+        size: HOUSE_OPEN_ITEMS_START.size,
     },
 ];

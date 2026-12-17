@@ -20,7 +20,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Theme } from '@iobroker/gui-components';
 
 import { InjectedContentBoxContext, type ContentBox } from '@/core/widget/useContentBox';
-import { formatUntil } from '@/widgets/families/heating/shared/readingFormat';
+import { formatUntil } from '@/widgets/families/shared/momentText';
 import { frameContentBoxOf } from '@/widgets/families/shared/standardFrame';
 import { accentColors } from '@/widgets/families/shared/accentColors';
 import { MIN_GRAPHIC_CONTRAST } from '@/widgets/families/shared/colorStepping';

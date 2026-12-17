@@ -19,7 +19,7 @@ import { houseMessage, listNotes, smokeText, type HouseMessage } from '@/widgets
 import { UNKNOWN, type HouseTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import type { HouseSituation } from '@/widgets/families/house/shared/houseSituation';
 import { roomSituations, type RoomSituation } from '@/widgets/families/house/shared/roomSituations';
-import { STATE_LABELS } from '@/widgets/families/house/shared/setup/stateLabels';
+import { STATE_LABELS } from '@/widgets/families/house/shared/stateLabels';
 import type { Hint } from '@/widgets/families/shared/HintLine';
 import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 

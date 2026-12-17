@@ -98,6 +98,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     DateTimePeriodCollectionWidget: 'DateTimePeriodCollection',
     DateTimeSunMoonCollectionWidget: 'DateTimeSunMoonCollection',
     HouseOverviewCollectionWidget: 'HouseOverviewCollection',
+    HouseOpenItemsCollectionWidget: 'HouseOpenItemsCollection',
     HouseLightTraceCollectionWidget: 'HouseLightTraceCollection',
     HouseRoomCollectionWidget: 'HouseRoomCollection',
 };

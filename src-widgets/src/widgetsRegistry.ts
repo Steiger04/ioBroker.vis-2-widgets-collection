@@ -65,6 +65,7 @@ export const datetimeWidgets = [
 // Modules exposed as vis-2 components of the house set.
 export const houseWidgets = [
     'HouseOverviewCollectionWidget',
+    'HouseOpenItemsCollectionWidget',
     'HouseLightTraceCollectionWidget',
     'HouseRoomCollectionWidget',
 ] as const;

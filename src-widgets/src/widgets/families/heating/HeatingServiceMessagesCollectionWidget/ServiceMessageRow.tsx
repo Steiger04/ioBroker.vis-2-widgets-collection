@@ -25,9 +25,9 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { RowAcknowledge } from '@/widgets/families/heating/shared/AcknowledgeButton';
 import EntrySurface, { Raised } from '@/widgets/families/heating/shared/EntrySurface';
+import ListEntry from '@/widgets/families/shared/ListEntry';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { useToneColors } from '@/widgets/families/shared/toneSurface';
-import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import { dimmedSx } from '@/widgets/families/heating/shared/zoneStatus';
 import type { ServiceMessagesPartSizes } from './serviceMessagesStages';
 import type { ServiceMessageRow as Row } from './serviceMessageRows';
@@ -47,9 +47,6 @@ export interface ServiceMessageRowProps {
     /** Opens the entry dialog of the row's device; none for a foreign device (no tap surface). */
     onOpen?: (opener: HTMLElement) => void;
 }
-
-/** A text on one line, cut with an ellipsis. */
-const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
 
 /**
  * The row.
@@ -72,7 +69,6 @@ export default function ServiceMessageRow({
     onOpen,
 }: ServiceMessageRowProps): ReactElement {
     const tone = useToneColors(row.level);
-    const quiet = useNeutralColors();
     const reducedMotion = useReducedMotion();
     const acknowledged = row.serviceMessage?.status === 'quittiert';
     const muted = dimmedSx(acknowledged, reducedMotion);
@@ -114,39 +110,16 @@ export default function ServiceMessageRow({
 
     return frame(
         <>
-            <Box
-                aria-hidden
-                sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flex: 'none',
-                    width: sizes.symbol,
-                    height: sizes.symbol,
-                    borderRadius: '50%',
-                    bgcolor: tone.surface,
-                    color: tone.text,
-                    ...muted,
-                }}
-            >
-                <WarningAmberRounded sx={{ fontSize: sizes.sign, color: 'inherit' }} />
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, ...muted }}>
-                <Box
-                    component="span"
-                    data-heating-message-text=""
-                    sx={{ ...ONE_LINE, fontSize: sizes.text, fontWeight: 600 }}
-                >
-                    {row.text}
-                </Box>
-                <Box
-                    component="span"
-                    data-heating-message-detail=""
-                    sx={{ ...ONE_LINE, fontSize: sizes.detail, color: quiet.label }}
-                >
-                    {detail}
-                </Box>
-            </Box>
+            <ListEntry
+                icon={<WarningAmberRounded sx={{ fontSize: sizes.sign, color: 'inherit' }} />}
+                colors={tone}
+                text={row.text}
+                detail={detail}
+                sizes={sizes}
+                sx={muted}
+                textProps={{ 'data-heating-message-text': '' }}
+                detailProps={{ 'data-heating-message-detail': '' }}
+            />
             <Raised>{action}</Raised>
         </>,
     );

@@ -95,7 +95,17 @@ export default function HousePreview({
     note,
 }: HousePreviewProps): ReactElement {
     const [shown, setShown] = useState(HOUSE_PREVIEWS[0].id);
-    const { Content, size } = HOUSE_PREVIEWS.find(({ id }) => id === shown) ?? HOUSE_PREVIEWS[0];
+    const { Content, size, showsOpenRoom } = HOUSE_PREVIEWS.find(({ id }) => id === shown) ?? HOUSE_PREVIEWS[0];
+    const isPlacing = vacancy !== undefined;
+    const [wasPlacing, setWasPlacing] = useState(isPlacing);
+    if (wasPlacing !== isPlacing) {
+        setWasPlacing(isPlacing);
+        // The free places are in the picture of the house alone; the widget of one room shows the very room that was
+        // opened, so it stays.
+        if (isPlacing && !showsOpenRoom) {
+            setShown(HOUSE_PREVIEWS[0].id);
+        }
+    }
     const reading = useMemo(() => readingOnly(connection), [connection]);
     const { rooms } = house.list;
     const raum = (rooms.find(({ id }) => id === room) ?? rooms[0])?.id;

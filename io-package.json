@@ -209,6 +209,7 @@
         "bundlerType": "module",
         "components": [
           "HouseOverviewCollectionWidget",
+          "HouseOpenItemsCollectionWidget",
           "HouseLightTraceCollectionWidget",
           "HouseRoomCollectionWidget"
         ]

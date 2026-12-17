@@ -95,6 +95,7 @@ const PUBLISHED_EXPOSE_KEYS = [
     './DateTimePeriodCollectionWidget',
     './DateTimeSunMoonCollectionWidget',
     './HouseOverviewCollectionWidget',
+    './HouseOpenItemsCollectionWidget',
     './HouseLightTraceCollectionWidget',
     './HouseRoomCollectionWidget',
     './translations',

@@ -1,26 +1,18 @@
 /**
- * What the widget „Haus“ says of its house: the Kartenkopf's line and chip, the message over the picture, the
- * notes below it, the three counters and the button „Alles aus“.
+ * What the widget „Haus“ says beyond what every widget of the whole house does (`widgets/families/house/shared/houseTexts`):
+ * the three counters and the button „Alles aus“.
  *
  * @module widgets/families/house/HouseOverviewCollectionWidget/houseOverviewTexts
  * @remarks
- * Guard rail „no false reassurance“: the Lage (`widgets/families/house/shared/houseSituation`) decides whether the
- * house is calm; here it only gets its words. Smoke comes before everything else. A counter says that all of its
- * devices are closed only when each has said so, and how many it heard. Pure but for the translation.
+ * Guard rail „no false reassurance“: a counter says that all of its devices are closed only when each has said so, and
+ * how many it heard. Pure but for the translation.
  */
 import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
-import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 import type { House } from '@/widgets/families/house/shared/House';
 import { unreadableCount } from '@/widgets/families/house/shared/houseBrief';
-import { houseMessage, listNotes, smokeText, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
 import type { HouseOperation } from '@/widgets/families/house/shared/HouseOperation';
-import {
-    OPEN_KINDS,
-    type HouseSituation,
-    type KindCount,
-    type OpenKind,
-} from '@/widgets/families/house/shared/houseSituation';
+import { OPEN_KINDS, type KindCount, type OpenKind } from '@/widgets/families/house/shared/houseSituation';
 
 /** A counter: its label and what it counts. */
 export interface HouseCounter {
@@ -36,29 +28,11 @@ export interface HouseCounter {
     readonly unsure: boolean;
 }
 
-/** What the widget says. */
-export interface HouseTexts {
-    /** The Kartenkopf's second line; empty while there is nothing to say. */
-    readonly line: string;
-    readonly chip?: KartenkopfChip;
-    readonly message?: HouseMessage;
-    /** What is to know of the list itself. */
-    readonly notes: readonly string[];
-    readonly counters: readonly HouseCounter[];
-}
-
 /** What stands for a count nobody knows. */
 const UNKNOWN = '–';
 
 /** No device of a Geräteart. */
 const NONE: KindCount = { total: 0, open: 0, unreadable: 0, unknown: 0 };
-
-/** A Geräteart in the line of what is open: „2 Fenster“, „Haustür“, „3 Lichter“. */
-const openText: Readonly<Record<OpenKind, (count: number, lang: string) => string>> = {
-    window: (count, lang) => countedText('house_fenster', count, lang),
-    lock: (count, lang) => (count === 1 ? translate('house_haustuer') : countedText('house_tueren', count, lang)),
-    light: (count, lang) => countedText('house_lichter', count, lang),
-};
 
 /** The name of a counter. */
 const nameOf: Readonly<Record<OpenKind, (total: number) => string>> = {
@@ -135,92 +109,19 @@ function counterOf(kind: OpenKind, count: KindCount, known: boolean, lang: strin
     return unknown ? says(UNKNOWN) : says(closedCount[kind](total, lang), closedShort[kind](total, lang));
 }
 
-/** The line and the chip of a house whose devices are known. */
-function situationTexts(
-    { current, smoke, open, counts, unreadable, loading, calm }: HouseSituation,
-    complete: boolean,
-    lang: string,
-): Pick<HouseTexts, 'line' | 'chip'> {
-    if (smoke.length) {
-        return { line: smokeText(smoke), chip: { text: translate('house_rauch'), tone: 'störung' } };
-    }
-    if (!current) {
-        return {
-            line: translate('house_keine_verbindung'),
-            chip: { text: translate('house_chip_keine_verbindung'), tone: 'hinweis' },
-        };
-    }
-    const silent = unreadable.length;
-    if (open.length) {
-        return {
-            line: [
-                ...OPEN_KINDS.filter(kind => counts[kind].open).map(kind => openText[kind](counts[kind].open, lang)),
-                ...(silent ? [unreadableCount(silent)] : []),
-            ].join(' · '),
-            chip: { text: translate('house_noch', String(open.length)), tone: 'heizt' },
-        };
-    }
-    if (silent) {
-        return {
-            line: countedText('house_geraete_unlesbar', silent, lang),
-            chip: { text: unreadableCount(silent), tone: 'hinweis' },
-        };
-    }
-    if (loading) {
-        return { line: translate('house_wird_gelesen') };
-    }
-    if (!complete) {
-        return { line: '', chip: { text: translate('house_unvollstaendig'), tone: 'hinweis' } };
-    }
-    return calm
-        ? { line: translate('house_alles_zu'), chip: { text: translate('house_chip_alles_zu'), tone: 'neutral' } }
-        : { line: '' };
-}
-
-/** The line and the chip of a list that could not be read. */
-const unreadableList = (): Pick<HouseTexts, 'line' | 'chip'> => ({
-    line: translate('house_liste_nicht_lesbar'),
-    chip: { text: translate('house_nicht_lesbar'), tone: 'hinweis' },
-});
-
-/** The line and the chip of a house nobody has set up. */
-const notSetUp = (): Pick<HouseTexts, 'line' | 'chip'> => ({
-    line: translate('house_noch_kein_geraet'),
-    chip: { text: translate('house_nicht_eingerichtet'), tone: 'neutral' },
-});
-
 /**
- * What the widget says of its house.
+ * The three counters.
  *
  * @param house - The house.
  * @param lang - The language.
- * @returns The texts.
+ * @returns The counters, in the order their Gerätearten are named.
  */
-export function houseTexts(house: House, lang: string): HouseTexts {
-    const counters = (counts: HouseSituation['counts'] | undefined, known: boolean): HouseCounter[] =>
-        OPEN_KINDS.map(kind => counterOf(kind, counts?.[kind] ?? NONE, known, lang));
-    const message = houseMessage(house);
-    const shared = { ...(message ? { message } : {}), notes: listNotes(house, lang) };
-    switch (house.kind) {
-        case 'loading':
-            return { ...shared, line: translate('house_wird_gelesen'), counters: counters(undefined, false) };
-        case 'failed':
-        case 'unreadable':
-            return { ...shared, ...unreadableList(), counters: counters(undefined, false) };
-        case 'missing':
-            return { ...shared, ...notSetUp(), counters: counters(undefined, true) };
-        case 'list': {
-            const { list, newer, dropped, situation } = house;
-            const complete = !newer && !dropped;
-            return !list.devices.length && complete
-                ? { ...shared, ...notSetUp(), counters: counters(undefined, true) }
-                : {
-                      ...shared,
-                      ...situationTexts(situation, complete, lang),
-                      counters: counters(situation.counts, situation.current),
-                  };
-        }
-    }
+export function houseCounters(house: House, lang: string): HouseCounter[] {
+    const isList = house.kind === 'list';
+    const isEmpty =
+        house.kind === 'missing' || (isList && !house.list.devices.length && !house.newer && !house.dropped);
+    const known = isEmpty || (isList && house.situation.current);
+    return OPEN_KINDS.map(kind => counterOf(kind, (isList && house.situation.counts[kind]) || NONE, known, lang));
 }
 
 /** The button „Alles aus“. */
