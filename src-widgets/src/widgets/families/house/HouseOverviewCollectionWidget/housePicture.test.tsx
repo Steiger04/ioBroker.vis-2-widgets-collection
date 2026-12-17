@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEMO_HOUSE, HouseServer, mountHouseWidget, type HouseScene } from '@/testing/houseScene';
 import { contrastOrThrow } from '@/testing/contrastOracle';
+import { ruleValue } from '@/testing/cssRules';
 import { speak } from '@/testing/hostLanguage';
 import { mockReducedMotion } from '@/testing/reducedMotion';
 import { renderComponent } from '@/testing/testHarness';
@@ -198,6 +199,32 @@ describe('what a room says', () => {
 
         expect(says('lowerLeft')).toBe(said);
     });
+
+    it.each(BUILDINGS)(
+        '%s: a window too narrow for a finger takes no tap once its name has gone: the lock is next to it',
+        async building => {
+            const { container } = await show({
+                list: full(building),
+                values: Object.fromEntries(PLACES[building].map(place => [`demo.0.${place}`, true])),
+            });
+            const inSmallPicture = (place: string): string | undefined =>
+                ruleValue(
+                    container.querySelector(`[data-house-place="${place}"]`) as Element,
+                    'pointer-events',
+                    'max-width',
+                );
+
+            expect(PLACES[building].filter(place => inSmallPicture(place) === 'none')).toEqual(
+                building === 'flat' ? [] : ['besideDoor'],
+            );
+            // With the keyboard it is reached as before.
+            expect(
+                PLACES[building].every(
+                    place => container.querySelector(`[data-house-place="${place}"]`)?.getAttribute('tabindex') === '0',
+                ),
+            ).toBe(true);
+        },
+    );
 
     it('reads a long name whole, though the picture shortens it', async () => {
         const name = 'The very long name of the winter garden behind the galley';

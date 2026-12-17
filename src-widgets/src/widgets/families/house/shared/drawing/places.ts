@@ -143,6 +143,19 @@ export function tapAreaOf(plan: Pick<BuildingPlan, 'garage' | 'door' | 'places'>
     return { x, y, width: right - x, height: bottom - y };
 }
 
+/** The least a finger hits (px). */
+const LEAST_TAP = 24;
+
+/**
+ * Whether an opening is too narrow for a finger once the picture is so small that the names have gone. Till then its
+ * name takes the tap too; from there on a tap beside it would be one on the front door.
+ *
+ * @param area - Where a tap belongs to it, see {@link tapAreaOf}.
+ * @returns Whether it is.
+ */
+export const needsItsName = ({ width, height }: Rect): boolean =>
+    Math.min(width, height) * LEAST_UNIT_WITH_NAMES < LEAST_TAP;
+
 const win = (
     interior: Interior,
     [x, y, width, height]: readonly [number, number, number, number],

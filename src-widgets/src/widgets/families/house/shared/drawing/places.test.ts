@@ -63,7 +63,7 @@ describe('the places of the Bauformen', () => {
             .filter(({ area }) => Math.min(area.width, area.height) * unit < 24)
             .map(({ id }) => id);
 
-        // The window beside the door is a slit between two others.
+        // The window beside the door is a slit between two others: it takes no tap there, see `needsItsName`.
         expect(narrow).toEqual(building === 'flat' ? [] : ['besideDoor']);
     });
 });

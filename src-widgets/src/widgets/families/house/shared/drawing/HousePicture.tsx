@@ -42,6 +42,7 @@ import {
     BUILDING_PLANS,
     doorAreaOf,
     LEAST_UNIT_WITH_NAMES,
+    needsItsName,
     roomsByPlace,
     tapAreaOf,
     type BuildingPlan,
@@ -142,6 +143,8 @@ const stageSx = ({ view: { width, height } }: BuildingPlan): object => ({
     [`@container (max-width: ${width * LEAST_UNIT_WITH_NAMES}px) or (max-height: ${height * LEAST_UNIT_WITH_NAMES}px)`]:
         {
             '& [data-house-label="quiet"]': { display: 'none' },
+            // Nothing for a pointer: the front door is next to it, and no tap meant for the room may reach the lock.
+            '& [data-house-narrow]': { pointerEvents: 'none' },
         },
 });
 
@@ -317,7 +320,10 @@ const RoomInPlace = memo(function RoomInPlace({
             says={says}
             tap={target === undefined ? undefined : tapOf({ does, held }, () => onTap(target), hint)}
             area={area}
-            marks={{ 'data-house-place': place.id }}
+            marks={{
+                'data-house-place': place.id,
+                ...(needsItsName(area) ? { 'data-house-narrow': '' } : {}),
+            }}
         >
             <g transform={`translate(${at.x} ${at.y})`}>
                 {opening === 'gate' ? (
