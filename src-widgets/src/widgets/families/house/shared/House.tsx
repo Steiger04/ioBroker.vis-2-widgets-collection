@@ -24,7 +24,7 @@ import {
     type RefObject,
 } from 'react';
 
-import { asideOf, pointsOf, type DeviceListReading } from './deviceList';
+import { asideOf, pointsOf, stopPointsOf, type DeviceListReading } from './deviceList';
 import { NOTHING_TOLD, type GardenOrders } from './gardenActions';
 import type { BedSituation } from './gardenSituation';
 import { createGardenOperator, GARDEN_IDLE, type GardenOperator } from './gardenOperator';
@@ -84,6 +84,7 @@ function useFollowedHouse(
         devices.flatMap(device => pointsOf(device)),
         operator,
         asideOf(devices),
+        stopPointsOf(devices),
     );
 
     const late = useLateWater(list?.kind === 'list' ? houseSituation(list, answers).garden.beds : NO_BEDS);

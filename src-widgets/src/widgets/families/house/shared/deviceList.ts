@@ -194,6 +194,16 @@ export function asideOf(devices: readonly ListedDevice[]): readonly string[] {
     return [...new Set(devices.flatMap(pointsOf))].filter(oid => !judged.has(oid));
 }
 
+/**
+ * The data points that stop the water of devices. When one was told so counts: as long as nobody has confirmed it, the
+ * valve has its time to answer from then on (`bedWater`).
+ *
+ * @param devices - The devices.
+ * @returns Their ids.
+ */
+export const stopPointsOf = (devices: readonly ListedDevice[]): readonly string[] =>
+    devices.flatMap(device => (device.kind === 'bed' && device.stop ? [device.stop.oid] : []));
+
 /** A Geräteart of the house. */
 export type HouseKind = HouseDevice['kind'];
 
