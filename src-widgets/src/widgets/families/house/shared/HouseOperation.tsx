@@ -130,6 +130,17 @@ export function ChoosingRooms({
     return <OperationContext.Provider value={operation}>{children}</OperationContext.Provider>;
 }
 
+/**
+ * A part of a widget that only shows: nothing in it can be tapped, whatever stands in it.
+ *
+ * @param props - Component props.
+ * @param props.children - The part.
+ * @returns The part.
+ */
+export const OnlyShown = ({ children }: { children: ReactNode }): ReactElement => (
+    <OperationContext.Provider value={NO_OPERATION}>{children}</OperationContext.Provider>
+);
+
 /** Works out what can be operated. */
 function operationOf(
     house: OperatedHouse,

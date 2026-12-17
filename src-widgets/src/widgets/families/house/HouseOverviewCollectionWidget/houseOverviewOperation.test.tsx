@@ -141,7 +141,7 @@ describe('the front door in the picture', () => {
     it('is locked by a tap, and asks before it is unlocked', async () => {
         const { door, tap, press, written } = await show({
             values: { 'demo.0.lock': 'UNLOCKED' },
-            box: { width: 320, height: 240 },
+            box: { width: 320, height: 300 },
         });
         expect(labelOf(door())).toBe('Front door: unlocked. Lock');
         await tap(door());

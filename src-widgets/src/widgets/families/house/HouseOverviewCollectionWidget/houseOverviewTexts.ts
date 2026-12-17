@@ -13,10 +13,10 @@ import { countedText } from '@/widgets/families/shared/countedText';
 import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 import { HOUSE_STATE_ID } from '@/widgets/families/house/shared/deviceList';
 import type { House } from '@/widgets/families/house/shared/House';
+import { smokePlaces, unreadableCount } from '@/widgets/families/house/shared/houseBrief';
 import type { HouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import {
     OPEN_KINDS,
-    type DeviceSituation,
     type HouseSituation,
     type KindCount,
     type OpenKind,
@@ -33,8 +33,15 @@ export interface HouseMessage {
 /** A counter: its label and what it counts. */
 export interface HouseCounter {
     readonly kind: OpenKind;
+    /** What it counts. */
+    readonly name: string;
+    /** The name with what its value leaves out. */
     readonly label: string;
     readonly value: string;
+    /** The value where there is room for a few letters only. */
+    readonly short: string;
+    /** Whether a device of it is not readable, which the short value leaves out. */
+    readonly unsure: boolean;
 }
 
 /** What the widget says. */
@@ -61,8 +68,8 @@ const openText: Readonly<Record<OpenKind, (count: number, lang: string) => strin
     light: (count, lang) => countedText('house_lichter', count, lang),
 };
 
-/** The label of a counter. */
-const labelOf: Readonly<Record<OpenKind, (total: number) => string>> = {
+/** The name of a counter. */
+const nameOf: Readonly<Record<OpenKind, (total: number) => string>> = {
     window: () => translate('house_zaehler_fenster'),
     lock: total => translate(total > 1 ? 'house_zaehler_tueren' : 'house_haustuer'),
     light: () => translate('house_zaehler_licht'),
@@ -84,8 +91,19 @@ const closedCount: Readonly<Record<OpenKind, (total: number, lang: string) => st
     light: total => translate(total === 1 ? 'house_aus' : 'house_alle_aus'),
 };
 
-/** „n nicht lesbar“. */
-const unreadableCount = (count: number): string => translate('house_n_nicht_lesbar', String(count));
+/** How many of a Geräteart are open, in a few letters. */
+const openShort: Readonly<Record<OpenKind, (count: KindCount, lang: string) => string>> = {
+    window: openCount.window,
+    lock: ({ open, total }) => (total === 1 ? translate('house_auf_kurz') : `${open} ${translate('house_auf_kurz')}`),
+    light: openCount.light,
+};
+
+/** That all of a Geräteart are closed, in a few letters. */
+const closedShort: Readonly<Record<OpenKind, (total: number, lang: string) => string>> = {
+    window: total => translate(total === 1 ? 'house_zu_kurz' : 'house_alle_zu_kurz'),
+    lock: total => translate(total === 1 ? 'house_zu_kurz' : 'house_alle_zu_kurz'),
+    light: closedCount.light,
+};
 
 /**
  * A counter.
@@ -98,30 +116,37 @@ const unreadableCount = (count: number): string => translate('house_n_nicht_lesb
  */
 function counterOf(kind: OpenKind, count: KindCount, known: boolean, lang: string): HouseCounter {
     const { total, open, unreadable, unknown } = count;
-    const label = labelOf[kind](total);
+    const name = nameOf[kind](total);
+    const says = (value: string, short = value): HouseCounter => ({
+        kind,
+        name,
+        label: name,
+        value,
+        short,
+        unsure: false,
+    });
     if (!known) {
-        return { kind, label, value: UNKNOWN };
+        return says(UNKNOWN);
     }
     if (!total) {
-        return { kind, label, value: translate('house_kein_geraet') };
+        return says(translate('house_kein_geraet'));
     }
     if (open) {
         return {
-            kind,
-            label: unreadable ? `${label} · ${unreadableCount(unreadable)}` : label,
-            value: openCount[kind](count, lang),
+            ...says(openCount[kind](count, lang), openShort[kind](count, lang)),
+            ...(unreadable ? { label: `${name} · ${unreadableCount(unreadable)}`, unsure: true } : {}),
         };
     }
     if (unreadable) {
-        return { kind, label, value: unreadableCount(unreadable) };
+        return { ...says(unreadableCount(unreadable), UNKNOWN), unsure: true };
     }
-    return { kind, label, value: unknown ? UNKNOWN : closedCount[kind](total, lang) };
+    return unknown ? says(UNKNOWN) : says(closedCount[kind](total, lang), closedShort[kind](total, lang));
 }
 
-/** Where the smoke is: the rooms, for a detector without one its name. */
-const smokeText = (smoke: readonly DeviceSituation[]): string => {
-    const places = new Set(smoke.map(({ room, device }) => room?.name || device.name).filter(Boolean));
-    return places.size ? translate('house_rauch_in', [...places].join(', ')) : translate('house_rauch');
+/** Where the smoke is, as the widget says it. */
+const smokeText = (smoke: HouseSituation['smoke']): string => {
+    const places = smokePlaces(smoke);
+    return places ? translate('house_rauch_in', places) : translate('house_rauch');
 };
 
 /** The line and the chip of a house whose devices are known. */

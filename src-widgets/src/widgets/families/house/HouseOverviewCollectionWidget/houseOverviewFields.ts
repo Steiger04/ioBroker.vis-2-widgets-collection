@@ -5,13 +5,13 @@
  * @remarks
  * The devices are no fields: they stand in the device list of the installation (ADR-0147), and the first field opens
  * the window that sets it up. Stored in user projects
- * from the first release on: `bezeichnung` and `inhaltsabstand`, as in the other families.
+ * from the first release on: `bezeichnung`, `ansicht` and `inhaltsabstand`, as in the other families.
  */
 import { createAiGuideField } from '@/core/fields/fieldFactories';
 import { locationNoteField } from '@/widgets/families/house/shared/locationNote';
 import { houseSetupField } from '@/widgets/families/house/shared/setup/houseSetupField';
 import { familyCommonFields } from '@/widgets/families/shared/familyCommonFields';
-import { contentInsetField } from '@/widgets/families/shared/stageFields';
+import { contentInsetField, viewField } from '@/widgets/families/shared/stageFields';
 
 import type { RxWidgetInfoGroup } from '@iobroker/types-vis-2';
 
@@ -36,6 +36,7 @@ export function houseOverviewFieldGroups(): RxWidgetInfoGroup[] {
             fields: [
                 houseSetupField(),
                 { name: 'bezeichnung', type: 'text', label: 'house_bezeichnung' },
+                viewField(),
                 contentInsetField(),
                 locationNoteField(),
             ],
