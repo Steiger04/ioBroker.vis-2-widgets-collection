@@ -23,7 +23,6 @@ import { useContext, useState, type ComponentType, type ReactElement } from 'rea
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
-import ActionButton from '@/widgets/families/house/shared/ActionButton';
 import { BUILDINGS } from '@/widgets/families/house/shared/deviceList';
 import HousePicture, { type Highlight } from '@/widgets/families/house/shared/drawing/HousePicture';
 import { roomsByPlace } from '@/widgets/families/house/shared/drawing/places';
@@ -36,6 +35,7 @@ import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/Hous
 import type { OpenKind } from '@/widgets/families/house/shared/houseSituation';
 import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/houseTexts';
 import { mainAction } from '@/widgets/families/house/shared/mainAction';
+import MainActionButton from '@/widgets/families/house/shared/MainActionButton';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
 import { useAccentColors } from '@/widgets/families/shared/accentSurface';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
@@ -479,17 +479,15 @@ export default function HouseOverviewContent(): ReactElement {
                                         })}
                                     </OnRaisedSurface>
                                 </Box>
-                                <ActionButton
-                                    data-house-action=""
-                                    label={action.label}
-                                    onPress={action.run}
+                                <MainActionButton
+                                    action={action}
                                     sizes={{
                                         height: beside ? parts.counter : parts.action,
                                         radius: parts.counterRadius,
                                         padUnits: parts.actionPadUnits,
                                         font: parts.actionText,
                                     }}
-                                    sx={{ gridColumn: beside ? undefined : '1 / -1', minWidth: 0 }}
+                                    sx={{ gridColumn: beside ? undefined : '1 / -1' }}
                                 />
                             </Box>
                         ) : null}

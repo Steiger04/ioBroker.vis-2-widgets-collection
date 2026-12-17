@@ -12,6 +12,8 @@ import type { HouseOperation } from './HouseOperation';
 
 /** The button. */
 export interface HouseMainAction {
+    /** What the button stands for: a tap meant for one never does another. `rest`: there is nothing to do. */
+    readonly kind: 'off' | 'undo' | 'rest';
     readonly label: string;
     /** What a tap does; none while it does nothing. */
     readonly run?: () => void;
@@ -47,14 +49,14 @@ export function mainAction(
     label: string = translate('house_alles_aus'),
 ): HouseMainAction {
     if (house.kind === 'list' && house.situation.smoke.length) {
-        return { label: translate('house_licht_bleibt_an') };
+        return { kind: 'rest', label: translate('house_licht_bleibt_an') };
     }
     if (undo) {
-        return { label: translate('house_rueckgaengig'), run: undo };
+        return { kind: 'undo', label: translate('house_rueckgaengig'), run: undo };
     }
     const action = off('house');
     if (!action && !running && allIsOff(house)) {
-        return { label: translate('house_alles_ist_aus') };
+        return { kind: 'rest', label: translate('house_alles_ist_aus') };
     }
-    return { label, ...(action && !action.held ? { run: action.run } : {}) };
+    return { kind: 'off', label, ...(action && !action.held ? { run: action.run } : {}) };
 }
