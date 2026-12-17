@@ -20,9 +20,12 @@ function formatTime(time: number, lang: string, options: Intl.DateTimeFormatOpti
 /** Hours and minutes, two digits each. */
 const CLOCK: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
 
+/** Day and month, two digits each. */
+const DATE: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit' };
+
 /**
- * Writes since when something holds: today only the time, else day, month and time — without an
- * age, in the host language.
+ * Writes since when something holds: today only the time, else day, month and time, from a year on with the year —
+ * without an age, in the host language.
  *
  * @param time - The point in time (ms).
  * @param now - The current time (ms).
@@ -36,7 +39,11 @@ export function formatSince(time: number, now: number, lang: string): string {
         day.getFullYear() === today.getFullYear() &&
         day.getMonth() === today.getMonth() &&
         day.getDate() === today.getDate();
-    return formatTime(time, lang, sameDay ? CLOCK : { day: '2-digit', month: '2-digit', ...CLOCK });
+    if (sameDay) {
+        return formatTime(time, lang, CLOCK);
+    }
+    const aYearAgo = new Date(now).setFullYear(today.getFullYear() - 1);
+    return formatTime(time, lang, { ...DATE, ...(time <= aYearAgo ? { year: 'numeric' } : {}), ...CLOCK });
 }
 
 /**
@@ -47,5 +54,5 @@ export function formatSince(time: number, now: number, lang: string): string {
  * @returns E.g. `So., 29.11., 18:00` (German).
  */
 export function formatUntil(time: number, lang: string): string {
-    return formatTime(time, lang, { weekday: 'short', day: '2-digit', month: '2-digit', ...CLOCK });
+    return formatTime(time, lang, { weekday: 'short', ...DATE, ...CLOCK });
 }
