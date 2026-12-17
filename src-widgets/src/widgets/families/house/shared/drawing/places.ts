@@ -78,7 +78,7 @@ export interface Place {
 
 /** What a Bauform is drawn in. */
 export interface BuildingPlan {
-    /** The part of the drawing every picture shows. */
+    /** The part of the drawing a picture shows. */
     readonly view: Rect;
     /** The part a picture shows that is too small for what lies beside the house; none where nothing does. */
     readonly house?: Rect;
