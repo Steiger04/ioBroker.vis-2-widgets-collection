@@ -1,4 +1,8 @@
 # Older changes
+## 3.3.1 (2026-11-17)
+
+- (steiger04) Same content as 3.3.0, whose release build failed before it reached npm
+
 ## 3.3.0 (2026-11-17)
 
 - (steiger04) Theme Studio: the new "Widget frame" section sets the frame of all widgets at once

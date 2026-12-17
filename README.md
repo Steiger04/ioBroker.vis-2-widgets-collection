@@ -114,7 +114,7 @@ reads them from there.
 
 ## Changelog
 
-### **WORK IN PROGRESS**
+### 3.6.0 (2026-12-17)
 
 - (steiger04) Seven new house widgets: house, room, front door, good night, light trace, still open and garden
 - (steiger04) One window sets up the rooms and devices for all house widgets and searches for devices
@@ -144,10 +144,6 @@ reads them from there.
 - (steiger04) The vis-2 AI assistant can build the heating widgets if you name the set `vis-2-widgets-collection-heating`
 - (steiger04) Theme Studio: 20 presets, a glass look and color gradients; large rounded corners no longer cut off contents
 - (steiger04) Many fixes across all widgets
-
-### 3.3.1 (2026-11-17)
-
-- (steiger04) Same content as 3.3.0, whose release build failed before it reached npm
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
