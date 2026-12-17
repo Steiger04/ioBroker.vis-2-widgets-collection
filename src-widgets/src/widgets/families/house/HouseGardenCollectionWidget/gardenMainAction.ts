@@ -124,7 +124,7 @@ const waterDry: Rule = ({ beds, garden }) => {
     const action = garden('water', idsOf(beds.filter(({ dry }) => dry)));
     const label = translate('house_blumen_giessen');
     const names = beds.filter(({ id }) => action?.ids.includes(id)).map(({ name }) => name);
-    return action && buttonOf('water', label, action, `${label}: ${names.join(', ')}`);
+    return action && buttonOf('dry', label, action, `${label}: ${names.join(', ')}`);
 };
 
 /** None of those that can be watered is dry: „Alle Beete gießen“, or how many of them it waters. */
@@ -133,7 +133,7 @@ const waterAll: Rule = ({ beds, garden, lang }) => {
     const count = action?.ids.length ?? 0;
     const label =
         count === beds.length ? translate('house_alle_beete_giessen') : countedText('house_beete_giessen', count, lang);
-    return action && buttonOf('water', label, action);
+    return action && buttonOf('all', label, action);
 };
 
 /** What the button can stand for, what is more urgent first. What keeps beds from being watered belongs before them. */

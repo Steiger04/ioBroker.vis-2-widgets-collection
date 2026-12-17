@@ -243,6 +243,14 @@ describe('a tap on a bed', () => {
         await tap(main());
         expect(written()).toEqual([]);
     });
+
+    it('shows no water without a connection: nobody knows whether it still runs', async () => {
+        const { container, server, heard } = await show([[bed('herbs'), { valve: true, left: 5 }]]);
+        expect(container.querySelector('[data-garden-water="running"]')).not.toBeNull();
+        await server.disconnect();
+        expect(container.querySelector('[data-garden-water="running"]')).toBeNull();
+        expect(heard()[0]).not.toContain('water');
+    });
 });
 
 describe('a valve that does not answer', () => {
@@ -338,6 +346,14 @@ describe('the button', () => {
         await pass(1_000);
         await tap(main());
         expect(written()).toEqual(['herbs.run 15', 'herbs.halt true']);
+    });
+
+    it('never waters all beds with a tap that was meant for the dry ones', async () => {
+        const { main, tap, written, server } = await show([[bed('herbs'), { soil: 9 }], [bed('roses')]]);
+        await server.report('demo.0.herbs.soil', 44);
+        expect(main()?.textContent).toBe('Water all beds');
+        await tap(main());
+        expect(written()).toEqual([]);
     });
 
     it('is not there where nothing can be operated', async () => {

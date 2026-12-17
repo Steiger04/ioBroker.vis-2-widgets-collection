@@ -227,7 +227,17 @@ function Light({
  * A bed with its tap. What the tap does changes as its valve reports, so one that was meant to stop the water never
  * starts it ({@link useStrayTaps}).
  */
-function Bed({ bed, x, tap }: { bed: BedView; x: number; tap: Tap | undefined }): ReactElement {
+function Bed({
+    bed,
+    x,
+    tap,
+    current,
+}: {
+    bed: BedView;
+    x: number;
+    tap: Tap | undefined;
+    current: boolean;
+}): ReactElement {
     const { id, says, dry, plant, water } = bed;
     const strayTaps = useStrayTaps(bedDeed(water) ?? '');
     const Plants = PLANTS[plant % PLANTS.length];
@@ -251,7 +261,8 @@ function Bed({ bed, x, tap }: { bed: BedView; x: number; tap: Tap | undefined })
                         />
                         <Sprinkler
                             width={BED.width}
-                            water={water}
+                            // What ran before the connection was lost may have ended since.
+                            water={current || water === 'none' ? water : 'pending'}
                         />
                     </RaisedBed>
                 </g>
@@ -410,6 +421,7 @@ export default function GardenPicture({
                                 bed={bed}
                                 x={bedAt(index, shown.length)}
                                 tap={tapOnBed(bed)}
+                                current={current}
                             />
                         ))}
                     </g>
