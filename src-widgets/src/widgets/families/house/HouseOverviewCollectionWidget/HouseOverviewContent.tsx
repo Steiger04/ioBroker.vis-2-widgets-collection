@@ -33,7 +33,8 @@ import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
 import { doubtTexts, houseBrief } from '@/widgets/families/house/shared/houseBrief';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/HouseSizeStages';
-import { openCount, unreadableCount, type OpenKind } from '@/widgets/families/house/shared/houseSituation';
+import type { OpenKind } from '@/widgets/families/house/shared/houseSituation';
+import { houseVerdict } from '@/widgets/families/house/shared/houseVerdict';
 import { openValveTexts } from '@/widgets/families/house/shared/valveTexts';
 import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/houseTexts';
 import { mainAction } from '@/widgets/families/house/shared/mainAction';
@@ -124,12 +125,10 @@ function leftOutIn(house: House, { line, chip }: HouseTexts): string[] {
     if (house.kind !== 'list') {
         return [];
     }
-    const { unconfirmed, smoke, current, garden } = house.situation;
-    const unsaid = [
-        ...(current ? openValveTexts(garden.valves) : []),
-        ...doubtTexts({ unreadable: unreadableCount(house.situation), unconfirmed: unconfirmed.length }),
-    ];
-    return unsaid.length && (smoke.length || (current && openCount(house.situation))) ? [unsaid.join(' · ')] : [];
+    const { current, garden } = house.situation;
+    const { says, doubts } = houseVerdict(house.situation);
+    const unsaid = [...(current ? openValveTexts(garden.valves) : []), ...doubtTexts({ ...doubts, incomplete: false })];
+    return unsaid.length && (says === 'smoke' || says === 'open') ? [unsaid.join(' · ')] : [];
 }
 
 /**

@@ -51,6 +51,16 @@ export interface ValvesSituation {
 }
 
 /**
+ * Whether a valve does not answer, runs too long or can not be read.
+ *
+ * @param valves - The valves.
+ * @param valves.open - Those that are open when they should not be, or may be.
+ * @param valves.unreadable - Those that report nothing readable.
+ * @returns Whether one does.
+ */
+export const hasTrouble = ({ open, unreadable }: ValvesSituation): boolean => open.length + unreadable.length > 0;
+
+/**
  * Whether the water of a Beet runs too long.
  *
  * @param bed - The Beet.

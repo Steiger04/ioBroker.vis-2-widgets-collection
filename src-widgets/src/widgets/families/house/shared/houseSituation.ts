@@ -50,6 +50,7 @@ import {
     type GardenSituation,
     type ReportedGarden,
 } from './gardenSituation';
+import { hasTrouble } from './valves';
 
 /** The neutral state of a device: one of its Geräteart, or the number of a temperature. */
 export type DeviceState = DeviceStateOf<MappedKind> | number;
@@ -129,58 +130,6 @@ export interface HouseSituation {
     /** What the garden devices of the list say. */
     readonly garden: GardenSituation;
 }
-
-/**
- * How much of the house is open: the devices, and the valves that are open when they should not be, or may be.
- *
- * @param situation - The Lage des Hauses.
- * @param situation.open - What is open of the house.
- * @param situation.garden - The garden.
- * @returns The number.
- */
-export const openCount = ({ open, garden }: Pick<HouseSituation, 'open' | 'garden'>): number =>
-    open.length + garden.valves.open.length;
-
-/**
- * How many devices report nothing readable that the calm of the house needs: its own, and the valves.
- *
- * @param situation - The Lage des Hauses.
- * @param situation.unreadable - Those of the house.
- * @param situation.garden - The garden.
- * @returns The number.
- */
-export const unreadableCount = ({ unreadable, garden }: Pick<HouseSituation, 'unreadable' | 'garden'>): number =>
-    unreadable.length + garden.valves.unreadable.length;
-
-/**
- * Whether a valve does not answer, runs too long or can not be read.
- *
- * @param situation - The Lage des Hauses.
- * @param situation.garden - The garden.
- * @param situation.garden.valves - Its valves.
- * @returns Whether one does.
- */
-export const hasValveTrouble = ({ garden: { valves } }: Pick<HouseSituation, 'garden'>): boolean =>
-    valves.open.length + valves.unreadable.length > 0;
-
-/**
- * Whether a valve has not answered yet: water may be running.
- *
- * @param situation - The Lage des Hauses.
- * @param situation.garden - The garden.
- * @returns Whether one has not.
- */
-export const isWaterAwaited = ({ garden }: { readonly garden: Pick<ReportedGarden, 'beds'> }): boolean =>
-    garden.beds.some(({ water }) => water.kind === 'pending');
-
-/**
- * Whether there is something to say of the house: a device, a list known only in part, or a valve nobody may overlook.
- *
- * @param situation - The Lage des Hauses.
- * @returns Whether there is.
- */
-export const isToldOf = (situation: HouseSituation): boolean =>
-    situation.devices.length > 0 || situation.incomplete || hasValveTrouble(situation);
 
 /** The state of each Geräteart that is not open. */
 const CLOSED: Readonly<Record<OpenKind, DeviceState>> = { window: 'closed', lock: 'locked', light: 'off' };
@@ -337,7 +286,7 @@ export function houseSituation(
 /** The Lage of a house whose devices were read. */
 function finished({ calmBesidesValves, ...reported }: ReportedHouse, beyond: BeyondReports): HouseSituation {
     const garden = gardenSituation(reported.garden, beyond);
-    return { ...reported, garden, calm: calmBesidesValves && !hasValveTrouble({ garden }) };
+    return { ...reported, garden, calm: calmBesidesValves && !hasTrouble(garden.valves) };
 }
 
 /** What the devices of a list report. */
@@ -380,7 +329,7 @@ function reportedHouse(reading: ListReading, { reports, current, allCurrent }: D
         incomplete,
         winterBreak: list.winterBreak,
     });
-    const loading = devices.some(({ pending }) => pending) || isWaterAwaited({ garden });
+    const loading = devices.some(({ pending }) => pending) || garden.beds.some(({ water }) => water.kind === 'pending');
     return {
         devices,
         open,
