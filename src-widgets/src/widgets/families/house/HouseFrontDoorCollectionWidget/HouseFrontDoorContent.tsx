@@ -20,6 +20,7 @@ import { houseBrief } from '@/widgets/families/house/shared/houseBrief';
 import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/HouseSizeStages';
+import { atMostLines } from '@/widgets/families/house/shared/textLines';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
@@ -122,10 +123,7 @@ function Words({ farewell, text, sizes }: { farewell: Farewell; text: string; si
                 data-house-farewell-text=""
                 title={text}
                 sx={{
-                    display: '-webkit-box',
-                    WebkitBoxOrient: 'vertical',
-                    WebkitLineClamp: TEXT_LINES.most,
-                    overflow: 'hidden',
+                    ...atMostLines(TEXT_LINES.most),
                     overflowWrap: 'anywhere',
                     mt: sizes.gapUnits,
                     minHeight: `${(smoke ? 1 : kept) * LINE_HEIGHTS.text}em`,

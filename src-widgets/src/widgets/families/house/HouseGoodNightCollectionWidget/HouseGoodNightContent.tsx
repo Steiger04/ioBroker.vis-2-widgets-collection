@@ -36,7 +36,7 @@ import { mainAction } from '@/widgets/families/house/shared/mainAction';
 import MainActionButton from '@/widgets/families/house/shared/MainActionButton';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
 import PicturePlace from '@/widgets/families/house/shared/PicturePlace';
-import { ONE_LINE } from '@/widgets/families/house/shared/textLines';
+import { atMostLines, ONE_LINE } from '@/widgets/families/house/shared/textLines';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
@@ -57,13 +57,7 @@ import {
 import Moon, { type MoonProps } from './Moon';
 
 /** Two lines that end with an ellipsis. */
-const TWO_LINES = {
-    display: '-webkit-box',
-    WebkitLineClamp: 2,
-    WebkitBoxOrient: 'vertical',
-    overflow: 'hidden',
-    overflowWrap: 'anywhere',
-} as const;
+const TWO_LINES = { ...atMostLines(2), overflowWrap: 'anywhere' } as const;
 
 /**
  * The large word. What cuts it off at the side does not cut it at the top and the bottom: its accents and descenders
@@ -148,7 +142,6 @@ function Simple({ name, view: { message, words }, moon, silent, parts }: SimpleP
                 <PicturePlace
                     {...place}
                     message={message}
-                    oneLine
                 />
             </Box>
         );

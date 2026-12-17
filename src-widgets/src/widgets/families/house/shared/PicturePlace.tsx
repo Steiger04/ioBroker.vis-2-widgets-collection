@@ -6,8 +6,9 @@
  * A message stands above the picture, never on it; without a picture it stands alone, and without either the symbol of
  * the widget does. The smoke alarm colours the whole place.
  *
- * What there is to read comes before the picture, which gives way first. What has no room even then is scrolled to and
- * never cut off: the smoke alarm of many rooms names each of them. A widget says only what stands here and how large.
+ * What there is to read comes before the picture, which gives way first. What has no room even then is scrolled to: the
+ * smoke alarm of many rooms names each of them. Only a note ends after some lines, where the widget says so. A widget
+ * says what stands here and how large.
  */
 import { Box, type SvgIconProps } from '@mui/material';
 import type { ComponentType, ReactElement, ReactNode } from 'react';
@@ -16,6 +17,7 @@ import { OnRaisedSurface, useNeutralColors } from '@/widgets/families/shared/neu
 import { useToneColors } from '@/widgets/families/shared/toneSurface';
 import type { HouseMessage } from './houseMessages';
 import HouseMessageText from './HouseMessageText';
+import { atMostLines } from './textLines';
 
 /** Props of {@link PicturePlace}. */
 export interface PicturePlaceProps {
@@ -24,8 +26,6 @@ export interface PicturePlaceProps {
     /** The symbol that stands in for it. */
     readonly Symbol: ComponentType<SvgIconProps>;
     readonly message?: HouseMessage;
-    /** Whether the title of the message keeps to one line, where a long one would leave no room for its text. */
-    readonly oneLine?: boolean;
     /** What stands below the picture. */
     readonly notes?: readonly string[];
     /** The lines a note takes at the most, where the picture needs the room; it is whole otherwise. */
@@ -51,7 +51,6 @@ export interface PicturePlaceProps {
  * @param props.picture - The drawing.
  * @param props.Symbol - What stands in for it.
  * @param props.message - The message above it.
- * @param props.oneLine - Whether the title of the message keeps to one line.
  * @param props.notes - What stands below it.
  * @param props.noteLines - The lines a note takes at the most.
  * @param props.sizes - The sizes.
@@ -63,7 +62,6 @@ export default function PicturePlace({
     picture,
     Symbol,
     message,
-    oneLine,
     notes = [],
     noteLines,
     sizes,
@@ -102,7 +100,6 @@ export default function PicturePlace({
                 {message ? (
                     <HouseMessageText
                         message={message}
-                        oneLine={oneLine}
                         sizes={sizes}
                         padding={sizes.gapUnits}
                     />
@@ -142,12 +139,7 @@ export default function PicturePlace({
                         {noteLines ? (
                             <Box
                                 title={note}
-                                sx={{
-                                    display: '-webkit-box',
-                                    WebkitBoxOrient: 'vertical',
-                                    WebkitLineClamp: String(noteLines),
-                                    overflow: 'hidden',
-                                }}
+                                sx={atMostLines(noteLines)}
                             >
                                 {note}
                             </Box>

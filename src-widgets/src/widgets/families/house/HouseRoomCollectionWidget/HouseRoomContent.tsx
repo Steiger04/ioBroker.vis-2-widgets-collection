@@ -26,7 +26,7 @@ import HouseSizeStages from '@/widgets/families/house/shared/HouseSizeStages';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
 import PicturePlace from '@/widgets/families/house/shared/PicturePlace';
 import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
-import { ONE_LINE } from '@/widgets/families/house/shared/textLines';
+import { atMostLines, ONE_LINE } from '@/widgets/families/house/shared/textLines';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
@@ -38,14 +38,6 @@ import RoomPicture from './RoomPicture';
 import { ROOM_START, roomDialogHeight, roomPlan, roomStage, simpleColumn, type RoomPartSizes } from './roomPlan';
 import { shortTemperature, type RoomTemperature } from './roomTemperature';
 import { roomView, type RoomView } from './roomView';
-
-/** Two lines that end with an ellipsis. */
-const TWO_LINES = {
-    display: '-webkit-box',
-    WebkitLineClamp: 2,
-    WebkitBoxOrient: 'vertical',
-    overflow: 'hidden',
-} as const;
 
 /** Digits that do not jump as the number changes. */
 const NUMBER = {
@@ -151,7 +143,6 @@ function Simple({ house, view, name, action, silent, parts, spacing }: SimplePro
                 <PicturePlace
                     {...place}
                     message={message}
-                    oneLine
                 />
                 {toggle ? (
                     <Box sx={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -184,7 +175,7 @@ function Simple({ house, view, name, action, silent, parts, spacing }: SimplePro
                     <Box
                         data-heating-head-second=""
                         title={said}
-                        sx={{ ...TWO_LINES, fontSize: parts.simpleLine, lineHeight: 1.5, color: label }}
+                        sx={{ ...atMostLines(2), fontSize: parts.simpleLine, lineHeight: 1.5, color: label }}
                     >
                         {said}
                     </Box>
