@@ -12,9 +12,9 @@ import type { ReactElement, SVGProps } from 'react';
 
 import Balcony from '@/widgets/families/house/shared/drawing/Balcony';
 import { BalconyRailing } from '@/widgets/families/house/shared/drawing/Building';
-import { ink } from '@/widgets/families/house/shared/drawing/dayPhase';
 import { Garden } from '@/widgets/families/house/shared/drawing/Garden';
 import GardenPlace from '@/widgets/families/house/shared/drawing/GardenPlace';
+import HouseWall from '@/widgets/families/house/shared/drawing/HouseWall';
 import type { OutdoorLook } from '@/widgets/families/house/shared/drawing/outdoorParts';
 import type { OutdoorArea, Rect, WindowShape } from '@/widgets/families/house/shared/drawing/places';
 import RoomWindow from '@/widgets/families/house/shared/drawing/RoomWindow';
@@ -42,31 +42,6 @@ const Land = ({ x, y, size }: { x: number; y: number; size: number }): ReactElem
             garden
         />
     </g>
-);
-
-/** How far the wall reaches out of every picture. */
-const FAR = 1200;
-
-/** The boards of the wall beside the terrace, from its corner. */
-const BOARDS = Array.from({ length: FAR / 16 }, (_, index) => `M${-12 - index * 16} ${-FAR}V-8`).join('');
-
-/** The wall of the house, whose corner is at 0 and whose foot is at the floor of the terrace. */
-const HouseWall = (): ReactElement => (
-    <>
-        <path
-            d={`M${-FAR} ${-FAR}H0V-8H${-FAR}z`}
-            fill={ink('wood')}
-        />
-        <path
-            d={BOARDS}
-            stroke="rgba(0, 0, 0, 0.16)"
-            strokeWidth={1.6}
-        />
-        <path
-            d={`M${-FAR}-22H0V-6H${-FAR}z`}
-            fill={ink('base')}
-        />
-    </>
 );
 
 /** The window behind the balcony, as the drawn flat has it. */

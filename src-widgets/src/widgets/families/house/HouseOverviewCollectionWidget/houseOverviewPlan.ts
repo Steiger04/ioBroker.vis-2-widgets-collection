@@ -12,6 +12,12 @@
  * stand wherever the drawn sizes leave them the width. The picture takes the height the others leave; the plan counts the least one it keeps.
  * Measures named `…Units` are in the theme's spacing units, the others in px. Pure; no component.
  */
+import {
+    COUNTER_DESIGN,
+    counterWidth,
+    columnsWidth,
+    type CounterLayout,
+} from '@/widgets/families/house/shared/counterPlan';
 import { pictureAt, type PictureNeed } from '@/widgets/families/house/shared/pictureNeed';
 import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
 import {
@@ -42,18 +48,7 @@ export const HOUSE_OVERVIEW_DESIGN = {
     title: 20,
     text: 14.5,
     note: 12.5,
-    /** A counter: height, corners, padding across, symbol, the gap behind it, its label and its value. */
-    counter: 64,
-    counterRadius: 18,
-    counterPadUnits: 1.75,
-    counterIcon: 22,
-    counterGapUnits: 1.25,
-    counterLabel: 12,
-    counterValue: 14.5,
-    /** A counter with its symbol above its texts: height, padding across and the gap below the symbol. */
-    stackedCounter: 84,
-    stackedPadUnits: 1.25,
-    stackedGapUnits: 0.5,
+    ...COUNTER_DESIGN,
     /** „Alles aus“: as high as a counter beside them, its height in a row of its own, padding across and text. */
     action: 48,
     actionPadUnits: 2.5,
@@ -79,23 +74,19 @@ const LARGE_PICTURE: PictureNeed = { least: { width: 0, height: 275 }, design: {
 /** The small one: at the least a window is still a target for a finger. */
 const SMALL_PICTURE: PictureNeed = { least: { width: 240, height: 200 }, design: { width: 320, height: 266 } };
 
-/** The characters of a counter's value the plan counts: the longest of one counter, „aufgeschlossen“ and the like. */
-const COUNTER_CHARS = 16;
-
-/** The same of its short words: „2 offen“, „alle aus“. */
-const SHORT_COUNTER_CHARS = 8;
+/**
+ * The characters of a counter's value the plan counts: the longest of one counter, „aufgeschlossen“ and the like, and of
+ * its short words, „2 offen“, „alle aus“.
+ */
+const COUNTER_CHARS = { long: 16, short: 8 } as const;
 
 /** The characters of „Alles aus“ the plan counts: „Licht bleibt an“ and the like. */
 const ACTION_CHARS = 16;
 
 /** How the parts of Voll stand. */
-export interface HouseOverviewLayout {
+export interface HouseOverviewLayout extends CounterLayout {
     /** Where „Alles aus“ stands: in the row of the counters, or in one of its own. */
     readonly action: 'beside' | 'below';
-    /** A counter: its symbol beside its texts, or above them. */
-    readonly counters: 'row' | 'stacked';
-    /** The words of the counters. */
-    readonly words: 'long' | 'short';
     /** The Kartenkopf's second line: all of it, or what comes first. */
     readonly line: 'long' | 'short';
     /** Whether the Kartenkopf has its symbol. */
@@ -144,21 +135,6 @@ interface VollArrangement extends Arrangement {
     readonly layout: ChosenLayout;
 }
 
-/** The width a counter keeps for its words. */
-function counterWidth(
-    { counters, words }: Pick<ChosenLayout, 'counters' | 'words'>,
-    parts: HouseOverviewPartSizes,
-    spacing: number,
-): number {
-    const value = textWidth(words === 'long' ? COUNTER_CHARS : SHORT_COUNTER_CHARS, parts.counterValue);
-    return counters === 'stacked'
-        ? 2 * parts.stackedPadUnits * spacing + value
-        : 2 * parts.counterPadUnits * spacing + parts.counterIcon + parts.counterGapUnits * spacing + value;
-}
-
-/** The width of some columns a gap apart. */
-const columnsWidth = (columns: number, column: number, gap: number): number => columns * column + (columns - 1) * gap;
-
 /** Voll in a layout. */
 const vollArrangement = (
     layout: ChosenLayout,
@@ -177,7 +153,7 @@ const vollArrangement = (
             { form: 'zeile', symbol, secondLine: true, chips: [null], lines: headLines },
             measures,
         );
-        const counter = counterWidth(layout, parts, spacing);
+        const counter = counterWidth(layout, parts, spacing, COUNTER_CHARS);
         const button = 2 * parts.actionPadUnits * spacing + textWidth(ACTION_CHARS, parts.actionText);
         return {
             width: Math.max(
@@ -255,7 +231,7 @@ function withWordsThatFit(
     }
     const { spacing } = measures;
     const columns = layout.action === 'beside' ? 4 : 3;
-    const counter = counterWidth({ ...layout, words: 'long' }, parts, spacing);
+    const counter = counterWidth({ ...layout, words: 'long' }, parts, spacing, COUNTER_CHARS);
     const kartenkopf = kartenkopfNeed(
         head,
         { form: 'zeile', symbol: layout.symbol, secondLine: true, chips: [null], lines: HOUSE_OVERVIEW_START_HEAD },

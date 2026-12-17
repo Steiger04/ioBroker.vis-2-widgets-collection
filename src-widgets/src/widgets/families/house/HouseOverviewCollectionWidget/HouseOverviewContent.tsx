@@ -18,7 +18,7 @@ import DoorFrontOutlined from '@mui/icons-material/DoorFrontOutlined';
 import HomeOutlined from '@mui/icons-material/HomeOutlined';
 import LightbulbOutlined from '@mui/icons-material/LightbulbOutlined';
 import WindowOutlined from '@mui/icons-material/WindowOutlined';
-import { Box, ButtonBase, useTheme, type SvgIconProps } from '@mui/material';
+import { Box, useTheme, type SvgIconProps } from '@mui/material';
 import { useContext, useState, type ComponentType, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
@@ -26,6 +26,7 @@ import { translate } from '@/core/util/translate';
 import { NOT_SET_UP } from '@/widgets/families/house/shared/deviceList';
 import HousePicture, { type Highlight } from '@/widgets/families/house/shared/drawing/HousePicture';
 import { roomsByPlace } from '@/widgets/families/house/shared/drawing/places';
+import Counter from '@/widgets/families/house/shared/Counter';
 import { useHouse, type House } from '@/widgets/families/house/shared/House';
 import type { HouseMessage } from '@/widgets/families/house/shared/houseMessages';
 import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
@@ -37,11 +38,8 @@ import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/hou
 import { mainAction } from '@/widgets/families/house/shared/mainAction';
 import MainActionButton from '@/widgets/families/house/shared/MainActionButton';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
-import { ONE_LINE } from '@/widgets/families/house/shared/textLines';
-import { useAccentColors } from '@/widgets/families/shared/accentSurface';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
-import { useReducedMotion } from '@/widgets/families/shared/motion';
-import { OnRaisedSurface, useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
+import { OnRaisedSurface, useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import { themeMeasures, type TileGround } from '@/widgets/families/shared/SizeStages';
 import { useToneColors } from '@/widgets/families/shared/toneSurface';
 import type { HouseOverviewCollectionContextProps } from '@/types';
@@ -52,10 +50,9 @@ import {
     houseOverviewDialogHeight,
     houseOverviewPlan,
     houseOverviewStage,
-    type HouseOverviewLayout,
     type HouseOverviewPartSizes,
 } from './houseOverviewPlan';
-import { houseCounters, type HouseCounter } from './houseOverviewTexts';
+import { houseCounters } from './houseOverviewTexts';
 
 /** The symbol of each counter. */
 const COUNTER_ICONS: Readonly<Record<OpenKind, ComponentType<SvgIconProps>>> = {
@@ -214,110 +211,6 @@ function highlightOf(house: House, kind: OpenKind): Highlight | undefined {
 }
 
 /**
- * A counter: the button that makes its rooms stand out in the picture.
- *
- * @param props - Component props.
- * @param props.counter - What it says.
- * @param props.parts - The sizes.
- * @param props.layout - How it stands, and with which words.
- * @param props.pressed - Whether its rooms stand out.
- * @param props.onPress - Lets them stand out, or no more; none while nothing of it is in the picture.
- * @returns The counter.
- */
-function Counter({
-    counter,
-    parts,
-    layout,
-    pressed,
-    onPress,
-}: {
-    counter: HouseCounter;
-    parts: HouseOverviewPartSizes;
-    layout: HouseOverviewLayout;
-    pressed: boolean;
-    onPress: (() => void) | undefined;
-}): ReactElement {
-    const neutral = useNeutralColors();
-    const accent = useAccentColors();
-    const reducedMotion = useReducedMotion();
-    const werttext = useWerttext();
-    const Icon = COUNTER_ICONS[counter.kind];
-    const label = pressed ? accent.text : neutral.label;
-    const stacked = layout.counters === 'stacked';
-    const short = layout.words === 'short';
-    const said = `${counter.label}: ${counter.value}`;
-    return (
-        <ButtonBase
-            aria-pressed={pressed}
-            {...(short ? { 'aria-label': said, title: said } : {})}
-            disableRipple={reducedMotion || !onPress}
-            // Not `disabled`: what is open may close while the focus is here.
-            {...(onPress ? { onClick: onPress } : { 'aria-disabled': true })}
-            sx={{
-                ...(stacked
-                    ? {
-                          flexDirection: 'column',
-                          alignItems: 'stretch',
-                          justifyContent: 'center',
-                          gap: parts.stackedGapUnits,
-                          height: parts.stackedCounter,
-                          px: parts.stackedPadUnits,
-                      }
-                    : {
-                          justifyContent: 'flex-start',
-                          gap: parts.counterGapUnits,
-                          height: parts.counter,
-                          px: parts.counterPadUnits,
-                      }),
-                width: '100%',
-                borderRadius: `${parts.counterRadius}px`,
-                boxSizing: 'border-box',
-                border: 1,
-                // The translucent Haarlinie lies over the card beneath, not over the part's own surface.
-                backgroundClip: 'padding-box',
-                borderColor: pressed ? 'transparent' : neutral.hairline,
-                bgcolor: pressed ? accent.surface : neutral.raised.first.surface,
-                color: 'inherit',
-                font: 'inherit',
-                textAlign: 'start',
-                transition: reducedMotion ? 'none' : 'background-color 150ms',
-                ...(onPress
-                    ? { '&:hover': { bgcolor: pressed ? accent.surface : neutral.raised.first.hover } }
-                    : { cursor: 'default' }),
-                '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
-            }}
-        >
-            <Icon
-                aria-hidden
-                sx={{ flex: 'none', fontSize: parts.counterIcon, color: label }}
-            />
-            <Box sx={{ minWidth: 0 }}>
-                <Box
-                    title={short ? undefined : counter.label}
-                    sx={{ display: 'flex', gap: '0.35em', fontSize: parts.counterLabel, color: label }}
-                >
-                    <Box
-                        component="span"
-                        data-house-counter-label=""
-                        sx={ONE_LINE}
-                    >
-                        {short ? counter.name : counter.label}
-                    </Box>
-                    {short && counter.unsure ? <b data-house-counter-unsure="">?</b> : null}
-                </Box>
-                <Box
-                    data-house-counter-value=""
-                    title={short ? undefined : counter.value}
-                    sx={{ ...ONE_LINE, fontSize: parts.counterValue, fontWeight: 600, color: werttext }}
-                >
-                    {short ? counter.short : counter.value}
-                </Box>
-            </Box>
-        </ButtonBase>
-    );
-}
-
-/**
  * The content of the widget „Haus“.
  *
  * @returns The content (empty before the first measurement).
@@ -463,7 +356,8 @@ export default function HouseOverviewContent(): ReactElement {
                                                 >
                                                     <Counter
                                                         counter={counter}
-                                                        parts={parts}
+                                                        Icon={COUNTER_ICONS[kind]}
+                                                        sizes={parts}
                                                         layout={layout}
                                                         pressed={pressed}
                                                         onPress={

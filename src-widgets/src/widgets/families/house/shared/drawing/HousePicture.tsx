@@ -22,21 +22,19 @@
  *
  * A report redraws only the room it is about: every room, the garden and the walls are drawn for themselves.
  */
-import { Box } from '@mui/material';
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, type ReactElement, type ReactNode } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
 import { BUILDINGS, type Building as BuildingForm, type DeviceList } from '../deviceList';
-import type { Deed } from '../houseActions';
-import { useHouseOperation, type HouseAction } from '../HouseOperation';
+import { useHouseOperation } from '../HouseOperation';
 import type { HouseSituation } from '../houseSituation';
-import { deedText } from '../operationTexts';
 import { doorSituation, roomSituations } from '../roomSituations';
 import { outsideText } from '../outsideTexts';
 import { doorText, roomText } from '../roomTexts';
 import Balcony from './Balcony';
 import { BeforeWindows, Building } from './Building';
+import DrawingStage, { unitOf, units } from './DrawingStage';
 import FrontDoor, { Entrance } from './FrontDoor';
 import GarageGate from './GarageGate';
 import { Garden } from './Garden';
@@ -62,7 +60,7 @@ import {
     type Spill,
 } from './places';
 import RoomWindow from './RoomWindow';
-import TapTarget, { TAP_FOCUS_SX, type Tap } from './TapTarget';
+import TapTarget, { tapOf, tappable, type Tappable } from './TapTarget';
 import Terrace from './Terrace';
 
 /** What stands out in the picture. */
@@ -78,12 +76,6 @@ export const LABEL_COLORS = {
     marked: { background: '#ffffff', color: '#14181e' },
     alarm: { background: '#b3261e', color: '#ffffff' },
 } as const;
-
-/** The least size of a text (px). */
-const LEAST_TEXT = 11;
-
-/** The size of a name in units of the drawing. */
-const LABEL_TEXT = 17;
 
 /** What a name may take where it stands alone. */
 const ALONE = 260;
@@ -114,12 +106,6 @@ const SMALL_PLANS = Object.fromEntries(
     }),
 ) as unknown as Readonly<Record<BuildingForm, BuildingPlan>>;
 
-/** A measure of the drawing on the page; the stage names its unit. */
-const units = (count: number): string => `calc(var(--house-unit) * ${count})`;
-
-/** The unit at which a part of the drawing just fits the box around the stage. */
-const unitOf = ({ width, height }: Rect): string => `calc(min(100cqw, 100cqh * ${width / height}) / ${width})`;
-
 /** Holds while a part of the drawing is drawn at a smaller unit than the names need, less an amount of px. */
 const tooSmallFor = ({ width, height }: Rect, less = 0): string =>
     `@container (max-width: ${width * LEAST_UNIT_WITH_NAMES - less}px) or (max-height: ${height * LEAST_UNIT_WITH_NAMES - less}px)`;
@@ -145,45 +131,8 @@ const houseAloneSx = ({ view, house }: BuildingPlan): object =>
           }
         : {};
 
-/**
- * The stage: the view of a Bauform as large as it fits. Its unit comes from the box around it by container units, so
- * no size is measured.
- */
-const stageSx = (plan: BuildingPlan): object => ({
-    '--house-unit': unitOf(plan.view),
-    position: 'absolute',
-    bottom: 0,
-    left: '50%',
-    width: units(plan.view.width),
-    height: units(plan.view.height),
-    transform: 'translateX(-50%)',
-    '& > svg': {
-        position: 'absolute',
-        left: 0,
-        top: 0,
-        width: '100%',
-        height: '100%',
-        overflow: 'visible',
-        pointerEvents: 'auto',
-    },
-    '& .house-label': {
-        position: 'absolute',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.35em',
-        boxSizing: 'border-box',
-        transform: 'translateX(-50%)',
-        px: '0.6em',
-        borderRadius: 999,
-        fontSize: `max(${LEAST_TEXT}px, ${units(LABEL_TEXT)})`,
-        fontWeight: 500,
-        lineHeight: 1.5,
-        whiteSpace: 'nowrap',
-        pointerEvents: 'none',
-        '&[data-house-tap]': { pointerEvents: 'auto', cursor: 'pointer' },
-        '& > span': { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' },
-    },
-    ...TAP_FOCUS_SX,
+/** What is different where the box is small: the house alone, its names gone. */
+const smallSx = (plan: BuildingPlan): object => ({
     ...houseAloneSx(plan),
     [tooSmallFor(plan.house ?? plan.view)]: {
         '& [data-house-label="quiet"]': { display: 'none' },
@@ -191,29 +140,6 @@ const stageSx = (plan: BuildingPlan): object => ({
         '& [data-house-narrow]': { pointerEvents: 'none' },
     },
 });
-
-/** Props of {@link Stage}. */
-interface StageProps {
-    readonly plan: BuildingPlan;
-    /** Whether what stands on it is of now. */
-    readonly current: boolean;
-    readonly children: ReactNode;
-}
-
-/** The stage in the element around it. Nothing but what stands on it takes a tap. */
-const Stage = ({ plan, current, children }: StageProps): ReactElement => (
-    <Box
-        sx={{
-            position: 'absolute',
-            inset: 0,
-            containerType: 'size',
-            pointerEvents: 'none',
-            filter: current ? 'none' : 'grayscale(0.9)',
-        }}
-    >
-        <Box sx={stageSx(plan)}>{children}</Box>
-    </Box>
-);
 
 /** The picture as it is read aloud before its parts: what it is and the weather it shows. */
 function pictureText(outside: Outside, small: boolean): string {
@@ -243,33 +169,8 @@ function Scene({
     );
 }
 
-/** What a part of the picture does when it is tapped, as simple values: a part is drawn anew only when they change. */
-interface Tappable {
-    /** What a tap does; in a preview `choose` a room or `take` a free place, none where there is nothing to do. */
-    readonly does?: Deed | 'choose' | 'take';
-    /** Whether it does nothing for the moment. */
-    readonly held?: boolean;
-}
-
-const tappable = (action: HouseAction | undefined): Tappable =>
-    action ? { does: action.does, held: !!action.held } : {};
-
 /** What a free place does while a room is given one. */
 const TAKING: Tappable = { does: 'take' };
-
-/** The tap of a part. */
-const tapOf = ({ does, held = false }: Tappable, onTap: () => void, hint?: string): Tap | undefined =>
-    does && {
-        hint: held
-            ? undefined
-            : does === 'take'
-              ? hint
-              : does === 'choose'
-                ? translate('house_tipp_raum_bearbeiten')
-                : deedText(does),
-        held,
-        onTap,
-    };
 
 /** Props of {@link Label}. */
 interface LabelProps {
@@ -569,8 +470,9 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
             alwaysNight={small}
             front={
                 small ? null : (
-                    <Stage
-                        plan={plan}
+                    <DrawingStage
+                        view={plan.view}
+                        sx={smallSx(plan)}
                         current={current}
                     >
                         {rooms.map(({ place, room, tap, state, free }) => {
@@ -617,12 +519,13 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
                                 onTap={doorTap.does && !doorTap.held ? tapDoor : undefined}
                             />
                         ) : null}
-                    </Stage>
+                    </DrawingStage>
                 )
             }
         >
-            <Stage
-                plan={plan}
+            <DrawingStage
+                view={plan.view}
+                sx={smallSx(plan)}
                 current={current}
             >
                 <Scene
@@ -679,7 +582,7 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
                         <BeforeWindows form={building} />
                     </g>
                 </Scene>
-            </Stage>
+            </DrawingStage>
         </Outdoors>
     );
 }

@@ -20,8 +20,16 @@ import { BUILDING_PLANS } from './places';
 /** The edge of the land, far outside every picture. */
 const EDGE = 2000;
 
-/** A chain of hills. */
-function hills(y: number, height: number, length: number, uneven: number): string {
+/**
+ * A chain of hills.
+ *
+ * @param y - How high it lies.
+ * @param height - How high a hill is.
+ * @param length - How long it is.
+ * @param uneven - How much higher every third one is, in shares.
+ * @returns The path of the land it bounds.
+ */
+export function hills(y: number, height: number, length: number, uneven: number): string {
     let line = `M${-EDGE} ${y}`;
     for (let x = -EDGE, index = 0; x < EDGE; x += length, index++) {
         const up = index % 2 ? 1 : -1;
@@ -121,8 +129,16 @@ const BLOSSOMS = [
     .map(([x, y], index) => spot(x, y, index % 3 ? 5 : 7))
     .join('');
 
-/** A tree in leaf, in blossom or bare. */
-function Tree({ x, y, h }: { x: number; y: number; h: number }): ReactElement {
+/**
+ * A tree in leaf, in blossom or bare.
+ *
+ * @param props - Component props.
+ * @param props.x - Its foot.
+ * @param props.y - Its foot.
+ * @param props.h - Its height.
+ * @returns The tree.
+ */
+export function Tree({ x, y, h }: { x: number; y: number; h: number }): ReactElement {
     const { season, snow } = useDrawnOutside();
     return (
         <g transform={`translate(${x} ${y}) scale(${h / 330})`}>

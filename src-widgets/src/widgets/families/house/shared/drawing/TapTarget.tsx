@@ -11,6 +11,10 @@
  */
 import type { KeyboardEvent, ReactElement, ReactNode } from 'react';
 
+import { translate } from '@/core/util/translate';
+import type { Deed } from '../houseActions';
+import type { HouseAction } from '../HouseOperation';
+import { deedText } from '../operationTexts';
 import type { Rect } from './places';
 
 /** How the focus shows on a part, for the element around the drawing. Dark on light: it stands out from every colour. */
@@ -31,6 +35,46 @@ export interface Tap {
     readonly held: boolean;
     readonly onTap: () => void;
 }
+
+/** What a part of the picture does when it is tapped, as simple values: a part is drawn anew only when they change. */
+export interface Tappable {
+    /** What a tap does; in a preview `choose` a room or `take` a free place, none where there is nothing to do. */
+    readonly does?: Deed | 'choose' | 'take';
+    /** Whether it does nothing for the moment. */
+    readonly held?: boolean;
+}
+
+/**
+ * What a tap does, from what can be operated there.
+ *
+ * @param action - The action; none where there is nothing to do.
+ * @returns It as simple values.
+ */
+export const tappable = (action: HouseAction | undefined): Tappable =>
+    action ? { does: action.does, held: !!action.held } : {};
+
+/**
+ * The tap of a part.
+ *
+ * @param part - What the part does.
+ * @param part.does - What a tap does.
+ * @param part.held - Whether it does nothing for the moment.
+ * @param onTap - Does it.
+ * @param hint - What taking a free place does, in words.
+ * @returns The tap; none where there is nothing to do.
+ */
+export const tapOf = ({ does, held = false }: Tappable, onTap: () => void, hint?: string): Tap | undefined =>
+    does && {
+        hint: held
+            ? undefined
+            : does === 'take'
+              ? hint
+              : does === 'choose'
+                ? translate('house_tipp_raum_bearbeiten')
+                : deedText(does),
+        held,
+        onTap,
+    };
 
 /** Props of {@link TapTarget}. */
 export interface TapTargetProps {
