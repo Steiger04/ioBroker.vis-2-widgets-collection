@@ -5,7 +5,8 @@
  * @module widgets/families/house/shared/houseActions
  * @remarks
  * An action takes only devices that can be brought into the state (`deviceCommands`) and are not known to be in it
- * already. A lamp that „stays on“ belongs to none. One lamp on is enough for a room to go out as a whole, else it goes
+ * already. „Alles aus“ also stands for those that have not answered yet: each is looked at when its turn comes, and one
+ * that could not be told by then is named, never passed over. A lamp that „stays on“ belongs to none. One lamp on is enough for a room to go out as a whole, else it goes
  * on. The front door is locked as long as one of its locks has not reported that it is; unlocked only when all have,
  * the list allows it and the user says yes when asked.
  *
@@ -121,15 +122,17 @@ export const doorPlan = (house: OperatedHouse): ActionPlan | undefined => {
  * @param house - The house.
  * @param house.situation - Its Lage.
  * @param scope - How far it goes.
- * @returns The plan; `undefined` when there is nothing it could do.
+ * @returns The plan; `undefined` when there is nothing it could do, as far as the devices have answered.
  */
 export function offPlan({ situation }: OperatedHouse, scope: OffScope): ActionPlan | undefined {
     const { devices } = situation;
-    const whole = plan('off', [
-        ...targetsFor(lampsOf(devices), 'off', situation),
-        ...(scope === 'house' ? targetsFor(locksOf(devices), 'locked', situation) : []),
-    ]);
-    return whole && { ...whole, undoable: true };
+    const meant = [
+        ...lampsOf(devices).map(device => ({ device, to: 'off' as const })),
+        ...(scope === 'house' ? locksOf(devices).map(device => ({ device, to: 'locked' as const })) : []),
+    ];
+    const targets = meant.filter(({ device, to }) => device.pending || targetsFor([device], to, situation).length);
+    const isKnown = targets.some(({ device }) => !device.pending);
+    return isKnown ? { does: 'off', targets, undoable: true } : undefined;
 }
 
 /**

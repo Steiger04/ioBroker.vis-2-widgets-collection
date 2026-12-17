@@ -49,7 +49,9 @@ function tapTexts(plan: ActionPlan | undefined): { readonly aloud: string; reado
     if (!plan) {
         return undefined;
     }
-    const has = (kind: string): boolean => plan.targets.some(({ device }) => device.device.kind === kind);
+    // Nobody knows yet what becomes of one that has not answered.
+    const has = (kind: string): boolean =>
+        plan.targets.some(({ device }) => device.device.kind === kind && !device.pending);
     const what = !has('lock') ? '_licht' : !has('light') ? '_tuer' : '';
     return { aloud: translate(`house_nacht_tut${what}`), line: translate(`house_nacht_tipp${what}`) };
 }

@@ -15,6 +15,8 @@
  * - **Did as told** is what the device itself reports after the write, in {@link REACTION_MS}; a refused write or
  *   silence is named (`silent`) until the device does report it or the user operates something else. What a report
  *   counts for is the Lage's to say (`houseSituation`): the answer of ioBroker to the write is none.
+ * - **Nobody is passed over:** a device that was to be told and can not be at its turn, for one because it has not
+ *   answered yet, is named as well.
  * - **Smoke** ends a sequence at once: what is still on stays on, what is not locked stays so.
  * - **A tap counts once:** while a sequence runs, for a device that has not answered yet, and for the second tap of a
  *   double one ({@link REPEAT_MS}) nothing is written.
@@ -355,6 +357,12 @@ export function createHouseOperator(write: DeviceWrite, onState: (state: Operato
             if (did) {
                 answered.push({ id, did });
                 await Promise.race([did, pause(PACE_MS)]);
+            } else if (isOpen && allowed) {
+                // It was to be told, and by now there is nothing that could be written: it has not answered, or can
+                // not be operated any more.
+                silent.set(id, to);
+                answered.push({ id, did: Promise.resolve(false) });
+                publish();
             }
         }
         running = false;

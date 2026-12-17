@@ -226,6 +226,17 @@ describe('the moon', () => {
         expect(line()).toBe(said);
     });
 
+    it('promises nothing about a front door that has not answered yet', async () => {
+        const { moon, line } = await show({
+            values: BURNING,
+            before: server => server.silence('demo.0.lock'),
+        });
+        await pass(200);
+
+        expect(labelOf(moon())).toMatch(/\. Turn off the lights$/);
+        expect(line()).toBe('Tap the moon: lights off');
+    });
+
     it('turns off the lamps one after the other and then locks the front door', async () => {
         const { moon, tap, written, word, line, lit, text } = await show({
             values: ALL_OPEN,

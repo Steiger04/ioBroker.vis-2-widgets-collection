@@ -451,6 +451,31 @@ describe('„Alles aus“', () => {
         expect(written()).toEqual(['lantern false', 'lock LOCKED']);
     });
 
+    it('names a device that has not answered by its turn, instead of passing it over', async () => {
+        const { now, tap, written } = await operate({
+            values: ON,
+            before: one => {
+                one.silence('demo.0.reading');
+                one.silence('demo.0.lock');
+            },
+        });
+        // What has answered is shown without waiting for the others.
+        await pass(200);
+        await tap(now().off('house'));
+        await pass(1_000);
+
+        expect(written()).toEqual(['lantern false', 'porchlamp OFF']);
+        expect(now().silent.map(({ device }) => device.id)).toEqual(['reading', 'lock']);
+        expect(said()).toBe('2 lights: off. No response: Reading lamp (Library), Lock (Porch)');
+    });
+
+    it('does not start on devices alone that have not answered', async () => {
+        const { now } = await operate({ before: server => server.silence('demo.0.reading') });
+        await pass(200);
+
+        expect(now().off('house')).toBeUndefined();
+    });
+
     it.each<[string, (server: HouseServer) => void]>([
         ['does not react', server => server.mute('demo.0.reading')],
         ['is refused', server => server.refuseWritesOf('demo.0.reading')],
