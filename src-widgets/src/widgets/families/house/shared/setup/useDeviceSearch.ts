@@ -8,23 +8,39 @@
  */
 import { useMemo, useRef, useState } from 'react';
 
+import { translate } from '@/core/util/translate';
 import type { DeviceList } from '../deviceList';
+import { KIND_LOOKS } from '../kindLooks';
 import {
     findsView,
     firstChoice,
+    inListOrder,
+    isGarden,
     type DeviceFind,
     type FindsChoice,
     type FindsView,
     type SearchResult,
 } from './deviceFinds';
 import { newId } from './houseDraft';
-import { readSearchObjects, type SearchConnection } from './searchObjects';
+import { readNames, readSearchObjects, type SearchConnection } from './searchObjects';
 
 /** How far a search is. */
 type Search =
     | { readonly kind: 'searching' }
     | { readonly kind: 'failed' }
     | { readonly kind: 'done'; readonly result: SearchResult; readonly ids: ReadonlyMap<DeviceFind, string> };
+
+/** The finds with the names that stand in values, and by their Geräteart where ioBroker has none for them. */
+async function named(result: SearchResult, connection: SearchConnection): Promise<SearchResult> {
+    const at = (find: DeviceFind): string | undefined => (isGarden(find) ? find.nameAt : undefined);
+    const names = await readNames(
+        connection,
+        result.finds.flatMap(find => at(find) ?? []),
+    );
+    const nameOf = (find: DeviceFind): string =>
+        names.get(at(find) ?? '') ?? (find.name || translate(KIND_LOOKS[find.kind].label));
+    return { ...result, finds: result.finds.map(find => ({ ...find, name: nameOf(find) })).sort(inListOrder) };
+}
 
 /** The search of the window. */
 export interface DeviceSearch {
@@ -77,7 +93,7 @@ export function useDeviceSearch(connection: SearchConnection, list: DeviceList):
                 import('./deviceSearch'),
                 readSearchObjects(connection),
             ]);
-            const found = searchDevices(objects);
+            const found = await named(searchDevices(objects), connection);
             outcome = { kind: 'done', result: found, ids: new Map(found.finds.map(find => [find, newId()])) };
         } catch {
             outcome = { kind: 'failed' };
