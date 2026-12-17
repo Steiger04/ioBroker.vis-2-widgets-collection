@@ -34,11 +34,11 @@ The sky behind the lanes follows the sun. Without a location in the system setti
 
 ## Size stages
 
-| Stage  | Content                                                                                     |
-| ------ | ------------------------------------------------------------------------------------------- |
-| Full   | head with the moment, play button and lanes, with the names beside them where there is room |
-| Simple | name and time over the lanes, without names and play button                                 |
-| Tile   | below about 280 × 210 px: how many rooms have light on now; a tap opens the whole widget    |
+| Stage  | Content                                                                                                                                               |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full   | head with the moment, play button and lanes, with the names beside them where there is room                                                           |
+| Simple | name and time over the lanes, without names and play button. If not all lanes fit, the front door stays and the others are named below as "Not shown" |
+| Tile   | below about 280 × 210 px: how many rooms have light on now; a tap opens the whole widget                                                              |
 
 What tile and mini dialog have in common is described under [Size and mini dialog](En-House-Setup.md#size-and-mini-dialog).
 

@@ -17,11 +17,11 @@ No substitute for smoke detectors or an alarm, see [What you need to know](En-Ho
 
 ## Display
 
-| Word           | Meaning                                                                                                     |
-| -------------- | ----------------------------------------------------------------------------------------------------------- |
-| **You can go** | Every device of the list has reported, and everything is closed, off and locked                             |
-| **One moment** | Something is open, on or not locked, or a device is not readable. The lines below name it                   |
-| **Get out**    | A smoke detector reports smoke. Below it are the room and "Call 112 once you are outside." with your number |
+| Word           | Meaning                                                                                                                     |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **You can go** | Every device of the list has reported, and everything is closed, off and locked. The line below names lamps with "Stays on" |
+| **One moment** | Something is open, on or not locked, or a device is not readable or has confirmed nothing. The lines below name it          |
+| **Get out**    | A smoke detector reports smoke. Below it are the room and "Call 112 once you are outside." with your number                 |
 
 Without a lock in the device list the widget speaks of windows and light only. It then says nothing about whether the door is locked.
 
@@ -33,7 +33,9 @@ One button always shows the next step:
 2. **Lock** as soon as the light is off.
 3. **Unlock** only if it is allowed under "Set up house", and always after the question "Unlock the front door?".
 
-When the button changes, it takes no tap for half a second. A double tap on "Turn off lights" therefore does not lock the door as well. When there is smoke, it switches nothing off and does not lock: the way out stays lit and open.
+When the button changes, it takes no tap for half a second. A double tap on "Turn off lights" therefore does not lock the door as well. If "Not operated yet" with the name of the lock stands below the word, there is no button to lock: check the lock at the door and confirm it under [Set up house](En-House-Setup.md#lock).
+
+When there is smoke, the button switches nothing off and does not lock: the way out stays lit and open.
 
 ## Size stages
 
@@ -59,7 +61,7 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 ## Known limits
 
 - **Unlocking is no access protection:** whoever reaches the tablet can unlock the door with the permission, see [What you need to know](En-House-Setup.md#what-you-need-to-know).
-- **Swapped values of the lock** are not recognised by the widget. Check it at the door once, see [Lock](En-House-Setup.md#lock).
+- **Swapped values of the lock** are not recognised by the widget. That is why it operates a lock only if its data point names the meaning of its values or you have checked them at the door, see [Lock](En-House-Setup.md#lock).
 - **Windows** can only be named by the widget, not closed.
 
 ## Related pages

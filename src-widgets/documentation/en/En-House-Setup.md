@@ -26,7 +26,7 @@ This page describes the window and everything that is the same for all house wid
 
 - **No substitute for an alarm.** The widgets show what your devices report to ioBroker. They replace neither smoke detectors nor an alarm system: they trigger nothing, call nobody and stay silent while no screen is on.
 - **Unlocking is no access protection.** The permission in the window only decides whether the house widgets show a button for it. Whoever may write the data point of the lock in ioBroker can unlock it anyway.
-- **Check the lock at the door.** If its values are swapped, "Lock" unlocks, see [Lock](#lock).
+- **Check the lock at the door.** If its values are swapped, "Lock" unlocks. That is why the house widgets operate some locks only once you have confirmed the check, see [Lock](#lock).
 
 ## Quick start
 
@@ -112,9 +112,25 @@ All three are optional. The widgets never ask a weather service themselves, they
 
 ## Lock
 
-- **Swapped values:** a lock with `true` and `false` does not always say which value means locked. The window suggests an assignment and cannot tell whether your lock means it the other way round. Lock the door, look whether the window says "Locked", and turn the assignment around if it does not. If it stays wrong, "Lock" unlocks the door.
+- **Swapped values:** a lock with `true` and `false` does not always say which value means locked. The window cannot tell whether your lock means it the other way round. Lock the door, look whether the window says "Locked", and turn the assignment around if it does not. If it stays wrong, "Lock" unlocks the door.
+- **Checked at the door:** if the data point does not name itself which value means locked, or your assignment differs from it, the house widgets only show the lock. They call it "Not operated yet". Turn on **"Checked at the door: what it reports is right"** in the window once you have checked it; from then on they operate it. If you change the data point or the assignment, you check again.
 - **Only confirmed values count:** a lock counts as locked only once it has reported so itself (`ack: true` at the data point). A command alone is not enough. **A lock that never confirms counts as not readable**, even if its data point holds a value. This also applies to your own data points under `0_userdata.0`: your script has to write the state with `ack: true`.
 - **Unlocking** is only available with the permission in the window and always asks first. Undo never unlocks.
+
+### Data point for commands
+
+Some locks report at one data point and take their commands at another. For these the lock has the field **Data point for commands**. An invented example:
+
+| Field                   | Data point                 | Values                                                  |
+| ----------------------- | -------------------------- | ------------------------------------------------------- |
+| Data point              | `demo.0.frontdoor.state`   | `0` = locked, `1` = unlocked                            |
+| Data point for commands | `demo.0.frontdoor.command` | `0` = lock, `1` = unlock, `2` opens the door altogether |
+
+- Without this field commands go to the data point that reports the lock. That is enough for most locks.
+- With it the widgets write there only. Whether the door is locked is still told by the report alone.
+- **The house widgets never open the latch.** A value whose label suggests that (`2` in the example) is not offered.
+- If the data point does not name the meaning of its values, you assign them, check them at the door and turn on **"Checked at the door: the commands are right"**.
+- The search suggests the data point for commands if it finds one at the same device and the report itself cannot be written.
 
 ## Not readable
 
@@ -125,11 +141,13 @@ The house widgets say "All closed", "You can go", "All quiet" or "Sleep well" on
 - it is a lock and has never confirmed,
 - ioBroker does not deliver its value within 12 seconds.
 
+**Not confirmed** is said of a lamp that counts as off only because somebody told it so: its data point holds a command without a confirmation (`ack: false`). Then, too, the widgets do not say that everything is off. **Incomplete** is shown when entries of the list are missing; what is missing may be open.
+
 The widgets name such devices instead of staying silent. What they cannot recognise is a device that only shows its last value, such as a smoke detector with an empty battery: its data point looks healthy.
 
 ## Operating
 
-- **All off** switches off the lamps one after the other and then locks the front door. Lamps with "Stays on" stay on, and nobody can close the windows. When there is smoke, the widgets do none of this.
+- **All off** switches off the lamps one after the other and then locks the front door. Lamps with "Stays on" stay on; the widgets then say "1 light stays on" instead of "everything off". Nobody can close the windows. When there is smoke, the widgets do none of this.
 - **Undo** brings the lamps back as long as nothing else has changed about them. The door stays locked.
 - **A room** is one switch: if one of its lamps is on, all go off, otherwise all go on. A dimmer goes to the brightness the widget saw last, otherwise to its maximum.
 - **No response:** if a lamp does not report the new state after 5 seconds or a lock after 20 seconds, it says "No response" with its name. The widgets do not try again on their own.
@@ -163,7 +181,7 @@ The AI assistant of vis-2 inserts house widgets, but does not set up the house: 
 
 - **Light trace** is not in the preview of the window; it reads the recording of the saved list.
 - **A battery or a lost radio link** is only visible if the data point of the device shows it, see [Not readable](#not-readable). For messages of the devices themselves there are the [Service Messages](En-Heating-Service-Messages-Widget.md).
-- **Light never confirmed:** if a lamp has never confirmed its state, the value in the data point counts. This does not apply to the lock.
+- **Lamps whose adapter never confirms:** if an adapter writes no value with `ack: true` after switching off, the lamp stays "not confirmed". The house then never says "All quiet", "You can go" or "Sleep well". A data point the device itself reports helps. This does not apply to data points under `0_userdata` and `javascript`: there, what they hold counts.
 
 ## Related pages
 

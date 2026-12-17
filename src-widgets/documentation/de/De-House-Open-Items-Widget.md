@@ -24,6 +24,7 @@ Die Reihenfolge ist fest:
 3. die Haustür, wenn sie nicht abgeschlossen ist
 4. Lampen, die an sind
 5. Geräte, die nichts Lesbares melden
+6. Lampen, die nur auf einen Befehl hin als aus gelten: „Nicht bestätigt“
 
 - **Seit wann:** die Zeit der letzten Änderung am Datenpunkt. Bei einem Dimmer zählt auch das Verstellen der Helligkeit, die Lampe kann also länger an sein.
 - **Ruhe** steht nur da, wenn jedes Gerät etwas Lesbares gemeldet hat. Ist die Liste aus einem anderen Grund leer, sagt das Widget, aus welchem.

@@ -17,7 +17,7 @@ No substitute for smoke detectors or an alarm, see [What you need to know](En-Ho
 
 ## Display
 
-- **Head:** the name and a line with what is open. It says "Everything closed, everything off" only if every device has reported something readable.
+- **Head:** the name and a line with what is open. It says "Everything closed, everything off" only if every device has reported something readable. If a lamp with "Stays on" is on, it says "Everything closed, 1 light stays on".
 - **Drawing:** house, bungalow or flat, as chosen under [Set up house](En-House-Setup.md#building). A room that reports nothing readable is drawn as unknown and never as dark.
 - **Counters:** windows, doors and light. A tap on a counter makes the rooms it speaks of stand out; a second tap takes it back.
 - **Smoke:** if a smoke detector reports smoke, this comes before everything else, with the room and the emergency number.
@@ -25,7 +25,7 @@ No substitute for smoke detectors or an alarm, see [What you need to know](En-Ho
 
 ## Operating
 
-- **Room:** a tap switches its light, see [Operating](En-House-Setup.md#operating).
+- **Room:** a tap switches its light, see [Operating](En-House-Setup.md#operating). If the picture is so small that the names are missing, the narrow room beside the front door takes no tap, so that none hits the lock.
 - **Front door:** a tap locks it. If it is locked and unlocking is allowed, the widget asks "Unlock the front door?".
 - **All off:** switches off the lamps one after the other and locks the door. The button then offers **Undo**; it brings back the lamps, not the door.
 

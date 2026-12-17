@@ -26,7 +26,7 @@ Diese Seite beschreibt das Fenster und alles, was für alle Haus-Widgets gleich 
 
 - **Kein Ersatz für einen Alarm.** Die Widgets zeigen, was deine Geräte an ioBroker melden. Sie ersetzen weder Rauchmelder noch Alarmanlage: Sie lösen nichts aus, rufen niemanden und schweigen, wenn kein Bildschirm an ist.
 - **Aufschließen ist kein Zugriffsschutz.** Die Erlaubnis im Fenster entscheidet nur, ob die Haus-Widgets einen Knopf dafür zeigen. Wer den Datenpunkt des Schlosses in ioBroker schreiben darf, kann ohnehin aufschließen.
-- **Prüf das Schloss an der Tür.** Sind seine Werte vertauscht, schließt „Abschließen“ auf, siehe [Schloss](#schloss).
+- **Prüf das Schloss an der Tür.** Sind seine Werte vertauscht, schließt „Abschließen“ auf. Deshalb bedienen die Haus-Widgets manche Schlösser erst, wenn du die Prüfung bestätigt hast, siehe [Schloss](#schloss).
 
 ## Schnellstart
 
@@ -112,9 +112,25 @@ Alle drei sind freiwillig. Die Widgets fragen nie selbst einen Wetterdienst, sie
 
 ## Schloss
 
-- **Vertauschte Werte:** Ein Schloss mit `true` und `false` sagt nicht immer, welcher Wert abgeschlossen heißt. Das Fenster schlägt eine Zuordnung vor und kann nicht erkennen, ob dein Schloss es umgekehrt meint. Schließ die Tür ab, sieh nach, ob im Fenster „Abgeschlossen“ steht, und dreh die Zuordnung sonst um. Bleibt sie falsch, schließt „Abschließen“ die Tür auf.
+- **Vertauschte Werte:** Ein Schloss mit `true` und `false` sagt nicht immer, welcher Wert abgeschlossen heißt. Das Fenster kann nicht erkennen, ob dein Schloss es umgekehrt meint. Schließ die Tür ab, sieh nach, ob im Fenster „Abgeschlossen“ steht, und dreh die Zuordnung sonst um. Bleibt sie falsch, schließt „Abschließen“ die Tür auf.
+- **An der Tür geprüft:** Nennt der Datenpunkt nicht selbst, welcher Wert abgeschlossen heißt, oder weicht deine Zuordnung davon ab, zeigen die Haus-Widgets das Schloss nur an. Sie nennen es „Noch nicht bedienbar“. Schalte im Fenster **„An der Tür geprüft: Die Meldung stimmt“** ein, wenn du es geprüft hast; ab dann bedienen sie es. Änderst du Datenpunkt oder Zuordnung, prüfst du neu.
 - **Nur bestätigte Werte zählen:** Ein Schloss gilt erst als abgeschlossen, wenn es das selbst gemeldet hat (`ack: true` am Datenpunkt). Ein Befehl allein genügt nicht. **Ein Schloss, das nie bestätigt, gilt als nicht lesbar**, auch wenn sein Datenpunkt einen Wert hat. Das gilt auch für eigene Datenpunkte unter `0_userdata.0`: Dein Skript muss den Zustand mit `ack: true` schreiben.
 - **Aufschließen** gibt es nur mit der Erlaubnis im Fenster und immer erst nach Rückfrage. Rückgängig schließt nie auf.
+
+### Datenpunkt für Befehle
+
+Manche Schlösser melden an einem Datenpunkt und nehmen ihre Befehle an einem anderen an. Dafür gibt es beim Schloss das Feld **Datenpunkt für Befehle**. Ein erfundenes Beispiel:
+
+| Feld                   | Datenpunkt                | Werte                                                          |
+| ---------------------- | ------------------------- | -------------------------------------------------------------- |
+| Datenpunkt             | `demo.0.haustuer.zustand` | `0` = abgeschlossen, `1` = aufgeschlossen                      |
+| Datenpunkt für Befehle | `demo.0.haustuer.befehl`  | `0` = Abschließen, `1` = Aufschließen, `2` öffnet die Tür ganz |
+
+- Ohne dieses Feld gehen Befehle an den Datenpunkt, der das Schloss meldet. Das genügt den meisten Schlössern.
+- Ist es ausgefüllt, schreiben die Widgets nur dorthin. Ob abgeschlossen ist, sagt weiter allein die Meldung.
+- **Die Falle öffnen die Haus-Widgets nie.** Ein Wert, dessen Bezeichnung das nahelegt (im Beispiel `2`), steht nicht zur Wahl.
+- Nennt der Datenpunkt die Bedeutung seiner Werte nicht, ordnest du sie zu, prüfst sie an der Tür und schaltest **„An der Tür geprüft: Die Befehle stimmen“** ein.
+- Die Suche schlägt den Datenpunkt für Befehle vor, wenn sie ihn am selben Gerät findet und die Meldung selbst nicht beschreibbar ist.
 
 ## Nicht lesbar
 
@@ -125,11 +141,13 @@ Die Haus-Widgets sagen „Alles zu“, „Geh ruhig“, „Ruhe“ oder „Schla
 - das ein Schloss ist und noch nie bestätigt hat,
 - dessen Wert ioBroker nicht binnen 12 Sekunden liefert.
 
+**Nicht bestätigt** heißt eine Lampe, die nur deshalb als aus gilt, weil es ihr jemand gesagt hat: Ihr Datenpunkt trägt einen Befehl ohne Bestätigung (`ack: false`). Auch dann sagen die Widgets nicht, dass alles aus ist. **Unvollständig** steht da, wenn der Liste Einträge fehlen; was fehlt, kann offen sein.
+
 Die Widgets nennen solche Geräte, statt zu schweigen. Nicht erkennen können sie ein Gerät, das nur noch seinen letzten Wert zeigt, etwa einen Rauchmelder mit leerer Batterie: Sein Datenpunkt sieht gesund aus.
 
 ## Bedienen
 
-- **Alles aus** schaltet die Lampen nacheinander aus und schließt dann die Haustür ab. Lampen mit „Bleibt an“ bleiben an, Fenster kann niemand schließen. Bei Rauch schalten und schließen die Widgets nichts davon.
+- **Alles aus** schaltet die Lampen nacheinander aus und schließt dann die Haustür ab. Lampen mit „Bleibt an“ bleiben an; die Widgets sagen dann „1 Licht bleibt an“ statt „alles aus“. Fenster kann niemand schließen. Bei Rauch schalten und schließen die Widgets nichts davon.
 - **Rückgängig** bringt die Lampen zurück, solange sich an ihnen nichts anderes geändert hat. Die Tür bleibt abgeschlossen.
 - **Ein Raum** ist ein Schalter: Brennt eine seiner Lampen, gehen alle aus, sonst gehen alle an. Ein Dimmer geht auf die Helligkeit, die das Widget zuletzt gesehen hat, sonst auf sein Maximum.
 - **Keine Reaktion:** Meldet eine Lampe nach 5 Sekunden oder ein Schloss nach 20 Sekunden nicht den neuen Zustand, steht „Nicht reagiert“ mit seinem Namen da. Die Widgets versuchen es nicht von selbst noch einmal.
@@ -163,7 +181,7 @@ Der KI-Assistent von vis-2 legt Haus-Widgets an, richtet das Haus aber nicht ein
 
 - **Lichtspur** steht nicht in der Vorschau des Fensters; sie liest die Aufzeichnung der gespeicherten Liste.
 - **Eine Batterie oder ein Funkabriss** ist nur zu sehen, wenn der Datenpunkt des Geräts ihn zeigt, siehe [Nicht lesbar](#nicht-lesbar). Für Meldungen der Geräte selbst gibt es die [Servicemeldungen](De-Heating-Service-Messages-Widget.md).
-- **Licht nie bestätigt:** Hat eine Lampe ihren Zustand noch nie bestätigt, zählt der Wert, der im Datenpunkt steht. Für das Schloss gilt das nicht.
+- **Lampen, deren Adapter nie bestätigt:** Schreibt ein Adapter nach dem Ausschalten keinen Wert mit `ack: true`, bleibt die Lampe „nicht bestätigt“. Das Haus sagt dann nie „Ruhe“, „Geh ruhig“ oder „Schlaf gut“. Abhilfe schafft ein Datenpunkt, den das Gerät selbst meldet. Für Datenpunkte unter `0_userdata` und `javascript` gilt das nicht: Dort zählt, was darin steht.
 
 ## Verwandte Seiten
 

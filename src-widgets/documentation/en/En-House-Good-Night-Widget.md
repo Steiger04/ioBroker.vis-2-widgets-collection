@@ -23,12 +23,12 @@ The house always stands in the night here, even at noon. Without a location in t
 
 ## Display
 
-| Word            | Meaning                                                                |
-| --------------- | ---------------------------------------------------------------------- |
-| **Sleep well**  | Everything is closed, off and locked, and every device has reported so |
-| **Soon dark**   | There is still light that a tap switches off                           |
-| **Almost done** | The light is off, but a window is open or the front door is not locked |
-| **Not certain** | A device is not readable, or the connection is missing                 |
+| Word            | Meaning                                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **Sleep well**  | Everything is closed, off and locked, and every device has reported so                                                          |
+| **Soon dark**   | There is still light that a tap switches off                                                                                    |
+| **Almost done** | The light is off, but a window is open or the front door is not locked                                                          |
+| **Not certain** | A device is not readable or has confirmed nothing, or the connection is missing. This comes first, also while something is open |
 
 If a smoke detector reports smoke, the room and the emergency number take the place of the word.
 

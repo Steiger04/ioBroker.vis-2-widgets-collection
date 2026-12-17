@@ -24,6 +24,7 @@ The order is fixed:
 3. the front door, if it is not locked
 4. lamps that are on
 5. devices that report nothing readable
+6. lamps that count as off only because of a command: "Not confirmed"
 
 - **Since when:** the time of the last change of the data point. With a dimmer, changing the brightness counts too, so the lamp may have been on for longer.
 - **All quiet** only appears if every device has reported something readable. If the list is empty for another reason, the widget says which.

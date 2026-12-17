@@ -29,7 +29,7 @@ Bleibt die Bezeichnung leer, trägt das Widget den Namen des Raums. Für mehrere
 
 ## Bedienen
 
-Der Schalter schaltet alle Lampen des Raums: Brennt eine, gehen alle aus, sonst gehen alle an. Lampen mit „Bleibt an“ erhellen das Fenster, werden aber nicht geschaltet. Lässt sich keine Lampe schalten, zeigt der Schalter nur den Zustand und ist gesperrt. Wer nicht reagiert hat, steht unter dem Fenster.
+Der Schalter schaltet alle Lampen des Raums: Brennt eine, gehen alle aus, sonst gehen alle an. Lampen mit „Bleibt an“ erhellen das Fenster, werden aber nicht geschaltet: Brennen nur sie, steht ihr Name da, etwa „Aquarium an“, bei mehreren ihre Zahl, und der Schalter steht auf aus. Hat der Raum nur solche Lampen, gibt es keinen Schalter. Lässt sich keine Lampe schalten, zeigt der Schalter nur den Zustand und ist gesperrt. Wer nicht reagiert hat, steht unter dem Fenster.
 
 ## Größenstufen
 

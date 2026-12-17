@@ -34,11 +34,11 @@ Der Himmel hinter den Bahnen folgt dem Stand der Sonne. Ohne Standort in den Sys
 
 ## Größenstufen
 
-| Stufe   | Inhalt                                                                                             |
-| ------- | -------------------------------------------------------------------------------------------------- |
-| Voll    | Kopf mit dem Moment, Abspielen und Bahnen, bei genug Breite mit den Namen daneben                  |
-| Einfach | Bezeichnung und Uhrzeit über den Bahnen, ohne Namen und Abspielen                                  |
-| Kachel  | unter etwa 280 × 210 px: in wie vielen Räumen jetzt Licht an ist; ein Tipp öffnet das ganze Widget |
+| Stufe   | Inhalt                                                                                                                                                                      |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Voll    | Kopf mit dem Moment, Abspielen und Bahnen, bei genug Breite mit den Namen daneben                                                                                           |
+| Einfach | Bezeichnung und Uhrzeit über den Bahnen, ohne Namen und Abspielen. Passen nicht alle Bahnen hinein, bleibt die Haustür, und die übrigen stehen als „Nicht gezeigt“ darunter |
+| Kachel  | unter etwa 280 × 210 px: in wie vielen Räumen jetzt Licht an ist; ein Tipp öffnet das ganze Widget                                                                          |
 
 Was Kachel und Mini-Dialog gemeinsam haben, steht unter [Größe und Mini-Dialog](De-House-Setup.md#größe-und-mini-dialog).
 

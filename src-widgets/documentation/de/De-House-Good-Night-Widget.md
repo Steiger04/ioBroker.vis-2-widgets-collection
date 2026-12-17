@@ -23,12 +23,12 @@ Das Haus steht hier immer in der Nacht, auch am Mittag. Ohne Standort in den Sys
 
 ## Anzeige
 
-| Wort              | Bedeutung                                                                          |
-| ----------------- | ---------------------------------------------------------------------------------- |
-| **Schlaf gut**    | Alles ist zu, aus und abgeschlossen, und jedes Gerät hat es gemeldet               |
-| **Gleich dunkel** | Es brennt noch Licht, das ein Tipp ausschaltet                                     |
-| **Fast fertig**   | Das Licht ist aus, aber ein Fenster ist offen oder die Haustür nicht abgeschlossen |
-| **Nicht sicher**  | Ein Gerät ist nicht lesbar, oder die Verbindung fehlt                              |
+| Wort              | Bedeutung                                                                                                                     |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Schlaf gut**    | Alles ist zu, aus und abgeschlossen, und jedes Gerät hat es gemeldet. Lampen mit „Bleibt an“ nennt die Zeile darunter         |
+| **Gleich dunkel** | Es brennt noch Licht, das ein Tipp ausschaltet                                                                                |
+| **Fast fertig**   | Das Licht ist aus, aber ein Fenster ist offen oder die Haustür nicht abgeschlossen                                            |
+| **Nicht sicher**  | Ein Gerät ist nicht lesbar oder hat nichts bestätigt, oder die Verbindung fehlt. Das geht vor, auch wenn noch etwas offen ist |
 
 Meldet ein Rauchmelder Rauch, stehen statt des Worts der Raum und die Notrufnummer da.
 

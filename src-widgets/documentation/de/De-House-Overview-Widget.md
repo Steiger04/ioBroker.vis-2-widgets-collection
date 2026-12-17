@@ -17,7 +17,7 @@ Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Se
 
 ## Anzeige
 
-- **Kopf:** die Bezeichnung und eine Zeile mit dem, was offen ist. „Alles zu, alles aus“ steht dort nur, wenn jedes Gerät etwas Lesbares gemeldet hat.
+- **Kopf:** die Bezeichnung und eine Zeile mit dem, was offen ist. „Alles zu, alles aus“ steht dort nur, wenn jedes Gerät etwas Lesbares gemeldet hat. Brennt eine Lampe mit „Bleibt an“, steht dort „Alles zu, 1 Licht bleibt an“.
 - **Zeichnung:** Haus, Bungalow oder Wohnung, wie unter [Haus einrichten](De-House-Setup.md#gebäude) gewählt. Ein Raum, von dem nichts Lesbares kommt, ist als unbekannt gezeichnet und nie als dunkel.
 - **Zähler:** Fenster, Türen und Licht. Ein Tipp auf einen Zähler hebt die Räume hervor, um die es geht; ein zweiter Tipp nimmt es zurück.
 - **Rauch:** Meldet ein Rauchmelder Rauch, steht das vor allem anderen, mit dem Raum und der Notrufnummer.
@@ -25,7 +25,7 @@ Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Se
 
 ## Bedienen
 
-- **Raum:** Ein Tipp schaltet sein Licht, siehe [Bedienen](De-House-Setup.md#bedienen).
+- **Raum:** Ein Tipp schaltet sein Licht, siehe [Bedienen](De-House-Setup.md#bedienen). Ist das Bild so klein, dass die Namen fehlen, nimmt der schmale Raum neben der Haustür keinen Tipp an, damit keiner das Schloss trifft.
 - **Haustür:** Ein Tipp schließt ab. Ist sie abgeschlossen und das Aufschließen erlaubt, fragt das Widget „Haustür aufschließen?“.
 - **Alles aus:** schaltet die Lampen nacheinander aus und schließt ab. Danach bietet der Knopf **Rückgängig** an; es bringt die Lampen zurück, nicht die Tür.
 

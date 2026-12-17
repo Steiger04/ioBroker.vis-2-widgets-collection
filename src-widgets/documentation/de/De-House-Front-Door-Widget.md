@@ -17,11 +17,11 @@ Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Se
 
 ## Anzeige
 
-| Wort            | Bedeutung                                                                                                    |
-| --------------- | ------------------------------------------------------------------------------------------------------------ |
-| **Geh ruhig**   | Jedes Gerät der Liste hat gemeldet, und alles ist zu, aus und abgeschlossen                                  |
-| **Moment noch** | Etwas ist offen, an oder nicht abgeschlossen, oder ein Gerät ist nicht lesbar. Die Zeilen darunter nennen es |
-| **Raus hier**   | Ein Rauchmelder meldet Rauch. Darunter stehen der Raum und „Ruf draußen die 112.“ mit deiner Notrufnummer    |
+| Wort            | Bedeutung                                                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Geh ruhig**   | Jedes Gerät der Liste hat gemeldet, und alles ist zu, aus und abgeschlossen. Lampen mit „Bleibt an“ nennt die Zeile darunter           |
+| **Moment noch** | Etwas ist offen, an oder nicht abgeschlossen, oder ein Gerät ist nicht lesbar oder hat nichts bestätigt. Die Zeilen darunter nennen es |
+| **Raus hier**   | Ein Rauchmelder meldet Rauch. Darunter stehen der Raum und „Ruf draußen die 112.“ mit deiner Notrufnummer                              |
 
 Ohne Schloss in der Geräteliste spricht das Widget nur von Fenstern und Licht. Es sagt dann nichts darüber, ob die Tür abgeschlossen ist.
 
@@ -33,7 +33,9 @@ Ein Knopf zeigt immer den nächsten Schritt:
 2. **Abschließen**, sobald das Licht aus ist.
 3. **Aufschließen** nur, wenn es unter „Haus einrichten“ erlaubt ist, und immer erst nach der Rückfrage „Haustür aufschließen?“.
 
-Wechselt der Knopf, nimmt er eine halbe Sekunde lang keinen Tipp an. Ein doppelter Tipp auf „Lichter ausschalten“ schließt also nicht auch noch ab. Bei Rauch schaltet er nichts aus und schließt nicht ab: Der Weg nach draußen bleibt hell und offen.
+Wechselt der Knopf, nimmt er eine halbe Sekunde lang keinen Tipp an. Ein doppelter Tipp auf „Lichter ausschalten“ schließt also nicht auch noch ab. Steht unter dem Wort „Noch nicht bedienbar“ mit dem Namen des Schlosses, fehlt der Knopf zum Abschließen: Prüf das Schloss an der Tür und bestätige es unter [Haus einrichten](De-House-Setup.md#schloss).
+
+Bei Rauch schaltet der Knopf nichts aus und schließt nicht ab: Der Weg nach draußen bleibt hell und offen.
 
 ## Größenstufen
 
@@ -59,7 +61,7 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-ho
 ## Bekannte Grenzen
 
 - **Aufschließen ist kein Zugriffsschutz:** Wer das Tablet erreicht, kann mit der Erlaubnis aufschließen, siehe [Was du wissen musst](De-House-Setup.md#was-du-wissen-musst).
-- **Vertauschte Werte am Schloss** erkennt das Widget nicht. Prüf es einmal an der Tür, siehe [Schloss](De-House-Setup.md#schloss).
+- **Vertauschte Werte am Schloss** erkennt das Widget nicht. Deshalb bedient es ein Schloss erst, wenn dessen Datenpunkt die Bedeutung seiner Werte nennt oder du sie an der Tür geprüft hast, siehe [Schloss](De-House-Setup.md#schloss).
 - **Fenster** kann das Widget nur nennen, nicht schließen.
 
 ## Verwandte Seiten

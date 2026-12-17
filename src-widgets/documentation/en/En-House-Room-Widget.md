@@ -29,7 +29,7 @@ If the name stays empty, the widget carries the name of the room. For several ro
 
 ## Operating
 
-The switch switches all lamps of the room: if one is on, all go off, otherwise all go on. Lamps with "Stays on" light the window, but are not switched. If no lamp can be switched, the switch only shows the state and is locked. Who did not react is named below the window.
+The switch switches all lamps of the room: if one is on, all go off, otherwise all go on. Lamps with "Stays on" light the window, but are not switched: if only they are on, the widget names the lamp, such as "Aquarium on", or how many there are, and the switch is off. If the room has only such lamps, there is no switch. If no lamp can be switched, the switch only shows the state and is locked. Who did not react is named below the window.
 
 ## Size stages
 
