@@ -1,0 +1,80 @@
+/**
+ * The messages every house widget has to show in place of what it is for, or above it: smoke, and that there is no
+ * house to speak of.
+ *
+ * @module widgets/families/house/shared/houseMessages
+ * @remarks
+ * Smoke comes before everything else. Pure but for the translation.
+ */
+import { translate } from '@/core/util/translate';
+import { countedText } from '@/widgets/families/shared/countedText';
+import { HOUSE_STATE_ID } from './deviceList';
+import type { House } from './House';
+import type { DeviceSituation } from './houseSituation';
+
+/** A message that stands in for what a widget shows, or over it. */
+export interface HouseMessage {
+    readonly title: string;
+    readonly text: string;
+    /** Whether it is the smoke alarm. */
+    readonly alarm?: true;
+}
+
+/**
+ * Where the smoke is: the rooms, for a detector without one its name.
+ *
+ * @param smoke - The detectors that report it.
+ * @returns The text: „Rauch: Küche“.
+ */
+export const smokeText = (smoke: readonly DeviceSituation[]): string => {
+    const places = new Set(smoke.map(({ room, device }) => room?.name || device.name).filter(Boolean));
+    return places.size ? translate('house_rauch_in', [...places].join(', ')) : translate('house_rauch');
+};
+
+/**
+ * What stands above everything the widget shows.
+ *
+ * @param house - The house.
+ * @returns The message; none while there is a house and no smoke.
+ */
+export function houseMessage(house: House): HouseMessage | undefined {
+    switch (house.kind) {
+        case 'loading':
+            return undefined;
+        case 'failed':
+            return { title: translate('house_liste_nicht_lesbar'), text: translate('house_liste_nicht_geliefert') };
+        case 'unreadable':
+            return {
+                title: translate('house_liste_nicht_lesbar'),
+                text: translate('house_liste_keine', HOUSE_STATE_ID),
+            };
+        case 'missing':
+            return { title: translate('house_nicht_eingerichtet'), text: translate('house_einrichten_weg') };
+        case 'list': {
+            const { list, newer, dropped, situation } = house;
+            if (situation.smoke.length) {
+                return {
+                    title: smokeText(situation.smoke),
+                    text: translate('house_rauch_anweisung', list.emergencyNumber),
+                    alarm: true,
+                };
+            }
+            return list.devices.length || newer || dropped ? undefined : houseMessage({ kind: 'missing' });
+        }
+    }
+}
+
+/**
+ * What is to know of the device list itself.
+ *
+ * @param house - The house.
+ * @param lang - The language.
+ * @returns The notes.
+ */
+export const listNotes = (house: House, lang: string): readonly string[] =>
+    house.kind === 'list'
+        ? [
+              ...(house.newer ? [translate('house_neuere_version')] : []),
+              ...(house.dropped ? [countedText('house_eintraege_unbrauchbar', house.dropped, lang)] : []),
+          ]
+        : [];

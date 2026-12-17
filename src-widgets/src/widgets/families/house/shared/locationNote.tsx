@@ -3,7 +3,7 @@
  *
  * @module widgets/families/house/shared/locationNote
  * @remarks
- * For every type with a drawing: without a location the picture shows a neutral day, and the panel says why. The
+ * For every type with a sky: without a location it shows a neutral day, and the panel says why. The
  * field asks for the location itself (`houseLocation`), as the panel's context holds no system settings.
  */
 import type { ReactElement } from 'react';
@@ -15,10 +15,10 @@ import { useHouseLocation } from './houseLocation';
 import type { RxWidgetInfoAttributesField, RxWidgetInfoCustomComponentProperties } from '@iobroker/types-vis-2';
 
 /** The note; its row takes no room while the location is read and once there is one. */
-function LocationNote({ props }: { props: RxWidgetInfoCustomComponentProperties }): ReactElement {
+function LocationNote({ text, props }: { text: string; props: RxWidgetInfoCustomComponentProperties }): ReactElement {
     return useHouseLocation(props.context.socket) === null ? (
         <PanelText
-            text={translate('house_ohne_standort')}
+            text={translate(text)}
             props={props}
         />
     ) : (
@@ -29,7 +29,13 @@ function LocationNote({ props }: { props: RxWidgetInfoCustomComponentProperties 
 /**
  * The panel field of the note.
  *
+ * @param text - The key of what the widget shows without a location.
  * @returns The field.
  */
-export const locationNoteField = (): RxWidgetInfoAttributesField =>
-    displayField('hinweis:standort', (_data, props) => <LocationNote props={props} />);
+export const locationNoteField = (text = 'house_ohne_standort'): RxWidgetInfoAttributesField =>
+    displayField('hinweis:standort', (_data, props) => (
+        <LocationNote
+            text={text}
+            props={props}
+        />
+    ));

@@ -11,24 +11,15 @@
 import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
 import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
-import { HOUSE_STATE_ID } from '@/widgets/families/house/shared/deviceList';
 import type { House } from '@/widgets/families/house/shared/House';
+import { houseMessage, listNotes, smokeText, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
 import type { HouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import {
     OPEN_KINDS,
-    type DeviceSituation,
     type HouseSituation,
     type KindCount,
     type OpenKind,
 } from '@/widgets/families/house/shared/houseSituation';
-
-/** A message that stands in for the picture or over it. */
-export interface HouseMessage {
-    readonly title: string;
-    readonly text: string;
-    /** Whether it is the smoke alarm. */
-    readonly alarm?: true;
-}
 
 /** A counter: its label and what it counts. */
 export interface HouseCounter {
@@ -118,12 +109,6 @@ function counterOf(kind: OpenKind, count: KindCount, known: boolean, lang: strin
     return { kind, label, value: unknown ? UNKNOWN : closedCount[kind](total, lang) };
 }
 
-/** Where the smoke is: the rooms, for a detector without one its name. */
-const smokeText = (smoke: readonly DeviceSituation[]): string => {
-    const places = new Set(smoke.map(({ room, device }) => room?.name || device.name).filter(Boolean));
-    return places.size ? translate('house_rauch_in', [...places].join(', ')) : translate('house_rauch');
-};
-
 /** The line and the chip of a house whose devices are known. */
 function situationTexts(
     { current, smoke, open, counts, unreadable, loading, calm }: HouseSituation,
@@ -166,21 +151,16 @@ function situationTexts(
         : { line: '' };
 }
 
-/** The message of a list that could not be read. */
-const unreadableList = (text: string): Pick<HouseTexts, 'line' | 'chip' | 'message'> => {
-    const title = translate('house_liste_nicht_lesbar');
-    return {
-        line: title,
-        chip: { text: translate('house_nicht_lesbar'), tone: 'hinweis' },
-        message: { title, text },
-    };
-};
+/** The line and the chip of a list that could not be read. */
+const unreadableList = (): Pick<HouseTexts, 'line' | 'chip'> => ({
+    line: translate('house_liste_nicht_lesbar'),
+    chip: { text: translate('house_nicht_lesbar'), tone: 'hinweis' },
+});
 
-/** A house nobody has set up. */
-const notSetUp = (): Pick<HouseTexts, 'line' | 'chip' | 'message'> => ({
+/** The line and the chip of a house nobody has set up. */
+const notSetUp = (): Pick<HouseTexts, 'line' | 'chip'> => ({
     line: translate('house_noch_kein_geraet'),
     chip: { text: translate('house_nicht_eingerichtet'), tone: 'neutral' },
-    message: { title: translate('house_nicht_eingerichtet'), text: translate('house_einrichten_weg') },
 });
 
 /**
@@ -193,46 +173,26 @@ const notSetUp = (): Pick<HouseTexts, 'line' | 'chip' | 'message'> => ({
 export function houseTexts(house: House, lang: string): HouseTexts {
     const counters = (counts: HouseSituation['counts'] | undefined, known: boolean): HouseCounter[] =>
         OPEN_KINDS.map(kind => counterOf(kind, counts?.[kind] ?? NONE, known, lang));
+    const message = houseMessage(house);
+    const shared = { ...(message ? { message } : {}), notes: listNotes(house, lang) };
     switch (house.kind) {
         case 'loading':
-            return { line: translate('house_wird_gelesen'), notes: [], counters: counters(undefined, false) };
+            return { ...shared, line: translate('house_wird_gelesen'), counters: counters(undefined, false) };
         case 'failed':
-            return {
-                ...unreadableList(translate('house_liste_nicht_geliefert')),
-                notes: [],
-                counters: counters(undefined, false),
-            };
         case 'unreadable':
-            return {
-                ...unreadableList(translate('house_liste_keine', HOUSE_STATE_ID)),
-                notes: [],
-                counters: counters(undefined, false),
-            };
+            return { ...shared, ...unreadableList(), counters: counters(undefined, false) };
         case 'missing':
-            return { ...notSetUp(), notes: [], counters: counters(undefined, true) };
+            return { ...shared, ...notSetUp(), counters: counters(undefined, true) };
         case 'list': {
             const { list, newer, dropped, situation } = house;
             const complete = !newer && !dropped;
-            if (!list.devices.length && complete) {
-                return { ...notSetUp(), notes: [], counters: counters(undefined, true) };
-            }
-            return {
-                ...situationTexts(situation, complete, lang),
-                ...(situation.smoke.length
-                    ? {
-                          message: {
-                              title: smokeText(situation.smoke),
-                              text: translate('house_rauch_anweisung', list.emergencyNumber),
-                              alarm: true,
-                          },
-                      }
-                    : {}),
-                notes: [
-                    ...(newer ? [translate('house_neuere_version')] : []),
-                    ...(dropped ? [countedText('house_eintraege_unbrauchbar', dropped, lang)] : []),
-                ],
-                counters: counters(situation.counts, situation.current),
-            };
+            return !list.devices.length && complete
+                ? { ...shared, ...notSetUp(), counters: counters(undefined, true) }
+                : {
+                      ...shared,
+                      ...situationTexts(situation, complete, lang),
+                      counters: counters(situation.counts, situation.current),
+                  };
         }
     }
 }

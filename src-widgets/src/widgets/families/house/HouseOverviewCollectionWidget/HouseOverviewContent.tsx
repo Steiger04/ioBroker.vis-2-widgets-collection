@@ -24,6 +24,8 @@ import { BUILDINGS } from '@/widgets/families/house/shared/deviceList';
 import HousePicture, { type Highlight } from '@/widgets/families/house/shared/drawing/HousePicture';
 import { roomsByPlace } from '@/widgets/families/house/shared/drawing/places';
 import { useHouse, type House } from '@/widgets/families/house/shared/House';
+import type { HouseMessage } from '@/widgets/families/house/shared/houseMessages';
+import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import type { OpenKind } from '@/widgets/families/house/shared/houseSituation';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
@@ -37,13 +39,7 @@ import type { HouseOverviewCollectionContextProps } from '@/types';
 
 import { HOUSE_OVERVIEW_TYPE_NAME } from './houseOverviewFields';
 import { HOUSE_OVERVIEW_START, houseOverviewPlan, type HouseOverviewPartSizes } from './houseOverviewPlan';
-import {
-    houseTexts,
-    mainAction,
-    type HouseCounter,
-    type HouseMainAction,
-    type HouseMessage,
-} from './houseOverviewTexts';
+import { houseTexts, mainAction, type HouseCounter, type HouseMainAction } from './houseOverviewTexts';
 
 /** The symbol of each counter. */
 const COUNTER_ICONS: Readonly<Record<OpenKind, ComponentType<SvgIconProps>>> = {
@@ -83,28 +79,16 @@ function PicturePlace({
     parts: HouseOverviewPartSizes;
 }): ReactElement {
     const { label, line } = useNeutralColors();
-    const werttext = useWerttext();
     const drawn = house.kind === 'list' || house.kind === 'missing';
     const textSx = { flex: 'none', px: parts.gapUnits, maxWidth: '100%', boxSizing: 'border-box' } as const;
     return (
         <>
             {message ? (
-                <Box
-                    role={message.alarm ? 'alert' : undefined}
-                    sx={{ ...textSx, py: 1, overflowWrap: 'anywhere' }}
-                >
-                    <Box sx={{ fontSize: parts.title, fontWeight: 600, color: message.alarm ? 'inherit' : werttext }}>
-                        {message.title}
-                    </Box>
-                    <Box
-                        sx={{
-                            fontSize: message.alarm ? parts.title : parts.text,
-                            color: message.alarm ? 'inherit' : label,
-                        }}
-                    >
-                        {message.text}
-                    </Box>
-                </Box>
+                <HouseMessageText
+                    message={message}
+                    sizes={parts}
+                    padding={parts.gapUnits}
+                />
             ) : null}
             {drawn ? (
                 <Box sx={{ position: 'relative', flex: 1, alignSelf: 'stretch', minHeight: 0 }}>
