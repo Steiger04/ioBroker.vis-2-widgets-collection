@@ -80,14 +80,8 @@ export function waterText(status: WaterStatus, said: Said): string | undefined {
     }
 }
 
-/**
- * The water of a Beet as it is read aloud, within a sentence.
- *
- * @param status - Where it stands.
- * @param said - When it is, and the language.
- * @returns The text: „Wasser läuft, noch 12 min“; `undefined` where there is nothing to say of it.
- */
-export function waterSaid(status: WaterStatus, said: Said): string | undefined {
+/** Where the water of a Beet stands, within a sentence; `undefined` where there is nothing to say of it. */
+function statusSaid(status: WaterStatus, said: Said): string | undefined {
     switch (status.kind) {
         case 'running': {
             const running = runningText(status.water, said);
@@ -172,4 +166,21 @@ export function waterParts(beds: readonly BedSituation[]): WaterParts {
                 ? [translate('house_wasser_ist_aus')]
                 : [],
     };
+}
+
+/**
+ * The water of a Beet as it is read aloud, with that it runs too long.
+ *
+ * @param bed - The Beet.
+ * @param bed.status - Where its water stands.
+ * @param bed.tooLong - Whether it runs longer than the Beet allows.
+ * @param said - When it is, and the language.
+ * @returns The text: „Wasser läuft seit 22:06, zu lange“; `undefined` where there is nothing to say of it.
+ */
+export function waterSaid(
+    { status, tooLong }: Pick<BedSituation, 'status' | 'tooLong'>,
+    said: Said,
+): string | undefined {
+    const water = statusSaid(status, said);
+    return water && tooLong ? `${water}, ${translate('house_zu_lange')}` : water;
 }

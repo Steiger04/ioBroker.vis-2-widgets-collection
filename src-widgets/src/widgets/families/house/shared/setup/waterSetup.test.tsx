@@ -117,6 +117,12 @@ describe('the valve of a Beet', () => {
         expect(group('Valve').textContent).toContain('Reports right now: valve does not answer');
     });
 
+    it('says like the widgets that its water runs too long', async () => {
+        // It has run since long ago, and the Beet allows an hour.
+        await openBed({ valve: REPORTING, tooLongAfter: 60 }, { values: { [VALVE]: 1 } });
+        expect(group('Valve').textContent).toMatch(/Reports right now: water running.*, too long/);
+    });
+
     it('is bound, asked what its values mean, and says what it reports as the widgets will', async () => {
         const { server } = await openBed({}, { values: { [VALVE]: 1 } });
         await bind('Valve', VALVE);

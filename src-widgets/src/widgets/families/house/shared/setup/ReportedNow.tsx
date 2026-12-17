@@ -52,8 +52,8 @@ function soilText(soil: Soil, lang: string): string {
 
 /** What the valve of a Beet reports, with how long the water still runs. */
 function waterSays(bed: BedSituation, now: number, lang: string): string {
-    const { water, status } = bed;
-    const said = water.kind === 'unreadable' ? undefined : waterSaid(status, { now, lang });
+    const { water } = bed;
+    const said = water.kind === 'unreadable' ? undefined : waterSaid(bed, { now, lang });
     return said === undefined
         ? unassignedText(water.kind === 'unreadable' ? water.value : undefined)
         : translate('house_setup_reports', said);

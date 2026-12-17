@@ -233,13 +233,7 @@ function bedView(
     const soil = current ? plateOf(bed, resting, lang) : undefined;
     const water = current ? waterPlate(bed, { now, lang }) : undefined;
     const said = current
-        ? [
-              soilSaid(bed, resting, lang),
-              waterSaid(status, { now, lang }),
-              ...(tooLong ? [translate('house_zu_lange')] : []),
-          ]
-              .filter(Boolean)
-              .join(', ')
+        ? [soilSaid(bed, resting, lang), waterSaid(bed, { now, lang })].filter(Boolean).join(', ')
         : translate('house_zustand_unbekannt');
     const lasts = start && 'command' in start ? start.command.lasts : undefined;
     return {
