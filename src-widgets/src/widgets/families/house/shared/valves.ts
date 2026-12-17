@@ -13,8 +13,8 @@
  *
  * Pure.
  */
-import type { BedSituation, GardenSituation } from './gardenSituation';
-import { isOverdue, waterStatus, type OperatedWater, type WaterStatus } from './waterStatus';
+import type { BedSituation, ReportedBed } from './gardenSituation';
+import { isOverdue } from './waterStatus';
 
 const MINUTE = 60_000;
 
@@ -29,7 +29,6 @@ export type ValveTrouble =
 export interface OpenValve {
     readonly bed: BedSituation;
     readonly why: ValveTrouble;
-    readonly status: WaterStatus;
 }
 
 /** The Beete whose water has gone past its time, by their ids. */
@@ -49,8 +48,6 @@ export interface ValvesSituation {
     readonly open: readonly OpenValve[];
     /** The Beete whose valve reports nothing readable, but for those in {@link open}. */
     readonly unreadable: readonly BedSituation[];
-    /** What has gone past its time. */
-    readonly late: LateWater;
 }
 
 /**
@@ -62,7 +59,7 @@ export interface ValvesSituation {
  * @param now - The current time (ms).
  * @returns Whether it does.
  */
-export const isTooLong = ({ water, device }: Pick<BedSituation, 'water' | 'device'>, now: number): boolean =>
+export const isTooLong = ({ water, device }: Pick<ReportedBed, 'water' | 'device'>, now: number): boolean =>
     water.kind === 'open' && !!water.since && now - water.since >= device.tooLongAfter * MINUTE;
 
 /**
@@ -72,8 +69,8 @@ export const isTooLong = ({ water, device }: Pick<BedSituation, 'water' | 'devic
  * @param now - The current time (ms).
  * @returns Their ids.
  */
-export function lateWaterAt(beds: readonly BedSituation[], now: number): LateWater {
-    const idsOf = (is: (bed: BedSituation, now: number) => boolean): ReadonlySet<string> =>
+export function lateWaterAt(beds: readonly ReportedBed[], now: number): LateWater {
+    const idsOf = (is: (bed: ReportedBed, now: number) => boolean): ReadonlySet<string> =>
         new Set(beds.filter(bed => is(bed, now)).map(({ device }) => device.id));
     return { overdue: idsOf(isOverdue), tooLong: idsOf(isTooLong) };
 }
@@ -82,49 +79,19 @@ export function lateWaterAt(beds: readonly BedSituation[], now: number): LateWat
  * The valves nobody may overlook.
  *
  * @param beds - The Beete.
- * @param operated - Where operating the garden stands.
  * @param late - What has gone past its time.
+ * @param late.tooLong - The Beete whose water runs too long, those too that were told to close and have not yet.
  * @returns They.
  */
-export function valvesOf(beds: readonly BedSituation[], operated: OperatedWater, late: LateWater): ValvesSituation {
+export function valvesOf(beds: readonly BedSituation[], { tooLong }: Pick<LateWater, 'tooLong'>): ValvesSituation {
     const open = beds.flatMap((bed): OpenValve[] => {
-        const status = waterStatus(bed, operated, late.overdue);
-        const why = status.kind === 'unclear' ? status.kind : late.tooLong.has(bed.device.id) ? 'tooLong' : undefined;
-        return why ? [{ bed, why, status }] : [];
+        const { status, device } = bed;
+        const why = status.kind === 'unclear' ? status.kind : tooLong.has(device.id) ? 'tooLong' : undefined;
+        return why ? [{ bed, why }] : [];
     });
     const named = new Set(open.map(({ bed }) => bed));
     return {
         open: [...open.filter(({ why }) => why === 'unclear'), ...open.filter(({ why }) => why === 'tooLong')],
         unreadable: beds.filter(bed => bed.water.kind === 'unreadable' && !named.has(bed)),
-        late,
     };
 }
-
-/** A Beet with where its water stands. */
-export interface WateredBed {
-    readonly bed: BedSituation;
-    readonly status: WaterStatus;
-    /** Whether it runs too long; not once it closes or its valve does not answer. */
-    readonly tooLong: boolean;
-}
-
-/**
- * Where the water of each Beet stands.
- *
- * @param garden - The garden.
- * @param garden.beds - Its Beete.
- * @param garden.valves - Its valves.
- * @param garden.valves.late - What has gone past its time.
- * @param operated - Where operating the garden stands.
- * @returns The Beete that have water.
- */
-export const wateredBeds = (
-    { beds, valves: { late } }: Pick<GardenSituation, 'beds' | 'valves'>,
-    operated: OperatedWater,
-): readonly WateredBed[] =>
-    beds
-        .map(bed => {
-            const status = waterStatus(bed, operated, late.overdue);
-            return { bed, status, tooLong: status.kind === 'running' && late.tooLong.has(bed.device.id) };
-        })
-        .filter(({ status }) => status.kind !== 'none');

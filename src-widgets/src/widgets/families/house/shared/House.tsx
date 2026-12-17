@@ -25,16 +25,16 @@ import {
 } from 'react';
 
 import { asideOf, pointsOf, type DeviceListReading } from './deviceList';
-import { inRain, type BedSituation } from './gardenSituation';
+import { NOTHING_TOLD, type GardenOrders } from './gardenActions';
+import type { BedSituation } from './gardenSituation';
 import { createGardenOperator, GARDEN_IDLE, type GardenOperator } from './gardenOperator';
 import { ChoosingRooms, OperatedHouseProvider, type Vacancy } from './HouseOperation';
 import { createHouseOperator, IDLE, type DeviceWrite, type HouseOperator } from './houseOperator';
-import { houseSituation, withWater, type HouseSituation } from './houseSituation';
+import { houseSituation, type HouseSituation } from './houseSituation';
 import { followDeviceList, type HouseConnection, type StoredDeviceList } from './houseWatch';
 import { useAnswers, type HearsAnswers } from './useAnswers';
 import { useLateWater } from './useLateWater';
 import { useRain } from './useRain';
-import { NOTHING_TOLD, type OperatedWater } from './waterStatus';
 
 /** A list that could be read, with what its devices report. */
 type ListedHouse = Extract<DeviceListReading, { kind: 'list' }> & { readonly situation: HouseSituation };
@@ -67,7 +67,7 @@ const NO_BEDS: readonly BedSituation[] = [];
  * @param connection - The host's connection.
  * @param list - The list as it was read; `undefined` while it has not been.
  * @param rains - Whether it rains on the garden.
- * @param operated - What the valves were told.
+ * @param told - What the garden was told.
  * @param operator - Who operates them: hears every answer at once, and may need them a little longer than the widget.
  * @returns The house.
  */
@@ -75,7 +75,7 @@ function useFollowedHouse(
     connection: HouseConnection,
     list: StoredDeviceList | undefined,
     rains: boolean,
-    operated: OperatedWater = NOTHING_TOLD,
+    told: GardenOrders = NOTHING_TOLD,
     operator?: RefObject<HearsAnswers | null>,
 ): House {
     const devices = list?.kind === 'list' ? list.list.devices : [];
@@ -86,25 +86,15 @@ function useFollowedHouse(
         asideOf(devices),
     );
 
-    const reported = useMemo((): House => {
+    const late = useLateWater(list?.kind === 'list' ? houseSituation(list, answers).garden.beds : NO_BEDS);
+    return useMemo((): House => {
         if (!list) {
             return { kind: 'loading' };
         }
-        if (list.kind !== 'list') {
-            return list;
-        }
-        const situation = houseSituation(list, answers);
-        return { ...list, situation: { ...situation, garden: inRain(situation.garden, rains) } };
-    }, [list, answers, rains]);
-
-    const late = useLateWater(reported.kind === 'list' ? reported.situation.garden.beds : NO_BEDS);
-    return useMemo(
-        () =>
-            reported.kind === 'list'
-                ? { ...reported, situation: withWater(reported.situation, operated, late) }
-                : reported,
-        [reported, operated, late],
-    );
+        return list.kind === 'list'
+            ? { ...list, situation: houseSituation(list, answers, { told, late, rains }) }
+            : list;
+    }, [list, answers, told, late, rains]);
 }
 
 /** Props of {@link HouseOfList}. */

@@ -7,9 +7,10 @@ import { describe, expect, it } from 'vitest';
 import type { DeviceList, HouseDevice } from './deviceList';
 import type { DeviceReport, DeviceReports } from './deviceReports';
 import type { BedDevice, GardenDevice } from './gardenDevices';
-import { deviceStateOf, houseSituation, withWater } from './houseSituation';
+import { NOTHING_TOLD, type GardenOrders } from './gardenActions';
+import type { BeyondReports } from './gardenSituation';
+import { deviceStateOf, houseSituation } from './houseSituation';
 import { lateWaterAt } from './valves';
-import { NOTHING_TOLD } from './waterStatus';
 
 const SINCE = 1_800_000_000_000;
 
@@ -87,10 +88,12 @@ const situationOf = (
     reports: DeviceReports,
     doubt: { newer?: boolean; dropped?: number } = {},
     current = true,
+    beyond?: BeyondReports,
 ): ReturnType<typeof houseSituation> =>
     houseSituation(
         { kind: 'list', list: houseOf(devices), newer: false, dropped: 0, ...doubt },
         { reports, current, allCurrent: current },
+        beyond,
     );
 
 describe('deviceStateOf', () => {
@@ -315,43 +318,54 @@ describe('the water of the garden', () => {
     };
     const MOWER: GardenDevice = { id: 'm1', room: 'r2', name: 'Mo', kind: 'mower', state: { oid: 'demo.0.mower' } };
     const BARREL: GardenDevice = { id: 't1', room: 'r2', name: 'To', kind: 'barrel', level: { oid: 'demo.0.level' } };
-    const watered = (valve: DeviceReport | undefined, more: DeviceReports = {}): ReturnType<typeof houseSituation> =>
-        situationOf([...ALL, BED], { ...QUIET, 'demo.0.soil': report(42, '%'), 'demo.0.valve': valve, ...more });
+    const watered = (
+        valve: DeviceReport | undefined,
+        more: DeviceReports = {},
+        beyond?: BeyondReports,
+    ): ReturnType<typeof houseSituation> =>
+        situationOf(
+            [...ALL, BED],
+            { ...QUIET, 'demo.0.soil': report(42, '%'), 'demo.0.valve': valve, ...more },
+            {},
+            true,
+            beyond,
+        );
     const at = (
-        situation: ReturnType<typeof houseSituation>,
+        valve: DeviceReport,
         now: number,
-        operated: Parameters<typeof withWater>[1] = NOTHING_TOLD,
-    ): ReturnType<typeof houseSituation> => withWater(situation, operated, lateWaterAt(situation.garden.beds, now));
+        told: GardenOrders = NOTHING_TOLD,
+    ): ReturnType<typeof houseSituation> =>
+        watered(valve, {}, { told, late: lateWaterAt(watered(valve).garden.beds, now), rains: false });
 
     it('leaves the house calm while it is off, and while it runs as it should', () => {
         expect(watered(report(false)).calm).toBe(true);
-        const running = at(watered(report(true)), SINCE + 30 * MINUTE - 1);
+        const running = at(report(true), SINCE + 30 * MINUTE - 1);
         expect(running.calm).toBe(true);
         expect(running.garden.valves).toMatchObject({ open: [], unreadable: [] });
     });
 
     it('keeps the house from being calm from the time on that the bed sets, whoever opened the valve', () => {
-        const late = at(watered(report(true)), SINCE + 30 * MINUTE);
+        const late = at(report(true), SINCE + 30 * MINUTE);
         expect(late.calm).toBe(false);
         expect(late.garden.valves.open).toMatchObject([{ bed: { device: BED }, why: 'tooLong' }]);
         // It is told to close: until it says that it did, the water runs too long.
-        const closing = at(watered(report(true)), SINCE + 30 * MINUTE, {
+        const closing = at(report(true), SINCE + 30 * MINUTE, {
             asked: new Map([['b1', 'stop']]),
             silent: new Map(),
         });
-        expect(closing.garden.valves.open).toMatchObject([{ why: 'tooLong', status: { kind: 'closing' } }]);
+        expect(closing.garden.valves.open).toMatchObject([{ why: 'tooLong', bed: { status: { kind: 'closing' } } }]);
     });
 
     it('judges no water of which nobody knows since when it runs', () => {
         const { lc: _lc, ...state } = report(true).state!;
-        const unknown = at(watered({ exists: true, state: state as ioBroker.State }), SINCE + 1000 * MINUTE);
+        const unknown = at({ exists: true, state: state as ioBroker.State }, SINCE + 1000 * MINUTE);
         expect(unknown.garden.valves.open).toEqual([]);
     });
 
     it('keeps the house from being calm while a valve does not answer', () => {
-        const silent = at(watered(report(false)), SINCE, { asked: new Map(), silent: new Map([['b1', 'stop']]) });
+        const silent = at(report(false), SINCE, { asked: new Map(), silent: new Map([['b1', 'stop']]) });
         expect(silent.calm).toBe(false);
-        expect(silent.garden.valves.open).toMatchObject([{ why: 'unclear', status: { kind: 'unclear' } }]);
+        expect(silent.garden.valves.open).toMatchObject([{ why: 'unclear', bed: { status: { kind: 'unclear' } } }]);
     });
 
     it.each<[string, DeviceReport]>([

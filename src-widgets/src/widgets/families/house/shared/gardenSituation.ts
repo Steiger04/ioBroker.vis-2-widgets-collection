@@ -11,6 +11,10 @@
  * says otherwise: water that runs is no moist soil. The water itself is read in `bedWater`, what a Beet can be told in
  * `gardenCommands`.
  *
+ * It is worked out in two steps: what the devices report ({@link reportedGarden}), then what is known beyond that — what
+ * they were told, what has gone past its time, the rain ({@link gardenSituation}). The result of the first is a type of its
+ * own, so nobody shows a garden whose valves have not been judged.
+ *
  * Pure.
  */
 import optionalNumber from '@/core/util/optionalNumber';
@@ -19,11 +23,21 @@ import { barrelSituation, type BarrelSituation } from './barrelSituation';
 import { waterOf, type Water } from './bedWater';
 import { isGardenDevice, type HouseRoom, type ListedDevice } from './deviceList';
 import { PERCENT, readState, type DeviceReports } from './deviceReports';
+import { NOTHING_TOLD, type GardenOrders } from './gardenActions';
 import { startOf, stopOf, type Commanding } from './gardenCommands';
 import { GARDEN_STATES, gardenPointsOf, type BedDevice } from './gardenDevices';
-import { isAtWork, isAwaited, isInDoubt, isStuck, mowerSituation, type MowerSituation } from './mowerSituation';
-import { NOTHING_LATE, valvesOf, type ValvesSituation } from './valves';
-import { NOTHING_TOLD } from './waterStatus';
+import { mowerOrder } from './mowerOrder';
+import {
+    isAtWork,
+    isAwaited,
+    isInDoubt,
+    isStuck,
+    reportedMower,
+    type MowerSituation,
+    type ReportedMower,
+} from './mowerSituation';
+import { NOTHING_LATE, valvesOf, type LateWater, type ValvesSituation } from './valves';
+import { waterStatus, type WaterStatus } from './waterStatus';
 
 /** Below which moisture a Beet is dry while the user has said nothing else (%). */
 export const DRY_BELOW_PERCENT = 20;
@@ -56,8 +70,8 @@ export type Soil =
     /** The Beet has no data point at all. */
     | { readonly kind: 'unbound' };
 
-/** A Beet in the Lage of the garden. */
-export interface BedSituation {
+/** A Beet as its data points report it. */
+export interface ReportedBed {
     readonly device: BedDevice;
     /** Its room; `undefined` when the list does not have it. */
     readonly room: HouseRoom | undefined;
@@ -67,6 +81,14 @@ export interface BedSituation {
     readonly start?: Commanding;
     /** What stops the water, or why nothing does; missing where no stop is bound. */
     readonly stop?: Commanding;
+}
+
+/** A Beet in the Lage of the garden. */
+export interface BedSituation extends ReportedBed {
+    /** Where its water stands, with what it was told. */
+    readonly status: WaterStatus;
+    /** Whether its water runs too long; not once it closes or its valve does not answer. */
+    readonly tooLong: boolean;
 }
 
 /**
@@ -100,6 +122,38 @@ export interface GardenSituation {
      */
     readonly good: boolean;
 }
+
+/** The garden as its devices report it. */
+export interface ReportedGarden extends Omit<GardenSituation, 'beds' | 'mowers' | 'valves' | 'bar' | 'good'> {
+    readonly beds: readonly ReportedBed[];
+    readonly mowers: readonly ReportedMower[];
+    /** Whether the user has turned the water off for the winter. */
+    readonly winterBreak: boolean;
+    /** Whether all is well but for the valves. */
+    readonly goodBesidesValves: boolean;
+}
+
+/** What is known of the garden beyond what its devices report. */
+export interface BeyondReports {
+    /** What they were told. */
+    readonly told: GardenOrders;
+    /** Which water has gone past its time. */
+    readonly late: LateWater;
+    /** Whether it rains; that is followed apart from the devices (`useRain`). */
+    readonly rains: boolean;
+}
+
+/** Nothing was told, nothing has gone past its time, and it does not rain. */
+export const NOTHING_BEYOND: BeyondReports = { told: NOTHING_TOLD, late: NOTHING_LATE, rains: false };
+
+/**
+ * The Beete that have water.
+ *
+ * @param beds - The Beete.
+ * @returns They.
+ */
+export const wateredBeds = (beds: readonly BedSituation[]): readonly BedSituation[] =>
+    beds.filter(({ status }) => status.kind !== 'none');
 
 /**
  * Whether the soil of a Beet is known to be dry.
@@ -161,12 +215,12 @@ function soilOf(bed: BedDevice, reports: DeviceReports): Soil {
 }
 
 /** Works out one Beet. */
-function situationOfBed(
+function reportedBed(
     device: BedDevice,
     room: HouseRoom | undefined,
     reports: DeviceReports,
     devices: readonly ListedDevice[],
-): BedSituation {
+): ReportedBed {
     const start = startOf(device, reports, devices);
     const stop = stopOf(device, reports, devices);
     return {
@@ -180,7 +234,7 @@ function situationOfBed(
 }
 
 /**
- * Works out the Lage of the garden.
+ * Reads the garden devices of the list.
  *
  * @param devices - The devices of the list.
  * @param rooms - The rooms of the list by their id.
@@ -189,9 +243,9 @@ function situationOfBed(
  * @param known.current - Whether the answers are of now.
  * @param known.incomplete - Whether the list is known only in part.
  * @param known.winterBreak - Whether the user has turned the water off for the winter.
- * @returns The Lage, before anything is known of the rain ({@link inRain}).
+ * @returns What they report.
  */
-export function gardenSituation(
+export function reportedGarden(
     devices: readonly ListedDevice[],
     rooms: ReadonlyMap<string, HouseRoom>,
     reports: DeviceReports,
@@ -200,13 +254,13 @@ export function gardenSituation(
         incomplete,
         winterBreak,
     }: { readonly current: boolean; readonly incomplete: boolean; readonly winterBreak?: boolean },
-): GardenSituation {
+): ReportedGarden {
     const beds = devices
         .filter(device => device.kind === 'bed')
-        .map(device => situationOfBed(device, rooms.get(device.room), reports, devices));
+        .map(device => reportedBed(device, rooms.get(device.room), reports, devices));
     const mowers = devices
         .filter(device => device.kind === 'mower')
-        .map(device => mowerSituation(device, rooms.get(device.room), reports, devices));
+        .map(device => reportedMower(device, rooms.get(device.room), reports, devices));
     const barrels = devices
         .filter(device => device.kind === 'barrel')
         .map(device => barrelSituation(device, rooms.get(device.room), reports));
@@ -215,14 +269,13 @@ export function gardenSituation(
         beds,
         mowers,
         current,
-        valves: valvesOf(beds, NOTHING_TOLD, NOTHING_LATE),
         barrels,
-        ...(winterBreak ? { bar: 'winter' } : {}),
+        winterBreak: !!winterBreak,
         loading:
             beds.some(({ soil, water }) => soil.kind === 'pending' || water.kind === 'pending') ||
             mowers.some(isAwaited) ||
             barrels.some(({ level }) => level.kind === 'pending'),
-        good:
+        goodBesidesValves:
             current &&
             !incomplete &&
             (beds.some(isMoist) || mowers.some(isAtWork)) &&
@@ -234,14 +287,40 @@ export function gardenSituation(
 }
 
 /**
- * The Lage of a garden with the rain, which is followed apart from its devices (`useRain`).
+ * The Lage of the garden: what its devices report, with what is known beyond that.
  *
- * @param garden - The Lage.
- * @param rains - Whether it rains.
- * @returns The Lage; the winter break goes before the rain.
+ * @param reported - What they report.
+ * @param reported.winterBreak - Whether the user has turned the water off for the winter.
+ * @param reported.goodBesidesValves - Whether all is well but for the valves.
+ * @param beyond - What is known beyond that.
+ * @param beyond.told - What they were told.
+ * @param beyond.late - Which water has gone past its time.
+ * @param beyond.rains - Whether it rains; the winter break goes before it.
+ * @returns The Lage.
  */
-export const inRain = (garden: GardenSituation, rains: boolean): GardenSituation =>
-    rains && !garden.bar ? { ...garden, bar: 'rain' } : garden;
+export function gardenSituation(
+    { winterBreak, goodBesidesValves, ...reported }: ReportedGarden,
+    { told, late, rains }: BeyondReports = NOTHING_BEYOND,
+): GardenSituation {
+    const beds = reported.beds.map((bed): BedSituation => {
+        const status = waterStatus(bed, told, late.overdue);
+        return { ...bed, status, tooLong: status.kind === 'running' && late.tooLong.has(bed.device.id) };
+    });
+    const mowers = reported.mowers.map((mower): MowerSituation => {
+        const order = mowerOrder(mower, told);
+        return order ? { ...mower, order } : mower;
+    });
+    const valves = valvesOf(beds, late);
+    const bar = winterBreak ? 'winter' : rains ? 'rain' : undefined;
+    return {
+        ...reported,
+        beds,
+        mowers,
+        valves,
+        ...(bar ? { bar } : {}),
+        good: goodBesidesValves && !valves.open.length,
+    };
+}
 
 /** How urgent a Beet is: the lower, the sooner it is shown. */
 const urgencyOf = (bed: BedSituation): number =>

@@ -24,7 +24,7 @@ import { createContext, useContext, useMemo, useState, type ReactElement, type R
 import { CollectionContext } from '@/core/state/CollectionContext';
 import LiveRegion, { DialogLiveRegion, type Announcement } from '@/widgets/families/shared/LiveRegion';
 import { canBeAsked, GARDEN_DEEDS, type GardenDeed } from './gardenActions';
-import { GARDEN_IDLE, type GardenOperator, type GardenOperatorState, type GardenOutcome } from './gardenOperator';
+import type { GardenOperator, GardenOperatorState, GardenOutcome } from './gardenOperator';
 import type { House } from './House';
 import {
     devicePlan,
@@ -80,8 +80,6 @@ export interface HouseOperation {
     readonly silent: readonly DeviceSituation[];
     /** Has devices of the garden do something, by their ids; `undefined` where none of them can do it now. */
     readonly garden: (does: GardenDeed, ids: readonly string[]) => GardenAction | undefined;
-    /** Where operating the garden stands. */
-    readonly gardenState: GardenOperatorState;
     /** In a preview: takes the room the user taps. */
     readonly chooseRoom?: (id: string) => void;
     /** In a preview, while a room is given its place: what stands at the free ones. */
@@ -112,7 +110,6 @@ const NO_OPERATION: HouseOperation = {
     running: false,
     silent: [],
     garden: nothing,
-    gardenState: GARDEN_IDLE,
 };
 
 const OperationContext = createContext(NO_OPERATION);
@@ -190,7 +187,7 @@ function operationOf(
     house: OperatedHouse,
     { running, awaited, silent, undoable }: OperatorState,
     operator: RefObject<HouseOperator | null>,
-): Omit<HouseOperation, 'garden' | 'gardenState'> {
+): Omit<HouseOperation, 'garden'> {
     const { situation } = house;
     const actionOf = (planIn: (house: OperatedHouse) => ActionPlan | undefined): HouseAction | undefined => {
         const plan = planIn(house);
@@ -271,7 +268,6 @@ export function OperatedHouseProvider({
                 ? {
                       ...operationOf(house, state, operator),
                       garden: gardenActionsOf(house, gardenState, gardener),
-                      gardenState,
                   }
                 : NO_OPERATION,
         [house, state, operator, gardenState, gardener],

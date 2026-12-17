@@ -15,7 +15,13 @@ import { translate } from '@/core/util/translate';
 import type { CounterTexts } from '@/widgets/families/house/shared/Counter';
 import { BUILDING_PLANS, isOutdoors, roomsByPlace } from '@/widgets/families/house/shared/drawing/places';
 import type { HouseRoom } from '@/widgets/families/house/shared/deviceList';
-import { isDry, isMoist, urgentFirst, type BedSituation } from '@/widgets/families/house/shared/gardenSituation';
+import {
+    isDry,
+    isMoist,
+    urgentFirst,
+    wateredBeds,
+    type BedSituation,
+} from '@/widgets/families/house/shared/gardenSituation';
 import { soilNumber, soilState } from '@/widgets/families/house/shared/gardenTexts';
 import type { House } from '@/widgets/families/house/shared/House';
 import { houseMessage, listNotes, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
@@ -24,7 +30,6 @@ import { houseTexts } from '@/widgets/families/house/shared/houseTexts';
 import { roomSituations, type RoomSituation } from '@/widgets/families/house/shared/roomSituations';
 import { roomText } from '@/widgets/families/house/shared/roomTexts';
 import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
-import { wateredBeds, type WateredBed } from '@/widgets/families/house/shared/valves';
 import type { WaterStatus } from '@/widgets/families/house/shared/waterStatus';
 import { waterSaid } from '@/widgets/families/house/shared/waterTexts';
 
@@ -32,7 +37,7 @@ import { barrelViews, withBarrels, type BarrelView } from './barrelView';
 import { gardenSaid, groupsOf, nameOf, namesOf, type GardenSaid } from './gardenSaid';
 import { mowerCounter, mowerViews, type MowerView } from './mowerView';
 import { doubtPlate, shorterLabels, type PlateText } from './plateTexts';
-import { waterCounter, waterPlate, type WaterInput } from './waterView';
+import { waterCounter, waterPlate } from './waterView';
 
 /** A place outside with its room. */
 export interface OutdoorRoom {
@@ -222,18 +227,11 @@ function stopNotes(beds: readonly BedView[], situations: readonly BedSituation[]
 function bedView(
     bed: BedSituation,
     plant: number,
-    {
-        watered,
-        current,
-        resting,
-        now,
-        lang,
-    }: { watered: Omit<WateredBed, 'bed'>; current: boolean; resting: boolean; now: number; lang: string },
+    { current, resting, now, lang }: { current: boolean; resting: boolean; now: number; lang: string },
 ): BedView {
-    const { device, room, start } = bed;
-    const { status, tooLong } = watered;
+    const { device, room, start, status, tooLong } = bed;
     const soil = current ? plateOf(bed, resting, lang) : undefined;
-    const water = current ? waterPlate(watered, { now, lang }) : undefined;
+    const water = current ? waterPlate(bed, { now, lang }) : undefined;
     const said = current
         ? [
               soilSaid(bed, resting, lang),
@@ -275,10 +273,10 @@ function noGarden(): Pick<GardenView, 'line' | 'message' | 'tile'> {
  *
  * @param house - The house.
  * @param lang - The language.
- * @param input - What is known of the water beyond the Lage.
+ * @param now - The current time (ms).
  * @returns The view.
  */
-export function gardenView(house: House, lang: string, input: WaterInput): GardenView {
+export function gardenView(house: House, lang: string, now: number): GardenView {
     const nothing = {
         notes: listNotes(house, lang),
         counters: [],
@@ -306,17 +304,10 @@ export function gardenView(house: House, lang: string, input: WaterInput): Garde
     const rooms = outdoorRoomsOf(house, lang);
     const isThere = garden.total > 0 || rooms.length > 0;
     const plantOf = new Map(garden.beds.map(({ device }, index) => [device.id, index]));
-    const watered = wateredBeds(garden, input.operated);
-    const wateredOf = new Map(watered.map(one => [one.bed.device.id, one]));
+    const watered = wateredBeds(garden.beds);
     const resting = garden.bar === 'winter';
     const beds = (resting ? garden.beds : urgentFirst(garden.beds)).map(bed =>
-        bedView(bed, plantOf.get(bed.device.id) ?? 0, {
-            watered: wateredOf.get(bed.device.id) ?? { status: { kind: 'none' }, tooLong: false },
-            current,
-            resting,
-            now: input.now,
-            lang,
-        }),
+        bedView(bed, plantOf.get(bed.device.id) ?? 0, { current, resting, now, lang }),
     );
     /** A valve that does not answer goes before one that is open for too long. */
     const rankOf = ({ alarm, water }: BedView): number => (!alarm ? 2 : water === 'unclear' ? 0 : 1);
@@ -332,7 +323,7 @@ export function gardenView(house: House, lang: string, input: WaterInput): Garde
                   loading: situation.loading,
                   rooms: rooms.map(({ room, says }) => ({ name: room.name, says })),
                   watered,
-                  water: input,
+                  now,
                   lang,
               })
             : noGarden()),
@@ -344,7 +335,7 @@ export function gardenView(house: House, lang: string, input: WaterInput): Garde
         notes: [...nothing.notes, ...(current ? stopNotes(beds, garden.beds) : [])],
         // A bed that is watered keeps its place: nothing moves away from under the finger that stops it.
         beds: [...beds].sort((one, other) => rankOf(one) - rankOf(other)),
-        mowers: mowerViews(garden.mowers, current, input.operated, lang),
+        mowers: mowerViews(garden.mowers, current, lang),
         barrels: barrelViews(garden.barrels, current, lang),
         rooms,
         drawn: isThere,

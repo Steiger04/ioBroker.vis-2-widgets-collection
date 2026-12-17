@@ -21,8 +21,10 @@
  *
  * The garden devices of the list are worked out beside it (`gardenSituation`) and are none of `devices`: „alles zu, alles
  * aus“ says nothing of a dry Beet, a mower or a Regentonne, so one that reports nothing readable does not take it back.
- * Water is the exception: the house is calm only while no valve is in trouble (`valves`). What a device says is in the
- * Lage as it stands; what it was told and what has gone past its time comes in with {@link withWater}. Pure.
+ * Water is the exception: the house is calm only while no valve is in trouble (`valves`).
+ *
+ * {@link houseSituation} is the only way to a Lage, and it hands out none that is not finished: what is known beyond the
+ * reports goes in with them. Pure.
  */
 import optionalNumber from '@/core/util/optionalNumber';
 import type { DataPointState } from '@/widgets/families/shared/dataPointReading';
@@ -40,9 +42,14 @@ import {
 import { isOwnState, readState, type DeviceReport, type DeviceReports, type PointCommon } from './deviceReports';
 import { gardenPointsOf } from './gardenDevices';
 import type { DeviceAnswers } from './houseWatch';
-import { gardenSituation, type GardenSituation } from './gardenSituation';
-import { valvesOf, type LateWater } from './valves';
-import type { OperatedWater } from './waterStatus';
+import {
+    gardenSituation,
+    NOTHING_BEYOND,
+    reportedGarden,
+    type BeyondReports,
+    type GardenSituation,
+    type ReportedGarden,
+} from './gardenSituation';
 
 /** The neutral state of a device: one of its Geräteart, or the number of a temperature. */
 export type DeviceState = DeviceStateOf<MappedKind> | number;
@@ -163,7 +170,7 @@ export const hasValveTrouble = ({ garden: { valves } }: Pick<HouseSituation, 'ga
  * @param situation.garden - The garden.
  * @returns Whether one has not.
  */
-export const isWaterAwaited = ({ garden }: Pick<HouseSituation, 'garden'>): boolean =>
+export const isWaterAwaited = ({ garden }: { readonly garden: Pick<ReportedGarden, 'beds'> }): boolean =>
     garden.beds.some(({ water }) => water.kind === 'pending');
 
 /**
@@ -285,33 +292,56 @@ const isOpen = ({ device, state }: DeviceSituation): boolean =>
 /** A device list that could be read. */
 type ListReading = Extract<DeviceListReading, { kind: 'list' }>;
 
-/** The Lage worked out last for some answers, with the list and the moment it is of. */
-const workedOut = new WeakMap<
+/** The house as its devices report it. */
+interface ReportedHouse extends Omit<HouseSituation, 'garden' | 'calm'> {
+    readonly garden: ReportedGarden;
+    /** Whether the house is calm but for its valves. */
+    readonly calmBesidesValves: boolean;
+}
+
+/** What was read last of some answers, with the list and the moment it is of, and the Lage of nothing but that. */
+const lastRead = new WeakMap<
     DeviceReports,
-    Omit<DeviceAnswers, 'reports'> & { readonly reading: ListReading; readonly situation: HouseSituation }
+    Omit<DeviceAnswers, 'reports'> & {
+        readonly reading: ListReading;
+        readonly reported: ReportedHouse;
+        readonly situation: HouseSituation;
+    }
 >();
 
 /**
- * Works out the Lage des Hauses; for the same list and the same answers once, whoever asks: who shows the house and who
- * operates it hear the same.
+ * Works out the Lage des Hauses. The same answers are read once, whoever asks: who shows the house and who operates it
+ * hear the same.
  *
  * @param reading - The device list as it was read.
  * @param answers - What its data points have answered so far.
+ * @param beyond - What is known beyond that: what the garden was told, what has gone past its time, the rain. It can only
+ *   take the calm of the house away.
  * @returns The Lage.
  */
-export function houseSituation(reading: ListReading, answers: DeviceAnswers): HouseSituation {
+export function houseSituation(
+    reading: ListReading,
+    answers: DeviceAnswers,
+    beyond: BeyondReports = NOTHING_BEYOND,
+): HouseSituation {
     const { reports, current, allCurrent } = answers;
-    const known = workedOut.get(reports);
-    if (known?.reading === reading && known.current === current && known.allCurrent === allCurrent) {
-        return known.situation;
+    let known = lastRead.get(reports);
+    if (known?.reading !== reading || known.current !== current || known.allCurrent !== allCurrent) {
+        const reported = reportedHouse(reading, answers);
+        known = { reading, current, allCurrent, reported, situation: finished(reported, NOTHING_BEYOND) };
+        lastRead.set(reports, known);
     }
-    const situation = workOut(reading, answers);
-    workedOut.set(reports, { reading, current, allCurrent, situation });
-    return situation;
+    return beyond === NOTHING_BEYOND ? known.situation : finished(known.reported, beyond);
 }
 
-/** The Lage of a list with what its data points have answered. */
-function workOut(reading: ListReading, { reports, current, allCurrent }: DeviceAnswers): HouseSituation {
+/** The Lage of a house whose devices were read. */
+function finished({ calmBesidesValves, ...reported }: ReportedHouse, beyond: BeyondReports): HouseSituation {
+    const garden = gardenSituation(reported.garden, beyond);
+    return { ...reported, garden, calm: calmBesidesValves && !hasValveTrouble({ garden }) };
+}
+
+/** What the devices of a list report. */
+function reportedHouse(reading: ListReading, { reports, current, allCurrent }: DeviceAnswers): ReportedHouse {
     const { list, newer, dropped } = reading;
     const rooms = new Map(list.rooms.map(room => [room.id, room]));
     const gardenPoints = new Set(list.devices.filter(isGardenDevice).flatMap(gardenPointsOf));
@@ -345,7 +375,7 @@ function workOut(reading: ListReading, { reports, current, allCurrent }: DeviceA
     const unreadable = devices.filter(isUnreadable);
     const unconfirmed = devices.filter(isUnconfirmed);
     const incomplete = newer || dropped > 0;
-    const garden = gardenSituation(list.devices, rooms, reports, {
+    const garden = reportedGarden(list.devices, rooms, reports, {
         current: allCurrent,
         incomplete,
         winterBreak: list.winterBreak,
@@ -362,38 +392,15 @@ function workOut(reading: ListReading, { reports, current, allCurrent }: DeviceA
         incomplete,
         loading,
         current,
-        calm:
+        calmBesidesValves:
             current &&
             !incomplete &&
             !loading &&
             !unreadable.length &&
-            !garden.valves.unreadable.length &&
             !unconfirmed.length &&
             !smoke.length &&
             !open.length &&
             OPEN_KINDS.some(kind => counts[kind].total > 0),
         garden,
-    };
-}
-
-/**
- * The Lage with what the valves were told and what has gone past its time: both can only take its calm away.
- *
- * @param situation - The Lage as the devices report it.
- * @param operated - What the Beete were told.
- * @param late - Which water has gone past its time.
- * @returns The Lage; the same without a Beet.
- */
-export function withWater(situation: HouseSituation, operated: OperatedWater, late: LateWater): HouseSituation {
-    const { garden } = situation;
-    if (!garden.beds.length) {
-        return situation;
-    }
-    const valves = valvesOf(garden.beds, operated, late);
-    const isInOrder = !valves.open.length;
-    return {
-        ...situation,
-        calm: situation.calm && isInOrder,
-        garden: { ...garden, valves, good: garden.good && isInOrder },
     };
 }

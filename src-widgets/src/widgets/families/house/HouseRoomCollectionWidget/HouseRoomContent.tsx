@@ -301,7 +301,7 @@ export default function HouseRoomContent(): ReactElement {
     const { label } = useNeutralColors();
     const house = useHouse();
     const operation = useHouseOperation();
-    const view = roomView(house, data.raum ?? '', lang, operation.gardenState);
+    const view = roomView(house, data.raum ?? '', lang);
     const { room, line, chip, notes, temperature, light, tile } = view;
     const action = room && operation.room(room.id);
     const notReacting = operation.silent.filter(one => one.room && one.room.id === room?.id);

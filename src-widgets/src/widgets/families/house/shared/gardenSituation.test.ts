@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { DeviceReport, DeviceReports } from './deviceReports';
 import type { BedDevice, GardenDevice } from './gardenDevices';
-import { gardenSituation, urgentFirst, type GardenSituation } from './gardenSituation';
+import { gardenSituation, reportedGarden, urgentFirst, type GardenSituation } from './gardenSituation';
 
 const bed = (id: string, part: Partial<BedDevice> = {}): BedDevice => ({
     id,
@@ -29,7 +29,7 @@ const garden = (
     devices: readonly GardenDevice[],
     reports: DeviceReports,
     known: { current: boolean; incomplete: boolean } = { current: true, incomplete: false },
-): GardenSituation => gardenSituation(devices, ROOMS, reports, known);
+): GardenSituation => gardenSituation(reportedGarden(devices, ROOMS, reports, known));
 const soilOf = (device: BedDevice, report: DeviceReport | undefined): unknown =>
     garden([device], report ? { [device.moisture!.oid]: report } : {}).beds[0].soil;
 

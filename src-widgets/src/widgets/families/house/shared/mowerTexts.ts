@@ -86,14 +86,13 @@ export const mowerOrderText = (order: MowerOrder, words: 'long' | 'short' = 'lon
  *
  * @param mower - The mower.
  * @param lang - The language.
- * @param order - What it was told and has not done yet.
  * @returns The text: „mäht, Akku 63 %“.
  */
-export function mowerText(mower: MowerSituation, lang: string, order?: MowerOrder): string {
+export function mowerText(mower: MowerSituation, lang: string): string {
     const battery = batteryNumber(mower, lang);
     return [
         activityText(mower),
-        ...(order ? [mowerOrderText(order)] : []),
+        ...(mower.order ? [mowerOrderText(mower.order)] : []),
         ...(mower.faultUnknown ? [translate('house_maeher_fehler_unlesbar')] : []),
         ...(battery !== undefined ? [translate('house_akku', battery)] : []),
         ...(mower.battery?.kind === 'unreadable' ? [translate('house_akku_unlesbar')] : []),

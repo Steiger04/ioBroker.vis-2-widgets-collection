@@ -28,6 +28,17 @@ export const REPORT_MS = 120_000;
 /** What the family can have the garden do. */
 export type GardenDeed = 'water' | 'stop' | 'go' | 'dock';
 
+/** What the devices of the garden were told, by their ids. */
+export interface GardenOrders {
+    /** What has not been reported yet. */
+    readonly asked: ReadonlyMap<string, GardenDeed>;
+    /** What was not answered: nobody knows what the device does. */
+    readonly silent: ReadonlyMap<string, GardenDeed>;
+}
+
+/** Nothing was told. */
+export const NOTHING_TOLD: GardenOrders = { asked: new Map(), silent: new Map() };
+
 /** What a device reports of something it was told. */
 export interface DeedReport {
     /** Whether it is done. */

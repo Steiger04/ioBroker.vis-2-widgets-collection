@@ -459,10 +459,7 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
         }
         const tap: Tappable =
             room && operation.chooseRoom ? { does: 'choose' } : tappable(room && operation.room(room.id));
-        const garden =
-            room && situation && isGarden(place.opening)
-                ? roomGarden(situation, room.id, operation.gardenState)
-                : undefined;
+        const garden = room && situation && isGarden(place.opening) ? roomGarden(situation, room.id) : undefined;
         return { place, room, tap, state: room && states?.get(room.id), garden };
     });
     const doorMarked = !!highlight?.door;

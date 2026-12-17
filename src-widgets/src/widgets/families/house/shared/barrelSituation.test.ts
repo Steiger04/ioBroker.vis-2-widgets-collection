@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { DeviceReport } from './deviceReports';
 import type { BarrelDevice, BedDevice, GardenDevice } from './gardenDevices';
-import { gardenSituation, type GardenSituation } from './gardenSituation';
+import { gardenSituation, reportedGarden, type GardenSituation } from './gardenSituation';
 
 const barrel = (level?: BarrelDevice['level']): BarrelDevice => ({
     id: 'butt',
@@ -25,10 +25,12 @@ const garden = (
     devices: readonly GardenDevice[],
     reports: Readonly<Record<string, DeviceReport | undefined>>,
 ): GardenSituation =>
-    gardenSituation(devices, new Map([['yard', { id: 'yard', name: 'Yard', places: {} }]]), reports, {
-        current: true,
-        incomplete: false,
-    });
+    gardenSituation(
+        reportedGarden(devices, new Map([['yard', { id: 'yard', name: 'Yard', places: {} }]]), reports, {
+            current: true,
+            incomplete: false,
+        }),
+    );
 const levelOf = (device: BarrelDevice, report?: DeviceReport): unknown =>
     garden([device], { [POINT.oid]: report }).barrels[0].level;
 

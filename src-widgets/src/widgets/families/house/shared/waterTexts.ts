@@ -9,8 +9,8 @@ import { translate } from '@/core/util/translate';
 import { formatSince } from '@/widgets/families/shared/momentText';
 import type { OpenWater } from './bedWater';
 import { believedMoment } from './believedMoment';
+import type { BedSituation } from './gardenSituation';
 import { gardenName } from './gardenTexts';
-import type { WateredBed } from './valves';
 import type { WaterStatus } from './waterStatus';
 
 /** When it is, and in which language it is said. */
@@ -121,7 +121,7 @@ export function waterSaid(status: WaterStatus, said: Said): string | undefined {
  * @param kind - Where it stands.
  * @returns They.
  */
-export const ofKind = (beds: readonly WateredBed[], kind: WaterStatus['kind']): readonly WateredBed[] =>
+export const ofKind = (beds: readonly BedSituation[], kind: WaterStatus['kind']): readonly BedSituation[] =>
     beds.filter(({ status }) => status.kind === kind);
 
 /** What a line takes from the water of some Beete, each part with their names. */
@@ -146,13 +146,13 @@ export interface WaterParts {
  * @param beds - The Beete that have water.
  * @returns Its parts.
  */
-export function waterParts(beds: readonly WateredBed[]): WaterParts {
-    const named = (key: string, these: readonly WateredBed[]): readonly string[] => {
-        const names = these.map(({ bed }) => gardenName(bed.device));
+export function waterParts(beds: readonly BedSituation[]): WaterParts {
+    const named = (key: string, these: readonly BedSituation[]): readonly string[] => {
+        const names = these.map(({ device }) => gardenName(device));
         return names.length ? [translate(key, names.join(', '))] : [];
     };
     const namedIn = (key: string, kind: WaterStatus['kind']): readonly string[] => named(key, ofKind(beds, kind));
-    const isTooLong = ({ tooLong }: WateredBed): boolean => tooLong;
+    const isTooLong = ({ tooLong }: BedSituation): boolean => tooLong;
     return {
         unclear: namedIn('house_ventil_antwortet_nicht_wo', 'unclear')[0],
         unclearInShort: namedIn('house_ventil_unklar_wo', 'unclear')[0],

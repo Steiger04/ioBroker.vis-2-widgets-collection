@@ -5,8 +5,8 @@
  * @remarks
  * It stands beside what the mower does, never in its place: a mower is where it says it is, not where it was sent. Pure.
  */
-import type { GardenOperatorState } from './gardenOperator';
-import { isStuck, type MowerSituation } from './mowerSituation';
+import type { GardenOrders } from './gardenActions';
+import { isStuck, type ReportedMower } from './mowerSituation';
 
 /** `go`, `dock`: it was told so and has not reported it yet; `silent`: it did not react. */
 export type MowerOrder = 'go' | 'dock' | 'silent';
@@ -15,15 +15,12 @@ export type MowerOrder = 'go' | 'dock' | 'silent';
  * What a mower was told last.
  *
  * @param mower - The mower.
- * @param operated - Where operating the garden stands.
- * @param operated.asked - What has not been reported yet.
- * @param operated.silent - What was not answered.
+ * @param told - What the devices were told.
+ * @param told.asked - What has not been reported yet.
+ * @param told.silent - What was not answered.
  * @returns The order; `undefined` where it has done it or was told nothing, and for one that is stuck: that counts.
  */
-export function mowerOrder(
-    mower: MowerSituation,
-    { asked, silent }: Pick<GardenOperatorState, 'asked' | 'silent'>,
-): MowerOrder | undefined {
+export function mowerOrder(mower: ReportedMower, { asked, silent }: GardenOrders): MowerOrder | undefined {
     const { id } = mower.device;
     const deed = asked.get(id);
     if (isStuck(mower)) {

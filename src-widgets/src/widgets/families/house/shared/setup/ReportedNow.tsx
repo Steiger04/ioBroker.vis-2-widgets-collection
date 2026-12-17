@@ -17,8 +17,8 @@ import type { BarrelSituation } from '../barrelSituation';
 import { barrelText } from '../barrelTexts';
 import { HouseOfList, useHouse } from '../House';
 import type { ListedDevice } from '../deviceList';
+import { NOTHING_TOLD } from '../gardenActions';
 import type { MowerDevice } from '../gardenDevices';
-import { GARDEN_IDLE } from '../gardenOperator';
 import type { BedSituation, Soil } from '../gardenSituation';
 import { soilNumber, soilState } from '../gardenTexts';
 import type { DeviceSituation } from '../houseSituation';
@@ -59,7 +59,7 @@ const NONE: ReadonlySet<string> = new Set();
 function waterSays(bed: BedSituation, now: number, lang: string): string {
     const { water } = bed;
     const said =
-        water.kind === 'unreadable' ? undefined : waterSaid(waterStatus(bed, GARDEN_IDLE, NONE), { now, lang });
+        water.kind === 'unreadable' ? undefined : waterSaid(waterStatus(bed, NOTHING_TOLD, NONE), { now, lang });
     return said === undefined
         ? unassignedText(water.kind === 'unreadable' ? water.value : undefined)
         : translate('house_setup_reports', said);

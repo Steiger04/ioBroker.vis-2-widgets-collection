@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { DeviceReport } from './deviceReports';
 import { GARDEN_DEEDS } from './gardenActions';
 import type { BedDevice, WateringStop } from './gardenDevices';
-import { gardenSituation } from './gardenSituation';
+import { gardenSituation, reportedGarden } from './gardenSituation';
 
 const said = (val: ioBroker.StateValue, type: ioBroker.CommonType = 'boolean'): DeviceReport => ({
     state: { val, ack: true, ts: 1000, lc: 1000, from: 'demo', q: 0 },
@@ -27,10 +27,12 @@ const bed = (id: string, stop: WateringStop | undefined): BedDevice => ({
 const reached = (stops: readonly (WateringStop | undefined)[], reports: Record<string, DeviceReport> = {}): unknown => {
     const devices = stops.map((stop, index) => bed(['herbs', 'salad'][index], stop));
     const garden = gardenSituation(
-        devices,
-        new Map(),
-        { 'demo.0.herbs': said(true), 'demo.0.salad': said(true), ...reports },
-        { current: true, incomplete: false },
+        reportedGarden(
+            devices,
+            new Map(),
+            { 'demo.0.herbs': said(true), 'demo.0.salad': said(true), ...reports },
+            { current: true, incomplete: false },
+        ),
     );
     return GARDEN_DEEDS.stop.reaches?.(garden, 'herbs');
 };

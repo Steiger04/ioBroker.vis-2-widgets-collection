@@ -50,7 +50,7 @@ export interface OpenRowsInput {
 
 /** Where water stands that should not run, in words. */
 function waterState(
-    { bed: { water }, status, why }: OpenValve,
+    { bed: { water, status }, why }: OpenValve,
     { now, lang }: Pick<OpenRowsInput, 'now' | 'lang'>,
 ): string {
     return (

@@ -31,7 +31,6 @@ import {
 } from '@/widgets/families/house/shared/roomSituations';
 import { mowersSaid, stayingText } from '@/widgets/families/house/shared/roomTexts';
 import { STATE_LABELS, UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
-import { NOTHING_TOLD, type OperatedWater } from '@/widgets/families/house/shared/waterStatus';
 import { ofKind, waterParts } from '@/widgets/families/house/shared/waterTexts';
 import { countedText } from '@/widgets/families/shared/countedText';
 import type { Hint } from '@/widgets/families/shared/HintLine';
@@ -219,7 +218,6 @@ function inList(
     house: Extract<House, { kind: 'list' }>,
     chosen: string,
     lang: string,
-    operated: OperatedWater,
 ): Pick<RoomView, 'room' | 'state' | 'garden' | 'temperature' | 'light'> & {
     readonly side: Side;
     readonly reading: boolean;
@@ -233,7 +231,7 @@ function inList(
     const devices = situation.devices.filter(one => one.room?.id === room.id);
     const opening = placeOf(room, list.building)?.opening;
     const temperature = roomTemperature(devices, situation, lang);
-    const garden = isGarden(opening) ? roomGarden(situation, room.id, operated) : undefined;
+    const garden = isGarden(opening) ? roomGarden(situation, room.id) : undefined;
     const lamps = devices.filter(({ device }) => device.kind === 'light' && !device.staysOn).map(({ state: is }) => is);
     return {
         room,
@@ -293,14 +291,13 @@ function ofHouse(
  * @param house - The house.
  * @param chosen - The id of its room as it is stored; empty without a choice.
  * @param lang - The language.
- * @param operated - Where operating the garden stands.
  * @returns The view.
  */
-export function roomView(house: House, chosen: string, lang: string, operated: OperatedWater = NOTHING_TOLD): RoomView {
+export function roomView(house: House, chosen: string, lang: string): RoomView {
     const notes = listNotes(house, lang);
     const { side, reading, ...found } =
         house.kind === 'list'
-            ? inList(house, chosen, lang, operated)
+            ? inList(house, chosen, lang)
             : { state: NOTHING, side: 'indoors' as const, reading: false };
     const { state, garden, temperature } = found;
     const said = ofHouse(house, state, garden, lang);

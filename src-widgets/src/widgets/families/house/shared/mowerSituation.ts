@@ -21,6 +21,7 @@ import { readState, type DeviceReport, type DeviceReports } from './deviceReport
 import type { Commanding } from './gardenCommands';
 import { GARDEN_STATES, gardenPointsOf, type MappedPoint, type MowerDevice, type MowerState } from './gardenDevices';
 import { dockOf, goOf } from './mowerCommands';
+import type { MowerOrder } from './mowerOrder';
 
 /** What a data point says a mower does. */
 type Said =
@@ -48,8 +49,8 @@ export type MowerBattery =
     | { readonly kind: 'unreadable' }
     | { readonly kind: 'pending' };
 
-/** A mower in the Lage of the garden. */
-export interface MowerSituation {
+/** A mower as its data points report it. */
+export interface ReportedMower {
     readonly device: MowerDevice;
     /** Its room; `undefined` when the list does not have it. */
     readonly room: HouseRoom | undefined;
@@ -66,6 +67,12 @@ export interface MowerSituation {
     /** What sends it off and to its station, or why it can not be done; missing where it is not bound. */
     readonly go?: Commanding;
     readonly dock?: Commanding;
+}
+
+/** A mower in the Lage of the garden. */
+export interface MowerSituation extends ReportedMower {
+    /** What it was told and has not done yet ({@link mowerOrder}); missing where there is nothing of the kind. */
+    readonly order?: MowerOrder;
 }
 
 /** What a data point of a mower holds that comes from the mower itself; none where its object is gone. */
@@ -125,14 +132,14 @@ function batteryAt(device: MowerDevice, oid: string, reports: DeviceReports): Mo
  * @param room - Its room.
  * @param reports - What the data points have answered so far.
  * @param devices - The devices of the list.
- * @returns What it says and what it can be told.
+ * @returns What it says and what it can be told, before anything is known of what it was told.
  */
-export function mowerSituation(
+export function reportedMower(
     device: MowerDevice,
     room: HouseRoom | undefined,
     reports: DeviceReports,
     devices: readonly ListedDevice[],
-): MowerSituation {
+): ReportedMower {
     const { state, error, battery } = device;
     const since = sinceOf(device, reports);
     const go = goOf(device, reports, devices);
@@ -165,7 +172,7 @@ export function mowerSituation(
  * @param mower.activity - What is known of what it does.
  * @returns The state; `undefined` where nobody knows.
  */
-export const mowerState = ({ activity }: Pick<MowerSituation, 'activity'>): MowerState | undefined =>
+export const mowerState = ({ activity }: Pick<ReportedMower, 'activity'>): MowerState | undefined =>
     activity.kind === 'state' ? activity.state : undefined;
 
 /**
@@ -174,7 +181,7 @@ export const mowerState = ({ activity }: Pick<MowerSituation, 'activity'>): Mowe
  * @param mower - The mower.
  * @returns Whether it does.
  */
-export const isStuck = (mower: MowerSituation): boolean => mowerState(mower) === 'stuck';
+export const isStuck = (mower: ReportedMower): boolean => mowerState(mower) === 'stuck';
 
 /** The states of a mower that does what it is for, or waits for it. */
 const AT_WORK: readonly (MowerState | undefined)[] = ['mowing', 'returning', 'docked', 'ready'];
@@ -185,7 +192,7 @@ const AT_WORK: readonly (MowerState | undefined)[] = ['mowing', 'returning', 'do
  * @param mower - The mower.
  * @returns Whether it does.
  */
-export const isAtWork = (mower: MowerSituation): boolean => AT_WORK.includes(mowerState(mower));
+export const isAtWork = (mower: ReportedMower): boolean => AT_WORK.includes(mowerState(mower));
 
 /**
  * Whether a mower leaves open what it should say. One whose state is not bound is not asked for it.
@@ -196,7 +203,7 @@ export const isAtWork = (mower: MowerSituation): boolean => AT_WORK.includes(mow
  * @param mower.faultUnknown - Whether nobody knows if it is stuck.
  * @returns Whether it does.
  */
-export const isInDoubt = ({ activity, battery, faultUnknown }: MowerSituation): boolean =>
+export const isInDoubt = ({ activity, battery, faultUnknown }: ReportedMower): boolean =>
     !['state', 'unreported'].includes(activity.kind) || battery?.kind === 'unreadable' || !!faultUnknown;
 
 /**
@@ -207,5 +214,5 @@ export const isInDoubt = ({ activity, battery, faultUnknown }: MowerSituation): 
  * @param mower.battery - What is known of its battery.
  * @returns Whether one has not.
  */
-export const isAwaited = ({ activity, battery }: MowerSituation): boolean =>
+export const isAwaited = ({ activity, battery }: ReportedMower): boolean =>
     activity.kind === 'pending' || battery?.kind === 'pending';

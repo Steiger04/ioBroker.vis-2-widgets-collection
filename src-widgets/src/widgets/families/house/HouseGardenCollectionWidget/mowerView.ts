@@ -10,9 +10,7 @@
  */
 import { translate } from '@/core/util/translate';
 import type { CounterTexts } from '@/widgets/families/house/shared/Counter';
-import type { GardenOperatorState } from '@/widgets/families/house/shared/gardenOperator';
 import { gardenName } from '@/widgets/families/house/shared/gardenTexts';
-import { mowerOrder, type MowerOrder } from '@/widgets/families/house/shared/mowerOrder';
 import type { MowerState } from '@/widgets/families/house/shared/gardenDevices';
 import { isInDoubt, isStuck, mowerState, type MowerSituation } from '@/widgets/families/house/shared/mowerSituation';
 import { batteryNumber, mowerOrderText, mowerStateText, mowerText } from '@/widgets/families/house/shared/mowerTexts';
@@ -37,9 +35,6 @@ export interface MowerView {
     readonly lasts?: number;
 }
 
-/** What was told and has not been reported yet, and what was not answered. */
-type Operated = Pick<GardenOperatorState, 'asked' | 'silent'>;
-
 /** The states in the order in which somebody wants to know of them. */
 const BY_URGENCY: readonly MowerState[] = ['stuck', 'paused', 'mowing', 'returning', 'ready', 'docked', 'off'];
 
@@ -47,7 +42,8 @@ const BY_URGENCY: readonly MowerState[] = ['stuck', 'paused', 'mowing', 'returni
 const GOING_ON: readonly (MowerState | undefined)[] = ['mowing', 'returning', 'paused'];
 
 /** A mower on its plate, with its battery where there is room. */
-function plateOf(mower: MowerSituation, order: MowerOrder | undefined, lang: string): PlateText | undefined {
+function plateOf(mower: MowerSituation, lang: string): PlateText | undefined {
+    const { order } = mower;
     if (order) {
         return { texts: [mowerOrderText(order, 'short')], tone: order === 'silent' ? 'unsure' : 'quiet' };
     }
@@ -73,19 +69,12 @@ function plateOf(mower: MowerSituation, order: MowerOrder | undefined, lang: str
  *
  * @param mowers - The mowers.
  * @param current - Whether what is known of them is of now.
- * @param operated - What they were told.
  * @param lang - The language.
  * @returns They, in the same order.
  */
-export const mowerViews = (
-    mowers: readonly MowerSituation[],
-    current: boolean,
-    operated: Operated,
-    lang: string,
-): readonly MowerView[] =>
+export const mowerViews = (mowers: readonly MowerSituation[], current: boolean, lang: string): readonly MowerView[] =>
     mowers.map(mower => {
-        const { device, room, go } = mower;
-        const order = mowerOrder(mower, operated);
+        const { device, room, go, order } = mower;
         const lasts = go && 'command' in go ? go.command.lasts : undefined;
         return {
             id: device.id,
@@ -93,9 +82,9 @@ export const mowerViews = (
             room: room?.id,
             state: current ? mowerState(mower) : undefined,
             says: `${gardenName(mower.device)}: ${
-                current ? mowerText(mower, lang, order) : translate('house_zustand_unbekannt')
+                current ? mowerText(mower, lang) : translate('house_zustand_unbekannt')
             }`,
-            plate: current ? plateOf(mower, order, lang) : undefined,
+            plate: current ? plateOf(mower, lang) : undefined,
             urgent: !!order || isStuck(mower),
             ...(lasts === undefined ? {} : { lasts }),
         };
@@ -169,11 +158,10 @@ export interface MowerLine {
  * What the line says of the mowers.
  *
  * @param mowers - The mowers.
- * @param operated - What they were told.
  * @param lang - The language.
  * @returns Its parts.
  */
-export function mowerLine(mowers: readonly MowerSituation[], operated: Operated, lang: string): MowerLine {
+export function mowerLine(mowers: readonly MowerSituation[], lang: string): MowerLine {
     const namedIn = (key: string, isMeant: (mower: MowerSituation) => boolean): readonly string[] => {
         const meant = mowers.filter(isMeant);
         return meant.length ? [translate(key, meant.map(({ device }) => gardenName(device)).join(', '))] : [];
@@ -185,16 +173,16 @@ export function mowerLine(mowers: readonly MowerSituation[], operated: Operated,
             ...namedIn('house_maeher_fehler_unlesbar_wo', ({ faultUnknown }) => !!faultUnknown),
             ...namedIn('house_akku_unlesbar_wo', ({ battery }) => battery?.kind === 'unreadable'),
         ],
-        silent: namedIn('house_nicht_reagiert', mower => mowerOrder(mower, operated) === 'silent'),
+        silent: namedIn('house_nicht_reagiert', ({ order }) => order === 'silent'),
         unbound: mowers.filter(({ activity }) => activity.kind === 'unbound'),
         goingOn: mowers.flatMap(mower => {
             const state = mowerState(mower);
-            const order = mowerOrder(mower, operated);
+            const { order } = mower;
             const isTold = order && order !== 'silent';
             const said = [...(state ? [mowerStateText(state)] : []), ...(isTold ? [mowerOrderText(order)] : [])];
             return isTold || GOING_ON.includes(state) ? [`${gardenName(mower.device)}: ${said.join(', ')}`] : [];
         }),
-        all: mowers.map(mower => `${gardenName(mower.device)}: ${mowerText(mower, lang, mowerOrder(mower, operated))}`),
+        all: mowers.map(mower => `${gardenName(mower.device)}: ${mowerText(mower, lang)}`),
         allInShort: (['long', 'short'] as const).map(words => countedStates(mowers, words).join(' · ')).filter(Boolean),
     };
 }

@@ -191,9 +191,9 @@ export default function HouseGardenContent(): ReactElement {
     const { raised, hairline } = useNeutralColors();
     const alarm = useToneColors('störung');
     const house = useHouse();
-    const { silent, garden, gardenState } = useHouseOperation();
+    const { silent, garden } = useHouseOperation();
     const now = useNow('minute');
-    const view = gardenView(house, lang, { operated: gardenState, now: now?.at ?? 0 });
+    const view = gardenView(house, lang, now?.at ?? 0);
     const { line, chip, message, notes, counters, rooms } = view;
     const main = gardenMainAction({
         beds: view.beds,
