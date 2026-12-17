@@ -17,13 +17,13 @@ import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
 import { InfoBox, SwitchList, SwitchRow } from '@/core/ui/controls';
 import { translate } from '@/core/util/translate';
 import { valueListOf } from '@/widgets/families/shared/mappingEncoding';
-import { isEmptyMapping } from '@/widgets/families/shared/valueMapping';
 import ValueMappingRows from '@/widgets/families/shared/ValueMappingRows';
-import type { HouseDevice, HouseRoom } from '../deviceList';
+import type { HouseDevice, HouseRoom, LockDevice } from '../deviceList';
 import { mappingShapeFor, type DeviceMapping } from '../deviceRecognition';
 import DataPointBrowser from './DataPointBrowser';
 import { KIND_LOOKS } from './deviceKinds';
-import { boundTo, withDeviceChanged, withDeviceIn, withoutDevice } from './houseDraft';
+import DoorCheck from './DoorCheck';
+import { boundTo, withDeviceChanged, withDeviceIn, withMapping, withoutDevice } from './houseDraft';
 import ReportedNow from './ReportedNow';
 import SetupField from './SetupField';
 import { STATE_LABELS } from '../stateLabels';
@@ -32,12 +32,6 @@ import type { EditHouse } from './useHouseSetup';
 
 /** A device whose state comes from a Wertezuordnung. */
 type MappedDevice = Exclude<HouseDevice, { kind: 'temperature' }>;
-
-/** The device with another mapping; an empty one counts as none. */
-function withMapping(device: HouseDevice, mapping: DeviceMapping | undefined): HouseDevice {
-    const { mapping: _before, ...rest } = device as MappedDevice;
-    return { ...rest, ...(mapping && !isEmptyMapping(mapping) ? { mapping } : {}) } as HouseDevice;
-}
 
 /** What the values of a device's data point mean. */
 function DeviceValues({
@@ -268,7 +262,14 @@ export default function DeviceRow({
                         <ReportedNow
                             connection={connection}
                             device={device}
+                        />
+                    )}
+                    {device.kind === 'lock' && device.mapping && common && (
+                        <DoorCheck
+                            mapping={device.mapping}
+                            checked={device.checked}
                             common={common}
+                            onChange={checked => change(current => ({ ...(current as LockDevice), checked }))}
                         />
                     )}
                     {device.kind === 'light' && (

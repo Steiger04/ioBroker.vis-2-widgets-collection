@@ -2559,5 +2559,9 @@
     "house_nacht_tut": "Wyłącz światła i zarygluj drzwi wejściowe",
     "house_nacht_tut_licht": "Wyłącz światła",
     "house_nacht_tut_tuer": "Zarygluj drzwi wejściowe",
-    "house_nacht_mond": "Księżyc pokazuje, ile jeszcze jest otwarte, a nie fazę księżyca"
+    "house_nacht_mond": "Księżyc pokazuje, ile jeszcze jest otwarte, a nie fazę księżyca",
+    "house_setup_lock_unnamed": "Punkt danych nie podaje, która z jego wartości oznacza zaryglowane. Jeśli wartości są zamienione, „Zarygluj” odryglowuje drzwi. Sprawdź przy drzwiach, czy to, co zgłaszają, jest prawidłowe.",
+    "house_setup_lock_until_checked": "Dopóki tego tutaj nie potwierdzisz, widgety domu nie obsługują zamka.",
+    "house_setup_lock_checked": "Sprawdzono przy drzwiach: to, co zgłaszają, jest prawidłowe",
+    "house_schloss_ungeprueft": "Jeszcze nie obsługiwane: %s. Sprawdź to przy drzwiach i potwierdź w sekcji „Skonfiguruj dom”."
 }

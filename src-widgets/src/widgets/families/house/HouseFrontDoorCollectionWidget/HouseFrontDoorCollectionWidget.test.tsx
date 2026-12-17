@@ -4,7 +4,14 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DEMO_HOUSE, mountHouseWidget, settled, type HouseScene, type HouseServer } from '@/testing/houseScene';
+import {
+    DEMO_HOUSE,
+    mountHouseWidget,
+    settled,
+    withUncheckedLock,
+    type HouseScene,
+    type HouseServer,
+} from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import type { DeviceList, HouseDevice } from '@/widgets/families/house/shared/deviceList';
 
@@ -256,5 +263,36 @@ describe('the picture', () => {
         await tap(entry() as HTMLElement);
 
         expect(server.writes).toEqual([]);
+    });
+});
+
+describe('a lock nobody has checked', () => {
+    const list = withUncheckedLock({ ...DEMO_HOUSE, unlockAllowed: true });
+
+    it.each([
+        [
+            'unlocked',
+            'LOCKED',
+            'wait',
+            'Unlocked',
+            'Not operated yet: Lock (Porch). Check it at the door and confirm it under “Set up house”.',
+        ],
+        [
+            'locked',
+            'UNLOCKED',
+            'calm',
+            'Locked',
+            'Everything closed, everything off. Not operated yet: Lock (Porch). Check it at the door and confirm it under “Set up house”.',
+        ],
+    ])('has no button while it is %s, and the widget says why', async (_is, value, says, label, text) => {
+        const { farewell, next, server } = await show({ list, values: { 'demo.0.lock': value } });
+
+        expect(farewell()[0]).toBe(says);
+        expect(farewell()[2]).toBe(text);
+        expect(next()!.textContent).toBe(label);
+        act(() => next()!.click());
+        await pass(1_000);
+        expect(server.writes).toEqual([]);
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
     });
 });

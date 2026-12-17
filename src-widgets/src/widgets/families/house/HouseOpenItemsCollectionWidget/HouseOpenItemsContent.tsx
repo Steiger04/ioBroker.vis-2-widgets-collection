@@ -234,7 +234,7 @@ export default function HouseOpenItemsContent(): ReactElement {
                 const { head, parts } = sizes;
                 const voll = stage === 'voll';
                 const room = houseOpenItemsRoom(stage, plan, box, { measures });
-                const incomplete = texts.notes.length > 0;
+                const incomplete = house.kind === 'list' && (house.newer || house.dropped > 0);
                 const shown = rows.slice(0, voll ? rows.length : rowsInEinfach(parts, room, rows.length, incomplete));
                 const left = rows.slice(shown.length);
                 const silentLeft = left.filter(({ because }) => because === 'unreadable').length;

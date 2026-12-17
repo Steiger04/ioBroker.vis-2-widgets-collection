@@ -11,6 +11,10 @@
  * lock's. The stored Wertezuordnung stays the only thing that says what a value means (ADR-0119); what the object
  * says is only ever a reason not to write.
  *
+ * With swapped values „Abschließen“ would open the door, and reading the value back does not tell: it is swapped there
+ * too. So a lock is operated only where somebody vouches for its Wertezuordnung: its object, which says the same, or
+ * the user, who checked it at the door (`checked`). Until then it is shown and never written ({@link needsDoorCheck}).
+ *
  * Pure; nothing is written here.
  */
 import isOidReadOnly from '@/core/state/isOidReadOnly';
@@ -18,8 +22,9 @@ import { convertToOidType } from '@/core/state/useValueState';
 import optionalNumber from '@/core/util/optionalNumber';
 import { valueListOf } from '@/widgets/families/shared/mappingEncoding';
 import { deviceValueOfNeutral, type DeviceValue } from '@/widgets/families/shared/valueMapping';
-import type { DeviceStateOf, HouseDevice } from './deviceList';
-import { deviceStateOf, type DeviceSituation } from './houseSituation';
+import type { DeviceStateOf, HouseDevice, LockDevice } from './deviceList';
+import { followsFromObject } from './deviceRecognition';
+import { deviceStateOf, type DeviceSituation, type PointCommon } from './houseSituation';
 
 import type { OidType } from '@/types';
 
@@ -90,6 +95,25 @@ function mayOpenADoor(value: DeviceValue, target: DeviceSituation, devices: read
     return locks.some(isUnlocking) || (kind === 'lock' && !!label && OPENING_LABEL.test(label));
 }
 
+/** Whether a data point can be written. */
+const isWritable = (common: PointCommon | undefined): boolean =>
+    common !== undefined && !isOidReadOnly({ write: common.write });
+
+/** Whether somebody vouches for what the values of a lock mean: its object, or the user who checked it at the door. */
+const isVouchedFor = ({ mapping, checked }: LockDevice, common: PointCommon | undefined): boolean =>
+    checked === true || followsFromObject('lock', mapping, common);
+
+/**
+ * Whether a lock is operated only once the user has checked at the door that what it reports is right.
+ *
+ * @param target - The device.
+ * @param target.device - What is stored of it.
+ * @param target.common - What its object says.
+ * @returns Whether that is what keeps it from being operated.
+ */
+export const needsDoorCheck = ({ device, common }: DeviceSituation): boolean =>
+    device.kind === 'lock' && !!device.oid && !!device.mapping && isWritable(common) && !isVouchedFor(device, common);
+
 /** What a command depends on beyond the device. */
 export interface CommandInputs {
     /** Every device of the house: one of them may share the data point. */
@@ -107,7 +131,7 @@ export interface CommandInputs {
  * @param to - The state; `unlocked` only where the user was asked and said yes.
  * @param inputs - What it depends on beyond the device, see {@link CommandInputs}.
  * @returns The command; `undefined` where the device can not be operated: no data point or none that can be read,
- *   write-protected, or no value that stands for the state and for nothing else.
+ *   write-protected, a lock nobody vouches for, or no value that stands for the state and for nothing else.
  */
 export function commandOf(
     target: DeviceSituation,
@@ -116,7 +140,7 @@ export function commandOf(
 ): DeviceCommand | undefined {
     const { device, common } = target;
     const { devices, value, brightness } = inputs;
-    if (!device.oid || !common || isOidReadOnly({ write: common.write })) {
+    if (!device.oid || !common || !isWritable(common) || (device.kind === 'lock' && !isVouchedFor(device, common))) {
         return undefined;
     }
     const raw = value ?? storedValue(device, to, target, brightness);

@@ -12,6 +12,7 @@ import {
     withDevice,
     withDeviceChanged,
     withDeviceIn,
+    withMapping,
     withoutDevice,
     withRoom,
     type OfferedRoom,
@@ -105,6 +106,27 @@ describe('the devices', () => {
 
         expect(next.devices[0].room).toBe(GALLEY.id);
         expect(next.rooms.map(({ name }) => name)).toEqual(['Galley']);
+    });
+
+    it('lose the word of the user with another data point and with another mapping: it was about the one before', () => {
+        const bolt: HouseDevice = {
+            id: 'bolt',
+            room: 'x',
+            name: 'Bolt',
+            kind: 'lock',
+            oid: 'demo.0.bolt',
+            mapping: { locked: [1], unlocked: [0] },
+            checked: true,
+        };
+        const common = { role: 'switch.lock', type: 'boolean' } as ioBroker.StateCommon;
+
+        expect(boundTo(bolt, 'demo.0.other', common)).toEqual({
+            ...lamp('bolt', 'x', { kind: 'lock', name: 'Bolt' }),
+            oid: 'demo.0.other',
+            mapping: { locked: [false], unlocked: [true] },
+        });
+        expect(withMapping(bolt, { locked: [0], unlocked: [1] })).not.toHaveProperty('checked');
+        expect(withMapping(bolt, undefined)).not.toHaveProperty('checked');
     });
 
     it('take the mapping of the data point chosen, and lose that of the one before', () => {

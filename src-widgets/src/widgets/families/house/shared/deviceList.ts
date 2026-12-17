@@ -118,6 +118,11 @@ export interface SmokeDevice extends DeviceBase {
 export interface LockDevice extends DeviceBase {
     readonly kind: 'lock';
     readonly mapping?: ValueMapping<DeviceStateOf<'lock'>>;
+    /**
+     * Whether the user checked at the door that what the lock reports with {@link mapping} is right. Where the object
+     * of the data point does not say what its values mean, nothing operates the lock without it.
+     */
+    readonly checked?: true;
 }
 
 /** A room temperature. */
@@ -232,7 +237,12 @@ function readDevice(stored: unknown): HouseDevice | undefined {
         case 'smoke':
             return { ...base, kind, ...given('mapping', readValueMapping(mapping, shapeOf(DEVICE_STATES.smoke))) };
         case 'lock':
-            return { ...base, kind, ...given('mapping', readValueMapping(mapping, shapeOf(DEVICE_STATES.lock))) };
+            return {
+                ...base,
+                kind,
+                ...given('mapping', readValueMapping(mapping, shapeOf(DEVICE_STATES.lock))),
+                ...(stored.checked === true ? { checked: true as const } : {}),
+            };
         case 'temperature':
             return { ...base, kind };
         default:

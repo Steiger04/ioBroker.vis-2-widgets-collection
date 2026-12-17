@@ -2559,5 +2559,9 @@
     "house_nacht_tut": "Apagar las luces y bloquear la puerta principal",
     "house_nacht_tut_licht": "Apagar las luces",
     "house_nacht_tut_tuer": "Bloquear la puerta principal",
-    "house_nacht_mond": "La luna muestra cuánto queda aún abierto, no la fase de la luna"
+    "house_nacht_mond": "La luna muestra cuánto queda aún abierto, no la fase de la luna",
+    "house_setup_lock_unnamed": "El punto de datos no indica cuál de sus valores significa bloqueada. Si los valores están intercambiados, «Bloquear» desbloquea la puerta. Compruebe en la puerta si lo que indica es correcto.",
+    "house_setup_lock_until_checked": "Hasta que lo confirme aquí, los widgets de la casa no manejan la cerradura.",
+    "house_setup_lock_checked": "Comprobado en la puerta: lo que indica es correcto",
+    "house_schloss_ungeprueft": "Aún no se maneja: %s. Compruébelo en la puerta y confírmelo en «Configurar la casa»."
 }

@@ -9,7 +9,8 @@
  * is known. Anything else stays without a mapping, for the user to set: a device whose values nobody has assigned
  * reads as „meldet nichts Lesbares“, never as closed.
  *
- * Used when a data point is chosen, never at runtime. Pure.
+ * Used when a data point is chosen, never at runtime — but for a lock: whether its object says the same as what is
+ * stored decides whether it may be operated ({@link followsFromObject}). Pure.
  */
 import { mappingOfEncoding } from '@/widgets/families/shared/mappingEncoding';
 import { booleanMapping, type MappingShape, type ValueMapping } from '@/widgets/families/shared/valueMapping';
@@ -132,6 +133,30 @@ const inOrder = (
     { keys }: MappingShape<AnyState>,
 ): Record<string, unknown> => Object.fromEntries(keys.map(key => [key, mapping?.[key]]));
 
+/** Whether two mappings of a Geräteart mean the same, whatever the order and the type of their values. */
+function meansTheSame(kind: MappedKind, one: DeviceMapping, other: DeviceMapping): boolean {
+    const meaning = (of: DeviceMapping): string =>
+        JSON.stringify('dimmer' in of ? of : DEVICE_STATES[kind].map(state => (of[state] ?? []).map(String).sort()));
+    return meaning(one) === meaning(other);
+}
+
+/**
+ * Whether the data point itself says what a mapping says.
+ *
+ * @param kind - The Geräteart.
+ * @param mapping - The mapping; none says nothing.
+ * @param common - The `common` of the data point.
+ * @returns Whether its object names the same meaning; `false` where it names none.
+ */
+export function followsFromObject(
+    kind: MappedKind,
+    mapping: DeviceMapping | undefined,
+    common: Partial<ioBroker.StateCommon> | undefined,
+): boolean {
+    const recognised = recogniseMapping(kind, common as ioBroker.StateCommon | undefined);
+    return !!mapping && !!recognised && meansTheSame(kind, mapping, recognised);
+}
+
 /**
  * Whether a mapping says something else than the data point itself.
  *
@@ -146,9 +171,7 @@ export function isOtherwiseMapped(
     common: ioBroker.StateCommon,
 ): boolean {
     const recognised = recogniseMapping(kind, common);
-    const meaning = (of: DeviceMapping): string =>
-        JSON.stringify('dimmer' in of ? of : DEVICE_STATES[kind].map(state => (of[state] ?? []).map(String).sort()));
-    return !!mapping && !!recognised && meaning(mapping) !== meaning(recognised);
+    return !!mapping && !!recognised && !meansTheSame(kind, mapping, recognised);
 }
 
 /**

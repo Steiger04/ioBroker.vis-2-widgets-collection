@@ -7,7 +7,14 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
-import { DEMO_HOUSE, mountHouseWidget, settled, type HouseScene, type HouseServer } from '@/testing/houseScene';
+import {
+    DEMO_HOUSE,
+    mountHouseWidget,
+    settled,
+    withUncheckedLock,
+    type HouseScene,
+    type HouseServer,
+} from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import type { DeviceList, HouseDevice } from '@/widgets/families/house/shared/deviceList';
 
@@ -483,5 +490,25 @@ describe('the tile', () => {
         expect(document.querySelector('[role="dialog"] [aria-live="polite"]')!.textContent).toBe(
             '2 lights: off. Front door: locked',
         );
+    });
+});
+
+describe('a lock nobody has checked', () => {
+    it('is not locked by the moon, which does not promise it, and the widget says why', async () => {
+        const { text, moon, tap, written } = await show({
+            list: withUncheckedLock(HOUSE),
+            values: { ...BURNING, 'demo.0.lock': 'LOCKED' },
+        });
+
+        expect(text('[data-house-note]')).toBe(
+            'Not operated yet: Lock (Porch). Check it at the door and confirm it under “Set up house”.',
+        );
+        expect(labelOf(moon())).not.toContain('lock');
+        await tap(moon());
+        await pass(5_000);
+        expect(written()).toEqual([
+            ['demo.0.lantern', false],
+            ['demo.0.reading', 0],
+        ]);
     });
 });

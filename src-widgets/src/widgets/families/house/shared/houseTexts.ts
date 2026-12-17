@@ -13,7 +13,7 @@ import { countedText } from '@/widgets/families/shared/countedText';
 import type { KartenkopfChip } from '@/widgets/families/shared/Kartenkopf';
 import type { House } from './House';
 import { unreadableCount } from './houseBrief';
-import { houseMessage, listNotes, smokeText, type HouseMessage } from './houseMessages';
+import { houseMessage, listNotes, smokeText, uncheckedLocks, type HouseMessage } from './houseMessages';
 import { OPEN_KINDS, type HouseSituation, type OpenKind } from './houseSituation';
 
 /** What a widget says of the whole house. */
@@ -22,7 +22,7 @@ export interface HouseTexts {
     readonly line: string;
     readonly chip?: KartenkopfChip;
     readonly message?: HouseMessage;
-    /** What is to know of the list itself. */
+    /** What is to know of the list itself, and which lock is not operated. */
     readonly notes: readonly string[];
 }
 
@@ -96,7 +96,7 @@ const notSetUp = (): Pick<HouseTexts, 'line' | 'chip'> => ({
  */
 export function houseTexts(house: House, lang: string): HouseTexts {
     const message = houseMessage(house);
-    const shared = { ...(message ? { message } : {}), notes: listNotes(house, lang) };
+    const shared = { ...(message ? { message } : {}), notes: [...listNotes(house, lang), ...uncheckedLocks(house)] };
     switch (house.kind) {
         case 'loading':
             return { ...shared, line: translate('house_wird_gelesen') };

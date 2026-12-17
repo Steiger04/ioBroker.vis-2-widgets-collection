@@ -2559,5 +2559,9 @@
     "house_nacht_tut": "Lampen uitzetten en voordeur vergrendelen",
     "house_nacht_tut_licht": "Lampen uitzetten",
     "house_nacht_tut_tuer": "Voordeur vergrendelen",
-    "house_nacht_mond": "De maan toont hoeveel er nog open is, niet de maanfase"
+    "house_nacht_mond": "De maan toont hoeveel er nog open is, niet de maanfase",
+    "house_setup_lock_unnamed": "Het datapunt geeft niet aan welke van zijn waarden vergrendeld betekent. Als de waarden verwisseld zijn, ontgrendelt “Vergrendelen” de deur. Controleer bij de deur of wat het meldt klopt.",
+    "house_setup_lock_until_checked": "Tot je het hier bevestigt, bedienen de huiswidgets het slot niet.",
+    "house_setup_lock_checked": "Bij de deur gecontroleerd: wat het meldt klopt",
+    "house_schloss_ungeprueft": "Nog niet bediend: %s. Controleer het bij de deur en bevestig het onder “Huis instellen”."
 }

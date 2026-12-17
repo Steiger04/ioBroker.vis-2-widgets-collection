@@ -45,6 +45,15 @@ const STORED: DeviceList = {
             staysOn: true,
         },
         { id: 'd4', room: 'r1', name: 'Fühler', kind: 'temperature', oid: '' },
+        {
+            id: 'd5',
+            room: 'r2',
+            name: 'Riegel',
+            kind: 'lock',
+            oid: 'demo.0.bolt',
+            mapping: { locked: [1], unlocked: [0] },
+            checked: true,
+        },
     ],
     weather: {
         condition: { oid: 'demo.0.sky', mapping: { clear: ['sunny'], snow: ['snow'] } },
@@ -164,6 +173,12 @@ describe('readDeviceList', () => {
             { id: 'd2', room: '', name: '', kind: 'light', oid: 'demo.0.spot' },
         ]);
         expect(dropped).toBe(0);
+    });
+
+    it.each([undefined, false, 'true', 1])('reads checked = %j of a lock as not checked', checked => {
+        const { devices } = listOf({ devices: [{ id: 'd1', kind: 'lock', oid: 'demo.0.bolt', checked }] }).list;
+
+        expect(devices[0]).not.toHaveProperty('checked');
     });
 
     it('reads a pattern as no data point: it would name many', () => {

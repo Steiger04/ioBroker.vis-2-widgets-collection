@@ -15,7 +15,14 @@
 import { translate } from '@/core/util/translate';
 import type { House } from '@/widgets/families/house/shared/House';
 import { houseBrief, placesOf } from '@/widgets/families/house/shared/houseBrief';
-import { houseMessage, listNotes, nothingToWatch, smokeText } from '@/widgets/families/house/shared/houseMessages';
+import { doorPlan } from '@/widgets/families/house/shared/houseActions';
+import {
+    houseMessage,
+    listNotes,
+    nothingToWatch,
+    smokeText,
+    uncheckedLocks,
+} from '@/widgets/families/house/shared/houseMessages';
 import type { HouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import type { HouseSituation, OpenKind } from '@/widgets/families/house/shared/houseSituation';
 import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/houseTexts';
@@ -64,6 +71,7 @@ function waitText(house: Extract<House, { kind: 'list' }>, silent: HouseOperatio
         ...(counts.window.open ? [translate('house_spur_fenster', listed(ofKind('window'), lang))] : []),
         ...(counts.light.open ? [translate('house_licht_an_wo', listed(ofKind('light'), lang))] : []),
         ...listNotes(house, lang),
+        ...uncheckedLocks(house),
     ];
     return (said.length ? said : [translate('house_nur_noch_abschliessen')]).join('. ');
 }
@@ -99,8 +107,9 @@ export function farewellOf(house: House, silent: HouseOperation['silent'], lang:
     }
     const { situation, newer, dropped } = house;
     if (situation.calm) {
-        const text = calmText(situation);
-        return { says: 'calm', word: translate('house_geh_ruhig'), text, line: text };
+        const line = calmText(situation);
+        const text = [line, ...uncheckedLocks(house)].join('. ');
+        return { says: 'calm', word: translate('house_geh_ruhig'), text, line };
     }
     if (!situation.open.length && !situation.unreadable.length && !newer && !dropped) {
         return { says: 'message', word: translate('house_wird_gelesen'), text: '', line: '' };
@@ -159,7 +168,7 @@ export function farewellStep(house: House, operation: HouseOperation, lang: stri
     if (house.kind !== 'list') {
         return undefined;
     }
-    const { list, situation } = house;
+    const { situation } = house;
     const { counts, current, smoke, devices } = situation;
     const { device, off, running, silent } = operation;
     const state = doorSituation(situation);
@@ -172,10 +181,9 @@ export function farewellStep(house: House, operation: HouseOperation, lang: stri
         return rest(translate('house_chip_keine_verbindung'));
     }
     const doorStep = (kind: 'lock' | 'unlock'): FarewellStep | undefined => {
-        const door = preview
-            ? { does: state === 'locked' ? 'unlock' : 'lock', held: 'busy', run: () => undefined }
-            : operation.door;
-        return door?.does === kind && state && (kind === 'lock' || !preview || list.unlockAllowed)
+        const shown = preview ? doorPlan(house) : undefined;
+        const door = shown ? { does: shown.does, held: 'busy', run: () => undefined } : operation.door;
+        return door?.does === kind
             ? { kind, label: deedText(kind), ...(door.held ? {} : { run: door.run }) }
             : undefined;
     };

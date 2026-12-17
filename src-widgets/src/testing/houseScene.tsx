@@ -112,6 +112,20 @@ export const DEMO_VALUES: Readonly<Record<string, ioBroker.StateValue>> = {
     'demo.0.sensor': 20.5,
 };
 
+/** What the objects of its devices say; the lock's names its values, so it may be operated. */
+export const DEMO_OBJECTS: Readonly<Record<string, Record<string, unknown>>> = {
+    'demo.0.lock': { type: 'string', states: { LOCKED: 'LOCKED', UNLOCKED: 'UNLOCKED' } },
+    'demo.0.sensor': { unit: '°C' },
+};
+
+/** A house whose lock is mapped otherwise than its data point says, and nobody has checked it at the door. */
+export const withUncheckedLock = (list: DeviceList): DeviceList => ({
+    ...list,
+    devices: list.devices.map(device =>
+        device.kind === 'lock' ? { ...device, mapping: { locked: ['UNLOCKED'], unlocked: ['LOCKED'] } } : device,
+    ),
+});
+
 /** What the house is mounted with. */
 export interface HouseScene {
     /** The stored data of the widget; what is left out reads as the palette's default. */
@@ -466,7 +480,7 @@ function serverOf({ list = DEMO_HOUSE, values, before, location }: HouseScene): 
     server.hold(HOUSE_STATE_ID, storedOf(list) ?? undefined);
     for (const [id, value] of Object.entries({ ...DEMO_VALUES, ...values })) {
         server.hold(id, value);
-        server.holdObject(id, { name: id, ...(id === 'demo.0.sensor' ? { unit: '°C' } : {}) });
+        server.holdObject(id, { name: id, ...DEMO_OBJECTS[id] });
     }
     server.location = location;
     before?.(server);

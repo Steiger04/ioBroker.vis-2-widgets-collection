@@ -5,7 +5,14 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DEMO_HOUSE, mountHouseWidget, settled, type HouseScene, type HouseServer } from '@/testing/houseScene';
+import {
+    DEMO_HOUSE,
+    mountHouseWidget,
+    settled,
+    withUncheckedLock,
+    type HouseScene,
+    type HouseServer,
+} from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import type { DeviceList } from '@/widgets/families/house/shared/deviceList';
 
@@ -273,5 +280,23 @@ describe('the button „All off“', () => {
         const { button } = await show({ box });
 
         expect(getComputedStyle(button().parentElement!).gridColumn).toBe(column);
+    });
+});
+
+describe('a lock nobody has checked', () => {
+    it('is shown and not operated, and the widget says why', async () => {
+        const { door, tap, button, note, written } = await show({
+            list: withUncheckedLock(HOUSE),
+            values: { 'demo.0.lantern': true },
+        });
+
+        expect(note()).toBe(
+            'Not operated yet: Lock (Porch). Check it at the door and confirm it under “Set up house”.',
+        );
+        expect(door().getAttribute('role')).not.toBe('button');
+        await tap(door());
+        await tap(button());
+        await pass(5_000);
+        expect(written()).toEqual([['demo.0.lantern', false]]);
     });
 });

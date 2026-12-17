@@ -9,6 +9,7 @@ import {
     DEMO_HOUSE,
     mountHouseWidget,
     settled,
+    withUncheckedLock,
     type HouseScene,
     type HouseServer,
     type MountedHouseWidget,
@@ -245,5 +246,20 @@ describe('an empty list', () => {
         await server.disconnect();
 
         expect(text('[data-house-empty=""]')).toBe('No connection to ioBroker');
+    });
+});
+
+describe('a lock nobody has checked', () => {
+    it('stands in the list without a button, and the widget says why', async () => {
+        const { titles, button, text } = await show({
+            list: withUncheckedLock(DEMO_HOUSE),
+            values: { 'demo.0.lock': 'LOCKED' },
+        });
+
+        expect(titles()).toEqual(['Front door']);
+        expect(button('Front door')).toBeNull();
+        expect(text('[data-house-note]')).toBe(
+            'Not operated yet: Lock (Porch). Check it at the door and confirm it under “Set up house”.',
+        );
     });
 });

@@ -2559,5 +2559,9 @@
     "house_nacht_tut": "Spegni le luci e blocca la porta d'ingresso",
     "house_nacht_tut_licht": "Spegni le luci",
     "house_nacht_tut_tuer": "Blocca la porta d'ingresso",
-    "house_nacht_mond": "La luna mostra quanto resta ancora aperto, non la fase lunare"
+    "house_nacht_mond": "La luna mostra quanto resta ancora aperto, non la fase lunare",
+    "house_setup_lock_unnamed": "Il punto dati non indica quale dei suoi valori significhi bloccata. Se i valori sono scambiati, “Blocca” sblocca la porta. Controlla alla porta se ciò che segnala è corretto.",
+    "house_setup_lock_until_checked": "Finché non lo confermi qui, i widget della casa non azionano la serratura.",
+    "house_setup_lock_checked": "Controllato alla porta: ciò che segnala è corretto",
+    "house_schloss_ungeprueft": "Non ancora azionata: %s. Controllala alla porta e confermala in “Configura la casa”."
 }

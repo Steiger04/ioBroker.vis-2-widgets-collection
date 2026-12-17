@@ -209,6 +209,16 @@ describe('the front door opens only where it is allowed, and only after yes', ()
         expect(question()).toBeUndefined();
     });
 
+    it('closes the question by itself once nobody vouches for the lock any more', async () => {
+        const { server, question } = await asked();
+        await server.store(
+            withDevice(HOUSE, 'lock', { mapping: { locked: ['LOCKED', 'JAMMED'], unlocked: ['UNLOCKED'] } }),
+        );
+        await pass(1_000);
+
+        expect(question()).toBeUndefined();
+    });
+
     it('asks no more once the widget has gone', async () => {
         const { server, yes, unmount, written } = await asked();
         unmount();

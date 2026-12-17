@@ -145,6 +145,7 @@ const DEVICES: readonly HouseDevice[] = ROOMS.flatMap(({ id }): HouseDevice[] =>
         kind: 'lock',
         oid: 'demo.0.door',
         mapping: { locked: [true], unlocked: [false] },
+        checked: true,
     },
 );
 

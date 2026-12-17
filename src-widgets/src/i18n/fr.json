@@ -2559,5 +2559,9 @@
     "house_nacht_tut": "Éteindre les lumières et verrouiller la porte d'entrée",
     "house_nacht_tut_licht": "Éteindre les lumières",
     "house_nacht_tut_tuer": "Verrouiller la porte d'entrée",
-    "house_nacht_mond": "La lune indique ce qui reste ouvert, pas la phase de la lune"
+    "house_nacht_mond": "La lune indique ce qui reste ouvert, pas la phase de la lune",
+    "house_setup_lock_unnamed": "Le point de données ne nomme pas laquelle de ses valeurs signifie verrouillée. Si les valeurs sont inversées, « Verrouiller » déverrouille la porte. Vérifiez à la porte que ce qu'elle signale est correct.",
+    "house_setup_lock_until_checked": "Tant que vous ne l'avez pas confirmé ici, les widgets de la maison ne commandent pas la serrure.",
+    "house_setup_lock_checked": "Vérifié à la porte : ce qu'elle signale est correct",
+    "house_schloss_ungeprueft": "Pas encore commandée : %s. Vérifiez-la à la porte et confirmez-la sous « Configurer la maison »."
 }

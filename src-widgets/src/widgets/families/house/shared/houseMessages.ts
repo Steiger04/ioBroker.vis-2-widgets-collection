@@ -8,10 +8,12 @@
  */
 import { translate } from '@/core/util/translate';
 import { countedText } from '@/widgets/families/shared/countedText';
+import { needsDoorCheck } from './deviceCommands';
 import { HOUSE_STATE_ID } from './deviceList';
 import type { House } from './House';
 import { smokePlaces } from './houseBrief';
 import { OPEN_KINDS, type DeviceSituation } from './houseSituation';
+import { deviceName } from './operationTexts';
 
 /** A message that stands in for what a widget shows, or over it. */
 export interface HouseMessage {
@@ -90,3 +92,14 @@ export const listNotes = (house: House, lang: string): readonly string[] =>
               ...(house.dropped ? [countedText('house_eintraege_unbrauchbar', house.dropped, lang)] : []),
           ]
         : [];
+
+/**
+ * The locks that are shown but not operated until the user has checked them at the door, and the way to do it.
+ *
+ * @param house - The house.
+ * @returns The note; none without such a lock.
+ */
+export function uncheckedLocks(house: House): readonly string[] {
+    const names = house.kind === 'list' ? house.situation.devices.filter(needsDoorCheck).map(deviceName) : [];
+    return names.length ? [translate('house_schloss_ungeprueft', names.join(', '))] : [];
+}

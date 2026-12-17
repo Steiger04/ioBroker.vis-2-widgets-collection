@@ -2559,5 +2559,9 @@
     "house_nacht_tut": "Desligar as luzes e trancar a porta de entrada",
     "house_nacht_tut_licht": "Desligar as luzes",
     "house_nacht_tut_tuer": "Trancar a porta de entrada",
-    "house_nacht_mond": "A lua mostra quanto ainda está em aberto, não a fase da lua"
+    "house_nacht_mond": "A lua mostra quanto ainda está em aberto, não a fase da lua",
+    "house_setup_lock_unnamed": "O ponto de dados não indica qual dos seus valores significa trancada. Se os valores estiverem trocados, “Trancar” destranca a porta. Verifique na porta se o que ela informa está correto.",
+    "house_setup_lock_until_checked": "Até confirmar aqui, os widgets da casa não operam a fechadura.",
+    "house_setup_lock_checked": "Verificado na porta: o que ela informa está correto",
+    "house_schloss_ungeprueft": "Ainda não operada: %s. Verifique-a na porta e confirme em “Configurar a casa”."
 }

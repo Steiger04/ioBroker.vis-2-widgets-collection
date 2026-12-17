@@ -202,7 +202,7 @@ export function createHouseOperator(write: DeviceWrite, onState: (state: Operato
     const deviceOf = (id: string): DeviceSituation | undefined =>
         house?.situation.devices.find(({ device }) => device.id === id);
 
-    /** Whether this lock may be unlocked now: allowed, still the one that was asked about, and locked. */
+    /** Whether this lock may be unlocked now: allowed, still the one that was asked about, locked, and operable. */
     const mayUnlock = (id: string, oid: string): boolean => {
         const lock = deviceOf(id);
         return (
@@ -210,7 +210,8 @@ export function createHouseOperator(write: DeviceWrite, onState: (state: Operato
             house.situation.current &&
             lock?.device.kind === 'lock' &&
             lock.device.oid === oid &&
-            lock.state === 'locked'
+            lock.state === 'locked' &&
+            !!commandOf(lock, 'unlocked', house.situation)
         );
     };
 

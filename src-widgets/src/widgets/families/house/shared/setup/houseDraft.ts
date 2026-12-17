@@ -7,7 +7,8 @@
  * list only with what the user gives it: a device, a name. It keeps the id it has in ioBroker, so a room that is
  * removed and comes back is the same one for the widget of a room. Nothing here reaches ioBroker's rooms. Pure.
  */
-import { recogniseMapping, recogniseWeather } from '../deviceRecognition';
+import { isEmptyMapping } from '@/widgets/families/shared/valueMapping';
+import { recogniseMapping, recogniseWeather, type DeviceMapping } from '../deviceRecognition';
 import {
     BUILDINGS,
     DEVICE_LIST_VERSION,
@@ -18,6 +19,7 @@ import {
     type HouseDevice,
     type HouseRoom,
     type HouseWeather,
+    type LockDevice,
 } from '../deviceList';
 
 /** The house nobody has set up yet. */
@@ -200,9 +202,31 @@ export const withoutDevice = (list: DeviceList, id: string): DeviceList => ({
     devices: list.devices.filter(device => device.id !== id),
 });
 
+/** A device whose state comes from a Wertezuordnung. */
+type MappedDevice = Exclude<HouseDevice, { kind: 'temperature' }>;
+
+/** The device without its mapping, and without the word of the user who checked it. */
+function unmapped(device: MappedDevice): HouseDevice {
+    const { mapping: _mapping, checked: _checked, ...rest } = device as LockDevice;
+    return rest;
+}
+
+/**
+ * The device with another mapping; an empty one counts as none. What the user checked at the door was the one before.
+ *
+ * @param device - The device.
+ * @param mapping - The mapping.
+ * @returns The device.
+ */
+export const withMapping = (device: HouseDevice, mapping: DeviceMapping | undefined): HouseDevice =>
+    device.kind === 'temperature'
+        ? device
+        : ({ ...unmapped(device), ...(mapping && !isEmptyMapping(mapping) ? { mapping } : {}) } as HouseDevice);
+
 /**
  * A device bound to a data point: its Wertezuordnung is the one the data point prefills, or none — never the one
  * of the data point before, which may say the opposite.
+ * What the user checked at the door was that one, too.
  *
  * @param device - The device.
  * @param oid - The id of the data point.
@@ -213,10 +237,8 @@ export function boundTo(device: HouseDevice, oid: string, common: ioBroker.State
     if (device.kind === 'temperature') {
         return { ...device, oid };
     }
-    const { mapping: _before, ...rest } = device;
-    const mapping = recogniseMapping(device.kind, common);
     // Recognised for the kind of this very device.
-    return { ...rest, oid, ...(mapping ? { mapping } : {}) } as HouseDevice;
+    return withMapping({ ...device, oid }, recogniseMapping(device.kind, common));
 }
 
 /**

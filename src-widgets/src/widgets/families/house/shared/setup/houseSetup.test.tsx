@@ -336,6 +336,7 @@ describe('what the values of a data point mean', () => {
 });
 
 describe('what a device reports right now', () => {
+    const CHECKED = 'Checked at the door: what it reports is right';
     const row = (id: string): Element => dialog()!.querySelector(`[data-house-device="${id}"]`)!;
     const reports = (id: string): string | null | undefined =>
         row(id).querySelector('[data-house-reports]')?.textContent;
@@ -378,6 +379,43 @@ describe('what a device reports right now', () => {
         expect(server.writes).toEqual([]);
     });
 
+    it('is confirmed for a lock whose data point does not name the assignment: only then it is operated', async () => {
+        const { server } = await open({
+            before: it => it.holdObject('demo.0.bolt', { name: 'Bolt', role: 'switch.lock', type: 'boolean' }),
+            values: { 'demo.0.bolt': false },
+        });
+        const invert = async (): Promise<void> => {
+            act(() => row('lock').querySelector<HTMLInputElement>('[data-invert-value] input')!.click());
+            await settled();
+        };
+        const asks = (): boolean => !!row('lock').textContent?.includes(CHECKED);
+        await press('Porch');
+        await press('Lock', row('lock'));
+        await press('Choose data point: Lock');
+        await pick('demo.0.bolt');
+        // What the role says needs nobody's word.
+        expect(asks()).toBe(false);
+
+        await invert();
+        expect(asks()).toBe(true);
+        expect(row('lock').textContent).toContain('the house widgets do not operate the lock');
+        await turn(CHECKED);
+        expect(row('lock').textContent).not.toContain('the house widgets do not operate the lock');
+
+        // Another assignment is another question.
+        await invert();
+        await invert();
+        expect(row('lock').textContent).toContain('the house widgets do not operate the lock');
+        await turn(CHECKED);
+        await press('Apply');
+
+        expect(storedIn(server).devices.find(({ id }) => id === 'lock')).toMatchObject({
+            oid: 'demo.0.bolt',
+            mapping: { locked: [true], unlocked: [false] },
+            checked: true,
+        });
+    });
+
     it('is not asked to be checked for a lock without a mapping: it can not be operated', async () => {
         await open({
             list: {
@@ -389,7 +427,7 @@ describe('what a device reports right now', () => {
         await press('Bolt');
 
         expect(reports('lock')).toBe('Reports right now: LOCKED. This value is not assigned.');
-        expect(row('lock').textContent).not.toContain('Check at the door');
+        expect(row('lock').textContent).not.toContain('at the door');
     });
 });
 

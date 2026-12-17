@@ -2559,5 +2559,9 @@
     "house_nacht_tut": "关灯并给入户门上锁",
     "house_nacht_tut_licht": "关灯",
     "house_nacht_tut_tuer": "给入户门上锁",
-    "house_nacht_mond": "月亮显示还有多少尚未关闭，而不是月相"
+    "house_nacht_mond": "月亮显示还有多少尚未关闭，而不是月相",
+    "house_setup_lock_unnamed": "该数据点未指明其哪个值表示已上锁。如果值被调换，“上锁”会打开门锁。请在门口检查其报告的状态是否正确。",
+    "house_setup_lock_until_checked": "在您在此确认之前，房屋小部件不会操作该门锁。",
+    "house_setup_lock_checked": "已在门口检查：其报告的状态正确",
+    "house_schloss_ungeprueft": "尚未操作：%s。请在门口检查，并在“设置房屋”下确认。"
 }
