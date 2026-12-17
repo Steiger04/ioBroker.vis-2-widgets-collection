@@ -58,6 +58,21 @@ const WATERED: ListedDevice = {
     stop: { oid: 'demo.0.valve', value: false },
 };
 
+/** A mower that mows, with everything that could send it somewhere. */
+const MOWING: ListedDevice = {
+    id: 'mowing',
+    room: 'galley',
+    name: 'Mowing mower',
+    kind: 'mower',
+    state: { oid: 'demo.0.mowing', mapping: { mowing: [7], docked: [1] } },
+    go: {
+        oid: 'demo.0.action',
+        value: 1,
+        duration: { oid: 'demo.0.minutes', unit: 'min', written: 'number', minutes: 60 },
+    },
+    dock: { oid: 'demo.0.action', value: 3 },
+};
+
 /** What a widget says once the answers that are there were gathered: one data point never answers. */
 async function textOf(type: (typeof WIDGETS)[number][1], scene: HouseScene): Promise<string | null> {
     const { container } = await mountHouseWidget(type, scene);
@@ -82,11 +97,15 @@ describe.each(WIDGETS)('the widget %s', (_name, type, data) => {
 it.each([
     ['good night', HouseGoodNightCollectionWidget],
     ['house', HouseOverviewCollectionWidget],
-] as const)('the button of the widget %s touches no valve', async (_name, type) => {
+] as const)('the button of the widget %s touches no valve and no mower', async (_name, type) => {
     const { container, server } = await mountHouseWidget(type, {
-        list: { ...DEMO_HOUSE, devices: [...DEMO_HOUSE.devices, WATERED] },
-        values: { 'demo.0.lantern': true, 'demo.0.valve': true },
-        before: one => one.holdObject('demo.0.valve', { type: 'boolean' }),
+        list: { ...DEMO_HOUSE, devices: [...DEMO_HOUSE.devices, WATERED, MOWING] },
+        values: { 'demo.0.lantern': true, 'demo.0.valve': true, 'demo.0.mowing': 7 },
+        before: one => {
+            one.holdObject('demo.0.valve', { type: 'boolean' });
+            one.holdObject('demo.0.action', { type: 'number' });
+            one.holdObject('demo.0.minutes', { type: 'number' });
+        },
     });
     await act(() => new Promise(resolve => void setTimeout(resolve, 150)));
     const button = container.querySelector('[data-house-action]');
@@ -95,4 +114,6 @@ it.each([
     const written = server.writes.map(({ id }) => id);
     expect(written).toContain('demo.0.lantern');
     expect(written).not.toContain('demo.0.valve');
+    expect(written).not.toContain('demo.0.action');
+    expect(written).not.toContain('demo.0.minutes');
 });

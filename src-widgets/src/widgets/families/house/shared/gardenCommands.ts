@@ -1,10 +1,11 @@
 /**
- * What is written to water a Beet and to stop the water (ADR-0147), or why there is nothing that could be.
+ * What is written to water a Beet and to stop the water (ADR-0147), or why there is nothing that could be; and what
+ * holds for every command of a garden device (`mowerCommands` goes by it, too).
  *
  * @module widgets/families/house/shared/gardenCommands
  * @remarks
  * Guard rail „no water without a safe end“: the widgets run in a browser and can not close a valve once the tablet is
- * off. This is the only place a start comes from; without `ends` in the list there is none, on no way. Nor is there one
+ * off. This is the only place the start of water comes from; without `ends` in the list there is none, on no way. Nor is there one
  * where nobody could tell whether the water runs, where the duration would be 0 or not arrive as it was meant, and
  * where the value would stand for something else. Stopping asks for none of it: it is there as soon as its data point
  * can be written.
@@ -52,7 +53,7 @@ export type Lack =
     | 'value'
     /** No duration can be written that the device would take. */
     | 'duration'
-    /** Nothing reports whether the valve is open. */
+    /** Nothing would report that it was done: whether the valve is open, or where the mower goes. */
     | 'unreported'
     /** Nobody has said that the water ends without this browser. */
     | 'unsafe';
@@ -61,20 +62,37 @@ export type Lack =
 export type Commanding = { readonly command: GardenCommand } | { readonly lacks: Lack };
 
 /** Where a command is worked out. */
-interface CommandPlace {
+export interface CommandPlace {
     readonly reports: DeviceReports;
     /** The devices of the list: one of them may be a lock on the same data point. */
     readonly devices: readonly ListedDevice[];
 }
 
-/** A value in the type of its data point; `undefined` where it would be another one then. */
-function arriving({ oid, value }: ValueCommand, { reports }: CommandPlace): DeviceValue | undefined {
+/**
+ * A value in the type of its data point.
+ *
+ * @param command - The data point and the value for it.
+ * @param command.oid - The data point.
+ * @param command.value - The value.
+ * @param place - Where the command is worked out.
+ * @param place.reports - What the data points have answered.
+ * @returns The value as it is written; `undefined` where it would be another one then.
+ */
+export function arriving({ oid, value }: ValueCommand, { reports }: CommandPlace): DeviceValue | undefined {
     const written = convertToOidType(value, reports[oid]?.common?.type as OidType | undefined);
     return written !== undefined && String(written) === String(value) ? written : undefined;
 }
 
-/** Why nothing can be written to a data point. */
-function lackOf(oid: string, { reports, devices }: CommandPlace): Lack | undefined {
+/**
+ * Why nothing can be written to a data point.
+ *
+ * @param oid - The data point.
+ * @param place - Where the command is worked out.
+ * @param place.reports - What the data points have answered.
+ * @param place.devices - The devices of the list.
+ * @returns The reason; `undefined` where it can be written.
+ */
+export function lackOf(oid: string, { reports, devices }: CommandPlace): Lack | undefined {
     const report = reports[oid];
     if (!report) {
         return 'pending';
@@ -88,8 +106,13 @@ function lackOf(oid: string, { reports, devices }: CommandPlace): Lack | undefin
     return isWritable(report.common) ? undefined : 'locked';
 }
 
-/** The first of some reasons, the one to see to first. */
-const firstLack = (...lacks: readonly (Lack | undefined)[]): Lack | undefined =>
+/**
+ * The first of some reasons.
+ *
+ * @param lacks - The reasons.
+ * @returns The one to see to first.
+ */
+export const firstLack = (...lacks: readonly (Lack | undefined)[]): Lack | undefined =>
     (['pending', 'missing', 'door', 'locked'] as const).find(one => lacks.includes(one));
 
 /**
@@ -113,8 +136,16 @@ function durationNumber(minutes: number, { unit, max = Infinity, step }: Written
 const durationValue = (number: number, { written }: WrittenDuration): DeviceValue =>
     written === 'text' ? String(number) : number;
 
-/** The command that writes how long a device is to run, and how long that is (min). */
-function durationCommand(
+/**
+ * The command that writes how long a device is to run.
+ *
+ * @param oid - The data point.
+ * @param minutes - How long (min).
+ * @param written - How the device takes it.
+ * @param place - Where the command is worked out.
+ * @returns The command and how long that is (min); `undefined` where there is no duration the device would take.
+ */
+export function durationCommand(
     oid: string,
     minutes: number,
     written: WrittenDuration,
@@ -136,7 +167,14 @@ function valveMeaning({ valve }: BedDevice, { oid, value }: DeviceCommand): 'ope
     return valve?.oid === oid ? (neutralOfDeviceValue(valve.mapping, GARDEN_STATES.valve, value) ?? null) : undefined;
 }
 
-const isSame = (one: ValueCommand | undefined, other: ValueCommand | undefined): boolean =>
+/**
+ * Whether two commands are the same one.
+ *
+ * @param one - A command.
+ * @param other - Another one.
+ * @returns Whether they write the same value to the same data point.
+ */
+export const isSame = (one: ValueCommand | undefined, other: ValueCommand | undefined): boolean =>
     !!one && !!other && one.oid === other.oid && String(one.value) === String(other.value);
 
 /** The data point of a duration that has its own. */

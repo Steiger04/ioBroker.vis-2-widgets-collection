@@ -77,17 +77,23 @@ export function outcomeText({ deed, done, silent }: Outcome, lang: string): stri
 const GARDEN_DONE: Readonly<Record<GardenDeed, string>> = {
     water: 'house_wasser_laeuft_wo',
     stop: 'house_wasser_aus_wo',
+    go: 'house_maeher_maeht_wo',
+    dock: 'house_maeher_zurueck_wo',
 };
 
 /** What is said of those that did not answer, and of those that could not be told. */
 const GARDEN_SILENT: Readonly<Record<GardenDeed, string>> = {
     water: 'house_ventil_antwortet_nicht_wo',
     stop: 'house_ventil_antwortet_nicht_wo',
+    go: 'house_nicht_reagiert',
+    dock: 'house_nicht_reagiert',
 };
 const GARDEN_REFUSED: Readonly<Record<GardenDeed, string>> = {
     water: 'house_nicht_gestartet_wo',
     // It was to be closed and is not: what matters is the water.
     stop: 'house_ventil_antwortet_nicht_wo',
+    go: 'house_maeher_nicht_los_wo',
+    dock: 'house_maeher_nicht_zurueck_wo',
 };
 
 /**
