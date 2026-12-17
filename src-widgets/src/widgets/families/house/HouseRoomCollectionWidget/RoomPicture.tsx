@@ -13,11 +13,11 @@ import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import type { DeviceList, HouseRoom } from '@/widgets/families/house/shared/deviceList';
-import { ink } from '@/widgets/families/house/shared/drawing/dayPhase';
 import Outdoors from '@/widgets/families/house/shared/drawing/Outdoors';
 import { useDrawnOutside } from '@/widgets/families/house/shared/drawing/outside';
 import { BUILDING_PLANS, type Interior, type WindowShape } from '@/widgets/families/house/shared/drawing/places';
 import RoomWindow from '@/widgets/families/house/shared/drawing/RoomWindow';
+import Wall from '@/widgets/families/house/shared/drawing/Wall';
 import { outsideText } from '@/widgets/families/house/shared/outsideTexts';
 import type { RoomSituation } from '@/widgets/families/house/shared/roomSituations';
 import { roomText } from '@/widgets/families/house/shared/roomTexts';
@@ -29,12 +29,6 @@ const WINDOW: Omit<WindowShape, 'interior'> = { x: 0, y: 0, width: 92, height: 6
 
 /** The part of the drawing that is always seen, around the window. */
 const VIEW = { x: -46, y: -24, width: 184, height: 112 } as const;
-
-/** How far the wall reaches beyond it: to the edges of every box. */
-const WALL = { x: -900, y: -900, width: 1900, height: 1900 } as const;
-
-/** The joints between the boards of the wall. */
-const JOINTS = Array.from({ length: 70 }, (_, index) => `M-900 ${index * 13 - 400}H1000`).join('');
 
 /** The interiors behind a wall of wood, as in the gable of the drawn house. */
 const IN_WOOD: ReadonlySet<Interior> = new Set<Interior>(['study', 'children', 'bath']);
@@ -64,33 +58,6 @@ const LAYER = {
     style: { position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' },
 } as const;
 
-/** The wall in the light that falls on it from above. */
-const Wall = ({ interior }: { interior: Interior }): ReactElement => (
-    <>
-        <svg
-            aria-hidden
-            {...LAYER}
-        >
-            <rect
-                {...WALL}
-                fill={ink(IN_WOOD.has(interior) ? 'wood' : 'wall')}
-            />
-            <path
-                d={JOINTS}
-                stroke="rgba(0, 0, 0, 0.15)"
-                strokeWidth={1.6}
-            />
-        </svg>
-        <Box
-            sx={{
-                position: 'absolute',
-                inset: 0,
-                background: 'linear-gradient(to bottom left, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.18))',
-            }}
-        />
-    </>
-);
-
 /** The window in its wall, with what it says. */
 function Facade({ room, building, state }: Omit<RoomPictureProps, 'current'>): ReactElement {
     const interior = interiorOf(room, building);
@@ -98,7 +65,13 @@ function Facade({ room, building, state }: Omit<RoomPictureProps, 'current'>): R
     const outside = outsideText(useDrawnOutside());
     return (
         <>
-            <Wall interior={interior} />
+            <Wall
+                color={IN_WOOD.has(interior) ? 'wood' : 'wall'}
+                board={13}
+                light={0.1}
+                shadow={0.18}
+                layer={LAYER}
+            />
             <svg
                 role="img"
                 aria-label={[roomText(room.name, state), outside].filter(Boolean).join('. ')}
