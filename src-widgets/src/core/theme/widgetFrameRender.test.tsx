@@ -100,6 +100,7 @@ interface ThemeSocket {
     unsubscribeState: () => void;
     registerConnectionHandler: () => void;
     unregisterConnectionHandler: () => void;
+    getSystemConfig: () => Promise<unknown>;
     getObject: () => Promise<undefined>;
     setState: ReturnType<typeof vi.fn>;
     setObject: ReturnType<typeof vi.fn>;
@@ -117,6 +118,7 @@ const themeSocket = (theme?: UserTheme | string): ThemeSocket => ({
     unsubscribeState: (): void => undefined,
     registerConnectionHandler: (): void => undefined,
     unregisterConnectionHandler: (): void => undefined,
+    getSystemConfig: () => Promise.resolve({ common: {}, native: {} }),
     getObject: (): Promise<undefined> => Promise.resolve(undefined),
     setState: vi.fn((): Promise<void> => Promise.resolve()),
     setObject: vi.fn((): Promise<void> => Promise.resolve()),

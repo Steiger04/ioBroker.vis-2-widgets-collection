@@ -11,7 +11,7 @@
  * (ADR-0132), counted by the calendar day in the zone; without Wochentage tomorrow. Pure.
  */
 import { calendarDayOf } from './calendarDay';
-import { formatterOf } from './formatters';
+import { formatterOf } from '@/widgets/families/shared/formatters';
 import type { Now } from '@/widgets/families/shared/now';
 
 /** A day in ms. */

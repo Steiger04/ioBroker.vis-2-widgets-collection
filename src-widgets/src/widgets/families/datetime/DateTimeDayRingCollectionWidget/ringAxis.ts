@@ -8,7 +8,7 @@
  * is repeated. Pure.
  */
 import { MINUTE } from '@/widgets/families/shared/durations';
-import { formatterOf } from '@/widgets/families/datetime/shared/formatters';
+import { formatterOf } from '@/widgets/families/shared/formatters';
 
 /** Minutes on a clock in a day. */
 const MINUTES_OF_DAY = 24 * 60;

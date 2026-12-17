@@ -227,6 +227,7 @@ const stubSocket = {
     unsubscribeState: (): void => undefined,
     registerConnectionHandler: (): void => undefined,
     unregisterConnectionHandler: (): void => undefined,
+    getSystemConfig: () => Promise.resolve({ common: {}, native: {} }),
     getObject: vi.fn((id: string): Promise<unknown> => Promise.resolve(OBJECTS[id])),
     // Writes: none of these may run while a widget renders.
     setState: vi.fn((): Promise<void> => Promise.resolve()),

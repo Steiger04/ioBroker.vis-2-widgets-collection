@@ -13,7 +13,7 @@ import { Box } from '@mui/material';
 import { memo, useMemo, type ReactElement } from 'react';
 
 import { MINUTE } from '@/widgets/families/shared/durations';
-import { skyColorAt } from '@/widgets/families/datetime/shared/sky';
+import { skyColorAt } from '@/widgets/families/shared/sky';
 import { sunHeight } from '@/widgets/families/shared/sun';
 import type { DaySun } from '@/widgets/families/datetime/shared/sunCore';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';

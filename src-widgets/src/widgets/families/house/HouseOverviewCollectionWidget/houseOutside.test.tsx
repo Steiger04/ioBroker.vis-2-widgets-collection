@@ -225,7 +225,7 @@ describe('lying snow', () => {
 
         expect(depth.server.recordingsRead).toEqual([]);
         expect(snowing.server.recordingsRead).toEqual([]);
-        expect(needed.server.recordingsRead).toEqual(['demo.0.weather']);
+        expect(new Set(needed.server.recordingsRead)).toEqual(new Set(['demo.0.weather']));
     });
 
     it('tries a recording again that did not answer', async () => {

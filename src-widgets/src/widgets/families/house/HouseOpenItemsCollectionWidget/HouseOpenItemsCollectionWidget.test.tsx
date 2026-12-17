@@ -236,7 +236,7 @@ describe('an empty list', () => {
     ])('is not „Ruhe“ while %s', async (_why, scene, said) => {
         const { container, text } = await show(scene);
 
-        expect(text('[data-house-empty=""] > span')).toBe(said);
+        expect(text('[data-house-empty=""]')).toContain(said);
         expect(container.textContent).not.toContain('All quiet');
     });
 

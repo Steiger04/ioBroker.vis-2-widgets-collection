@@ -1,7 +1,7 @@
 /**
  * The bar of the Zeitraum: time as a fine line in the Neutralstufe's line, the Zeitraum on it as a strong rounded bar
  * in the Bedienakzent's tint with a ring in its line, the elapsed part filled with that line (3:1 on the tint too,
- * ADR-0124 Nachtrag 2026-12-08), and „now“ as the family's bright point in its dark edge (`widgets/families/datetime/shared/sky`), so it
+ * ADR-0124 Nachtrag 2026-12-08), and „now“ as the family's bright point in its dark edge (`widgets/families/shared/sky`), so it
  * stands out from whatever lies beneath (ADR-0138 Nr. 10 and its Nachtrag 2026-12-13). Hidden from a screen reader: the Lagezeile says what it shows (ADR-0143 Nr. 8).
  *
  * @module widgets/families/datetime/DateTimePeriodCollectionWidget/PeriodBar
@@ -12,7 +12,7 @@
 import { Box } from '@mui/material';
 import { memo, type ReactElement } from 'react';
 
-import { NOW_MARK } from '@/widgets/families/datetime/shared/sky';
+import { NOW_MARK } from '@/widgets/families/shared/sky';
 import { useAccentColors } from '@/widgets/families/shared/accentSurface';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import type { BarGeometry, BarPart } from './barGeometry';

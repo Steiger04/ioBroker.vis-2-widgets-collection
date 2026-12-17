@@ -18,6 +18,8 @@ export type RecordingConnection = HistoryConnection;
 export interface RecordedPoint {
     readonly ts: number;
     readonly value: DeviceValue | undefined;
+    /** Whether somebody told the device so and it had not confirmed it (`ack`). */
+    readonly command?: true;
 }
 
 /** What came of reading a recording; the points oldest first. */
@@ -27,13 +29,27 @@ export type Recording =
 /** How many records are asked for at most: the newest ones, some days of a value recorded every minute. */
 const MOST_RECORDS = 10_000;
 
+/** How many records before the span are asked for: a command and what the device confirmed before it. */
+const RECORDS_BEFORE = 5;
+
+/** A record as the host hands it over; `q` and `ack` are asked for. */
+interface HistoryRecord {
+    readonly ts: number;
+    readonly val: ioBroker.StateValue | null;
+    readonly q?: number;
+    readonly ack?: boolean;
+}
+
 /**
  * Reads the recording of a data point.
  *
+ * @remarks
+ * An instance hands over the last value before the span, but not every one at every age: `history` looks no further
+ * back than the day the span starts in. Where none came, it is asked for once more, whatever its age.
  * @param connection - The host's connection.
  * @param oid - The data point.
  * @param span - From when to when, ms.
- * @param span.start - Its start; an instance also hands over the last value before it.
+ * @param span.start - Its start; the last value before it is handed over as well.
  * @param span.end - Its end.
  * @returns The recording.
  */
@@ -42,13 +58,30 @@ export async function readRecording(
     oid: string,
     span: { readonly start: number; readonly end: number },
 ): Promise<Recording> {
-    let records: readonly { ts: number; val: ioBroker.StateValue | null; q?: number }[] | null;
+    let object: Promise<ioBroker.Object | null | undefined> | undefined;
+    const fetchRecorded = createRecordedHistoryFetcher({
+        getObject: (id: string) => (object ??= connection.getObject(id)),
+        getHistory: (id: string, options: ioBroker.GetHistoryOptions) => connection.getHistory(id, options),
+    } as RecordingConnection);
+    const asked = { q: true, ack: true, returnNewestEntries: true } as const;
+    let records: readonly HistoryRecord[] | null;
     try {
-        records = await createRecordedHistoryFetcher(connection)(oid, instance => ({
+        records = await fetchRecorded(oid, instance => ({
             ...windowToOptions(span, { aggregate: 'onchange', count: MOST_RECORDS, instance }),
-            q: true,
-            returnNewestEntries: true,
+            ...asked,
         }));
+        // Without a readable object nobody knows whether it is recorded.
+        await object;
+        if (records && !records.some(({ ts }) => ts <= span.start)) {
+            const before = await fetchRecorded(oid, instance => ({
+                end: span.start,
+                count: RECORDS_BEFORE,
+                aggregate: 'none',
+                instance,
+                ...asked,
+            }));
+            records = [...(before ?? []).filter(({ ts }) => ts <= span.start), ...records];
+        }
     } catch {
         return { kind: 'failed' };
     }
@@ -56,11 +89,12 @@ export async function readRecording(
         return { kind: 'none' };
     }
     const points = records
-        .filter(({ ts, q }) => ts <= span.end && q !== NOT_YET_REPORTED_QUALITY)
+        .filter(({ ts }) => ts <= span.end)
         .sort((a, b) => a.ts - b.ts)
-        .map(({ ts, val }): RecordedPoint => ({
+        .map(({ ts, val, q, ack }): RecordedPoint => ({
             ts,
-            value: val === null || typeof val === 'object' ? undefined : val,
+            value: val === null || typeof val === 'object' || q === NOT_YET_REPORTED_QUALITY ? undefined : val,
+            ...(ack === false ? { command: true } : {}),
         }));
     return { kind: 'read', points };
 }

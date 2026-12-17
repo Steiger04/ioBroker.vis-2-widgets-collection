@@ -28,11 +28,13 @@ import { BUILDINGS } from '@/widgets/families/house/shared/deviceList';
 import HousePicture, { type Highlight } from '@/widgets/families/house/shared/drawing/HousePicture';
 import { roomsByPlace } from '@/widgets/families/house/shared/drawing/places';
 import { useHouse, type House } from '@/widgets/families/house/shared/House';
+import type { HouseMessage } from '@/widgets/families/house/shared/houseMessages';
+import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
 import { houseBrief, unreadableCount } from '@/widgets/families/house/shared/houseBrief';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import type { OpenKind } from '@/widgets/families/house/shared/houseSituation';
-import { houseTexts, type HouseMessage, type HouseTexts } from '@/widgets/families/house/shared/houseTexts';
+import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/houseTexts';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
 import { useAccentColors } from '@/widgets/families/shared/accentSurface';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
@@ -155,27 +157,15 @@ function PicturePlace({
     parts: HouseOverviewPartSizes;
 }): ReactElement {
     const { label, line } = useNeutralColors();
-    const werttext = useWerttext();
     const textSx = { flex: 'none', px: parts.gapUnits, maxWidth: '100%', boxSizing: 'border-box' } as const;
     return (
         <>
             {message ? (
-                <Box
-                    role={message.alarm ? 'alert' : undefined}
-                    sx={{ ...textSx, py: 1, overflowWrap: 'anywhere' }}
-                >
-                    <Box sx={{ fontSize: parts.title, fontWeight: 600, color: message.alarm ? 'inherit' : werttext }}>
-                        {message.title}
-                    </Box>
-                    <Box
-                        sx={{
-                            fontSize: message.alarm ? parts.title : parts.text,
-                            color: message.alarm ? 'inherit' : label,
-                        }}
-                    >
-                        {message.text}
-                    </Box>
-                </Box>
+                <HouseMessageText
+                    message={message}
+                    sizes={parts}
+                    padding={parts.gapUnits}
+                />
             ) : null}
             {isDrawn(house) ? (
                 <Box sx={{ position: 'relative', flex: 1, alignSelf: 'stretch', minHeight: 0 }}>

@@ -4,7 +4,7 @@
  * @module preview/scenes/house-open-items
  * @remarks
  * Demo story: the evening of the house (`preview/houseFixtures`) as its list at the start size — two windows, the front
- * door and three lamps, one of them since yesterday — so the image shows what the widget is for.
+ * door and three lamps — so the image shows what the widget is for.
  */
 import HouseOpenItemsCollection from '@/widgets/families/house/HouseOpenItemsCollectionWidget/HouseOpenItemsCollection';
 import HouseOpenItemsCollectionWidget from '@/widgets/families/house/HouseOpenItemsCollectionWidget/HouseOpenItemsCollectionWidget';

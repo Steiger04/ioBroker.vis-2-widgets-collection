@@ -27,15 +27,25 @@ export interface RoomSituation {
 export type DoorSituation = DeviceStateOf<'lock'> | 'unreadable' | 'unknown';
 
 /** The states of each Geräteart a room shows, the one that shows first in front; the last is the good end. */
-const ORDER = { light: ['on', 'off'], window: ['open', 'tilted', 'closed'], smoke: ['smoke', 'clear'] } as const;
+export const SHOWN_FIRST = {
+    light: ['on', 'off'],
+    window: ['open', 'tilted', 'closed'],
+    smoke: ['smoke', 'clear'],
+} as const;
 
-/** The first of the states that a device reports; the last one only when all do. */
-function together<State extends DeviceState>(
-    devices: readonly DeviceSituation[],
+/**
+ * What several devices say together: the first of the states that one of them reports, the good end only when all do.
+ *
+ * @param states - What each of them reports; `undefined`: nothing readable.
+ * @param order - The states, the one that shows first in front, the good end last.
+ * @returns The state; `undefined` while nobody knows.
+ */
+export function together<State extends DeviceState>(
+    states: readonly (DeviceState | undefined)[],
     order: readonly State[],
 ): State | undefined {
-    const found = order.find(state => devices.some(device => device.state === state));
-    return found === order[order.length - 1] && devices.some(({ state }) => state === undefined) ? undefined : found;
+    const found = order.find(state => states.includes(state));
+    return found === order[order.length - 1] && states.includes(undefined) ? undefined : found;
 }
 
 /**
@@ -55,11 +65,11 @@ export function roomSituations({ devices, current }: HouseSituation): ReadonlyMa
         }
     }
     const roomOf = (all: readonly DeviceSituation[]): RoomSituation => {
-        const ofKind = (kind: keyof typeof ORDER): DeviceSituation[] =>
-            all.filter(({ device }) => device.kind === kind);
-        const light = current ? together(ofKind('light'), ORDER.light) : undefined;
-        const window = current ? together(ofKind('window'), ORDER.window) : undefined;
-        const alarm = together(ofKind('smoke'), ORDER.smoke);
+        const ofKind = (kind: keyof typeof SHOWN_FIRST): (DeviceState | undefined)[] =>
+            all.filter(({ device }) => device.kind === kind).map(({ state }) => state);
+        const light = current ? together(ofKind('light'), SHOWN_FIRST.light) : undefined;
+        const window = current ? together(ofKind('window'), SHOWN_FIRST.window) : undefined;
+        const alarm = together(ofKind('smoke'), SHOWN_FIRST.smoke);
         const smoke = current || alarm === 'smoke' ? alarm : undefined;
         return {
             ...(light && { light }),

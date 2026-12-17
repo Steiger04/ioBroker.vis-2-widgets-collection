@@ -7,7 +7,7 @@
  * 24 hours always have two digits („00:05“), 12 hours no leading zero („9:05 PM“); the text and the
  * place of AM and PM are the language's. The region of the device does not count. Pure.
  */
-import { formatterOf } from './formatters';
+import { formatterOf } from '@/widgets/families/shared/formatters';
 
 /** The languages in which `sprache` means 12 hours. */
 const LANGUAGES_WITH_12_HOURS: ReadonlySet<string> = new Set(['en']);

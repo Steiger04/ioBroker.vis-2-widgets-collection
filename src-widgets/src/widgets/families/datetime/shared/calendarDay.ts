@@ -7,7 +7,7 @@
  * one's: on the days the clocks change 23 or 25 hours. Pure.
  */
 import { DAY, HOUR, MINUTE } from '@/widgets/families/shared/durations';
-import { formatterOf } from './formatters';
+import { formatterOf } from '@/widgets/families/shared/formatters';
 
 /** No zone is further from UTC, in ms. */
 const FURTHEST = 15 * HOUR;

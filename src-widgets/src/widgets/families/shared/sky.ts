@@ -1,14 +1,14 @@
 /**
  * The Himmelstöne: what colour the sky has while the sun stands at a height.
  *
- * @module widgets/families/datetime/shared/sky
+ * @module widgets/families/shared/sky
  * @remarks
- * Fixed, the only colours of the family that do not come from the theme (ADR-0124 Nachtrag 2026-12-04).
+ * Fixed, the only colours of the families that do not come from the theme (ADR-0124 Nachtrag 2026-12-04).
  * They follow the height of the sun and not the minutes to sunrise, so a polar day needs no rule of its own. Pure.
  */
 import { alphaOf } from '@/core/util/colorDerivation';
 import { solidMix } from '@/core/theme/contrast';
-import { sunHeight, type GeoPoint } from '@/widgets/families/shared/sun';
+import { sunHeight, type GeoPoint } from './sun';
 
 /** The colours of the sky, each opaque. */
 export interface SkyTones {

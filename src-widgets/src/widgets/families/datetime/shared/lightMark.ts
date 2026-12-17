@@ -8,7 +8,7 @@
  * (no place) it is the core alone. Plain gradients, without filter or blending, for a wall tablet to carry it. Pure.
  */
 import { sunLight } from './courseColors';
-import { NOW_MARK } from './sky';
+import { NOW_MARK } from '@/widgets/families/shared/sky';
 import { HORIZON } from '@/widgets/families/shared/sun';
 
 /** From how high on, in degrees, the core of the sun is no redder than that of a higher one. */

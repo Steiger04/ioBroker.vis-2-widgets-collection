@@ -6,7 +6,7 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { skyAt } from '@/widgets/families/datetime/shared/sky';
+import { skyAt } from '@/widgets/families/shared/sky';
 import { channelsOf } from '@/core/util/colorDerivation';
 import { setDeviceClock } from '@/testing/deviceClock';
 import { mountDayView, type DayViewScene } from '@/testing/dayViewScene';

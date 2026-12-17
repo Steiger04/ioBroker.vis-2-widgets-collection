@@ -33,6 +33,7 @@ import HeatingHistoryCollection from '@/widgets/families/heating/HeatingHistoryC
 import HeatingRoomOverviewCollection from '@/widgets/families/heating/HeatingRoomOverviewCollectionWidget/HeatingRoomOverviewCollection';
 import HeatingServiceMessagesCollection from '@/widgets/families/heating/HeatingServiceMessagesCollectionWidget/HeatingServiceMessagesCollection';
 import HeatingThermostatCollection from '@/widgets/families/heating/HeatingThermostatCollectionWidget/HeatingThermostatCollection';
+import HouseLightTraceCollection from '@/widgets/families/house/HouseLightTraceCollectionWidget/HouseLightTraceCollection';
 import HouseOpenItemsCollection from '@/widgets/families/house/HouseOpenItemsCollectionWidget/HouseOpenItemsCollection';
 import HouseOverviewCollection from '@/widgets/families/house/HouseOverviewCollectionWidget/HouseOverviewCollection';
 import InputCollection from '@/widgets/collection/InputCollectionWidget/InputCollection';
@@ -323,6 +324,12 @@ export const FIXTURES: Partial<Record<WidgetName, WidgetFixture>> = {
     },
     HouseOpenItemsCollectionWidget: {
         body: HouseOpenItemsCollection,
+        extraContext: { lang: 'en' },
+        data: CHROME,
+        values: {},
+    },
+    HouseLightTraceCollectionWidget: {
+        body: HouseLightTraceCollection,
         extraContext: { lang: 'en' },
         data: CHROME,
         values: {},

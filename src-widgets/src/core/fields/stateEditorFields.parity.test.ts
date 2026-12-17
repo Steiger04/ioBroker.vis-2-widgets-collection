@@ -61,6 +61,7 @@ const BODIES: Record<string, string> = {
     DateTimeSunMoonCollectionWidget: 'DateTimeSunMoonCollection',
     HouseOverviewCollectionWidget: 'HouseOverviewCollection',
     HouseOpenItemsCollectionWidget: 'HouseOpenItemsCollection',
+    HouseLightTraceCollectionWidget: 'HouseLightTraceCollection',
 };
 const ROSTER = [...widgets, templateWidget];
 for (const name of ROSTER) {

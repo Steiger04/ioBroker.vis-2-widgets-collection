@@ -41,7 +41,7 @@ import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import { CONTROL_EDGE } from './controlEdge';
 import Digits, { Colon } from './Digits';
-import { formatterOf } from './formatters';
+import { formatterOf } from '@/widgets/families/shared/formatters';
 import { framedUnitText } from './framedUnits';
 import { SET_TIME_TEXT, TIME_TEXT, type TimeText } from './timeAndDate';
 import { has12Hours } from './timeOfDay';

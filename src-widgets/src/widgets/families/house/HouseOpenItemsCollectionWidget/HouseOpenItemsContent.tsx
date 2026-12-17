@@ -24,6 +24,8 @@ import { houseBrief, unreadableCount } from '@/widgets/families/house/shared/hou
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import { REPEAT_MS } from '@/widgets/families/house/shared/houseOperator';
 import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/HouseSizeStages';
+import type { HouseMessage } from '@/widgets/families/house/shared/houseMessages';
+import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
 import { OPEN_KINDS } from '@/widgets/families/house/shared/houseSituation';
 import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/houseTexts';
 import { countedText } from '@/widgets/families/shared/countedText';
@@ -55,9 +57,7 @@ const NONE: readonly string[] = [];
 const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
 
 /** What an empty list says: a word and a line to it. */
-interface EmptyText {
-    readonly title: string;
-    readonly text: string;
+interface EmptyText extends Omit<HouseMessage, 'alarm'> {
     /** Whether it is „Ruhe“. */
     readonly calm?: true;
 }
@@ -98,38 +98,26 @@ function emptyText(house: House, { line, chip, message }: HouseTexts): EmptyText
  */
 function Empty({ empty, parts }: { empty: EmptyText; parts: HouseOpenItemsPartSizes }): ReactElement {
     const { label } = useNeutralColors();
-    const { title, text, calm } = empty;
+    const { calm, title, text } = empty;
     return (
         <Box
             data-house-empty={calm ? 'calm' : ''}
-            sx={{
-                m: 'auto',
-                maxWidth: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: parts.calmGapUnits,
-                textAlign: 'center',
-                overflowWrap: 'anywhere',
-            }}
+            sx={{ m: 'auto', maxWidth: '100%', textAlign: 'center' }}
         >
-            <Box
-                component="span"
-                sx={
-                    calm
-                        ? { fontSize: parts.calm, fontWeight: 300, letterSpacing: '-0.03em', lineHeight: 1.2 }
-                        : { fontSize: parts.title, fontWeight: 600 }
-                }
-            >
-                {title}
-            </Box>
-            {text ? (
-                <Box
-                    component="span"
-                    sx={{ fontSize: parts.calmText, color: label }}
-                >
-                    {text}
-                </Box>
-            ) : null}
+            {calm ? (
+                <>
+                    <Box sx={{ fontSize: parts.calm, fontWeight: 300, letterSpacing: '-0.03em', lineHeight: 1.2 }}>
+                        {title}
+                    </Box>
+                    <Box sx={{ mt: parts.calmGapUnits, fontSize: parts.calmText, color: label }}>{text}</Box>
+                </>
+            ) : (
+                <HouseMessageText
+                    message={empty}
+                    sizes={{ title: parts.title, text: parts.calmText }}
+                    padding={0}
+                />
+            )}
         </Box>
     );
 }

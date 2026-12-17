@@ -42,9 +42,10 @@ describe('readRecording', () => {
         expect(calls[0].options).toMatchObject({ ...SPAN, instance: 'sql.1', aggregate: 'onchange' });
     });
 
-    it('leaves out what the device had not reported yet, and what lies after the span', async () => {
+    it('knows nothing while the device had not reported yet, and leaves out what lies after the span', async () => {
         const { connection } = ioBrokerWith({
             'demo.0.sky': [
+                { ts: 9 * HOUR, val: 'snow' },
                 { ts: 12 * HOUR, val: 'rain', q: 0x20 },
                 { ts: 13 * HOUR, val: 'clear' },
                 { ts: 21 * HOUR, val: 'snow' },
@@ -53,8 +54,60 @@ describe('readRecording', () => {
 
         await expect(readRecording(connection, 'demo.0.sky', SPAN)).resolves.toEqual({
             kind: 'read',
-            points: [{ ts: 13 * HOUR, value: 'clear' }],
+            points: [
+                { ts: 9 * HOUR, value: 'snow' },
+                { ts: 12 * HOUR, value: undefined },
+                { ts: 13 * HOUR, value: 'clear' },
+            ],
         });
+    });
+
+    it('asks once more for the value before the span where the instance hands over none, as history does after a day', async () => {
+        const all = { 'demo.0.sky': [12, 3].map(hour => ({ ts: hour * HOUR, val: hour === 3 ? 'snow' : 'rain' })) };
+        const { connection, calls } = ioBrokerWith(all);
+        const { getHistory } = connection;
+        const ofTheDay = {
+            ...connection,
+            getHistory: async (id: string, options: ioBroker.GetHistoryOptions) =>
+                (await getHistory(id, options)).filter(({ ts }) => !options.start || ts >= options.start),
+        };
+
+        await expect(readRecording(ofTheDay, 'demo.0.sky', SPAN)).resolves.toEqual({
+            kind: 'read',
+            points: [
+                { ts: 3 * HOUR, value: 'snow' },
+                { ts: 12 * HOUR, value: 'rain' },
+            ],
+        });
+        expect(calls).toHaveLength(2);
+        expect(calls[1].options).toMatchObject({ end: SPAN.start, instance: 'sql.1', returnNewestEntries: true });
+        expect(calls[1].options.start).toBeUndefined();
+    });
+
+    it('marks what was recorded as a command the device has not confirmed', async () => {
+        const { connection } = ioBrokerWith({
+            'demo.0.sky': [
+                { ts: 9 * HOUR, val: 'snow', ack: true },
+                { ts: 12 * HOUR, val: 'rain', ack: false },
+            ],
+        });
+
+        await expect(readRecording(connection, 'demo.0.sky', SPAN)).resolves.toEqual({
+            kind: 'read',
+            points: [
+                { ts: 9 * HOUR, value: 'snow' },
+                { ts: 12 * HOUR, value: 'rain', command: true },
+            ],
+        });
+    });
+
+    it('says that the recording could not be read where the object cannot be, not that there is none', async () => {
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const { connection } = ioBrokerWith({});
+        const refused = { ...connection, getObject: () => Promise.reject(new Error('permissionError')) };
+
+        await expect(readRecording(refused as never, 'demo.0.sky', SPAN)).resolves.toEqual({ kind: 'failed' });
+        logged.mockRestore();
     });
 
     it('says when nothing records the data point, and asks nobody else then', async () => {

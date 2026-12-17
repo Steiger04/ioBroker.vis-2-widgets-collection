@@ -159,7 +159,10 @@ const OWN_STATES = '0_userdata.';
  * @param report.confirmed - What the device has confirmed last.
  * @returns The state; `null` when the device has said nothing.
  */
-function reportedBy(device: HouseDevice, { state, confirmed }: DeviceReport): ioBroker.State | null {
+function reportedBy(
+    device: HouseDevice,
+    { state, confirmed }: Pick<DeviceReport, 'state' | 'confirmed'>,
+): ioBroker.State | null {
     const { kind, oid } = device;
     if (!state || state.ack) {
         return state;
@@ -168,6 +171,32 @@ function reportedBy(device: HouseDevice, { state, confirmed }: DeviceReport): io
         return confirmed ?? null;
     }
     return kind === 'light' && !oid.startsWith(OWN_STATES) ? (confirmed ?? state) : state;
+}
+
+/** Whether and what the device itself has reported, with the state it is read from. */
+function readReport(
+    device: HouseDevice,
+    report: Pick<DeviceReport, 'state' | 'confirmed'>,
+): { readonly state: ioBroker.State | null; readonly point: DataPointState } {
+    const state = reportedBy(device, report);
+    return { state, point: readState(device.oid, state) };
+}
+
+/**
+ * The neutral state a device had reported, for a report of any time: recorded ones are read like those of now.
+ *
+ * @param device - The device.
+ * @param report - What its data point held.
+ * @param report.state - Its state.
+ * @param report.confirmed - What the device had confirmed last.
+ * @returns The state; `undefined` when it says nothing readable.
+ */
+export function stateInReport(
+    device: HouseDevice,
+    report: Pick<DeviceReport, 'state' | 'confirmed'>,
+): DeviceState | undefined {
+    const { point } = readReport(device, report);
+    return point.kind === 'reported' ? deviceStateOf(device, point.value) : undefined;
 }
 
 /** Works out one device. */
@@ -183,9 +212,8 @@ function situationOfDevice(
         return { device, room, state: undefined, pending: true };
     }
     const { exists, unit, common } = report;
-    const state = reportedBy(device, report);
+    const { state, point } = readReport(device, report);
     const about = exists && common ? { common } : {};
-    const point = readState(device.oid, state);
     if (!exists || point.kind !== 'reported') {
         return { device, room, state: undefined, ...about };
     }

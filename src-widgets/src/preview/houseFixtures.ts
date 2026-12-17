@@ -10,7 +10,8 @@
  * What the picture depends on can be asked for in the address of the page, to see the same house in every light:
  * `building=house|bungalow|flat`, `time=day|evening|night`, `state=open|calm|smoke|offline|empty`, `location=none`,
  * `season=spring|summer|autumn|winter`, `weather=clear|clouds|rain|snow|hail`, `snow=<centimetres>`, `names=long`, `lamps=<number>` more lamps in the hall, `unlock=yes` the front door may be unlocked, `mute=<room>` a
- * lamp that does not react. The devices do what they are told.
+ * lamp that does not react, `unrecorded=<rooms>` and `refused=<rooms>` rooms whose devices are not recorded or whose
+ * recording cannot be read, `answer=<ms>` the time a recording takes. The devices do what they are told.
  */
 import {
     HOUSE_STATE_ID,
@@ -158,15 +159,66 @@ const SMOKE: Readonly<Record<string, ioBroker.StateValue>> = {
     'demo.0.door': false,
 };
 
-/** How long before the moment of the scene a device changed last (minutes); the others with it. */
-const CHANGED_BEFORE: Readonly<Record<string, number>> = {
-    'demo.0.kitchen.light': 35,
-    'demo.0.study.light': 130,
-    'demo.0.laundry.light': 285,
-    'demo.0.bedroom.window': 65,
-    'demo.0.bath.window': 1430,
-    'demo.0.door': 190,
+/** When a light was on, a window open and the front door not locked in the last 24 hours: hours before now. */
+const PERIODS: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
+    'demo.0.study.light': [
+        [14.2, 10.5],
+        [9.4, 5.6],
+        [2.4, 0],
+    ],
+    'demo.0.bath.light': [
+        [23.1, 22.6],
+        [16.4, 15.6],
+        [3.2, 2.9],
+        [1.1, 0.6],
+    ],
+    'demo.0.bedroom.light': [
+        [22.7, 22.1],
+        [16.6, 16.2],
+    ],
+    'demo.0.children.light': [
+        [16.1, 15.1],
+        [4.6, 2.1],
+    ],
+    'demo.0.kitchen.light': [
+        [26, 23.3],
+        [16, 14.8],
+        [10.2, 9.6],
+        [4.2, 0],
+    ],
+    'demo.0.hall.light': [
+        [23.4, 23],
+        [15.2, 14.7],
+        [5.3, 4.9],
+    ],
+    'demo.0.living.light': [
+        [26, 22.5],
+        [3.4, 0.8],
+    ],
+    'demo.0.laundry.light': [[0.7, 0]],
+    'demo.0.bath.window': [
+        [15.6, 14.9],
+        [0.5, 0],
+    ],
+    'demo.0.bedroom.window': [
+        [15.9, 13.2],
+        [1.4, 0],
+    ],
+    'demo.0.kitchen.window': [[9.5, 8.8]],
+    'demo.0.door': [
+        [15, 14.6],
+        [5.4, 5.2],
+        [0.9, 0],
+    ],
 };
+
+/** The periods of each of the `lamps=`: on for half an hour every two hours. */
+const LAMP_PERIODS = Array.from({ length: 12 }, (_, index): [number, number] => [23 - 2 * index, 22.5 - 2 * index]);
+
+/** The rooms whose devices are not recorded, and those whose recording cannot be read: `unrecorded=`, `refused=`. */
+const unrecorded = asked.get('unrecorded')?.split(',') ?? [];
+const refused = asked.get('refused')?.split(',') ?? [];
+const roomOf = (id: string): string => id.split('.')[2];
 
 /** What the devices were told or reported since. */
 const changed = new Map<string, ioBroker.StateValue>();
@@ -188,11 +240,34 @@ const valueOf = (id: string): ioBroker.StateValue => {
     const reported = { open: OPEN, smoke: SMOKE, calm: {}, offline: OPEN, empty: {} }[state] as typeof OPEN;
     return reported[id] ?? (id === 'demo.0.door' ? true : id.endsWith('.window') ? 0 : false);
 };
+
+/** The records of a data point: its periods, then what it reports now. */
+const recordsOf = (id: string): { ts: number; val: ioBroker.StateValue; ack: true }[] => {
+    const isDoor = id === 'demo.0.door';
+    const open = isDoor ? false : id.endsWith('.window') ? 2 : true;
+    const closed = isDoor ? true : id.endsWith('.window') ? 0 : false;
+    const at = (hours: number, val: ioBroker.StateValue): { ts: number; val: ioBroker.StateValue; ack: true } => ({
+        ts: HOUSE_NOW - hours * 3_600_000,
+        val,
+        ack: true,
+    });
+    const records = [
+        at(90, closed),
+        ...(PERIODS[id] ?? (id.includes('.lamp-') ? LAMP_PERIODS : [])).flatMap(([from, to]) => [
+            at(from, open),
+            ...(to ? [at(to, closed)] : []),
+        ]),
+    ];
+    const last = records[records.length - 1];
+    const now = valueOf(id);
+    return last.val === now ? records : [...records, at(0.2, now)];
+};
+
 const stateOf = (id: string): ioBroker.State => ({
     val: valueOf(id),
     ack: true,
     ts: HOUSE_NOW,
-    lc: HOUSE_NOW - (changed.has(id) ? 0 : (CHANGED_BEFORE[id] ?? 0) * 60_000),
+    lc: changed.has(id) || !/\.(light|window|door)$/.test(id) ? HOUSE_NOW : (recordsOf(id).at(-1)?.ts ?? HOUSE_NOW),
     q: 0,
     from: 'demo',
 });
@@ -204,6 +279,14 @@ const report = (id: string, value: ioBroker.StateValue): void => {
     listeners.get(id)?.(id, stateOf(id));
 };
 (window as unknown as { __houseReport: typeof report }).__houseReport = report;
+
+/** When the history instance has answered what it was asked before: it answers one after the other, each in `answer=` ms. */
+let answered = Promise.resolve();
+const inTurn = (): Promise<void> => {
+    const ms = Number(asked.get('answer')) || 0;
+    answered = answered.then(() => (ms ? new Promise(done => setTimeout(done, ms)) : undefined));
+    return answered;
+};
 
 /** The socket of the scenes: the device list, its devices and the location of the system. */
 export const houseSocket = (): Record<string, unknown> => ({
@@ -222,7 +305,27 @@ export const houseSocket = (): Record<string, unknown> => ({
         }
         return Promise.resolve();
     },
-    getObject: (id: string) => Promise.resolve({ _id: id, type: 'state', common: { name: id }, native: {} }),
+    getObject: (id: string) =>
+        Promise.resolve({
+            _id: id,
+            type: 'state',
+            common: {
+                name: id,
+                ...(unrecorded.includes(roomOf(id)) ? {} : { custom: { 'history.0': { enabled: true } } }),
+            },
+            native: {},
+        }),
+    getHistory: async (
+        id: string,
+        { start = 0, end = HOUSE_NOW, count, returnNewestEntries }: ioBroker.GetHistoryOptions,
+    ) => {
+        await inTurn();
+        if (refused.includes(roomOf(id))) {
+            throw new Error('permissionError');
+        }
+        const records = recordsOf(id).filter(({ ts }) => ts >= start && ts <= end);
+        return returnNewestEntries && count ? records.slice(-count) : records;
+    },
     subscribeObject: () => Promise.resolve(),
     unsubscribeObject: () => Promise.resolve(),
     registerConnectionHandler: (handler: (connected: boolean) => void) => {

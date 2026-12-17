@@ -11,7 +11,7 @@ import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import { alphaOf } from '@/core/util/colorDerivation';
-import { skyAt, skyColorAt } from './sky';
+import { skyAt, skyColorAt } from '@/widgets/families/shared/sky';
 import { sunHeight, type GeoPoint } from '@/widgets/families/shared/sun';
 
 /** How many stretches of the day the colours change evenly over: one for each quarter of an hour. */

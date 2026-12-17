@@ -897,6 +897,13 @@ export type HouseOpenItemsCollectionContextProps = CollectionContextProps<
 >;
 
 /**
+ * React Context props for Lichtspur (house family).
+ */
+export type HouseLightTraceCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHouseLightTraceCollectionWidget']
+>;
+
+/**
  * Union of all widget-specific context types.
  *
  * @remarks
@@ -942,7 +949,8 @@ export type AllCollectionContextProps =
     | DateTimePeriodCollectionContextProps
     | DateTimeSunMoonCollectionContextProps
     | HouseOverviewCollectionContextProps
-    | HouseOpenItemsCollectionContextProps;
+    | HouseOpenItemsCollectionContextProps
+    | HouseLightTraceCollectionContextProps;
 
 /**
  * Generate context type for a specific widget ID.
