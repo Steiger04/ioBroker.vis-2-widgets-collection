@@ -351,9 +351,9 @@ export default function GardenPicture({
             : choosing(room);
         return tap && { ...tap, does: action?.does ?? '' };
     };
-    /** The plate of a bed. One whose water may be running unseen says so whatever the others speak of. */
-    const plateOn = ({ name, water, plates }: BedView): PlateText | undefined =>
-        topic === undefined && water !== 'unclear' ? nameOn(name) : plates[water === 'unclear' ? 'water' : topic!];
+    /** The plate of a bed. One whose water somebody has to look after says so whatever the others speak of. */
+    const plateOn = ({ name, alarm, plates }: BedView): PlateText | undefined =>
+        alarm ? plates.water : topic === undefined ? nameOn(name) : plates[topic];
 
     const lights = rooms.map(outdoors => {
         const { id } = outdoors.room;

@@ -27,7 +27,6 @@ import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperatio
 import HouseSizeStages from '@/widgets/families/house/shared/HouseSizeStages';
 import MainActionButton from '@/widgets/families/house/shared/MainActionButton';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
-import { NOTHING_LATE } from '@/widgets/families/house/shared/valves';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { OnRaisedSurface, useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import { useNow } from '@/widgets/families/shared/now';
@@ -180,8 +179,7 @@ export default function HouseGardenContent(): ReactElement {
     const house = useHouse();
     const { silent, garden, gardenState } = useHouseOperation();
     const now = useNow('minute');
-    const { overdue } = house.kind === 'list' ? house.situation.garden.valves.late : NOTHING_LATE;
-    const view = gardenView(house, lang, { operated: gardenState, overdue, now: now?.at ?? 0 });
+    const view = gardenView(house, lang, { operated: gardenState, now: now?.at ?? 0 });
     const { line, chip, message, notes, counters, rooms } = view;
     const main = gardenMainAction({
         beds: view.beds,

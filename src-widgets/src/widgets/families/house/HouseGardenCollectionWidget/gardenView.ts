@@ -71,6 +71,8 @@ export interface BedView {
     readonly plates: Readonly<Partial<Record<PlateTopic, PlateText>>>;
     /** Where its water stands. */
     readonly water: WaterStatus['kind'];
+    /** Whether somebody has to look after its water: the valve does not answer, or it runs too long. */
+    readonly alarm: boolean;
     /** How long it is watered (min); none where that is not told to the device, or it can not be watered. */
     readonly lasts?: number;
     /** Whether it could be watered, but for what keeps all of them from it and where its water stands. */
@@ -243,12 +245,20 @@ function saidOf(
     const stuck = mowing.stuck.length
         ? [translate('house_maeher_fest_wo', mowing.stuck.map(mowerName).join(', '))]
         : [];
+    const [tooLong] = water.tooLong;
     const rest = [...water.goingOn, ...holds, ...tooDry, ...doubts, ...mowing.goingOn];
     if (water.unclear) {
         return {
-            line: [water.unclear, ...stuck, ...rest].join(' · '),
+            line: [water.unclear, ...water.tooLong, ...stuck, ...rest].join(' · '),
             chip: { text: translate('house_chip_ventil'), tone: 'störung' },
             tile: { value: translate('house_pruefen'), line: { text: water.unclearInShort ?? '', message: 'störung' } },
+        };
+    }
+    if (tooLong) {
+        return {
+            line: [tooLong, ...stuck, ...rest].join(' · '),
+            chip: { text: translate('house_chip_zu_lange'), tone: 'hinweis' },
+            tile: { value: translate('house_chip_laeuft'), line: { text: tooLong, message: 'hinweis' } },
         };
     }
     if (stuck.length) {
@@ -388,18 +398,25 @@ function bedView(
     bed: BedSituation,
     plant: number,
     {
-        status,
+        watered,
         current,
         resting,
         now,
         lang,
-    }: { status: WaterStatus; current: boolean; resting: boolean; now: number; lang: string },
+    }: { watered: Omit<WateredBed, 'bed'>; current: boolean; resting: boolean; now: number; lang: string },
 ): BedView {
     const { device, room, start } = bed;
+    const { status, tooLong } = watered;
     const soil = current ? plateOf(bed, resting, lang) : undefined;
-    const water = current ? waterPlate(status, { now, lang }) : undefined;
+    const water = current ? waterPlate(watered, { now, lang }) : undefined;
     const said = current
-        ? [soilSaid(bed, resting, lang), waterSaid(status, { now, lang })].filter(Boolean).join(', ')
+        ? [
+              soilSaid(bed, resting, lang),
+              waterSaid(status, { now, lang }),
+              ...(tooLong ? [translate('house_zu_lange')] : []),
+          ]
+              .filter(Boolean)
+              .join(', ')
         : translate('house_zustand_unbekannt');
     const lasts = start && 'command' in start ? start.command.lasts : undefined;
     return {
@@ -410,6 +427,7 @@ function bedView(
         says: `${nameOf(bed)}: ${said}`,
         plates: { ...(soil ? { soil } : {}), ...(water ? { water } : {}) },
         water: status.kind,
+        alarm: current && (status.kind === 'unclear' || tooLong),
         ...(lasts === undefined ? {} : { lasts }),
         hasStart: !!start && 'command' in start,
         stopsAll: !!device.stop?.stopsAll,
@@ -462,19 +480,20 @@ export function gardenView(house: House, lang: string, input: WaterInput): Garde
     const rooms = outdoorRoomsOf(house, lang);
     const isThere = garden.total > 0 || rooms.length > 0;
     const plantOf = new Map(garden.beds.map(({ device }, index) => [device.id, index]));
-    const watered = wateredBeds(garden.beds, input);
-    const statusOf = new Map(watered.map(({ bed, status }) => [bed.device.id, status]));
+    const watered = wateredBeds(garden, input.operated);
+    const wateredOf = new Map(watered.map(one => [one.bed.device.id, one]));
     const resting = garden.bar === 'winter';
     const beds = (resting ? garden.beds : urgentFirst(garden.beds)).map(bed =>
         bedView(bed, plantOf.get(bed.device.id) ?? 0, {
-            status: statusOf.get(bed.device.id) ?? { kind: 'none' },
+            watered: wateredOf.get(bed.device.id) ?? { status: { kind: 'none' }, tooLong: false },
             current,
             resting,
             now: input.now,
             lang,
         }),
     );
-    const isUnclear = ({ water }: BedView): boolean => current && water === 'unclear';
+    /** A valve that does not answer goes before one that is open for too long. */
+    const rankOf = ({ alarm, water }: BedView): number => (!alarm ? 2 : water === 'unclear' ? 0 : 1);
     const soil = soilCounter(garden.beds, current, resting);
     const water = withBarrels(waterCounter(watered, current, lang), garden.barrels, current, lang);
     const mower = mowerCounter(garden.mowers, current, lang);
@@ -488,7 +507,7 @@ export function gardenView(house: House, lang: string, input: WaterInput): Garde
         ],
         notes: [...nothing.notes, ...(current ? stopNotes(beds, garden.beds) : [])],
         // A bed that is watered keeps its place: nothing moves away from under the finger that stops it.
-        beds: [...beds.filter(isUnclear), ...beds.filter(bed => !isUnclear(bed))],
+        beds: [...beds].sort((one, other) => rankOf(one) - rankOf(other)),
         mowers: mowerViews(garden.mowers, current, input.operated, lang),
         barrels: barrelViews(garden.barrels, current, lang),
         rooms,

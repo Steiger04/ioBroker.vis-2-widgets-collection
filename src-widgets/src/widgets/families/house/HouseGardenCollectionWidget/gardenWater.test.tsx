@@ -49,7 +49,7 @@ const bed = (id: string, part: Partial<BedDevice> = {}): BedDevice => ({
     stop: { oid: `demo.0.${id}.halt`, value: true },
     remaining: { oid: `demo.0.${id}.left`, form: 'min' },
     minutes: 15,
-    tooLongAfter: 60,
+    tooLongAfter: 90,
     ...part,
 });
 const { ends: _ends, ...ENDLESS } = bed('herbs').start!;
@@ -325,6 +325,55 @@ describe('a valve that does not answer', () => {
 /** A valve that was told to close three minutes ago and has not answered. */
 const unanswered = (id: string) => (server: HouseServer) =>
     server.hold(`demo.0.${id}.halt`, true, { ack: false, ts: NOW - 3 * MINUTE });
+
+describe('water that runs too long', () => {
+    it('says so from the time on that the bed sets, also where a schedule has opened the valve', async () => {
+        const { text, heard, plates, pass, main, tap, written, container } = await show([
+            [bed('roses', { tooLongAfter: 240 }), { valve: true }],
+            [bed('herbs', { tooLongAfter: 61 }), { valve: true }],
+        ]);
+        expect(text()).toContain('Watering: Roses, Herbs');
+        expect(text()).not.toContain('too long');
+
+        await pass(MINUTE);
+        expect(text()).toContain('Water running too long: Herbs · Watering: Roses');
+        expect(text()).toContain('Running too long');
+        // It stands in front, and says so whatever the plates speak of.
+        expect(heard()[0]).toMatch(/^Herbs: .*water running since .*, too long\. Stop the water$/);
+        expect(plates()).toEqual(['running too long', '42%']);
+        await tap(counter(container, 'soil'));
+        expect(plates()).toEqual(['running too long', 'Roses']);
+
+        await tap(main());
+        expect(written()).toEqual(expect.arrayContaining(['herbs.halt true']));
+        // It closes, as any other does.
+        expect(heard()[0]).toContain('valve closing');
+    });
+
+    it('is what the tile says', async () => {
+        const { text } = await show([[bed('herbs', { tooLongAfter: 60 }), { valve: true, left: 5 }]], {
+            box: TILE,
+        });
+        expect(text()).toContain('Water running too long: Herbs');
+    });
+
+    it('comes after a valve that does not answer', async () => {
+        const { text } = await show(
+            [
+                [bed('roses', { tooLongAfter: 60 }), { valve: true }],
+                [bed('herbs'), { valve: true }],
+            ],
+            {
+                before: server =>
+                    server.hold('demo.0.herbs.halt', true, { ack: false, ts: NOW - 3 * MINUTE, lc: NOW - 3 * MINUTE }),
+            },
+        );
+        expect(text()).toContain(
+            'Herbs: valve does not answer. The water may still be running. · Water running too long: Roses',
+        );
+        expect(text()).toContain('Check valve');
+    });
+});
 
 describe('what the button does, the first thing that is to be done', () => {
     const DRY = { soil: 9 };
