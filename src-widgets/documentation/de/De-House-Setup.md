@@ -1,0 +1,172 @@
+# Haus einrichten
+
+<img src="../img/collection-house-overview.png" alt="Haus" height="150">
+
+## Beschreibung
+
+Die Haus-Widgets sagen, was in deinem Haus offen, an oder nicht abgeschlossen ist, und wo ein Rauchmelder anschlägt. Welche Lampen, Fenster, Rauchmelder, Schlösser und Temperaturen es gibt, trägst du **einmal** im Fenster „Haus einrichten“ ein. Alle Haus-Widgets nutzen diese eine Liste.
+
+Diese Seite beschreibt das Fenster und alles, was für alle Haus-Widgets gleich ist. Was ein einzelnes Widget zeigt, steht auf seiner Seite.
+
+## Die Haus-Widgets
+
+| Widget                                        | Wofür                                                                                 | Startgröße |
+| --------------------------------------------- | ------------------------------------------------------------------------------------- | ---------- |
+| [Haus](De-House-Overview-Widget.md)           | das ganze Haus als Zeichnung, mit Zählern und „Alles aus“                             | 656 × 576  |
+| [Raum](De-House-Room-Widget.md)               | ein Raum als sein Fenster, mit Temperatur und einem Schalter für alle Lampen          | 360 × 384  |
+| [Haustür](De-House-Front-Door-Widget.md)      | beim Gehen: Kann ich gehen, und was fehlt noch?                                       | 456 × 592  |
+| [Gute Nacht](De-House-Good-Night-Widget.md)   | vor dem Schlafen: ein Mond, der voller wird, je weniger offen ist                     | 432 × 576  |
+| [Lichtspur](De-House-Light-Trace-Widget.md)   | die letzten 24 Stunden: wann Licht an, ein Fenster offen, die Tür aufgeschlossen war  | 584 × 352  |
+| [Noch offen](De-House-Open-Items-Widget.md)   | eine Liste dessen, was offen oder an ist, und seit wann                               | 512 × 504  |
+
+- **vis-2 2.20.5 oder neuer.**
+- **Palette:** Gruppe „Widget-Sammlung · Haus“, technischer Name des Sets `vis-2-widgets-collection-house`.
+
+## Was du wissen musst
+
+- **Kein Ersatz für einen Alarm.** Die Widgets zeigen, was deine Geräte an ioBroker melden. Sie ersetzen weder Rauchmelder noch Alarmanlage: Sie lösen nichts aus, rufen niemanden und schweigen, wenn kein Bildschirm an ist.
+- **Aufschließen ist kein Zugriffsschutz.** Die Erlaubnis im Fenster entscheidet nur, ob die Haus-Widgets einen Knopf dafür zeigen. Wer den Datenpunkt des Schlosses in ioBroker schreiben darf, kann ohnehin aufschließen.
+- **Prüf das Schloss an der Tür.** Sind seine Werte vertauscht, schließt „Abschließen“ auf, siehe [Schloss](#schloss).
+
+## Schnellstart
+
+1. Lege ein Haus-Widget auf eine View, zum Beispiel [Haus](De-House-Overview-Widget.md), und klicke in seinen Attributen auf **Haus einrichten**.
+2. Klicke auf **Geräte suchen**, hake an, was dazugehört, und übernimm es.
+3. Öffne jeden Raum und prüfe, was seine Geräte gerade melden. Geh für das Schloss einmal zur Tür.
+4. Sieh in der Vorschau nach, ob jeder Raum an seinem Platz steht.
+5. Wähle **Anwenden**. Alle Haus-Widgets zeigen die Liste sofort.
+
+## Eine Liste für die ganze Installation
+
+Die Liste gilt für **alle Projekte** dieses ioBrokers und steht im Datenpunkt `vis-2-widgets-collection.0.house` als JSON-Text. Daraus folgt:
+
+- Eine Änderung wirkt in jedem Haus-Widget, in jedem Projekt und auf jedem Bildschirm, ohne Neuladen.
+- Sie gehört nicht zum Projekt: **Rückgängig** von vis-2 nimmt sie nicht zurück, und der Export eines Projekts enthält sie nicht.
+- Hat jemand die Liste geändert, während dein Fenster offen war, fragt es beim Anwenden: **Neu laden** verwirft deine Änderungen, **Überschreiben** ersetzt die anderen.
+- Stammt die Liste aus einer neueren Version des Adapters, zeigen die Widgets, was sie verstehen, und nennen sie „Unvollständig“. Das Fenster ändert eine solche Liste nicht.
+- Einträge, die unbrauchbar sind, fehlen in den Widgets und werden gezählt. Anwenden entfernt sie.
+
+### Rechte
+
+Angelegt ist der Datenpunkt so, dass Benutzer der ioBroker-Gruppe `user` ihn **lesen, aber nicht speichern** dürfen. Auf einem Tablet mit einem solchen Benutzer zeigen die Widgets das Haus; im Fenster lehnt ioBroker das Anwenden ab. Das Fenster sagt es, und deine Änderungen bleiben darin stehen. Melde dich zum Einrichten als Administrator an, oder gib dem Benutzer das Recht, den Datenpunkt zu schreiben.
+
+Ohne Anmeldung gilt der Benutzer, der in der Instanz des `web`-Adapters eingestellt ist. Wer Lampen schalten oder abschließen will, braucht außerdem das Schreibrecht an den Datenpunkten der Geräte.
+
+## Das Fenster
+
+Links stehen drei Karten, rechts die Vorschau eines Haus-Widgets. Die Vorschau zeigt, was deine Geräte wirklich melden, und schaltet nichts. Gespeichert wird erst mit **Anwenden**; bis dahin nimmst du Schritte mit Rückgängig und Wiederholen zurück.
+
+### Gebäude
+
+- **Bauform:** Haus, Bungalow oder Wohnung. Sie bestimmt die Zeichnung und ihre Plätze.
+- **Notrufnummer:** Standard 112. Sie steht bei Rauch in den Widgets. Die Widgets rufen nicht an.
+- **Aufschließen erlauben:** ab Werk aus. Damit dürfen die Haus-Widgets die Haustür aufschließen, immer erst nach Rückfrage.
+
+### Räume und Geräte
+
+Die Räume kommen aus den Räumen von ioBroker; eigene kannst du anlegen. Das Fenster ändert nichts an den Räumen von ioBroker, und benennst du dort einen Raum später um, bleibt der Name in der Liste, wie er war.
+
+Ein Raum nimmt beliebig viele Geräte auf. Zu jedem Gerät gehören ein Name und ein Datenpunkt; darunter steht, was er gerade meldet.
+
+| Gerät       | Zustände                        | Besonderheit                                                                                  |
+| ----------- | ------------------------------- | --------------------------------------------------------------------------------------------- |
+| Licht       | an, aus                         | Bei einem Dimmer ist alles über 0 an. **Bleibt an** nimmt eine Lampe von allem aus, was folgt |
+| Fenster     | zu, gekippt, offen              | Gekippt zählt als offen                                                                       |
+| Rauchmelder | kein Rauch, Rauch               | Rauch steht in jedem Haus-Widget vor allem anderen                                            |
+| Schloss     | abgeschlossen, aufgeschlossen   | siehe [Schloss](#schloss)                                                                     |
+| Temperatur  | eine Zahl                       | Mehrere in einem Raum zeigt das Widget [Raum](De-House-Room-Widget.md) als Mittelwert         |
+
+- **Bleibt an** ist für Lampen, die brennen sollen, etwa ein Nachtlicht: Sie werden nicht mit den anderen ausgeschaltet und zählen nicht als vergessen.
+- **Werte zuordnen:** Ist klar, was die Werte eines Datenpunkts bedeuten, ist die Zuordnung vorbelegt. Sonst steht dort „Werte nicht zugeordnet“, und du ordnest sie zu. Bis dahin zählt das Gerät als nicht lesbar.
+
+### Geräte suchen
+
+Die Suche läuft nur, wenn du sie startest. Sie findet, was in ioBroker in einem Raum oder einer Funktion liegt oder einen Smart-Namen hat, und Lampen, die ihr Adapter selbst so nennt.
+
+- Was sie sicher erkennt, ist angehakt. Was schon in deiner Liste steht, bleibt unverändert und ist als „schon übernommen“ gezeigt.
+- Geräte ohne Raum stehen unten; wähle für sie einen Raum, sonst bleiben sie draußen.
+- Gruppen von Lampen bietet sie nicht an, weil sonst jede Lampe doppelt zählte.
+- **Eine Rauchmeldergruppe kann doppelt erscheinen:** als eigener Rauchmelder neben den Meldern, die zu ihr gehören, zum Beispiel bei Homematic. An den Objekten lässt sie sich nicht sicher erkennen. Lass die Gruppe weg, wenn ihre Melder einzeln in der Liste stehen.
+
+### Plätze in der Zeichnung
+
+Jeder Raum bekommt einen Platz in der Zeichnung: neun im Haus, sechs im Bungalow, fünf in der Wohnung. Räume mit üblichen Namen setzt das Fenster selbst, aber nur auf freie Plätze. Ist ein Platz belegt, tauschen die beiden Räume. Jede Bauform merkt sich ihre Plätze für sich.
+
+Ein Raum ohne Platz steht nicht im Bild, zählt aber in allen Listen und Zählern mit.
+
+### Jahreszeit und Wetter
+
+Die Jahreszeit folgt dem Datum und dem Standort in den Systemeinstellungen von ioBroker. Ohne Standort zeigt das Bild einen neutralen Tag ohne Sonne und ohne Jahreszeit.
+
+| Datenpunkt       | Wirkung                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Wetter           | Wolken, Regen, Schneefall oder Hagel im Bild. Nennt der Datenpunkt die Bedeutung seiner Werte nicht, ordnest du sie zu          |
+| Schneehöhe       | Ab 1 cm liegt Schnee, darunter keiner; nichts anderes zählt dann. Nennt der Datenpunkt keine Einheit, wählst du sie             |
+| Außentemperatur  | entscheidet ohne Schneehöhe, ob Schnee nach dem Schneefall liegen bleibt                                                        |
+
+Alle drei sind freiwillig. Die Widgets fragen nie selbst einen Wetterdienst, sie lesen nur diese Datenpunkte.
+
+**Schnee bleibt liegen** ohne Schneehöhe nur, wenn alles davon stimmt: Der letzte Schneefall ist höchstens so viele Stunden her, wie du einstellst (0 bis 72, Standard 12), es friert, und es hat seitdem nicht geregnet. Wann es zuletzt geschneit hat, weiß nur die Aufzeichnung: **Der Wetter-Datenpunkt muss dafür aufgezeichnet werden**, von einer Instanz des Adapters `history`, `sql` oder `influxdb`. Ohne Aufzeichnung ist der Schnee weg, sobald es aufhört zu schneien.
+
+**Eine Quelle für die Schneehöhe** ist der Adapter `openmeteo-notify` (Stand Version 0.8.0): Je Ort legt er unter `openmeteo-notify.0.<Ort>.current` die Datenpunkte `snow_depth` in Zentimetern, `weathercode` und `temperature` an. Seine Daten kommen von Open-Meteo. Den Wettercode ordnest du im Fenster von Hand zu. Es passt jeder andere Datenpunkt, der die Schneehöhe als Zahl in Millimetern, Zentimetern oder Metern meldet.
+
+## Schloss
+
+- **Vertauschte Werte:** Ein Schloss mit `true` und `false` sagt nicht immer, welcher Wert abgeschlossen heißt. Das Fenster schlägt eine Zuordnung vor und kann nicht erkennen, ob dein Schloss es umgekehrt meint. Schließ die Tür ab, sieh nach, ob im Fenster „Abgeschlossen“ steht, und dreh die Zuordnung sonst um. Bleibt sie falsch, schließt „Abschließen“ die Tür auf.
+- **Nur bestätigte Werte zählen:** Ein Schloss gilt erst als abgeschlossen, wenn es das selbst gemeldet hat (`ack: true` am Datenpunkt). Ein Befehl allein genügt nicht. **Ein Schloss, das nie bestätigt, gilt als nicht lesbar**, auch wenn sein Datenpunkt einen Wert hat. Das gilt auch für eigene Datenpunkte unter `0_userdata.0`: Dein Skript muss den Zustand mit `ack: true` schreiben.
+- **Aufschließen** gibt es nur mit der Erlaubnis im Fenster und immer erst nach Rückfrage. Rückgängig schließt nie auf.
+
+## Nicht lesbar
+
+Die Haus-Widgets sagen „Alles zu“, „Geh ruhig“, „Ruhe“ oder „Schlaf gut“ nur, wenn **jedes** Gerät der Liste etwas Lesbares gemeldet hat. Nicht lesbar ist ein Gerät,
+
+- dem ein Datenpunkt fehlt oder dessen Datenpunkt es in ioBroker nicht mehr gibt,
+- dessen Datenpunkt leer ist oder einen Wert hat, der nicht zugeordnet ist,
+- das ein Schloss ist und noch nie bestätigt hat,
+- dessen Wert ioBroker nicht binnen 12 Sekunden liefert.
+
+Die Widgets nennen solche Geräte, statt zu schweigen. Nicht erkennen können sie ein Gerät, das nur noch seinen letzten Wert zeigt, etwa einen Rauchmelder mit leerer Batterie: Sein Datenpunkt sieht gesund aus.
+
+## Bedienen
+
+- **Alles aus** schaltet die Lampen nacheinander aus und schließt dann die Haustür ab. Lampen mit „Bleibt an“ bleiben an, Fenster kann niemand schließen. Bei Rauch schalten und schließen die Widgets nichts davon.
+- **Rückgängig** bringt die Lampen zurück, solange sich an ihnen nichts anderes geändert hat. Die Tür bleibt abgeschlossen.
+- **Ein Raum** ist ein Schalter: Brennt eine seiner Lampen, gehen alle aus, sonst gehen alle an. Ein Dimmer geht auf die Helligkeit, die das Widget zuletzt gesehen hat, sonst auf sein Maximum.
+- **Keine Reaktion:** Meldet eine Lampe nach 5 Sekunden oder ein Schloss nach 20 Sekunden nicht den neuen Zustand, steht „Nicht reagiert“ mit seinem Namen da. Die Widgets versuchen es nicht von selbst noch einmal.
+- **Nur mit Verbindung:** Ohne Verbindung zu ioBroker zeigen die Widgets das an und bedienen nichts.
+
+## Felder der Haus-Widgets
+
+| Feld                              | Standard          | Beschreibung                                                                                              |
+| --------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
+| Haus einrichten                   | -                 | Öffnet das Fenster. Darunter steht, wie viele Geräte überwacht werden                                     |
+| Raum `raum`                       | -                 | Nur beim Widget [Raum](De-House-Room-Widget.md): welcher Raum der Liste                                   |
+| Bezeichnung `bezeichnung`         | Name des Widgets  | Der Name im Kopf                                                                                          |
+| Ansicht `ansicht`                 | `voll`            | `voll` nimmt, was die Größe zulässt; `einfach` bleibt bei der einfachen Anordnung                         |
+| Inhaltsabstand `inhaltsabstand`   | 1,5               | Abstand zwischen Kartenrand und Inhalt, 0 bis 4, wie beim [Raumthermostat](De-Heating-Thermostat-Widget.md#widget-werte) |
+
+### Größe und Mini-Dialog
+
+Jedes Haus-Widget ordnet sich nach seiner Fläche: **Voll** mit allem, **Einfach** mit dem Wichtigsten und, wenn es klein ist, eine **Kachel** mit einem Wert und einer Zeile. Die Größe ändert sich nie mit dem, was deine Geräte melden.
+
+Die Kachel bedient nichts. Ein Tipp auf sie öffnet das ganze Widget im Mini-Dialog. Der Dialog nimmt in der ersten halben Sekunde keinen Tipp an, damit ein doppelter Tipp nichts schaltet.
+
+### Rahmen und ausgeblendete Felder
+
+Die Haus-Widgets nutzen die **vis-2 Einstellungen** und die **Common Einstellungen** mit dem [Widget-Rahmen](De-Home.md#widget-rahmen), siehe [Home](De-Home.md). Kopf- und Fußzeile des Rahmens und die ausgeblendeten Common-Felder verhalten sich wie beim Raumthermostat, siehe [Rahmen und ausgeblendete Felder](De-Heating-Thermostat-Widget.md#rahmen-und-ausgeblendete-felder). Farben und Schrift kommen aus dem [Theme-Studio](De-Theme-Studio.md).
+
+## KI-Assistent
+
+Der KI-Assistent von vis-2 legt Haus-Widgets an, richtet das Haus aber nicht ein: Geräte fügst du im Fenster hinzu. Die Liste ändert er laut Leitfaden nicht. Beispiel-Prompts stehen auf der Seite [KI-Assistent](De-AI-Assistant.md#haus-widgets).
+
+## Bekannte Grenzen
+
+- **Lichtspur** steht nicht in der Vorschau des Fensters; sie liest die Aufzeichnung der gespeicherten Liste.
+- **Eine Batterie oder ein Funkabriss** ist nur zu sehen, wenn der Datenpunkt des Geräts ihn zeigt, siehe [Nicht lesbar](#nicht-lesbar). Für Meldungen der Geräte selbst gibt es die [Servicemeldungen](De-Heating-Service-Messages-Widget.md).
+- **Licht nie bestätigt:** Hat eine Lampe ihren Zustand noch nie bestätigt, zählt der Wert, der im Datenpunkt steht. Für das Schloss gilt das nicht.
+
+## Verwandte Seiten
+
+- [Haus](De-House-Overview-Widget.md), [Raum](De-House-Room-Widget.md), [Haustür](De-House-Front-Door-Widget.md), [Gute Nacht](De-House-Good-Night-Widget.md), [Lichtspur](De-House-Light-Trace-Widget.md), [Noch offen](De-House-Open-Items-Widget.md)
+- [Theme-Studio](De-Theme-Studio.md) — Farben, Schrift und Rahmenvorgaben aller Collection-Widgets
+- [KI-Assistent](De-AI-Assistant.md) — Set-ID, Beispiel-Prompts und Grenzen
