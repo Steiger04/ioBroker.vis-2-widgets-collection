@@ -101,6 +101,8 @@ const TEMPERATURES: Readonly<Record<string, number>> = {
     kitchen: 20.9,
     living: 21.5,
     laundry: 15.2,
+    terrace: 19.4,
+    garden: 17.8,
 };
 
 const DEVICES: readonly HouseDevice[] = ROOMS.filter(({ id }) => !(asked.has('bare') && outdoors.includes(id)))
