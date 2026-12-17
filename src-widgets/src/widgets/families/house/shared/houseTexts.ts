@@ -72,12 +72,11 @@ function situationTexts(situation: HouseSituation, lang: string): Pick<HouseText
                 ].join(' · '),
                 chip: { text: translate('house_noch', String(open)), tone: 'heizt' },
             };
-        case 'doubt': {
-            const devicesSay = doubtfulDevices(doubts, lang).join(' · ');
-            return !devicesSay && loading
-                ? { line: translate('house_wird_gelesen') }
-                : { line: devicesSay, chip: { text: doubtTexts(doubts)[0], tone: 'hinweis' } };
-        }
+        case 'doubt':
+            return {
+                line: doubtfulDevices(doubts, lang).join(' · ') || (loading ? translate('house_wird_gelesen') : ''),
+                chip: { text: doubtTexts(doubts)[0], tone: 'hinweis' },
+            };
         case 'reading':
             return { line: translate('house_wird_gelesen') };
         case 'calm':
