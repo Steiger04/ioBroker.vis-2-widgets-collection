@@ -16,6 +16,7 @@ import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import { Box } from '@mui/material';
 import type { ReactElement } from 'react';
 
+import useCardSurface from '@/core/widget/useCardSurface';
 import { useNeutralColors } from './neutralSurface';
 import { useToneColors } from './toneSurface';
 import type { Tone } from './tones';
@@ -101,6 +102,7 @@ export default function HintLine({ hint, sizes, align = 'center' }: HintLineProp
     // On an entry card the toned line is mixed over the card's surface, not against the paper.
     const colors = useToneColors(hint.message);
     const quiet = useNeutralColors();
+    const surface = useCardSurface();
 
     return (
         <Box
@@ -117,7 +119,7 @@ export default function HintLine({ hint, sizes, align = 'center' }: HintLineProp
                 boxSizing: 'border-box',
                 fontSize: sizes.font,
                 fontWeight: colors ? 600 : 400,
-                color: colors ? colors.text : quiet.label,
+                color: colors ? colors.text : (surface?.text ?? quiet.label),
                 ...(colors
                     ? {
                           bgcolor: colors.surface,

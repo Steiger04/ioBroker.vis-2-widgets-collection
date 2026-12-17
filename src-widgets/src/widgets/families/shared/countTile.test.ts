@@ -59,6 +59,17 @@ describe('countTilePlan: the footer line as soon as it fits at its least Maßsta
         expect(plan.scale).toBeCloseTo(0.868, 3);
     });
 
+    it('draws a word smaller before its footer goes', () => {
+        const area = tileArea({ width: 132, height: 82 });
+        const text = says('All quiet');
+
+        expect(countTilePlan(area, { text }).footer).toBeUndefined();
+        const plan = countTilePlan(area, { text, word: true });
+        expect(plan.footer?.font).toBeGreaterThanOrEqual(11);
+        // 9 characters of 0.6 em in 132 px.
+        expect(plan.mainFont).toBeCloseTo(24.4, 1);
+    });
+
     it('draws at most at Maßstab 2.0', () => {
         const plan = countTilePlan(tileArea({ width: 1000, height: 1000 }), { text: says('2 of 6') });
 

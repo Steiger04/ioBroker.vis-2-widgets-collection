@@ -17,13 +17,14 @@
  * the area's arithmetic reads them from the theme it draws in): the name, the open symbol and the
  * status sign — the warning triangle in the Meldungsfarbe for a Meldung (Störung full, Hinweis
  * tinted), else no sign (ADR-0124 Nr. 4, Nachtrag 2 2026-11-27: no dots) — and the status in the
- * tile's accessible name. The tap surface, the keyboard, the dialog and the focus are the shared
+ * tile's accessible name. On a ground of the type's own (`tileGround`) they take its text colour. The tap surface, the keyboard, the dialog and the focus are the shared
  * module's.
  */
 import OpenInFull from '@mui/icons-material/OpenInFull';
 import { Box, Typography, useTheme, type Theme } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 
+import useCardSurface from '@/core/widget/useCardSurface';
 import { cssLengthPx, lineHeightFactor, rootFontPx, themeSpacingPx } from '@/core/theme/themeSpacing';
 import SizeStages, { ABOVE_TAP_SURFACE, TILE_ROW_GAP, type SizeStagesProps } from './SizeStages';
 import type { MeasuredBox } from './stageRule';
@@ -168,6 +169,7 @@ export interface TileContent {
  */
 function StatusSign({ status, factor }: { status: TileStatus; factor: number }): ReactElement | null {
     const theme = useTheme();
+    const surface = useCardSurface();
 
     if (status.message) {
         return (
@@ -175,7 +177,7 @@ function StatusSign({ status, factor }: { status: TileStatus; factor: number }):
                 width={STATUS_SIGN.width * factor}
                 height={STATUS_SIGN.height * factor}
                 // A Störung fills the triangle, a Hinweis tints it.
-                color={messageSignColor(theme, status.message)}
+                color={surface?.text ?? messageSignColor(theme, status.message)}
                 data-heating-status="triangle"
                 data-tone={status.message}
             />
@@ -202,6 +204,7 @@ interface TileRowsProps {
  */
 function TileRows({ content, name, status }: TileRowsProps): ReactElement {
     const theme = useTheme();
+    const surface = useCardSurface();
     const factor = content.headScale ?? 1;
     const hasControls = content.start != null || content.end != null;
 
@@ -227,7 +230,11 @@ function TileRows({ content, name, status }: TileRowsProps): ReactElement {
                 <OpenInFull
                     data-heating-open=""
                     aria-hidden
-                    sx={{ fontSize: OPEN_SYMBOL_SIZE * factor, flex: 'none', color: neutralColors(theme).label }}
+                    sx={{
+                        fontSize: OPEN_SYMBOL_SIZE * factor,
+                        flex: 'none',
+                        color: surface?.text ?? neutralColors(theme).label,
+                    }}
                 />
             </Box>
             <Box

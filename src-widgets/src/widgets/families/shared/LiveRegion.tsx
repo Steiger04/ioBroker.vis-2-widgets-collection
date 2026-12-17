@@ -18,7 +18,7 @@ export interface Announcement {
 }
 
 /** Out of sight, still read: the region speaks, it is not seen. */
-const UNSEEN: CSSProperties = {
+export const UNSEEN: CSSProperties = {
     position: 'absolute',
     width: 1,
     height: 1,

@@ -32,6 +32,8 @@
  * - the tap surface: one button beside the content (keyboard by the platform) — over the tile, named by
  *   the name, else the type name, and the status in words; with `tap` over the whole card, header,
  *   footer and spacing included;
+ * - a ground of the type's own behind the tile (`tileGround`), as far as the card goes round its content: under
+ *   the Eckeneinzug too, while the tile's text stays out of the corners;
  * - the widget's one Mini-Dialog (`widgets/families/shared/MiniDialog`, Nr. 6, 7; Nachtrag 2026-11-30 K6), opened
  *   from the tile or from a stage's trigger: its open state lives here, above the stages, so it
  *   survives a stage change; it shows this module again, which inside the dialog draws the stage of
@@ -44,11 +46,26 @@
  * hides its helpers for can.js widgets alone, so that way does not reach a React widget.
  */
 import { Box, ButtonBase, useTheme, type Theme } from '@mui/material';
-import { useContext, useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
+import {
+    useContext,
+    useEffect,
+    useId,
+    useMemo,
+    useRef,
+    useState,
+    type ReactElement,
+    type ReactNode,
+    type Ref,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 import useCardElement from '@/core/widget/useCardElement';
-import useCardSurface, { focusRingSx, type CardSurface } from '@/core/widget/useCardSurface';
+import useCardSurface, {
+    CardSurfaceContext,
+    focusRingSx,
+    surfaceTextSx,
+    type CardSurface,
+} from '@/core/widget/useCardSurface';
 import useContentBox from '@/core/widget/useContentBox';
 import { insetPadding, sideBySide, type Sides } from '@/core/theme/cornerInset';
 import { cssLengthPx, lineHeightFactor, rootFontPx, themeSpacingPx } from '@/core/theme/themeSpacing';
@@ -168,6 +185,14 @@ export interface TapOpening {
     controls?: readonly DrawnStage[];
 }
 
+/** What lies behind a tile: a surface of the type's own, and what the type draws on it. */
+export interface TileGround {
+    /** The surface, whole; the tile's rows and its tap surface take its text colour. */
+    readonly surface: Pick<CardSurface, 'paint' | 'text'>;
+    /** Drawn on it, hidden from assistive technology and never tapped. */
+    readonly drawn?: ReactNode;
+}
+
 /** Props of {@link SizeStages}. */
 export interface SizeStagesProps<Data> {
     /** The type's pure rule. */
@@ -186,6 +211,8 @@ export interface SizeStagesProps<Data> {
      * tile opens, if there is one: only then may the tile show an open symbol.
      */
     renderTile: (box: MeasuredBox, dialog?: StageDialog) => ReactNode;
+    /** What lies behind the tile; without it the card. */
+    tileGround?: TileGround;
     /**
      * When and by what name the whole surface opens the dialog. Without it there always is one: the
      * tile opens it, Voll and Einfach by a trigger of their own.
@@ -295,6 +322,10 @@ interface TileProps {
     children: ReactNode;
     /** The tile's inner spacing per side in px (half the Inhaltsabstand, counted towards the Eckeneinzug). */
     inset: Sides;
+    /** What lies behind it. */
+    ground: TileGround | undefined;
+    /** How far the card goes round the tile, per side in px: the ground fills it. */
+    around: Sides | undefined;
 }
 
 /**
@@ -303,29 +334,56 @@ interface TileProps {
  * @param props - Component props.
  * @param props.children - What the type draws into the tile, and the tap surface over it.
  * @param props.inset - The tile's inner spacing per side in px.
+ * @param props.ground - What lies behind it.
+ * @param props.around - How far the card goes round the tile.
  * @returns The tile.
  */
-function Tile({ children, inset }: TileProps): ReactElement {
+function Tile({ children, inset, ground, around }: TileProps): ReactElement {
+    const cardSurface = useCardSurface();
+    const surface = useMemo(() => ground && { ...ground.surface, glassOpacity: 1 }, [ground]);
     return (
-        <Box
-            data-widget-family-tile=""
-            sx={{
-                ...UNDER_TAP_SURFACE,
-                width: '100%',
-                height: '100%',
-                boxSizing: 'border-box',
-                // The tap surface covers the padding as well: the whole card stays one button.
-                p: insetPadding(inset) ?? 0,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: TILE_ROW_GAP,
-                minWidth: 0,
-                overflow: 'hidden',
-            }}
-        >
-            {children}
-        </Box>
+        <CardSurfaceContext.Provider value={surface ?? cardSurface}>
+            <Box
+                data-widget-family-tile=""
+                sx={{
+                    ...UNDER_TAP_SURFACE,
+                    width: '100%',
+                    height: '100%',
+                    boxSizing: 'border-box',
+                    // The tap surface covers the padding as well: the whole card stays one button.
+                    p: insetPadding(inset) ?? 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: TILE_ROW_GAP,
+                    minWidth: 0,
+                    // The ground reaches beyond the tile; the card cuts it off at its corners.
+                    overflow: ground ? 'visible' : 'hidden',
+                    ...surfaceTextSx(surface),
+                }}
+            >
+                {ground ? (
+                    <Box
+                        aria-hidden
+                        data-widget-family-tile-ground=""
+                        sx={{
+                            position: 'absolute',
+                            top: -(around?.top ?? 0),
+                            right: -(around?.right ?? 0),
+                            bottom: -(around?.bottom ?? 0),
+                            left: -(around?.left ?? 0),
+                            zIndex: -1,
+                            overflow: 'hidden',
+                            background: ground.surface.paint,
+                            pointerEvents: 'none',
+                        }}
+                    >
+                        {ground.drawn}
+                    </Box>
+                ) : null}
+                {children}
+            </Box>
+        </CardSurfaceContext.Provider>
     );
 }
 
@@ -431,6 +489,7 @@ function DialogStages<Data>({
  * @param props.inset - The stored Inhaltsabstand.
  * @param props.renderStage - Draws Voll or Einfach.
  * @param props.renderTile - Draws the whole tile for its box.
+ * @param props.tileGround - What lies behind the tile.
  * @param props.tap - When and by what name the whole surface opens the dialog.
  * @param props.name - The Bezeichnung.
  * @param props.typeName - The translated type name.
@@ -449,6 +508,7 @@ function WidgetStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
         inset,
         renderStage,
         renderTile,
+        tileGround,
         tap,
         name,
         typeName,
@@ -529,7 +589,11 @@ function WidgetStages<Data>(props: SizeStagesProps<Data>): ReactElement | null {
             focusRef={tap && trigger ? stageBox : undefined}
         >
             {stage === 'mini' ? (
-                <Tile inset={tileSides}>
+                <Tile
+                    inset={tileSides}
+                    ground={tileGround}
+                    around={contentBox.cornerInset}
+                >
                     {renderTile(tileContent, dialog)}
                     {tileButton}
                 </Tile>
