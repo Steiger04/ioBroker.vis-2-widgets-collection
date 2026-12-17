@@ -450,6 +450,7 @@ describe('the preview', () => {
             [...group.querySelectorAll('button')].map(one => [one.textContent, one.getAttribute('aria-pressed')]),
         ).toEqual([
             ['House', 'true'],
+            ['Room', 'false'],
             ['Still open', 'false'],
             ['Front door', 'false'],
         ]);

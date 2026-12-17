@@ -1,36 +1,36 @@
 /**
- * The switch of Aktiv in the family — the Wecker's and the Zeitraum's (ADR-0136, ADR-0138 Nr. 1, 10): on or off, in the
- * Bedienakzent; on, its track is filled with the Bedienakzent's line and its thumb takes the card's paper, which that
- * line holds 3:1 against; off, the thumb takes the Neutralstufe's label in an empty track. Aktiv empty or unreadable: it stands off and says so beside its state (spec „Aktiv leer oder
- * unlesbar“).
+ * The switch of the families — Aktiv of the Wecker and the Zeitraum (ADR-0136, ADR-0138 Nr. 1, 10), the light of a
+ * room: on or off, in the Bedienakzent; on, its track is filled with the Bedienakzent's line and its thumb takes the
+ * card's paper, which that line holds 3:1 against; off, the thumb takes the Neutralstufe's label in an empty track.
+ * What it switches may be empty or unreadable: it stands off and says so beside its state.
  *
- * @module widgets/families/datetime/shared/ActiveSwitch
+ * @module widgets/families/shared/ToggleSwitch
  * @remarks
- * A `role="switch"` button at least {@link CONTROL_EDGE} px high. A lock for a while — loading, a sequence running,
- * switching on a Zeitraum that is ungültig or nicht gesetzt — takes `aria-disabled` and MUI's disabled look, never
- * HTML `disabled`, so the focus stays (ADR-0143 Nr. 3). Under `prefers-reduced-motion` the thumb does not glide.
+ * A `role="switch"` button at least {@link CONTROL_EDGE} px high. A lock for a while — loading, a sequence running, a
+ * device that can not be told now — takes `aria-disabled` and MUI's disabled look, never HTML `disabled`, so the focus
+ * stays (ADR-0143 Nr. 3). Under `prefers-reduced-motion` the thumb does not glide.
  */
 import { Box, ButtonBase, useTheme } from '@mui/material';
 import { useId, type ReactElement } from 'react';
 
+import { useAccentColors } from './accentSurface';
+import { drawnOver, groundOf } from './colorStepping';
 import { CONTROL_EDGE } from './controlEdge';
-import { useAccentColors } from '@/widgets/families/shared/accentSurface';
-import { drawnOver, groundOf } from '@/widgets/families/shared/colorStepping';
-import { useReducedMotion } from '@/widgets/families/shared/motion';
-import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
+import { useReducedMotion } from './motion';
+import { useNeutralColors } from './neutralSurface';
 
 /** The switch's measures in px (Startwerte). */
 const SWITCH = { track: 46, trackHeight: 26, thumb: 20, width: 52 } as const;
 
-/** Props of {@link ActiveSwitch}. */
-interface ActiveSwitchProps {
-    /** Aktiv reads on. */
+/** Props of {@link ToggleSwitch}. */
+interface ToggleSwitchProps {
+    /** What it switches reads on. */
     readonly on: boolean;
     /** Locked for a while: no toggle, the focus stays. */
     readonly locked: boolean;
     /** Its accessible name. */
     readonly name: string;
-    /** What it says beside its state: Aktiv empty or unreadable (spec „Aktiv leer oder unlesbar“). */
+    /** What it says beside its state: what it switches is empty or unreadable. */
     readonly says?: string;
     /** Toggles it, from a user action. */
     readonly onToggle: () => void;
@@ -40,14 +40,14 @@ interface ActiveSwitchProps {
  * The switch.
  *
  * @param props - Component props.
- * @param props.on - Aktiv reads on.
+ * @param props.on - What it switches reads on.
  * @param props.locked - Locked for a while.
  * @param props.name - Its accessible name.
  * @param props.says - What it says beside its state.
  * @param props.onToggle - Toggles it.
  * @returns The switch.
  */
-export default function ActiveSwitch({ on, locked, name, says, onToggle }: ActiveSwitchProps): ReactElement {
+export default function ToggleSwitch({ on, locked, name, says, onToggle }: ToggleSwitchProps): ReactElement {
     const saysId = useId();
     const accent = useAccentColors();
     const quiet = useNeutralColors();
@@ -78,6 +78,7 @@ export default function ActiveSwitch({ on, locked, name, says, onToggle }: Activ
                     borderRadius: 1,
                     opacity: locked ? 0.38 : 1,
                     cursor: locked ? 'default' : 'pointer',
+                    '&.Mui-focusVisible': { outline: '2px solid', outlineColor: accent.line, outlineOffset: 2 },
                 }}
             >
                 <Box

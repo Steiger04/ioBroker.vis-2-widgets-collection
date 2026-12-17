@@ -62,6 +62,8 @@ export interface HousePreviewProps {
     readonly theme: VisTheme;
     /** The working copy as a widget would read it. */
     readonly house: Extract<StoredDeviceList, { kind: 'list' }>;
+    /** The id of the room a widget of one room shows; where the list does not have it, its first one. */
+    readonly room?: string;
     /** Takes the id of the room the user taps. */
     readonly onRoom?: (room: string) => void;
     /** What stands at the free places of the picture, while a room is given one. */
@@ -77,6 +79,7 @@ export interface HousePreviewProps {
  * @param props.connection - The host's connection.
  * @param props.theme - The theme of the editor.
  * @param props.house - The working copy.
+ * @param props.room - The room a widget of one room shows.
  * @param props.onRoom - Takes the room the user taps.
  * @param props.vacancy - What stands at the free places.
  * @param props.note - What is to know of it just now.
@@ -86,29 +89,33 @@ export default function HousePreview({
     connection,
     theme,
     house,
+    room,
     onRoom,
     vacancy,
     note,
 }: HousePreviewProps): ReactElement {
     const [shown, setShown] = useState(HOUSE_PREVIEWS[0].id);
+    const { Content, size, showsOpenRoom } = HOUSE_PREVIEWS.find(({ id }) => id === shown) ?? HOUSE_PREVIEWS[0];
     const isPlacing = vacancy !== undefined;
     const [wasPlacing, setWasPlacing] = useState(isPlacing);
     if (wasPlacing !== isPlacing) {
         setWasPlacing(isPlacing);
-        // The free places are in the picture of the house alone.
-        if (isPlacing) {
+        // The free places are in the picture of the house alone; the widget of one room shows the very room that was
+        // opened, so it stays.
+        if (isPlacing && !showsOpenRoom) {
             setShown(HOUSE_PREVIEWS[0].id);
         }
     }
-    const { Content, size } = HOUSE_PREVIEWS.find(({ id }) => id === shown) ?? HOUSE_PREVIEWS[0];
     const reading = useMemo(() => readingOnly(connection), [connection]);
+    const { rooms } = house.list;
+    const raum = (rooms.find(({ id }) => id === room) ?? rooms[0])?.id;
     const context = useMemo(
         () =>
             ({
                 id: 'house-setup-preview',
                 refService: { current: null },
                 style: {},
-                widget: { data: {}, style: {} },
+                widget: { data: { raum }, style: {} },
                 setValue: nothing,
                 setState: nothing,
                 values: {},
@@ -119,7 +126,7 @@ export default function HousePreview({
                 lang: hostLanguage(),
                 theme,
             }) as unknown as AllCollectionContextProps,
-        [reading, theme],
+        [raum, reading, theme],
     );
 
     return (

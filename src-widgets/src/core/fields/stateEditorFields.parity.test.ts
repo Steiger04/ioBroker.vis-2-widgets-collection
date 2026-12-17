@@ -62,6 +62,7 @@ const BODIES: Record<string, string> = {
     HouseOverviewCollectionWidget: 'HouseOverviewCollection',
     HouseOpenItemsCollectionWidget: 'HouseOpenItemsCollection',
     HouseLightTraceCollectionWidget: 'HouseLightTraceCollection',
+    HouseRoomCollectionWidget: 'HouseRoomCollection',
     HouseFrontDoorCollectionWidget: 'HouseFrontDoorCollection',
 };
 const ROSTER = [...widgets, templateWidget];

@@ -66,6 +66,18 @@ const CELSIUS: Readonly<Record<string, ((value: number) => number) | undefined>>
 const settled = (value: number): number => Math.round(value * 1000) / 1000;
 
 /**
+ * A temperature in degrees Celsius.
+ *
+ * @param value - The number its data point reports.
+ * @param unit - The unit its object names; without one, or with another than °F and K, it is °C.
+ * @returns The degrees.
+ */
+export function inCelsius(value: number, unit: string | undefined): number {
+    const convert = CELSIUS[unit?.trim().toLowerCase() ?? ''];
+    return convert ? settled(convert(value)) : value;
+}
+
+/**
  * The unit of a snow depth as its data point names it.
  *
  * @param unit - The unit its object names.
@@ -126,8 +138,7 @@ export function weatherReadings(weather: HouseWeather, reports: DeviceReports): 
         }),
         temperature: tell(weather.outdoorTemperature, reports, (value, report) => {
             const degrees = optionalNumber(value);
-            const convert = CELSIUS[report.unit?.trim().toLowerCase() ?? ''];
-            return degrees === undefined || !convert ? degrees : settled(convert(degrees));
+            return degrees === undefined ? undefined : inCelsius(degrees, report.unit);
         }),
     };
 }

@@ -211,6 +211,7 @@
           "HouseOverviewCollectionWidget",
           "HouseOpenItemsCollectionWidget",
           "HouseLightTraceCollectionWidget",
+          "HouseRoomCollectionWidget",
           "HouseFrontDoorCollectionWidget"
         ]
       }
