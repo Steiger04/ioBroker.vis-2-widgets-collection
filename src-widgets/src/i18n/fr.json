@@ -2590,5 +2590,6 @@
     "house_lichter_bleiben_an_other": "%s lumières restent allumées",
     "house_lampe_an": "%s : allumé",
     "house_rest_ist_aus": "Le reste est éteint",
-    "house_spur_nicht_gezeigt": "Non affiché : %s"
+    "house_spur_nicht_gezeigt": "Non affiché : %s",
+    "house_wasser_aus_kurz": "fermée"
 }

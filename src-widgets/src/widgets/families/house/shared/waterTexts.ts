@@ -67,7 +67,7 @@ export function waterText(status: WaterStatus, said: Said): string | undefined {
         case 'running':
             return runningText(status.water, said);
         case 'off':
-            return translate('house_aus');
+            return translate('house_wasser_aus_kurz');
         case 'opening':
             return translate('house_oeffnet');
         case 'closing':
@@ -97,7 +97,7 @@ export function waterSaid(status: WaterStatus, said: Said): string | undefined {
                 : `${translate('house_wasser_ist', translate('house_laeuft'))}, ${running}`;
         }
         case 'off':
-            return translate('house_wasser_ist', translate('house_aus'));
+            return translate('house_wasser_ist', translate('house_wasser_aus_kurz'));
         case 'opening':
             return translate('house_ventil_oeffnet');
         case 'closing':

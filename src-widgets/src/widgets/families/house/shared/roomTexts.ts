@@ -69,7 +69,7 @@ const WATER_TEXTS: Readonly<Record<RoomWater, () => string>> = {
     running: () => translate('house_wasser_ist', translate('house_laeuft')),
     opening: () => translate('house_ventil_oeffnet'),
     closing: () => translate('house_ventil_schliesst'),
-    off: () => translate('house_wasser_ist', translate('house_aus')),
+    off: () => translate('house_wasser_ist', translate('house_wasser_aus_kurz')),
 };
 
 /**

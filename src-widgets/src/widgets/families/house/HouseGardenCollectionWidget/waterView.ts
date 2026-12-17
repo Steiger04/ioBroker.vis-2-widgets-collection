@@ -117,7 +117,7 @@ export function waterCounter(beds: readonly WateredBed[], current: boolean, lang
               : has('closing')
                 ? word(translate('house_schliesst'))
                 : beds.every(({ status }) => status.kind === 'off')
-                  ? word(translate('house_aus'))
+                  ? word(translate('house_wasser_aus_kurz'))
                   : word(UNKNOWN);
     const unsure = has('unclear') || unreadable > 0;
     const doubts = unreadable ? [translate('house_n_nicht_lesbar', String(unreadable))] : [];

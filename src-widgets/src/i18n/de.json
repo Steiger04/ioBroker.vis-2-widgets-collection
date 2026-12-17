@@ -2590,5 +2590,6 @@
     "house_nacht_tut": "Licht ausschalten und Haustür abschließen",
     "house_nacht_tut_licht": "Licht ausschalten",
     "house_nacht_tut_tuer": "Haustür abschließen",
-    "house_nacht_mond": "Der Mond zeigt, wie viel noch offen ist, nicht die Mondphase"
+    "house_nacht_mond": "Der Mond zeigt, wie viel noch offen ist, nicht die Mondphase",
+    "house_wasser_aus_kurz": "aus"
 }

@@ -2590,5 +2590,6 @@
     "house_lichter_bleiben_an_other": "%s світильника лишається ввімкненим",
     "house_lampe_an": "%s: увімкнено",
     "house_rest_ist_aus": "Решта вимкнена",
-    "house_spur_nicht_gezeigt": "Не показано: %s"
+    "house_spur_nicht_gezeigt": "Не показано: %s",
+    "house_wasser_aus_kurz": "перекрита"
 }

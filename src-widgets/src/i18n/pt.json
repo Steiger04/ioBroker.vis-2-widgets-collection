@@ -2590,5 +2590,6 @@
     "house_lichter_bleiben_an_other": "%s luzes continuam acesas",
     "house_lampe_an": "%s: acesa",
     "house_rest_ist_aus": "O resto está desligado",
-    "house_spur_nicht_gezeigt": "Não mostrado: %s"
+    "house_spur_nicht_gezeigt": "Não mostrado: %s",
+    "house_wasser_aus_kurz": "fechada"
 }

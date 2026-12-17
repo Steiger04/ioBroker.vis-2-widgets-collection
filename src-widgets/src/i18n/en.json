@@ -2278,6 +2278,7 @@
     "house_kein_garten_kurz": "No garden",
     "house_wasser_laeuft_wo": "Water is running: %s",
     "house_wasser_aus_wo": "Water is off: %s",
+    "house_wasser_aus_kurz": "off",
     "house_ventil_antwortet_nicht_wo": "%s: valve does not answer. The water may still be running.",
     "house_nicht_gestartet_wo": "Not started: %s",
     "house_wasser": "Water",
