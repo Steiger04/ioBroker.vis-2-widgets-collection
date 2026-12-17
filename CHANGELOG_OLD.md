@@ -1,4 +1,10 @@
 # Older changes
+## 3.5.0 (2026-12-13)
+
+- (steiger04) Eight new time and date widgets: clock and day view, day ring, points in time, world clock, calendar, alarm clock, period, sun and moon
+- (steiger04) The vis-2 AI assistant can build them if you name the set `vis-2-widgets-collection-datetime`
+- (steiger04) Many fixes across all widgets
+
 ## 3.4.0 (2026-12-02)
 
 - (steiger04) vis-2 2.20.5 or newer is required

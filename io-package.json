@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "vis-2-widgets-collection",
-    "version": "3.6.1",
+    "version": "3.6.2",
     "news": {
+      "3.6.2": {
+        "en": "A long smoke alarm message can be read to its end in the house widgets\nThe house setup names everything that is still missing for a device",
+        "de": "Eine lange Rauchmeldung lässt sich in den Haus-Widgets bis zum Ende lesen\n„Haus einrichten“ nennt alles, was bei einem Gerät noch fehlt",
+        "ru": "Длинное сообщение о дыме можно прочитать до конца в виджетах дома\nОкно «Настроить дом» называет всё, что ещё не указано для устройства",
+        "pt": "Uma mensagem longa do alarme de fumo pode ser lida até ao fim nos widgets de casa\n«Configurar a casa» indica tudo o que ainda falta num dispositivo",
+        "nl": "Een lange rookmelding is in de huiswidgets tot het einde te lezen\n‘Huis instellen’ noemt alles wat bij een apparaat nog ontbreekt",
+        "fr": "Un long message d'alarme de fumée peut être lu jusqu'au bout dans les widgets de la maison\n« Configurer la maison » indique tout ce qui manque encore pour un appareil",
+        "it": "Un lungo messaggio di allarme fumo si può leggere fino in fondo nei widget per la casa\n«Configura la casa» indica tutto ciò che manca ancora per un dispositivo",
+        "es": "Un mensaje largo de alarma de humo se puede leer hasta el final en los widgets para la casa\n«Configurar la casa» indica todo lo que aún falta en un dispositivo",
+        "pl": "Długi komunikat alarmu dymowego można przeczytać do końca w widżetach domu\n„Skonfiguruj dom” wymienia wszystko, czego jeszcze brakuje przy urządzeniu",
+        "uk": "Довге повідомлення про дим можна прочитати до кінця у віджетах дому\nВікно «Налаштувати дім» називає все, чого ще бракує для пристрою",
+        "zh-cn": "在房屋小部件中可以完整阅读较长的烟雾报警信息\n“设置房屋”会列出设备仍缺少的所有信息"
+      },
       "3.6.1": {
         "en": "The house widgets say that everything is off only after every garden valve has answered\nThe house widgets notice a stuck valve on every screen, even after a second stop\nSmall fixes in the house widgets",
         "de": "Die Haus-Widgets melden „Alles aus“ erst, wenn jedes Gartenventil geantwortet hat\nDie Haus-Widgets bemerken ein klemmendes Ventil auf jedem Bildschirm, auch nach einem zweiten Stopp\nKleine Korrekturen in den Haus-Widgets",
@@ -80,19 +93,6 @@
         "pl": "Theme Studio: nowa sekcja „Ramka widżetu” ustawia ramkę wszystkich widżetów jednocześnie\nPanel atrybutów: ustawienia ramki pokazują wartość, którą dziedziczą z motywu\nIstniejące widżety zachowują ustawienia ramek i wyglądają na niezmienione\nAsystent vis-2 AI może ustawić ramkę widżetu wszystkich widżetów z motywem\nWidżet bez karty nie pokazuje już cienia",
         "uk": "Тематична студія: новий розділ «Рамка віджетів» встановлює кадр всіх віджетів відразу\nПанель атрибутів: налаштування кадру показують значення, яке вони успадковують від теми\nІснуючі віджети зберігають налаштування кадру і виглядають незмінними\nАсистент vis-2 AI може встановити кадр віджетів всіх віджетів з темою\nВіджет без картки більше не показує тінь",
         "zh-cn": "主题工作室：新的 “控件框架” 部分同时设置了所有小部件的框架\n属性面板：帧设置显示它们从主题继承的值\n现有小部件保持其框架设置且外观不变\nvis-2 AI 助手可以设置所有带有主题的小部件的控件框架\n没有卡片的小部件不再显示阴影"
-      },
-      "3.2.0": {
-        "en": "Node.js 22 or newer is required\nLight: new light type `dimmer` for lamps that only dim (#22)",
-        "de": "Node.js 22 oder neuer ist nötig\nLicht: neuer Dimmer für Lampen, die nur dimmen (#22)",
-        "ru": "Требуется файл Node.js 22 или более поздней версии\nСвет: новый тип освещения «диммер» для ламп, которые только тускнеют (#22)",
-        "pt": "Requer Node.js 22 ou superior\nLuz: novo tipo `dimmer` para lâmpadas que só escurecem (#22)",
-        "nl": "Node.js 22 of nieuwer is vereist\nLicht: nieuw lichttype `dimmer` voor lampen die alleen dimmen (#22)",
-        "fr": "Node.js 22 ou plus récent est requis\nLumière : nouveau type de « variateur » pour les lampes à faible intensité (#22)",
-        "it": "È richiesto Node.js 22 o più\nLuce: nuovo tipo `dimmer` per lampade solo fioche (#22)",
-        "es": "Se necesita Node.js 22 o más\nLuz: nuevo tipo «atenuador» para lámparas que solo se atenúan (#22)",
-        "pl": "Wymagany jest Node.js 22 lub nowszy\nŚwiatło: nowy typ światła „ściemniacz” dla lamp tylko przyciemniających (#22)",
-        "uk": "Потрібен Node.js 22 або новіший\nСвітло: новий тип світла `диммер` для ламп, які тільки тьмяніють (#22)",
-        "zh-cn": "需要 Node.js 2.2 或更高版本\n灯光：新的灯光类型 “调光器”，适用于只能变暗的灯 (#22)"
       }
     },
     "titleLang": {

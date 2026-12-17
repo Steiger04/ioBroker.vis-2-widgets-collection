@@ -114,7 +114,7 @@ reads them from there.
 
 ## Changelog
 
-### **WORK IN PROGRESS**
+### 3.6.2 (2026-12-17)
 
 - (steiger04) A long smoke alarm message can be read to its end in the house widgets
 - (steiger04) The house setup names everything that is still missing for a device
@@ -141,12 +141,6 @@ reads them from there.
 ### 3.5.1 (2026-12-13)
 
 - (steiger04) Same content as 3.5.0, whose release build failed before it reached npm
-
-### 3.5.0 (2026-12-13)
-
-- (steiger04) Eight new time and date widgets: clock and day view, day ring, points in time, world clock, calendar, alarm clock, period, sun and moon
-- (steiger04) The vis-2 AI assistant can build them if you name the set `vis-2-widgets-collection-datetime`
-- (steiger04) Many fixes across all widgets
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
