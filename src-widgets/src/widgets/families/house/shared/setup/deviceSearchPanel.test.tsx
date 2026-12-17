@@ -193,6 +193,23 @@ describe('the search', () => {
         expect(button('Apply').disabled).toBe(false);
     });
 
+    it('waits with writing over the list of someone else as well: no choice is lost by it', async () => {
+        const { server } = await search(HOME);
+        await press('Back to the rooms');
+        await press('Building');
+        await turn('Allow unlocking');
+        await press('Search for devices');
+        await vi.waitFor(() => expect(pressable('Take over 3 devices')).toBeDefined());
+
+        await server.store({ ...DEMO_HOUSE, emergencyNumber: '999' });
+        expect(button('Overwrite').disabled).toBe(true);
+
+        await press('Take over 3 devices');
+        expect(button('Overwrite').disabled).toBe(false);
+        await press('Overwrite');
+        expect(storedIn(server).devices).toHaveLength(3);
+    });
+
     it('goes by the rooms as they are now, not as they were when the window was opened', async () => {
         const { server } = await open({ list: '', before: it => it.holdObjects(DEVICES) });
         server.holdObjects(HOME);

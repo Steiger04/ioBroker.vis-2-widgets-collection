@@ -270,7 +270,7 @@ export default function HouseSetupWindow({ connection, theme, onClose }: HouseSe
                                 <Button
                                     color="inherit"
                                     size="small"
-                                    disabled={storing}
+                                    disabled={storing || pending}
                                     onClick={() => void apply()}
                                 >
                                     {translate('house_setup_overwrite')}
