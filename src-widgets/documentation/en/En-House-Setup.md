@@ -4,29 +4,29 @@
 
 ## Description
 
-The house widgets say what is open, on or not locked in your house, and where a smoke detector goes off. Which lamps, windows, smoke detectors, locks and temperatures there are, you enter **once** in the window “Set up house”. All house widgets use this one list.
+The house widgets say what is open, on or not locked in your house, and where a smoke detector goes off. Which lamps, windows, smoke detectors, locks and temperatures there are, you enter **once** in the window "Set up house". All house widgets use this one list.
 
 This page describes the window and everything that is the same for all house widgets. What a single widget shows is on its own page.
 
 ## The house widgets
 
-| Widget                                        | What for                                                                              | Start size |
-| --------------------------------------------- | ------------------------------------------------------------------------------------- | ---------- |
-| [House](En-House-Overview-Widget.md)          | the whole house as a drawing, with counters and “All off”                             | 656 × 576  |
-| [Room](En-House-Room-Widget.md)               | one room as its window, with temperature and one switch for all its lamps             | 360 × 384  |
-| [Front door](En-House-Front-Door-Widget.md)   | on the way out: can I go, and what is left to do?                                     | 456 × 592  |
-| [Good night](En-House-Good-Night-Widget.md)   | before sleep: a moon that gets fuller the less is open                                | 432 × 576  |
-| [Light trace](En-House-Light-Trace-Widget.md) | the last 24 hours: when light was on, a window open, the door unlocked                | 584 × 352  |
-| [Still open](En-House-Open-Items-Widget.md)   | a list of what is open or on, and since when                                          | 512 × 504  |
+| Widget                                        | What for                                                                  | Start size |
+| --------------------------------------------- | ------------------------------------------------------------------------- | ---------- |
+| [House](En-House-Overview-Widget.md)          | the whole house as a drawing, with counters and "All off"                 | 656 × 576  |
+| [Room](En-House-Room-Widget.md)               | one room as its window, with temperature and one switch for all its lamps | 360 × 384  |
+| [Front door](En-House-Front-Door-Widget.md)   | on the way out: can I go, and what is left to do?                         | 456 × 592  |
+| [Good night](En-House-Good-Night-Widget.md)   | before sleep: a moon that gets fuller the less is open                    | 432 × 576  |
+| [Light trace](En-House-Light-Trace-Widget.md) | the last 24 hours: when light was on, a window open, the door unlocked    | 584 × 352  |
+| [Still open](En-House-Open-Items-Widget.md)   | a list of what is open or on, and since when                              | 512 × 504  |
 
 - **vis-2 2.20.5 or newer.**
-- **Palette:** group “Widget collection · House”, technical name of the set `vis-2-widgets-collection-house`.
+- **Palette:** group "Widget collection · House", technical name of the set `vis-2-widgets-collection-house`.
 
 ## What you need to know
 
 - **No substitute for an alarm.** The widgets show what your devices report to ioBroker. They replace neither smoke detectors nor an alarm system: they trigger nothing, call nobody and stay silent while no screen is on.
 - **Unlocking is no access protection.** The permission in the window only decides whether the house widgets show a button for it. Whoever may write the data point of the lock in ioBroker can unlock it anyway.
-- **Check the lock at the door.** If its values are swapped, “Lock” unlocks, see [Lock](#lock).
+- **Check the lock at the door.** If its values are swapped, "Lock" unlocks, see [Lock](#lock).
 
 ## Quick start
 
@@ -43,7 +43,7 @@ The list applies to **all projects** of this ioBroker and is stored in the data 
 - A change takes effect in every house widget, in every project and on every screen, without a reload.
 - It does not belong to the project: **Undo** in vis-2 does not take it back, and the export of a project does not contain it.
 - If somebody changed the list while your window was open, it asks when you apply: **Reload** drops your changes, **Overwrite** replaces the others.
-- If the list comes from a newer version of the adapter, the widgets show what they understand and call it “Incomplete”. The window does not change such a list.
+- If the list comes from a newer version of the adapter, the widgets show what they understand and call it "Incomplete". The window does not change such a list.
 - Entries that are unusable are missing in the widgets and are counted. Applying removes them.
 
 ### Rights
@@ -68,22 +68,22 @@ The rooms come from the rooms of ioBroker; you can add your own. The window chan
 
 A room takes any number of devices. Each device has a name and a data point; below it you see what it reports right now.
 
-| Device         | States                          | Note                                                                                          |
-| -------------- | ------------------------------- | --------------------------------------------------------------------------------------------- |
-| Light          | on, off                         | For a dimmer, everything above 0 is on. **Stays on** exempts a lamp from all that follows     |
-| Window         | closed, tilted, open            | Tilted counts as open                                                                         |
-| Smoke detector | no smoke, smoke                 | Smoke comes before everything else in every house widget                                      |
-| Lock           | locked, unlocked                | see [Lock](#lock)                                                                             |
-| Temperature    | a number                        | Several in one room are shown by the widget [Room](En-House-Room-Widget.md) as their average  |
+| Device         | States               | Note                                                                                         |
+| -------------- | -------------------- | -------------------------------------------------------------------------------------------- |
+| Light          | on, off              | For a dimmer, everything above 0 is on. **Stays on** exempts a lamp from all that follows    |
+| Window         | closed, tilted, open | Tilted counts as open                                                                        |
+| Smoke detector | no smoke, smoke      | Smoke comes before everything else in every house widget                                     |
+| Lock           | locked, unlocked     | see [Lock](#lock)                                                                            |
+| Temperature    | a number             | Several in one room are shown by the widget [Room](En-House-Room-Widget.md) as their average |
 
 - **Stays on** is for lamps that are meant to burn, such as a night light: they are not switched off with the others and do not count as left on.
-- **Assigning values:** if it is clear what the values of a data point mean, the assignment is filled in. Otherwise it says “Values not assigned”, and you assign them. Until then the device counts as not readable.
+- **Assigning values:** if it is clear what the values of a data point mean, the assignment is filled in. Otherwise it says "Values not assigned", and you assign them. Until then the device counts as not readable.
 
 ### Search for devices
 
 The search only runs when you start it. It finds what is in a room or a function of ioBroker or has a smart name there, and lamps that their adapter names as such.
 
-- What it recognises for certain is ticked. What is already in your list stays unchanged and is shown as “already set up”.
+- What it recognises for certain is ticked. What is already in your list stays unchanged and is shown as "already set up".
 - Devices without a room are at the bottom; choose a room for them, otherwise they stay out.
 - It does not offer groups of lamps, because every lamp would count twice.
 - **A group of smoke detectors may appear twice:** as a smoke detector of its own beside the detectors that belong to it, for example with Homematic. The objects give no sure sign of it. Leave the group out if its detectors are in the list one by one.
@@ -98,11 +98,11 @@ A room without a place is not in the picture, but still counts in all lists and 
 
 The season follows the date and the location in the system settings of ioBroker. Without a location the picture shows a neutral day without a sun and without a season.
 
-| Data point          | Effect                                                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Weather             | Clouds, rain, snowfall or hail in the picture. If the data point does not name the meaning of its values, you assign them    |
-| Snow depth          | Snow lies from 1 cm on and not below; nothing else counts then. If the data point names no unit, you choose it               |
-| Outdoor temperature | decides, without a snow depth, whether snow stays after a snowfall                                                           |
+| Data point          | Effect                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Weather             | Clouds, rain, snowfall or hail in the picture. If the data point does not name the meaning of its values, you assign them |
+| Snow depth          | Snow lies from 1 cm on and not below; nothing else counts then. If the data point names no unit, you choose it            |
+| Outdoor temperature | decides, without a snow depth, whether snow stays after a snowfall                                                        |
 
 All three are optional. The widgets never ask a weather service themselves, they only read these data points.
 
@@ -112,13 +112,13 @@ All three are optional. The widgets never ask a weather service themselves, they
 
 ## Lock
 
-- **Swapped values:** a lock with `true` and `false` does not always say which value means locked. The window suggests an assignment and cannot tell whether your lock means it the other way round. Lock the door, look whether the window says “Locked”, and turn the assignment around if it does not. If it stays wrong, “Lock” unlocks the door.
+- **Swapped values:** a lock with `true` and `false` does not always say which value means locked. The window suggests an assignment and cannot tell whether your lock means it the other way round. Lock the door, look whether the window says "Locked", and turn the assignment around if it does not. If it stays wrong, "Lock" unlocks the door.
 - **Only confirmed values count:** a lock counts as locked only once it has reported so itself (`ack: true` at the data point). A command alone is not enough. **A lock that never confirms counts as not readable**, even if its data point holds a value. This also applies to your own data points under `0_userdata.0`: your script has to write the state with `ack: true`.
 - **Unlocking** is only available with the permission in the window and always asks first. Undo never unlocks.
 
 ## Not readable
 
-The house widgets say “All closed”, “You can go”, “All quiet” or “Sleep well” only if **every** device of the list has reported something readable. A device is not readable if
+The house widgets say "All closed", "You can go", "All quiet" or "Sleep well" only if **every** device of the list has reported something readable. A device is not readable if
 
 - it has no data point, or its data point no longer exists in ioBroker,
 - its data point is empty or holds a value that is not assigned,
@@ -129,21 +129,21 @@ The widgets name such devices instead of staying silent. What they cannot recogn
 
 ## Operating
 
-- **All off** switches off the lamps one after the other and then locks the front door. Lamps with “Stays on” stay on, and nobody can close the windows. When there is smoke, the widgets do none of this.
+- **All off** switches off the lamps one after the other and then locks the front door. Lamps with "Stays on" stay on, and nobody can close the windows. When there is smoke, the widgets do none of this.
 - **Undo** brings the lamps back as long as nothing else has changed about them. The door stays locked.
 - **A room** is one switch: if one of its lamps is on, all go off, otherwise all go on. A dimmer goes to the brightness the widget saw last, otherwise to its maximum.
-- **No response:** if a lamp does not report the new state after 5 seconds or a lock after 20 seconds, it says “No response” with its name. The widgets do not try again on their own.
+- **No response:** if a lamp does not report the new state after 5 seconds or a lock after 20 seconds, it says "No response" with its name. The widgets do not try again on their own.
 - **Only with a connection:** without a connection to ioBroker the widgets say so and operate nothing.
 
 ## Fields of the house widgets
 
-| Field                            | Default            | Description                                                                                               |
-| -------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------- |
-| Set up house                     | -                  | Opens the window. Below it you see how many devices are monitored                                         |
-| Room `raum`                      | -                  | Only in the widget [Room](En-House-Room-Widget.md): which room of the list                                |
-| Name `bezeichnung`               | name of the widget | The name in the head                                                                                      |
-| Layout `ansicht`                 | `voll`             | `voll` takes what the size allows; `einfach` stays with the simple layout                                 |
-| Content inset `inhaltsabstand`   | 1.5                | Space between the edge of the card and the content, 0 to 4, as with the [room thermostat](En-Heating-Thermostat-Widget.md#widget-values) |
+| Field                          | Default            | Description                                                                                                                              |
+| ------------------------------ | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Set up house                   | -                  | Opens the window. Below it you see how many devices are monitored                                                                        |
+| Room `raum`                    | -                  | Only in the widget [Room](En-House-Room-Widget.md): which room of the list                                                               |
+| Name `bezeichnung`             | name of the widget | The name in the head                                                                                                                     |
+| Layout `ansicht`               | `voll`             | `voll` takes what the size allows; `einfach` stays with the simple layout                                                                |
+| Content inset `inhaltsabstand` | 1.5                | Space between the edge of the card and the content, 0 to 4, as with the [room thermostat](En-Heating-Thermostat-Widget.md#widget-values) |
 
 ### Size and mini dialog
 

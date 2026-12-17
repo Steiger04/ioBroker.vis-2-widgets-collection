@@ -1,0 +1,63 @@
+# Haus
+
+<img src="../img/collection-house-overview.png" alt="Haus" height="150">
+
+## Beschreibung
+
+Das Widget zeigt dein Haus als Zeichnung: Wo Licht brennt, leuchtet das Fenster, ein offenes Fenster steht offen, und die Haustür trägt ihr Schloss. Darüber steht der Himmel der Stunde, dazu Jahreszeit und Wetter. Zähler sagen, wie viele Fenster offen und wie viele Lampen an sind und ob abgeschlossen ist. Mit einem Tipp schaltest du einen Raum, schließt ab oder schaltest alles aus.
+
+Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Setup.md#was-du-wissen-musst).
+
+## Voraussetzungen und Palette
+
+- **vis-2 2.20.5 oder neuer.**
+- **Palette:** Gruppe „Widget-Sammlung · Haus“, technischer Name des Sets `vis-2-widgets-collection-house`.
+- **Geräte:** Sie stehen nicht im Widget, sondern in der einen Liste unter [Haus einrichten](De-House-Setup.md). Ohne sie sagt das Widget „Noch nicht eingerichtet“.
+- **Startgröße:** 656 × 576 px.
+
+## Anzeige
+
+- **Kopf:** die Bezeichnung und eine Zeile mit dem, was offen ist. „Alles zu, alles aus“ steht dort nur, wenn jedes Gerät etwas Lesbares gemeldet hat.
+- **Zeichnung:** Haus, Bungalow oder Wohnung, wie unter [Haus einrichten](De-House-Setup.md#gebäude) gewählt. Ein Raum, von dem nichts Lesbares kommt, ist als unbekannt gezeichnet und nie als dunkel.
+- **Zähler:** Fenster, Türen und Licht. Ein Tipp auf einen Zähler hebt die Räume hervor, um die es geht; ein zweiter Tipp nimmt es zurück.
+- **Rauch:** Meldet ein Rauchmelder Rauch, steht das vor allem anderen, mit dem Raum und der Notrufnummer.
+- **Himmel:** Er folgt der Uhrzeit und dem Standort in ioBroker. Regen, Schnee und Wolken brauchen einen Datenpunkt, siehe [Jahreszeit und Wetter](De-House-Setup.md#jahreszeit-und-wetter).
+
+## Bedienen
+
+- **Raum:** Ein Tipp schaltet sein Licht, siehe [Bedienen](De-House-Setup.md#bedienen).
+- **Haustür:** Ein Tipp schließt ab. Ist sie abgeschlossen und das Aufschließen erlaubt, fragt das Widget „Haustür aufschließen?“.
+- **Alles aus:** schaltet die Lampen nacheinander aus und schließt ab. Danach bietet der Knopf **Rückgängig** an; es bringt die Lampen zurück, nicht die Tür.
+
+## Größenstufen
+
+| Stufe   | Inhalt                                                                             |
+| ------- | ---------------------------------------------------------------------------------- |
+| Voll    | Kopf, Zeichnung, Zähler und „Alles aus“                                            |
+| Einfach | Bezeichnung und Zustand über der Zeichnung, ohne Zähler und „Alles aus“            |
+| Kachel  | unter etwa 290 × 330 px: ein Wert und eine Zeile; ein Tipp öffnet das ganze Widget |
+
+Was Kachel und Mini-Dialog gemeinsam haben, steht unter [Größe und Mini-Dialog](De-House-Setup.md#größe-und-mini-dialog).
+
+## Rahmen und ausgeblendete Felder
+
+Rahmen, Kopf- und Fußzeile und die ausgeblendeten Common-Felder sind bei allen Haus-Widgets gleich, siehe [Haus einrichten](De-House-Setup.md#rahmen-und-ausgeblendete-felder).
+
+## KI-Assistent
+
+Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-house`. Nenne die Set-ID wörtlich, wie auf der Seite [KI-Assistent](De-AI-Assistant.md#haus-widgets) beschrieben. Die Geräte fügst du danach im Fenster „Haus einrichten“ hinzu. Beispiel-Prompts:
+
+- „Setz das Haus aus dem Widget-Set `vis-2-widgets-collection-house` auf die View ‚Start‘.“
+- „Leg aus dem Widget-Set `vis-2-widgets-collection-house` ein Haus mit der Bezeichnung ‚Zuhause‘ an, in der einfachen Ansicht.“
+
+## Bekannte Grenzen
+
+- **Der Himmel ist kein Wetterbericht:** Ohne Wetter-Datenpunkt ist es immer klar.
+- **Schmale Widgets** kürzen die Zähler auf ein Wort. Bei einer einzigen Haustür steht dort „verriegelt“ oder „entriegelt“.
+- **Räume ohne Platz** stehen nicht in der Zeichnung, zählen aber mit.
+
+## Verwandte Seiten
+
+- [Haus einrichten](De-House-Setup.md) — Geräte, Rechte, Schloss und was für alle Haus-Widgets gilt
+- [Raum](De-House-Room-Widget.md) — ein einzelner Raum mit Temperatur und Schalter
+- [Noch offen](De-House-Open-Items-Widget.md) — dieselbe Auskunft als Liste

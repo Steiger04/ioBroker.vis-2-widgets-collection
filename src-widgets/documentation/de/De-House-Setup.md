@@ -10,14 +10,14 @@ Diese Seite beschreibt das Fenster und alles, was für alle Haus-Widgets gleich 
 
 ## Die Haus-Widgets
 
-| Widget                                        | Wofür                                                                                 | Startgröße |
-| --------------------------------------------- | ------------------------------------------------------------------------------------- | ---------- |
-| [Haus](De-House-Overview-Widget.md)           | das ganze Haus als Zeichnung, mit Zählern und „Alles aus“                             | 656 × 576  |
-| [Raum](De-House-Room-Widget.md)               | ein Raum als sein Fenster, mit Temperatur und einem Schalter für alle Lampen          | 360 × 384  |
-| [Haustür](De-House-Front-Door-Widget.md)      | beim Gehen: Kann ich gehen, und was fehlt noch?                                       | 456 × 592  |
-| [Gute Nacht](De-House-Good-Night-Widget.md)   | vor dem Schlafen: ein Mond, der voller wird, je weniger offen ist                     | 432 × 576  |
-| [Lichtspur](De-House-Light-Trace-Widget.md)   | die letzten 24 Stunden: wann Licht an, ein Fenster offen, die Tür aufgeschlossen war  | 584 × 352  |
-| [Noch offen](De-House-Open-Items-Widget.md)   | eine Liste dessen, was offen oder an ist, und seit wann                               | 512 × 504  |
+| Widget                                      | Wofür                                                                                | Startgröße |
+| ------------------------------------------- | ------------------------------------------------------------------------------------ | ---------- |
+| [Haus](De-House-Overview-Widget.md)         | das ganze Haus als Zeichnung, mit Zählern und „Alles aus“                            | 656 × 576  |
+| [Raum](De-House-Room-Widget.md)             | ein Raum als sein Fenster, mit Temperatur und einem Schalter für alle Lampen         | 360 × 384  |
+| [Haustür](De-House-Front-Door-Widget.md)    | beim Gehen: Kann ich gehen, und was fehlt noch?                                      | 456 × 592  |
+| [Gute Nacht](De-House-Good-Night-Widget.md) | vor dem Schlafen: ein Mond, der voller wird, je weniger offen ist                    | 432 × 576  |
+| [Lichtspur](De-House-Light-Trace-Widget.md) | die letzten 24 Stunden: wann Licht an, ein Fenster offen, die Tür aufgeschlossen war | 584 × 352  |
+| [Noch offen](De-House-Open-Items-Widget.md) | eine Liste dessen, was offen oder an ist, und seit wann                              | 512 × 504  |
 
 - **vis-2 2.20.5 oder neuer.**
 - **Palette:** Gruppe „Widget-Sammlung · Haus“, technischer Name des Sets `vis-2-widgets-collection-house`.
@@ -68,13 +68,13 @@ Die Räume kommen aus den Räumen von ioBroker; eigene kannst du anlegen. Das Fe
 
 Ein Raum nimmt beliebig viele Geräte auf. Zu jedem Gerät gehören ein Name und ein Datenpunkt; darunter steht, was er gerade meldet.
 
-| Gerät       | Zustände                        | Besonderheit                                                                                  |
-| ----------- | ------------------------------- | --------------------------------------------------------------------------------------------- |
-| Licht       | an, aus                         | Bei einem Dimmer ist alles über 0 an. **Bleibt an** nimmt eine Lampe von allem aus, was folgt |
-| Fenster     | zu, gekippt, offen              | Gekippt zählt als offen                                                                       |
-| Rauchmelder | kein Rauch, Rauch               | Rauch steht in jedem Haus-Widget vor allem anderen                                            |
-| Schloss     | abgeschlossen, aufgeschlossen   | siehe [Schloss](#schloss)                                                                     |
-| Temperatur  | eine Zahl                       | Mehrere in einem Raum zeigt das Widget [Raum](De-House-Room-Widget.md) als Mittelwert         |
+| Gerät       | Zustände                      | Besonderheit                                                                                  |
+| ----------- | ----------------------------- | --------------------------------------------------------------------------------------------- |
+| Licht       | an, aus                       | Bei einem Dimmer ist alles über 0 an. **Bleibt an** nimmt eine Lampe von allem aus, was folgt |
+| Fenster     | zu, gekippt, offen            | Gekippt zählt als offen                                                                       |
+| Rauchmelder | kein Rauch, Rauch             | Rauch steht in jedem Haus-Widget vor allem anderen                                            |
+| Schloss     | abgeschlossen, aufgeschlossen | siehe [Schloss](#schloss)                                                                     |
+| Temperatur  | eine Zahl                     | Mehrere in einem Raum zeigt das Widget [Raum](De-House-Room-Widget.md) als Mittelwert         |
 
 - **Bleibt an** ist für Lampen, die brennen sollen, etwa ein Nachtlicht: Sie werden nicht mit den anderen ausgeschaltet und zählen nicht als vergessen.
 - **Werte zuordnen:** Ist klar, was die Werte eines Datenpunkts bedeuten, ist die Zuordnung vorbelegt. Sonst steht dort „Werte nicht zugeordnet“, und du ordnest sie zu. Bis dahin zählt das Gerät als nicht lesbar.
@@ -98,11 +98,11 @@ Ein Raum ohne Platz steht nicht im Bild, zählt aber in allen Listen und Zähler
 
 Die Jahreszeit folgt dem Datum und dem Standort in den Systemeinstellungen von ioBroker. Ohne Standort zeigt das Bild einen neutralen Tag ohne Sonne und ohne Jahreszeit.
 
-| Datenpunkt       | Wirkung                                                                                                                         |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Wetter           | Wolken, Regen, Schneefall oder Hagel im Bild. Nennt der Datenpunkt die Bedeutung seiner Werte nicht, ordnest du sie zu          |
-| Schneehöhe       | Ab 1 cm liegt Schnee, darunter keiner; nichts anderes zählt dann. Nennt der Datenpunkt keine Einheit, wählst du sie             |
-| Außentemperatur  | entscheidet ohne Schneehöhe, ob Schnee nach dem Schneefall liegen bleibt                                                        |
+| Datenpunkt      | Wirkung                                                                                                                |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Wetter          | Wolken, Regen, Schneefall oder Hagel im Bild. Nennt der Datenpunkt die Bedeutung seiner Werte nicht, ordnest du sie zu |
+| Schneehöhe      | Ab 1 cm liegt Schnee, darunter keiner; nichts anderes zählt dann. Nennt der Datenpunkt keine Einheit, wählst du sie    |
+| Außentemperatur | entscheidet ohne Schneehöhe, ob Schnee nach dem Schneefall liegen bleibt                                               |
 
 Alle drei sind freiwillig. Die Widgets fragen nie selbst einen Wetterdienst, sie lesen nur diese Datenpunkte.
 
@@ -137,13 +137,13 @@ Die Widgets nennen solche Geräte, statt zu schweigen. Nicht erkennen können si
 
 ## Felder der Haus-Widgets
 
-| Feld                              | Standard          | Beschreibung                                                                                              |
-| --------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
-| Haus einrichten                   | -                 | Öffnet das Fenster. Darunter steht, wie viele Geräte überwacht werden                                     |
-| Raum `raum`                       | -                 | Nur beim Widget [Raum](De-House-Room-Widget.md): welcher Raum der Liste                                   |
-| Bezeichnung `bezeichnung`         | Name des Widgets  | Der Name im Kopf                                                                                          |
-| Ansicht `ansicht`                 | `voll`            | `voll` nimmt, was die Größe zulässt; `einfach` bleibt bei der einfachen Anordnung                         |
-| Inhaltsabstand `inhaltsabstand`   | 1,5               | Abstand zwischen Kartenrand und Inhalt, 0 bis 4, wie beim [Raumthermostat](De-Heating-Thermostat-Widget.md#widget-werte) |
+| Feld                            | Standard         | Beschreibung                                                                                                             |
+| ------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Haus einrichten                 | -                | Öffnet das Fenster. Darunter steht, wie viele Geräte überwacht werden                                                    |
+| Raum `raum`                     | -                | Nur beim Widget [Raum](De-House-Room-Widget.md): welcher Raum der Liste                                                  |
+| Bezeichnung `bezeichnung`       | Name des Widgets | Der Name im Kopf                                                                                                         |
+| Ansicht `ansicht`               | `voll`           | `voll` nimmt, was die Größe zulässt; `einfach` bleibt bei der einfachen Anordnung                                        |
+| Inhaltsabstand `inhaltsabstand` | 1,5              | Abstand zwischen Kartenrand und Inhalt, 0 bis 4, wie beim [Raumthermostat](De-Heating-Thermostat-Widget.md#widget-werte) |
 
 ### Größe und Mini-Dialog
 
