@@ -424,7 +424,8 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
     const tapDoor = useCallback(() => latest.current.door?.run(), []);
     const doorTap = tappable(operation.door);
 
-    const { vacancy } = operation;
+    // Too small to find a place in.
+    const vacancy = small ? undefined : operation.vacancy;
     const rooms = plan.places.map(place => {
         const room = taken.get(place.id);
         if (!room && vacancy) {

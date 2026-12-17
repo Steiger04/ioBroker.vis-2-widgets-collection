@@ -11,7 +11,7 @@ import { countedText } from '@/widgets/families/shared/countedText';
 import { HOUSE_STATE_ID } from './deviceList';
 import type { House } from './House';
 import { smokePlaces } from './houseBrief';
-import type { DeviceSituation } from './houseSituation';
+import { OPEN_KINDS, type DeviceSituation } from './houseSituation';
 
 /** A message that stands in for what a widget shows, or over it. */
 export interface HouseMessage {
@@ -64,6 +64,17 @@ export function houseMessage(house: House): HouseMessage | undefined {
         }
     }
 }
+
+/**
+ * What stands in place of a Lage des Hauses while the list names nothing that could be open, on or not locked.
+ *
+ * @param house - The house.
+ * @returns The message; none where there is such a device.
+ */
+export const nothingToWatch = (house: House): HouseMessage | undefined =>
+    house.kind === 'list' && house.situation.current && OPEN_KINDS.every(kind => !house.situation.counts[kind].total)
+        ? { title: translate('house_nichts_eingerichtet'), text: translate('house_einrichten_weg') }
+        : undefined;
 
 /**
  * What is to know of the device list itself.

@@ -276,6 +276,34 @@ describe('the preview of „Noch offen“', () => {
     });
 });
 
+describe('the preview of „Gute Nacht“', () => {
+    it('shows the moon over the small house, operates nothing, and a tap on a room opens it', async () => {
+        const { server } = await open({
+            list: PLACED,
+            values: { 'demo.0.lantern': true, 'demo.0.lock': 'UNLOCKED' },
+        });
+        await press('Good night', preview());
+        const moon = preview().querySelector('[data-house-moon]')!;
+        const action = preview().querySelector('[data-house-action]')!;
+        expect(preview().querySelector('[data-house-word]')!.textContent).toBe('Soon dark');
+        expect([moon.getAttribute('role'), action.textContent]).toEqual(['img', 'Good night']);
+        await tap(moon);
+        await tap(action);
+        expect(server.writes).toEqual([]);
+
+        await tap(at('attic'));
+        expect(button('Library', dialog()!).getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('gives a room no place: it is too small for that', async () => {
+        await open({ list: PLACED });
+        await openRoom('Porch');
+        await press('Good night', preview());
+
+        expect(at('cellar').hasAttribute('role')).toBe(false);
+    });
+});
+
 it('a list of a newer version is not changed from the preview', async () => {
     await open({ list: { ...PLACED, version: 2 } });
     await tap(at('attic'));

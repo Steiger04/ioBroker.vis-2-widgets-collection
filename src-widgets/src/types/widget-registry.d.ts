@@ -305,6 +305,14 @@ export interface WidgetFieldMappings {
     tplHouseRoomCollectionWidget: ['base', 'common', 'commonObject', 'houseRoom'];
 
     /**
+     * Gute Nacht - a moon that gets fuller the less is open, and turns everything off (ADR-0147)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its devices stand in the device list of the installation.
+     */
+    tplHouseGoodNightCollectionWidget: ['base', 'common', 'commonObject', 'houseGoodNight'];
+
+    /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme
      *
      * @remarks
