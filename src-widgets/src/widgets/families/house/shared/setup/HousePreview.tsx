@@ -8,7 +8,7 @@
  * connection that only reads ({@link readingOnly}), and no value is set; {@link HouseOfList} offers nothing to operate.
  * A tap on a room belongs to the window instead.
  */
-import { Box, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Box, ToggleButton, ToggleButtonGroup, Typography, type SxProps } from '@mui/material';
 import type { Connection } from '@iobroker/gui-components';
 import type { VisTheme } from '@iobroker/types-vis-2';
 import { useMemo, useState, type ReactElement } from 'react';
@@ -24,7 +24,7 @@ import type { Vacancy } from '../HouseOperation';
 import { HouseOfList } from '../House';
 import type { StoredDeviceList } from '../houseWatch';
 import { monitoredText } from './deviceKinds';
-import { HOUSE_PREVIEWS } from './housePreviews';
+import { HOUSE_PREVIEWS, type HousePreviewRow } from './housePreviews';
 
 /** What a widget in the preview may ask ioBroker for. */
 const READING = [
@@ -55,6 +55,25 @@ function readingOnly(connection: Connection): Connection {
 }
 
 const nothing = (): void => undefined;
+
+/** How many times its start size a widget is shown in at most. */
+const MOST_GROWTH = 1.5;
+
+/**
+ * The size of the widget in the preview: it grows with the window in the proportions of its start size, and where
+ * there is less room it takes what there is. The box around it is the container the units measure.
+ *
+ * @param size - The start size of the widget (px).
+ * @param size.width - Its width.
+ * @param size.height - Its height.
+ * @returns The styles.
+ */
+const growing = ({ width, height }: HousePreviewRow['size']): SxProps => ({
+    width: `max(${width}px, min(${width * MOST_GROWTH}px, 100cqw, 100cqh * ${width / height}))`,
+    height: `max(${height}px, min(${height * MOST_GROWTH}px, 100cqh, 100cqw * ${height / width}))`,
+    maxWidth: '100%',
+    maxHeight: '100%',
+});
 
 /** Props of {@link HousePreview}. */
 export interface HousePreviewProps {
@@ -135,7 +154,16 @@ export default function HousePreview({
             data-house-preview=""
             sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, flex: 1, minHeight: 0 }}
         >
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+            <Box
+                sx={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    columnGap: 2,
+                    rowGap: 0.75,
+                }}
+            >
                 <ToggleButtonGroup
                     size="small"
                     exclusive
@@ -147,7 +175,7 @@ export default function HousePreview({
                         <ToggleButton
                             key={id}
                             value={id}
-                            sx={{ textTransform: 'none', px: 1.5, py: 0.5 }}
+                            sx={{ textTransform: 'none', whiteSpace: 'nowrap', px: 1.5, py: 0.5 }}
                         >
                             {translate(label)}
                         </ToggleButton>
@@ -156,9 +184,7 @@ export default function HousePreview({
                 <Typography
                     variant="caption"
                     color="textSecondary"
-                    noWrap
                     data-house-monitored=""
-                    title={monitoredText(house.list)}
                 >
                     {monitoredText(house.list)}
                 </Typography>
@@ -166,7 +192,9 @@ export default function HousePreview({
             <Box
                 sx={{
                     flex: 1,
-                    minHeight: 320,
+                    // In one column the window scrolls, and the container has no height of its own.
+                    minHeight: { xs: size.height, md: 320 },
+                    containerType: 'size',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -187,7 +215,7 @@ export default function HousePreview({
                         onRoom={onRoom}
                         vacancy={vacancy}
                     >
-                        <Box sx={{ ...size, maxWidth: '100%', maxHeight: '100%' }}>
+                        <Box sx={growing(size)}>
                             <CollectionProvider
                                 context={context}
                                 frameKeys={WIDGET_FRAME_KEYS}
