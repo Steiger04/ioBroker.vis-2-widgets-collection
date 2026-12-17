@@ -40,6 +40,7 @@ import { BeforeWindows, Building } from './Building';
 import FrontDoor, { Entrance } from './FrontDoor';
 import GarageGate from './GarageGate';
 import { Garden } from './Garden';
+import GardenPlace from './GardenPlace';
 import Outdoors from './Outdoors';
 import type { OutdoorLook } from './outdoorParts';
 import { useDrawnOutside, type Outside } from './outside';
@@ -369,22 +370,36 @@ interface RoomInPlaceProps extends OutdoorLook, Tappable {
 
 /** A place outside the walls, from its upper left corner. */
 function OutdoorPlace({ area: { make, width, height }, ...look }: OutdoorLook & { area: OutdoorArea }): ReactElement {
-    return make === 'balcony' ? (
-        <Balcony
-            width={width}
-            height={height}
-            {...look}
-        />
-    ) : (
-        // From the wall to the left.
-        <g transform={`translate(${width} ${height}) scale(-1 1)`}>
-            <Terrace
-                width={width}
-                height={height}
-                {...look}
-            />
-        </g>
-    );
+    switch (make) {
+        case 'balcony':
+            return (
+                <Balcony
+                    width={width}
+                    height={height}
+                    {...look}
+                />
+            );
+        case 'pergola':
+            return (
+                // From the wall to the left.
+                <g transform={`translate(${width} ${height}) scale(-1 1)`}>
+                    <Terrace
+                        width={width}
+                        height={height}
+                        {...look}
+                    />
+                </g>
+            );
+        case 'bed':
+            return (
+                <g transform={`translate(0 ${height})`}>
+                    <GardenPlace
+                        width={width}
+                        {...look}
+                    />
+                </g>
+            );
+    }
 }
 
 /** A place with what its room shows. */
@@ -618,6 +633,7 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
                     <Garden
                         form={building}
                         terrace={plan.places.some(({ id }) => id === 'terrace')}
+                        garden={plan.places.some(({ id }) => id === 'garden')}
                     />
                     {rooms.map(({ place, state }) =>
                         place.spill ? (

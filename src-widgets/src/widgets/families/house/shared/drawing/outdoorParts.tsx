@@ -1,5 +1,6 @@
 /**
- * What a place outside the walls shows of its room: a string of lights, the leaf of its door, smoke.
+ * What a place outside the walls shows of its room: a string of lights or lights along a path, the leaf of its door,
+ * smoke.
  *
  * @module widgets/families/house/shared/drawing/outdoorParts
  * @remarks
@@ -8,6 +9,8 @@
  */
 import type { ReactElement } from 'react';
 
+import { tinted } from './dayPhase';
+import LyingSnow from './LyingSnow';
 import { usePaint } from './paints';
 import { path, spot } from './pathText';
 import type { RoomLook } from './RoomWindow';
@@ -85,6 +88,68 @@ export function Garland({ cord, bulbs, size, lit }: GarlandProps): ReactElement 
                     fill="#ffe9b8"
                 />
             </g>
+        </g>
+    );
+}
+
+/** How large a light of the path is drawn. */
+const PATH_LIGHT = 1.15;
+
+/** Props of {@link PathLights}. */
+export interface PathLightsProps {
+    /** Where the foot of each stands. */
+    readonly feet: readonly (readonly [x: number, y: number])[];
+    readonly lit: boolean;
+}
+
+/**
+ * Lights along a path.
+ *
+ * @param props - Component props, see {@link PathLightsProps}.
+ * @param props.feet - Where they stand.
+ * @param props.lit - Whether they burn.
+ * @returns The lights.
+ */
+export function PathLights({ feet, lit }: PathLightsProps): ReactElement {
+    const paint = usePaint();
+    const shining = { className: 'house-fade', opacity: lit ? 1 : 0 };
+    return (
+        <g data-house-path-lights={lit ? 'on' : 'off'}>
+            {feet.map(([x, y]) => (
+                <g
+                    key={x}
+                    transform={`translate(${x} ${y}) scale(${PATH_LIGHT})`}
+                >
+                    <g {...shining}>
+                        <ellipse
+                            cy={1}
+                            rx={38}
+                            ry={9}
+                            fill="#ffd07a"
+                            opacity={0.6}
+                        />
+                        <circle
+                            cy={-24}
+                            r={34}
+                            fill={paint('glow')}
+                        />
+                    </g>
+                    <path
+                        d="M-2 0h4v-20h-4zM-9-29h18l-4-5h-10z"
+                        fill={tinted('#2b3547')}
+                    />
+                    <path
+                        d="M-6-20h12v-9h-12z"
+                        fill={tinted('#93a0ae')}
+                    />
+                    <path
+                        d="M-6-20h12v-9h-12z"
+                        fill="#ffe3a0"
+                        {...shining}
+                    />
+                    <LyingSnow d="M-9-30q2-7 9-7t9 7z" />
+                </g>
+            ))}
         </g>
     );
 }

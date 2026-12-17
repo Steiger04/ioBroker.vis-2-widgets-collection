@@ -91,7 +91,7 @@ describe('a room finds its Platz by its name', () => {
     });
 
     it('not where the word is only a part of another, or where the name says two things', () => {
-        expect(placesFor(['Gästebad', 'Badminton', 'Garten', 'Flur Keller', 'Küche Terrasse', ''])).toEqual(
+        expect(placesFor(['Gästebad', 'Badminton', 'Kindergarten', 'Flur Keller', 'Küche Terrasse', ''])).toEqual(
             Array(6).fill(undefined),
         );
     });
@@ -112,6 +112,24 @@ describe('a room finds its Platz by its name', () => {
         expect(placesFor(names, language)).toEqual(Array(3).fill('terrace'));
         expect(placesFor(names, language, 'bungalow')).toEqual(Array(3).fill('terrace'));
         expect(placesFor(names, language, 'flat')).toEqual(Array(3).fill('balcony'));
+    });
+
+    it.each([
+        ['en', ['Garden', 'Front garden', 'Backyard']],
+        ['de', ['Garten', 'Vorgarten', 'Garten hinten']],
+        ['nl', ['Tuin', 'Voortuin', 'Achtertuin']],
+        ['fr', ['Jardin', 'Jardin avant', 'Petit jardin']],
+        ['it', ['Giardino', 'Giardino nord', 'Cortile']],
+        ['es', ['Jardín', 'Jardín trasero', 'Huerto']],
+        ['pt', ['Jardim', 'Jardim da frente', 'Quintal']],
+        ['pl', ['Ogród', 'Ogródek', 'Ogród przedni']],
+        ['ru', ['Сад', 'Огород', 'Двор']],
+        ['uk', ['Сад', 'Город', 'Подвір’я']],
+        ['zh-cn', ['花园', '院子', '前花园']],
+    ])('outside, in the words of %s: a garden, which a flat does not have', (language, names) => {
+        expect(placesFor(names, language)).toEqual(Array(3).fill('garden'));
+        expect(placesFor(names, language, 'bungalow')).toEqual(Array(3).fill('garden'));
+        expect(placesFor(names, language, 'flat')).toEqual(Array(3).fill(undefined));
     });
 
     it('outside, one of several rooms: the others have none', () => {

@@ -61,6 +61,7 @@ describe('the field of a room', () => {
             'Cellar (free)',
             'Garage (free)',
             'Terrace beside the house (free)',
+            'Garden beside the house (free)',
         ]);
     });
 
@@ -165,7 +166,7 @@ describe('a room without a place', () => {
         expect(at('cellar').getAttribute('role')).toBeNull();
 
         await openRoom('Porch');
-        expect(free()).toBe(8);
+        expect(free()).toBe(9);
         expect(says('cellar')).toBe('Cellar (free). Put Porch here');
         expect(preview().textContent).toContain('Tap “Free” in the house to put Porch there.');
 
@@ -237,7 +238,7 @@ describe('a room without a place', () => {
         expect(says('terrace')).toMatch(/^Galley:/);
         expect(says('lowerLeft')).toMatch(/^Porch:/);
         await choose(FIELD, 'Not in the picture');
-        expect(free()).toBe(8);
+        expect(free()).toBe(9);
         await press('Apply');
         expect(storedIn(server).rooms.map(({ places }) => places.house)).toEqual(['none', 'attic', 'lowerLeft']);
     });
@@ -256,6 +257,24 @@ describe('a room without a place', () => {
         // The name that says nothing else goes first.
         expect(says('terrace')).toMatch(/^Balcony:/);
         expect(dialog()!.textContent).toContain('Not in the picture: Galley, Terrace south.');
+    });
+
+    it('a garden finds its place by its name, has none in a flat, and has it again back in the house', async () => {
+        const { server } = await open({ list: PLACED });
+        await openRoom('Porch');
+        type('Name of the room', 'Garden');
+        expect(field()).toBe('Garden beside the house');
+        expect(says('garden')).toMatch(/^Garden:/);
+
+        await press('Building');
+        await choose('Type of building', 'Flat');
+        expect(at('garden')).toBeNull();
+        expect(dialog()!.textContent).toContain('Not in the picture: Galley, Library, Garden.');
+        await choose('Type of building', 'House');
+        expect(says('garden')).toMatch(/^Garden:/);
+
+        await press('Apply');
+        expect(storedIn(server).rooms[2]).toEqual({ id: 'porch', name: 'Garden', places: { house: 'garden' } });
     });
 
     it('can be one ioBroker offers: it is in the list with its place', async () => {
@@ -308,7 +327,7 @@ describe('the preview of „Noch offen“', () => {
         await press('Still open', preview());
         await openRoom('Porch');
 
-        expect(free()).toBe(8);
+        expect(free()).toBe(9);
         await press('Still open', preview());
         expect(rows()).toHaveLength(2);
     });

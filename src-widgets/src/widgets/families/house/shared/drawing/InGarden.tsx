@@ -5,8 +5,8 @@
  * @module widgets/families/house/shared/drawing/InGarden
  * @remarks
  * Where snow lies it covers everything but the snowman, who stands only in winter. Without a season there is nothing.
- * A terrace takes the place of the parasol and of the snowman: he stands before the house then, smaller, where no name
- * is.
+ * A terrace takes the place of the snowman: he stands before the house then, smaller, where no name is. The parasol
+ * stands only beside a house that has nothing at its sides; the picture would cut through it.
  */
 import { memo, type ReactElement } from 'react';
 
@@ -149,9 +149,18 @@ const Snowman = ({ x, size }: { x: number; size: number }): ReactElement => (
  * @param props - Component props.
  * @param props.form - The Bauform the garden lies around.
  * @param props.terrace - Whether a terrace lies at its left side.
+ * @param props.garden - Whether the garden of a room lies at its right side.
  * @returns Its things; nothing without a season.
  */
-const InGarden = memo(function InGarden({ form, terrace }: { form: Building; terrace: boolean }): ReactElement | null {
+const InGarden = memo(function InGarden({
+    form,
+    terrace,
+    garden,
+}: {
+    form: Building;
+    terrace: boolean;
+    garden: boolean;
+}): ReactElement | null {
     const outside = useDrawnOutside();
     const { season, snow } = outside;
     const { view, middle } = BUILDING_PLANS[form];
@@ -173,7 +182,7 @@ const InGarden = memo(function InGarden({ form, terrace }: { form: Building; ter
                 />
             ) : null}
             {season === 'summer' ? <Scattered spots={MEADOW} /> : null}
-            {season === 'summer' && !terrace && !isOvercast(outside) ? <Parasol /> : null}
+            {season === 'summer' && !terrace && !garden && !isOvercast(outside) ? <Parasol /> : null}
             {season === 'autumn' ? <Scattered spots={FALLEN} /> : null}
         </g>
     );

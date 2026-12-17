@@ -10,7 +10,7 @@
 import type { Interior } from '../drawing/places';
 
 /** What a room is: what is to be seen behind its window, or where it lies. A balcony is the terrace of a flat. */
-export type RoomSort = Interior | 'garage' | 'attic' | 'cellar' | 'terrace';
+export type RoomSort = Interior | 'garage' | 'attic' | 'cellar' | 'terrace' | 'garden';
 
 type Words = Readonly<Record<RoomSort, string>>;
 
@@ -29,6 +29,7 @@ const WORDS: Readonly<Record<ioBroker.Languages, Words>> = {
         cellar: 'basement, cellar',
         garage: 'garage',
         terrace: 'terrace, patio, balcony, veranda',
+        garden: 'garden, yard, backyard',
     },
     de: {
         kitchen: 'Küche',
@@ -43,6 +44,7 @@ const WORDS: Readonly<Record<ioBroker.Languages, Words>> = {
         cellar: 'Keller',
         garage: 'Garage',
         terrace: 'Terrasse, Balkon, Dachterrasse, Loggia, Veranda, Freisitz',
+        garden: 'Garten, Vorgarten, Gemüsegarten',
     },
     nl: {
         kitchen: 'keuken',
@@ -57,6 +59,7 @@ const WORDS: Readonly<Record<ioBroker.Languages, Words>> = {
         cellar: 'kelder',
         garage: 'garage',
         terrace: 'terras, dakterras, balkon, veranda',
+        garden: 'tuin, voortuin, achtertuin',
     },
     fr: {
         kitchen: 'cuisine',
@@ -71,6 +74,7 @@ const WORDS: Readonly<Record<ioBroker.Languages, Words>> = {
         cellar: 'cave, sous-sol',
         garage: 'garage',
         terrace: 'terrasse, balcon, loggia',
+        garden: 'jardin, potager',
     },
     it: {
         kitchen: 'cucina',
@@ -85,6 +89,7 @@ const WORDS: Readonly<Record<ioBroker.Languages, Words>> = {
         cellar: 'cantina',
         garage: 'garage, autorimessa',
         terrace: 'terrazza, terrazzo, balcone, loggia, veranda',
+        garden: 'giardino, cortile, orto',
     },
     es: {
         kitchen: 'cocina',
@@ -99,6 +104,7 @@ const WORDS: Readonly<Record<ioBroker.Languages, Words>> = {
         cellar: 'sótano',
         garage: 'garaje, cochera',
         terrace: 'terraza, balcón, azotea',
+        garden: 'jardín, huerto',
     },
     pt: {
         kitchen: 'cozinha',
@@ -113,6 +119,7 @@ const WORDS: Readonly<Record<ioBroker.Languages, Words>> = {
         cellar: 'cave, porão',
         garage: 'garagem',
         terrace: 'terraço, varanda, sacada',
+        garden: 'jardim, quintal',
     },
     pl: {
         kitchen: 'kuchnia',
@@ -127,6 +134,7 @@ const WORDS: Readonly<Record<ioBroker.Languages, Words>> = {
         cellar: 'piwnica',
         garage: 'garaż',
         terrace: 'taras, balkon, loggia',
+        garden: 'ogród, ogródek',
     },
     ru: {
         kitchen: 'кухня',
@@ -141,6 +149,7 @@ const WORDS: Readonly<Record<ioBroker.Languages, Words>> = {
         cellar: 'подвал',
         garage: 'гараж',
         terrace: 'терраса, балкон, лоджия, веранда',
+        garden: 'сад, огород, двор',
     },
     uk: {
         kitchen: 'кухня',
@@ -155,6 +164,7 @@ const WORDS: Readonly<Record<ioBroker.Languages, Words>> = {
         cellar: 'підвал',
         garage: 'гараж',
         terrace: 'тераса, балкон, лоджія, веранда',
+        garden: 'сад, город, подвір’я',
     },
     'zh-cn': {
         kitchen: '厨房',
@@ -169,6 +179,7 @@ const WORDS: Readonly<Record<ioBroker.Languages, Words>> = {
         cellar: '地下室',
         garage: '车库',
         terrace: '露台, 阳台',
+        garden: '花园, 院子, 庭院',
     },
 };
 

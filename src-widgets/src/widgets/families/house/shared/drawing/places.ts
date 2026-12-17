@@ -7,8 +7,8 @@
  * (`HouseRoom.places`) and stays from the first release on. Its window, its interior and its light on the ground are
  * drawn for it; the name of its room stands in a slot of its own, wide enough that two names never meet.
  *
- * A place outside the walls is there only with a room: the terrace beside the house, the balcony of the flat. A dark
- * window belongs to a house, a terrace nobody has does not. What a picture draws of a Bauform, and how far it reaches,
+ * A place outside the walls is there only with a room: the terrace on one side of the house, the garden on the other,
+ * the balcony of the flat. A dark window belongs to a house, a terrace nobody has does not. What a picture draws of a Bauform, and how far it reaches,
  * says {@link drawnPlan}; {@link BUILDING_PLANS} names every place there can be.
  *
  * Measures are units of the drawing: the ground lies at 0, upwards is negative. Pure.
@@ -38,9 +38,12 @@ export interface WindowShape extends Rect {
 /** A place outside the walls: the ground it takes. */
 export interface OutdoorArea extends Rect {
     /** What it is; a balcony is the terrace of a flat. */
-    readonly outdoors: 'terrace';
-    /** `pergola`: a deck on the ground, its right end at the wall; `balcony`: on the railing of the flat. */
-    readonly make: 'pergola' | 'balcony';
+    readonly outdoors: 'terrace' | 'garden';
+    /**
+     * `pergola`: a deck on the ground, its right end at the wall; `balcony`: on the railing of the flat; `bed`: the
+     * lawn around a raised bed.
+     */
+    readonly make: 'pergola' | 'balcony' | 'bed';
 }
 
 /** Where the name of a room stands: the middle of its upper edge and the most it may take. */
@@ -248,6 +251,12 @@ export const BUILDING_PLANS: Readonly<Record<Building, BuildingPlan>> = {
                 label: slot(-312, 20, 150),
                 beside: { edge: -420, label: slot(-223, -342, 150) },
             },
+            {
+                id: 'garden',
+                opening: outdoors('garden', 'bed', [310, -60, 230, 106]),
+                label: slot(444, -106, 150),
+                beside: { edge: 566, label: slot(279, -342, 150) },
+            },
         ],
     },
     bungalow: {
@@ -294,6 +303,12 @@ export const BUILDING_PLANS: Readonly<Record<Building, BuildingPlan>> = {
                 opening: outdoors('terrace', 'pergola', [-454, -100, 150, 104]),
                 label: slot(-379, 20, 150),
                 beside: { edge: -480, label: slot(-271, -270, 150) },
+            },
+            {
+                id: 'garden',
+                opening: outdoors('garden', 'bed', [330, -60, 230, 106]),
+                label: slot(464, -106, 150),
+                beside: { edge: 586, label: slot(271, -270, 150) },
             },
         ],
     },

@@ -18,6 +18,7 @@ export const PLACE_LABELS: Readonly<Record<string, string>> = {
     garage: 'house_setup_place_garage',
     terrace: 'house_setup_place_terrace',
     balcony: 'house_setup_place_balcony',
+    garden: 'house_setup_place_garden',
     farLeft: 'house_setup_place_far_left',
     left: 'house_setup_place_left',
     middle: 'house_setup_place_middle',

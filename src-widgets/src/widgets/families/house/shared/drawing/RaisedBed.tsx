@@ -1,0 +1,162 @@
+/**
+ * A raised bed of the drawn garden and what grows in it.
+ *
+ * @module widgets/families/house/shared/drawing/RaisedBed
+ * @remarks
+ * Drawn from the upper left corner of its box at 0/0, in a `Drawing`: the plants stand above, the box below. The bed
+ * knows the season, its plants only how they look in leaf: in spring every bed has seedlings, in winter none has any.
+ */
+import type { ReactElement, ReactNode } from 'react';
+
+import { tinted } from './dayPhase';
+import LyingSnow from './LyingSnow';
+import { useDrawnOutside } from './outside';
+import { path, spot } from './pathText';
+
+const SOIL = '#563b29';
+const BOX = { side: '#9a6c45', edge: '#b9895c', joint: '#7a5333' } as const;
+const SEEDLING = { stem: '#5aa648', leaf: '#7cc463' } as const;
+
+/** Where the seedlings stand, in shares of the bed. */
+const SEEDLINGS = [0.1, 0.24, 0.38, 0.52, 0.66, 0.8, 0.92] as const;
+
+const Seedlings = ({ width }: { width: number }): ReactElement => (
+    <path
+        d={SEEDLINGS.map(
+            share =>
+                path`M${width * share} 0v-9M${width * share} -6q-7-1-8-7 7 0 8 6M${width * share} -8q6-1 7-7-6 0-7 6`,
+        ).join('')}
+        fill={tinted(SEEDLING.leaf)}
+        stroke={tinted(SEEDLING.stem)}
+        strokeWidth={2}
+    />
+);
+
+/** Where the tomatoes stand, in shares of the bed, and how high each is. */
+const TOMATOES = [
+    [0.17, 52],
+    [0.5, 60],
+    [0.83, 55],
+] as const;
+
+/** The leaves of a tomato: how high on its stem, and where each points. */
+const TOMATO_LEAVES = [
+    [0.3, -17, -7],
+    [0.46, 17, -8],
+    [0.62, -15, -8],
+    [0.78, 14, -7],
+    [0.93, -10, -9],
+] as const;
+const TOMATO_GREENS = ['#68b155', '#4c9440'] as const;
+
+/** The fruits of a tomato: beside the stem, how high on it, and how large each is when it is ripe. */
+const FRUITS = [
+    [-9, 0.36, 4.6],
+    [9, 0.52, 4.6],
+    [-7, 0.68, 4.2],
+] as const;
+
+/** How ripe they are by the season: their colours and their size. Without a season there are none. */
+const RIPENESS = {
+    summer: { colors: ['#e2412f', '#e2412f', '#ee8a2c'], size: 0.88 },
+    autumn: { colors: ['#d9351f', '#d9351f', '#e2412f'], size: 1 },
+} as const;
+
+/**
+ * Tomatoes at their stakes.
+ *
+ * @param props - Component props.
+ * @param props.width - The width of their bed.
+ * @returns The plants.
+ */
+export function Tomatoes({ width }: { width: number }): ReactElement {
+    const { season } = useDrawnOutside();
+    const ripe = season === 'summer' || season === 'autumn' ? RIPENESS[season] : undefined;
+    const all = TOMATOES.map(([share, height]) => ({ x: width * share, height }));
+    return (
+        <>
+            <path
+                d={all.map(({ x, height }) => path`M${x + 5} 0V${-height - 6}`).join('')}
+                stroke={tinted('#a3754d')}
+                strokeWidth={2.4}
+                strokeLinecap="round"
+            />
+            <path
+                d={all.map(({ x, height }) => path`M${x} 0Q${x - 3} ${-height * 0.5} ${x + 1} ${-height}`).join('')}
+                fill="none"
+                stroke={tinted(TOMATO_GREENS[1])}
+                strokeWidth={3}
+            />
+            {TOMATO_GREENS.map((green, nth) => (
+                <path
+                    key={green}
+                    d={all
+                        .flatMap(({ x, height }) =>
+                            TOMATO_LEAVES.filter((_leaf, index) => index % TOMATO_GREENS.length === nth).map(
+                                ([at, dx, dy]) =>
+                                    path`M${x} ${-height * at}q${dx * 0.6} ${dy - 6} ${dx} ${dy}q${-dx * 0.3} 7 ${-dx} ${-dy}z`,
+                            ),
+                        )
+                        .join('')}
+                    fill={tinted(green)}
+                />
+            ))}
+            {ripe
+                ? FRUITS.map(([beside, at, size], index) => (
+                      <path
+                          key={at}
+                          d={all.map(({ x, height }) => spot(x + beside, -height * at, size * ripe.size)).join('')}
+                          fill={tinted(ripe.colors[index])}
+                      />
+                  ))
+                : null}
+        </>
+    );
+}
+
+/** Props of {@link RaisedBed}. */
+export interface RaisedBedProps {
+    readonly width: number;
+    /** How high its box is. */
+    readonly height: number;
+    /** What grows in it, from its left end at the height of the soil. */
+    readonly children: ReactNode;
+}
+
+/**
+ * A raised bed.
+ *
+ * @param props - Component props, see {@link RaisedBedProps}.
+ * @param props.width - Its width.
+ * @param props.height - The height of its box.
+ * @param props.children - What grows in it.
+ * @returns The bed.
+ */
+export default function RaisedBed({ width: w, height: h, children }: RaisedBedProps): ReactElement {
+    const { season } = useDrawnOutside();
+    const grown = season === 'winter' ? 'bare' : season === 'spring' ? 'seedlings' : 'plants';
+    return (
+        <g data-house-bed={grown}>
+            <path
+                d={path`M2 5Q${w * 0.05} -7 ${w * 0.2} -7H${w * 0.8}Q${w * 0.95} -7 ${w - 2} 5z`}
+                fill={tinted(SOIL)}
+            />
+            {grown === 'seedlings' ? <Seedlings width={w} /> : null}
+            {grown === 'plants' ? children : null}
+            <path
+                d={path`M-3 3h${w + 6}v${h}h${-w - 6}z`}
+                fill={tinted(BOX.side)}
+            />
+            <path
+                d={path`M-3 3h${w + 6}v3h${-w - 6}z`}
+                fill={tinted(BOX.edge)}
+            />
+            <path
+                d={path`M-3 ${3 + h / 2}h${w + 6}M4 3v${h}M${w - 4} 3v${h}`}
+                stroke={tinted(BOX.joint)}
+                strokeWidth={1.6}
+            />
+            <LyingSnow d={path`M-4 4Q${w * 0.1} -11 ${w * 0.3} -8T${w * 0.65} -9 ${w + 4} 4z`} />
+        </g>
+    );
+}

@@ -48,8 +48,14 @@ const FIRS = [
     [2.85, 0.66],
 ] as const;
 
-/** How far from the middle the left tree stands behind a terrace, so neither hides the other. */
-const ASIDE: Readonly<Record<Building, number>> = { house: 560, bungalow: 590, flat: 438 };
+/** How far from the middle the trees stand; outwards beside a terrace or a garden, so neither hides the other. */
+const TREES = { left: 438, right: 486 } as const;
+const ASIDE: Readonly<Record<Building, Readonly<Record<'left' | 'right', number>>>> = {
+    house: { left: 560, right: 640 },
+    bungalow: { left: 590, right: 662 },
+    // Nothing lies beside it.
+    flat: TREES,
+};
 
 /** The leaves of a tree, from the back to the light: middle and radius, for a tree 330 high. */
 const LEAVES = [
@@ -170,9 +176,18 @@ function Tree({ x, y, h }: { x: number; y: number; h: number }): ReactElement {
  * @param props - Component props.
  * @param props.form - The Bauform.
  * @param props.terrace - Whether a terrace lies at its left side.
+ * @param props.garden - Whether the garden of a room lies at its right side.
  * @returns The land.
  */
-export const Garden = memo(function Garden({ form, terrace }: { form: Building; terrace: boolean }): ReactElement {
+export const Garden = memo(function Garden({
+    form,
+    terrace,
+    garden,
+}: {
+    form: Building;
+    terrace: boolean;
+    garden: boolean;
+}): ReactElement {
     const paint = usePaint();
     const { middle } = BUILDING_PLANS[form];
     // Around the low house nothing towers.
@@ -197,12 +212,12 @@ export const Garden = memo(function Garden({ form, terrace }: { form: Building; 
                 />
             ))}
             <Tree
-                x={middle - (terrace ? ASIDE[form] : 438)}
+                x={middle - (terrace ? ASIDE[form] : TREES).left}
                 y={6}
                 h={tree * 0.76}
             />
             <Tree
-                x={middle + 486}
+                x={middle + (garden ? ASIDE[form] : TREES).right}
                 y={4}
                 h={tree * 0.7}
             />
@@ -213,6 +228,7 @@ export const Garden = memo(function Garden({ form, terrace }: { form: Building; 
             <InGarden
                 form={form}
                 terrace={terrace}
+                garden={garden}
             />
         </>
     );
