@@ -26,6 +26,7 @@ import {
 import type { HouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import {
     hasValveTrouble,
+    isWaterAwaited,
     openCount,
     type HouseSituation,
     type OpenKind,
@@ -242,7 +243,7 @@ export function farewellStep(house: House, operation: HouseOperation, lang: stri
         if (incomplete) {
             return translate('house_unvollstaendig');
         }
-        return unknown ? translate('house_wird_gelesen') : allOffText(house);
+        return unknown || isWaterAwaited(situation) ? translate('house_wird_gelesen') : allOffText(house);
     };
     return doorStep('unlock') ?? rest(state ? doorLabel(state, true) : lampsSay());
 }

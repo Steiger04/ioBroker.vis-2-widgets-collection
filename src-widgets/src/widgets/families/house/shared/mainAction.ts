@@ -10,7 +10,7 @@ import { translate } from '@/core/util/translate';
 import type { WateringBar } from './gardenSituation';
 import type { House } from './House';
 import type { HouseOperation } from './HouseOperation';
-import { hasValveTrouble } from './houseSituation';
+import { hasValveTrouble, isWaterAwaited } from './houseSituation';
 
 /** What the button of the garden stands for: closing a valve once more, stopping, why nothing is watered, watering. */
 export type GardenActionKind = 'again' | 'stop' | 'closing' | WateringBar | 'dry' | 'all';
@@ -33,15 +33,16 @@ export interface HouseMainAction extends MainAction {
 }
 
 /**
- * Whether every lamp that goes out with the others has reported that it is out, every lock that it is locked, and no
- * valve is in trouble.
+ * Whether every lamp that goes out with the others has reported that it is out, every lock that it is locked, and every
+ * valve has answered and is in no trouble.
  */
 function allIsOff(house: House): boolean {
     if (
         house.kind !== 'list' ||
         house.situation.incomplete ||
         !house.situation.current ||
-        hasValveTrouble(house.situation)
+        hasValveTrouble(house.situation) ||
+        isWaterAwaited(house.situation)
     ) {
         return false;
     }

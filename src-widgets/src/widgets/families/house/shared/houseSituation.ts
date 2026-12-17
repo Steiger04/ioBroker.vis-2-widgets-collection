@@ -157,6 +157,16 @@ export const hasValveTrouble = ({ garden: { valves } }: Pick<HouseSituation, 'ga
     valves.open.length + valves.unreadable.length > 0;
 
 /**
+ * Whether a valve has not answered yet: water may be running.
+ *
+ * @param situation - The Lage des Hauses.
+ * @param situation.garden - The garden.
+ * @returns Whether one has not.
+ */
+export const isWaterAwaited = ({ garden }: Pick<HouseSituation, 'garden'>): boolean =>
+    garden.beds.some(({ water }) => water.kind === 'pending');
+
+/**
  * Whether there is something to say of the house: a device, a list known only in part, or a valve nobody may overlook.
  *
  * @param situation - The Lage des Hauses.
@@ -340,7 +350,7 @@ function workOut(reading: ListReading, { reports, current, allCurrent }: DeviceA
         incomplete,
         winterBreak: list.winterBreak,
     });
-    const loading = devices.some(({ pending }) => pending) || garden.beds.some(({ water }) => water.kind === 'pending');
+    const loading = devices.some(({ pending }) => pending) || isWaterAwaited({ garden });
     return {
         devices,
         open,

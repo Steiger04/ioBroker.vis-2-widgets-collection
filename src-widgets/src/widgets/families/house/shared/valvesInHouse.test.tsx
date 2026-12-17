@@ -150,6 +150,20 @@ describe.each(CALMING)('the widget %s, where nobody ever confirms a stop', (_nam
     });
 });
 
+describe('what stands in place of „Alles aus“', () => {
+    const withoutLock = { ...list, devices: list.devices.filter(({ kind }) => kind !== 'lock') };
+
+    it.each([
+        ['house', HouseOverviewCollectionWidget, list],
+        ['front door', HouseFrontDoorCollectionWidget, withoutLock],
+    ])('is not that all is off while a valve has not answered yet: %s', async (_name, type, of) => {
+        const { container } = await show(type, { list: of, before: server => server.silence('demo.0.valve') });
+        expect(container.textContent).not.toContain('All is off');
+        const answered = await show(type, { list: of });
+        expect(answered.container.textContent).toContain('All is off');
+    });
+});
+
 describe('„Gute Nacht“ in Einfach', () => {
     const BURNING = { 'demo.0.lantern': true, 'demo.0.porthole': 1, 'demo.0.valve': true };
     const lineOf = (container: HTMLElement): string =>
