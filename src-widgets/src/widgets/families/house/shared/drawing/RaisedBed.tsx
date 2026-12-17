@@ -156,7 +156,7 @@ export default function RaisedBed({ width: w, height: h, children }: RaisedBedPr
                 stroke={tinted(BOX.joint)}
                 strokeWidth={1.6}
             />
-            <LyingSnow d={path`M-4 4Q${w * 0.1} -11 ${w * 0.3} -8T${w * 0.65} -9 ${w + 4} 4z`} />
+            <LyingSnow d={path`M-4 4Q${w * 0.02} -13 ${w * 0.24} -11Q${w * 0.5} -8 ${w * 0.74} -12Q${w * 0.98} -13 ${w + 4} 4z`} />
         </g>
     );
 }
