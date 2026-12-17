@@ -1,0 +1,65 @@
+/**
+ * Where the water of a Beet stands (ADR-0147): what its valve reports, with what it was told and has not reported yet.
+ *
+ * @module widgets/families/house/shared/waterStatus
+ * @remarks
+ * Guard rail „water is never glossed over“: `off` is only a valve that has reported so and was told nothing since that it
+ * has not answered. Pure.
+ */
+import type { OpenWater, Water } from './bedWater';
+import { REPORT_MS, type GardenOperatorState } from './gardenOperator';
+import type { BedSituation } from './gardenSituation';
+
+/** Where the water of a Beet stands. */
+export type WaterStatus =
+    /** It runs, whoever started it. */
+    | { readonly kind: 'running'; readonly water: OpenWater }
+    | {
+          /**
+           * `opening`, `closing`: the valve was told so and has not reported it yet. `unclear`: it did not answer, the
+           * water may be running. The others: what the valve reports, `none` without one.
+           */
+          readonly kind: 'off' | 'opening' | 'closing' | 'unclear' | Exclude<Water['kind'], 'open' | 'closed'>;
+      };
+
+/**
+ * Whether the valve of a Beet should have closed by now: it was told so, by whomever, and still reports that it is open.
+ *
+ * @param bed - The Beet.
+ * @param bed.water - Its water.
+ * @param now - The current time (ms).
+ * @returns Whether it should.
+ */
+export const isOverdue = ({ water }: Pick<BedSituation, 'water'>, now: number): boolean =>
+    water.kind === 'open' && water.told !== undefined && now - water.told >= REPORT_MS;
+
+/**
+ * Where the water of a Beet stands.
+ *
+ * @param bed - The Beet.
+ * @param bed.device - The device of the list.
+ * @param bed.device.id - Its id.
+ * @param bed.water - What its valve reports.
+ * @param operated - Where operating the garden stands.
+ * @param operated.asked - What has not been reported yet.
+ * @param operated.silent - What was not answered.
+ * @param overdue - The ids of the Beete that should have closed by now ({@link isOverdue}).
+ * @returns The status.
+ */
+export function waterStatus(
+    { device: { id }, water }: { readonly device: { readonly id: string }; readonly water: Water },
+    { asked, silent }: Pick<GardenOperatorState, 'asked' | 'silent'>,
+    overdue: ReadonlySet<string>,
+): WaterStatus {
+    const deed = asked.get(id);
+    if (deed) {
+        return { kind: deed === 'stop' ? 'closing' : 'opening' };
+    }
+    if (silent.has(id) || overdue.has(id)) {
+        return { kind: 'unclear' };
+    }
+    if (water.kind === 'open') {
+        return water.told === undefined ? { kind: 'running', water } : { kind: 'closing' };
+    }
+    return { kind: water.kind === 'closed' ? 'off' : water.kind };
+}
