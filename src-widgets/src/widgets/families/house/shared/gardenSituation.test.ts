@@ -68,13 +68,18 @@ describe('the soil of a Beet', () => {
         expect(soilOf(rated, said(0))).toEqual({ kind: 'unreadable', value: 0 });
     });
 
+    it.each([100.4, 118, 150])('is wet where a sensor reports %d percent, and shown as 100', value => {
+        expect(soilOf(bed('herbs'), said(value, '%'))).toMatchObject({ kind: 'number', value: 100, dry: false });
+    });
+
     it.each([
         ['no value', { state: null, exists: true }],
         ['no object', { ...said(42, '%'), exists: false }],
         ['a text', said('wet', '%')],
         ['a switch', said(true, '%')],
         ['less than nothing', said(-1, '%')],
-        ['more than everything', said(255, '%')],
+        ['what a byte says where nothing was measured', said(255, '%')],
+        ['more than a sensor is off by', said(151, '%')],
     ])('is not readable with %s', (_what, report) => {
         expect(soilOf(bed('herbs'), report)).toEqual({ kind: 'unreadable' });
     });

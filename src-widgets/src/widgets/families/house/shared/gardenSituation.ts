@@ -28,6 +28,12 @@ import { NOTHING_TOLD } from './waterStatus';
 /** Below which moisture a Beet is dry while the user has said nothing else (%). */
 export const DRY_BELOW_PERCENT = 20;
 
+/**
+ * Up to which moisture a sensor that is off says that the soil is wet (%): in soil that is soaked many report a little
+ * more than there can be. Beyond it is no moisture, for one the 255 of a sensor that has measured nothing.
+ */
+const WETTEST_PERCENT = 150;
+
 /** What is known of the soil of a Beet. */
 export type Soil =
     | {
@@ -145,11 +151,13 @@ function soilOf(bed: BedDevice, reports: DeviceReports): Soil {
     }
     const value = optionalNumber(point.value);
     const unit = report.unit?.trim() ?? '';
-    if (value === undefined || (unit === PERCENT && (value < 0 || value > 100))) {
+    const isPercent = unit === PERCENT;
+    if (value === undefined || (isPercent && (value < 0 || value > WETTEST_PERCENT))) {
         return { kind: 'unreadable' };
     }
     const below = dryBelowOf(bed, unit);
-    return { kind: 'number', value, unit, ...(below === undefined ? {} : { dry: value < below }), ...since };
+    const shown = isPercent ? Math.min(value, 100) : value;
+    return { kind: 'number', value: shown, unit, ...(below === undefined ? {} : { dry: value < below }), ...since };
 }
 
 /** Works out one Beet. */
