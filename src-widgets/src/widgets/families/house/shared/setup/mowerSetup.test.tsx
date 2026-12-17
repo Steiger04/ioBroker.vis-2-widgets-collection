@@ -159,6 +159,11 @@ describe('the commands of a mower', () => {
         expect(mowerOf(server)).toMatchObject({ go: { oid: ACTION, value: 0 }, dock: { oid: ACTION, value: 2 } });
     });
 
+    it('are the same one, too, where one value is a number and the other says it as text', async () => {
+        await openMower({ go: { oid: ACTION, value: 2 }, dock: { oid: ACTION, value: '2' } });
+        expect(group(DOCK).textContent).toContain('the same value');
+    });
+
     it('write true to a button', async () => {
         const { server } = await openMower();
         await bind(DOCK, START);

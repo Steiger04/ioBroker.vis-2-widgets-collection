@@ -14,7 +14,7 @@ import { translate } from '@/core/util/translate';
 import { valueListOf } from '@/widgets/families/shared/mappingEncoding';
 import ValueMappingRows from '@/widgets/families/shared/ValueMappingRows';
 import type { ListedDevice } from '../deviceList';
-import type { Lack } from '../gardenCommands';
+import { isSame, type Lack } from '../gardenCommands';
 import { GARDEN_STATES, MOWING_MINUTES, type MowerDevice, type MowerStart } from '../gardenDevices';
 import type { MowerState } from '../mowerSituation';
 import CommandField, { writeWarning } from './CommandField';
@@ -199,7 +199,7 @@ export default function MowerFields(props: MowerFieldsProps): ReactElement {
     const { mower, devices, onChange, connection, theme } = props;
     const { battery, go, dock } = mower;
     const batteryCommon = useCommon(connection, battery ?? '');
-    const isSame = !!go && !!dock && go.oid === dock.oid && go.value === dock.value && !lacksValue(go);
+    const isOne = isSame(go, dock) && !!go && !lacksValue(go);
     return (
         <>
             <ReportField
@@ -239,7 +239,7 @@ export default function MowerFields(props: MowerFieldsProps): ReactElement {
                 onChange={(command, coalesceKey) => onChange(one => withGo(one, command), coalesceKey)}
                 onRemove={() => onChange(one => withoutPart(one, 'go'))}
             >
-                {go && !isSame && !lacksValue(go) && (
+                {go && !isOne && !lacksValue(go) && (
                     <CommandLack
                         device={mower}
                         devices={devices}
@@ -266,7 +266,7 @@ export default function MowerFields(props: MowerFieldsProps): ReactElement {
                 onChange={(command, coalesceKey) => onChange(one => ({ ...one, dock: command }), coalesceKey)}
                 onRemove={() => onChange(one => withoutPart(one, 'dock'))}
             >
-                {isSame ? (
+                {isOne ? (
                     <InfoBox
                         tone="warning"
                         text={translate('house_setup_mower_same_command')}

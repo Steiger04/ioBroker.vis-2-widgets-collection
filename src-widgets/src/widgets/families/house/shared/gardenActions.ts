@@ -16,7 +16,7 @@
  *
  * Pure.
  */
-import type { Commanding, GardenCommand } from './gardenCommands';
+import { isSame, type Commanding, type GardenCommand } from './gardenCommands';
 import type { BedSituation, GardenSituation } from './gardenSituation';
 import { WENT_HOME, WENT_OFF } from './mowerCommands';
 import { mowerState, type MowerSituation, type MowerState } from './mowerSituation';
@@ -127,10 +127,7 @@ export const GARDEN_DEEDS: Readonly<Record<GardenDeed, DeedRules>> = {
         reaches: (garden, id) => {
             const own = commandIn(bedOf(garden, id)?.stop)?.command;
             return garden.beds
-                .filter(({ water, stop }) => {
-                    const command = commandIn(stop)?.command;
-                    return water.kind === 'open' && command?.oid === own?.oid && command?.value === own?.value;
-                })
+                .filter(({ water, stop }) => water.kind === 'open' && isSame(commandIn(stop)?.command, own))
                 .map(({ device }) => device.id);
         },
         urgent: true,
