@@ -186,8 +186,14 @@ export function needsRecording({ observed, recording }: Known, { start, end }: S
     return covered < end;
 }
 
-/** Why a lane has nothing to show: none of its devices is recorded, or none of its recordings could be read (yet). */
+/** Why a stretch of time is not known: the device is not recorded, or its recording could not be read (yet). */
 export type Silence = 'none' | 'failed' | 'loading';
+
+/** A device part of whose day is not known. */
+export interface Gap {
+    readonly device: HouseDevice;
+    readonly why: Silence;
+}
 
 /** A lane. */
 export interface Lane {
@@ -202,7 +208,9 @@ export interface Lane {
     readonly window?: Track<DeviceStateOf<'window'>>;
     /** When the front door was not locked. */
     readonly door?: Track<DeviceStateOf<'lock'>>;
-    /** Why it has nothing to show; none while one of its devices has. */
+    /** Its devices part of whose day is not known. */
+    readonly gaps: readonly Gap[];
+    /** Why it has not all to show of any of its devices; none while it has of one. */
     readonly silent?: Silence;
 }
 
@@ -272,16 +280,21 @@ export function lanesOf(
         const light = trackOf('light', SHOWN_FIRST.light);
         const window = trackOf('window', SHOWN_FIRST.window);
         const door = trackOf('lock', ['unlocked', 'locked'] as const);
-        const silences = own.map(([, one]) => silenceOf(one, span));
-        const silent = silences.every(silence => silence)
-            ? (['loading', 'failed', 'none'] as const).find(silence => silences.includes(silence))
-            : undefined;
+        const gaps = own.flatMap(([device, one]) => {
+            const why = silenceOf(one, span);
+            return why ? [{ device, why }] : [];
+        });
+        const silent =
+            gaps.length === own.length
+                ? (['loading', 'failed', 'none'] as const).find(silence => gaps.some(({ why }) => why === silence))
+                : undefined;
         return [
             {
                 ...about,
                 ...(light && { light }),
                 ...(window && { window }),
                 ...(door && { door }),
+                gaps,
                 ...(silent && { silent }),
             },
         ];

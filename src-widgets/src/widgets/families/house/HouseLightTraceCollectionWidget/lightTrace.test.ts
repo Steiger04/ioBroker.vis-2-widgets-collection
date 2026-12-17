@@ -197,6 +197,7 @@ describe('a lane', () => {
         );
 
         expect(lane.silent).toBeUndefined();
+        expect(lane.gaps.map(({ device: { id }, why }) => [id, why])).toEqual([['second', 'none']]);
         expect(hours(lane.light)).toEqual([
             [0, 4, '?'],
             [4, 8, 'on'],
