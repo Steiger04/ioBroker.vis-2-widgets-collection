@@ -11,7 +11,10 @@
  */
 import { useLayoutEffect, useRef, type MouseEvent } from 'react';
 
-import { REPEAT_MS } from './houseOperator';
+import { REPEAT_MS } from './tapPace';
+
+/** What a place shows that has only just appeared: nothing anyone has seen. */
+const APPEARING = Symbol('appearing');
 
 /** How a place takes its taps. */
 export interface StrayTapOptions {
@@ -30,20 +33,20 @@ export interface StrayTapGuard {
 /**
  * Guards a place.
  *
- * @param shows - What stands there: as long as it is the same, every tap counts.
+ * @param shows - What stands there, none where there is nothing to do: as long as it is the same, every tap counts.
  * @param options - How it takes its taps.
  * @param options.fromStart - Whether it takes none at first either.
  * @param options.keysCount - Whether a key always counts.
  * @returns The listeners for the element around it.
  */
 export function useStrayTaps(
-    shows: string,
+    shows: string | undefined,
     { fromStart = false, keysCount = false }: StrayTapOptions = {},
 ): StrayTapGuard {
-    const shown = useRef(fromStart ? undefined : shows);
+    const shown = useRef(fromStart ? APPEARING : shows);
     const quietSince = useRef(-Infinity);
-    /** What stood there when the finger came down. */
-    const aimedAt = useRef<string>(undefined);
+    /** What stood there when the finger came down; none while no finger is down. */
+    const aimedAt = useRef<{ readonly shows: string | undefined }>(undefined);
     useLayoutEffect(() => {
         if (shown.current !== shows) {
             shown.current = shows;
@@ -52,7 +55,7 @@ export function useStrayTaps(
     }, [shows]);
     return {
         onPointerDownCapture: () => {
-            aimedAt.current = shows;
+            aimedAt.current = { shows };
         },
         onClickCapture: event => {
             // A key clicks without `detail`.
@@ -67,7 +70,7 @@ export function useStrayTaps(
             if (tooEarly) {
                 quietSince.current = now;
             }
-            if (tooEarly || (aimed !== undefined && aimed !== shows)) {
+            if (tooEarly || (aimed && aimed.shows !== shows)) {
                 event.preventDefault();
                 event.stopPropagation();
             }

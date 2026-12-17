@@ -16,7 +16,7 @@ import { Garden } from '@/widgets/families/house/shared/drawing/Garden';
 import GardenPlace from '@/widgets/families/house/shared/drawing/GardenPlace';
 import HouseWall from '@/widgets/families/house/shared/drawing/HouseWall';
 import type { OutdoorLook } from '@/widgets/families/house/shared/drawing/outdoorParts';
-import type { OutdoorArea, Rect, WindowShape } from '@/widgets/families/house/shared/drawing/places';
+import { BALCONY, BEHIND_BALCONY, type OutdoorArea, type Rect } from '@/widgets/families/house/shared/drawing/places';
 import RoomWindow from '@/widgets/families/house/shared/drawing/RoomWindow';
 import Terrace from '@/widgets/families/house/shared/drawing/Terrace';
 
@@ -44,16 +44,8 @@ const Land = ({ x, y, size }: { x: number; y: number; size: number }): ReactElem
     </g>
 );
 
-/** The window behind the balcony, as the drawn flat has it. */
-const BEHIND_BALCONY: WindowShape = {
-    x: 136,
-    y: -190,
-    width: 92,
-    height: 58,
-    panes: 3,
-    make: 'pane',
-    interior: 'living',
-};
+/** Moves what is drawn from its upper left corner to where it stands in the drawing. */
+const cornerOf = ({ x, y }: Rect): string => `translate(${x} ${y})`;
 
 /** The places by how they are made. */
 const NEAR: Readonly<Record<OutdoorArea['make'], NearView>> = {
@@ -102,13 +94,13 @@ const NEAR: Readonly<Record<OutdoorArea['make'], NearView>> = {
         sky: false,
         Scene: look => (
             <>
-                <g transform="translate(136 -190)">
+                <g transform={cornerOf(BEHIND_BALCONY)}>
                     <RoomWindow shape={BEHIND_BALCONY} />
                 </g>
-                <g transform="translate(126 -132)">
+                <g transform={cornerOf(BALCONY)}>
                     <Balcony
-                        width={118}
-                        height={24}
+                        width={BALCONY.width}
+                        height={BALCONY.height}
                         {...look}
                     />
                 </g>

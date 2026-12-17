@@ -206,6 +206,10 @@ const spill = (x: number, width: number, y: number, length: number, opacity = 1)
     opacity,
 });
 
+/** The balcony of the flat, and the window it lies before. */
+export const BALCONY = outdoors('terrace', 'balcony', [126, -132, 118, 24]);
+export const BEHIND_BALCONY = win('living', [136, -190, 92, 58], 3);
+
 /** The three Bauformen. */
 export const BUILDING_PLANS: Readonly<Record<Building, BuildingPlan>> = {
     house: {
@@ -340,13 +344,13 @@ export const BUILDING_PLANS: Readonly<Record<Building, BuildingPlan>> = {
             },
             {
                 id: 'farRight',
-                opening: win('living', [136, -190, 92, 58], 3),
+                opening: BEHIND_BALCONY,
                 label: slot(182, -224, 112),
                 spill: spill(136, 92, 4, 120, 0.5),
             },
             {
                 id: 'balcony',
-                opening: outdoors('terrace', 'balcony', [126, -132, 118, 24]),
+                opening: BALCONY,
                 label: slot(182, -108, 130),
             },
         ],

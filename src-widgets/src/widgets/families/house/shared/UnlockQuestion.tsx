@@ -40,7 +40,7 @@ export default function UnlockQuestion({ locks, onAnswer }: UnlockQuestionProps)
     if (locks && locks !== shown) {
         setShown(locks);
     }
-    const strayTaps = useStrayTaps(locks ? 'question' : '');
+    const strayTaps = useStrayTaps(locks ? 'question' : undefined);
     const cancel = (): void => onAnswer(false);
     return (
         <Dialog

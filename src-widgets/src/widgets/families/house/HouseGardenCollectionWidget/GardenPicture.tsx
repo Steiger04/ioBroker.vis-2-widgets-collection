@@ -28,7 +28,7 @@ import RaisedBed from '@/widgets/families/house/shared/drawing/RaisedBed';
 import Sprinkler from '@/widgets/families/house/shared/drawing/Sprinkler';
 import TapTarget, { tapOf, tappable, type Tap, type Tappable } from '@/widgets/families/house/shared/drawing/TapTarget';
 import FittingText from '@/widgets/families/house/shared/FittingText';
-import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
+import { useHouseOperation, type GardenAction } from '@/widgets/families/house/shared/HouseOperation';
 import { outsideText } from '@/widgets/families/house/shared/outsideTexts';
 import { useStrayTaps } from '@/widgets/families/house/shared/useStrayTaps';
 import { SCALE_BOUNDS } from '@/widgets/families/shared/scaleRule';
@@ -257,7 +257,7 @@ function Bed({
     current: boolean;
 }): ReactElement {
     const { id, says, dry, plant, water } = bed;
-    const strayTaps = useStrayTaps(bedDeed(water) ?? '');
+    const strayTaps = useStrayTaps(bedDeed(water));
     const Plants = PLANTS[plant % PLANTS.length];
     return (
         <g {...strayTaps}>
@@ -290,6 +290,14 @@ function Bed({
         </g>
     );
 }
+
+/** The tap that does something in the garden, with what it does in words; none where there is nothing to do. */
+const tapDoing = (action: GardenAction | undefined, textOf: (action: GardenAction) => string): Tap | undefined =>
+    action && {
+        hint: action.held ? undefined : textOf(action),
+        held: !!action.held,
+        onTap: action.run,
+    };
 
 /** Props of {@link GardenPicture}. */
 export interface GardenPictureProps {
@@ -347,26 +355,12 @@ export default function GardenPicture({
     const choosing = (id: string | undefined): Tap | undefined =>
         chooseRoom && id !== undefined ? tapOf({ does: 'choose' }, () => chooseRoom(id)) : undefined;
     const nameOn = (name: string): PlateText | undefined => (current ? { texts: [name], tone: 'quiet' } : undefined);
-    const tapOnBed = (bed: BedView): Tap | undefined => {
-        const action = chooseRoom ? undefined : bedAction(bed, garden);
-        return action
-            ? {
-                  hint: action.held ? undefined : bedActionText(action, bed, lang),
-                  held: !!action.held,
-                  onTap: action.run,
-              }
-            : choosing(bed.room);
-    };
+    const tapOnBed = (bed: BedView): Tap | undefined =>
+        chooseRoom ? choosing(bed.room) : tapDoing(bedAction(bed, garden), action => bedActionText(action, bed, lang));
     const tapOnMower = ({ id, lasts, room }: MowerView): MowerTap | undefined => {
         const action = chooseRoom ? undefined : mowerAction(id, garden);
-        const tap = action
-            ? {
-                  hint: action.held ? undefined : mowerActionText(action, lasts, lang),
-                  held: !!action.held,
-                  onTap: action.run,
-              }
-            : choosing(room);
-        return tap && { ...tap, does: action?.does ?? '' };
+        const tap = chooseRoom ? choosing(room) : tapDoing(action, one => mowerActionText(one, lasts, lang));
+        return tap && { ...tap, does: action?.does };
     };
     /** The plate of a bed. One whose water somebody has to look after says so whatever the others speak of. */
     const plateOn = ({ name, alarm, plates }: BedView): PlateText | undefined =>

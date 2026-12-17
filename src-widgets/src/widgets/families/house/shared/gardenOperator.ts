@@ -28,10 +28,11 @@ import { isGardenDevice } from './deviceList';
 import type { GardenDevice } from './gardenDevices';
 import { canBeAsked, GARDEN_DEEDS, REPORT_MS, type DeedReport, type GardenDeed } from './gardenActions';
 import { inRain, type GardenSituation } from './gardenSituation';
-import { PACE_MS, REPEAT_MS, type DeviceWrite } from './houseOperator';
+import type { DeviceWrite } from './houseOperator';
 import { houseSituation } from './houseSituation';
 import { NO_ANSWERS, type DeviceAnswers, type StoredDeviceList } from './houseWatch';
 import { inTime, NO_ANSWER } from './inTime';
+import { createLastTap, pause, PACE_MS } from './tapPace';
 
 /** How long ioBroker may take to take a value (ms). */
 const TAKEN_MS = 5_000;
@@ -105,8 +106,6 @@ interface Order {
     readonly settle: (result?: GardenResult) => void;
 }
 
-const pause = (ms: number): Promise<void> => new Promise(resolve => void setTimeout(resolve, ms));
-
 /** Whether a device has reported something since. */
 const isNew = (before: DeedReport, now: DeedReport): boolean => now.at !== before.at || now.since !== before.since;
 
@@ -131,7 +130,7 @@ export function createGardenOperator(
     let sequences = 0;
     const orders = new Map<string, Order>();
     const silent = new Map<string, Pick<Order, 'deed' | 'before'>>();
-    let lastTap: { readonly at: number; readonly ids: ReadonlySet<string> } | undefined;
+    const lastTap = createLastTap();
     let told: GardenOutcome['told'] = [];
     let gathering: ReturnType<typeof setTimeout> | undefined;
     let outcome: GardenOutcome | undefined;
@@ -378,18 +377,17 @@ export function createGardenOperator(
         run: (does, ids) => {
             const { reaches, urgent } = GARDEN_DEEDS[does];
             const here = garden;
-            const now = performance.now();
             if (!here || !isCurrent(does) || lasts || (sequences && !urgent)) {
                 return;
             }
             const able = ids.filter(id => canBeAsked(does, here, id) && orders.get(id)?.deed !== does);
-            if (!able.length || (lastTap && now - lastTap.at < REPEAT_MS && able.some(id => lastTap?.ids.has(id)))) {
+            if (!able.length || lastTap.isEchoedBy(able)) {
                 return;
             }
             const all = [...new Set([...able, ...able.flatMap(id => reaches?.(here, id) ?? [])])].filter(
                 id => orders.get(id)?.deed !== does,
             );
-            lastTap = { at: now, ids: new Set(all) };
+            lastTap.take(all);
             if (urgent) {
                 for (const { sent, deed, settle } of [...orders.values()]) {
                     if (!sent && !GARDEN_DEEDS[deed].urgent) {

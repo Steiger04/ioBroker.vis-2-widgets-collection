@@ -14,6 +14,7 @@ import type { ReactElement } from 'react';
 import Mower, { MowerStation, type MowerLook } from '@/widgets/families/house/shared/drawing/Mower';
 import TapTarget, { type Tap } from '@/widgets/families/house/shared/drawing/TapTarget';
 import { path } from '@/widgets/families/house/shared/drawing/pathText';
+import type { GardenDeed } from '@/widgets/families/house/shared/gardenActions';
 import { useStrayTaps } from '@/widgets/families/house/shared/useStrayTaps';
 
 import type { MowerView } from './mowerView';
@@ -145,8 +146,8 @@ const WayHome = ({ from: [x, y], to }: { from: Point; to: Point }): ReactElement
 
 /** What a tap on a mower does. */
 export interface MowerTap extends Tap {
-    /** The deed: what was meant for another one does nothing. */
-    readonly does: string;
+    /** The deed, none where the tap does something else: what was meant for another one does nothing. */
+    readonly does: GardenDeed | undefined;
 }
 
 /**
@@ -154,7 +155,7 @@ export interface MowerTap extends Tap {
  * it back ({@link useStrayTaps}).
  */
 function TappedMower({ mower, look, tap }: Pick<DrawnMower, 'mower' | 'look'> & { tap?: MowerTap }): ReactElement {
-    const strayTaps = useStrayTaps(tap?.does ?? '');
+    const strayTaps = useStrayTaps(tap?.does);
     return (
         <g {...strayTaps}>
             <TapTarget

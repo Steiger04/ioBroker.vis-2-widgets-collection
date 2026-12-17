@@ -34,15 +34,10 @@ import { pointsOf, type HouseDevice } from './deviceList';
 import { hindranceOf, type ActionPlan, type Deed, type OperatedHouse } from './houseActions';
 import { houseSituation, type DeviceSituation, type DeviceState, type HouseSituation } from './houseSituation';
 import { NO_ANSWERS, type DeviceAnswers, type StoredDeviceList } from './houseWatch';
+import { createLastTap, pause, PACE_MS, REPEAT_MS } from './tapPace';
 
 /** How long a device may take to report what it was told (ms): a lock has a motor to turn. */
 export const REACTION_MS = { light: 5_000, lock: 20_000 } as const;
-
-/** The longest a sequence waits for one device before the next has its turn (ms). */
-export const PACE_MS = 400;
-
-/** How long after a tap another one on the same thing is the second of a double tap (ms). */
-export const REPEAT_MS = 500;
 
 /** Writes a value; settles with the answer of ioBroker, nothing when nothing was sent. */
 export type DeviceWrite = (id: string, value: DeviceValue) => Promise<void> | void;
@@ -133,8 +128,6 @@ interface Step {
 /** The data points of a device as one text: another one of them is another door. */
 const pointsText = (device: HouseDevice): string => pointsOf(device).join(' ');
 
-const pause = (ms: number): Promise<void> => new Promise(resolve => void setTimeout(resolve, ms));
-
 /**
  * Whether the house is as a sequence leaves it, or on its way there: those who were told something did it or have yet
  * to, everything else is as it was. A temperature changes by itself.
@@ -186,7 +179,7 @@ export function createHouseOperator(write: DeviceWrite, onState: (state: Operato
     let question: { readonly locks: ReadonlyMap<string, string>; readonly at: number } | undefined;
     let outcome: Outcome | undefined;
     let outcomes = 0;
-    let lastTap: { readonly at: number; readonly ids: ReadonlySet<string> } | undefined;
+    const lastTap = createLastTap();
     /** What is still to be done once the widget has gone; missing while it is there. */
     let lasts: (() => void)[] | undefined;
 
@@ -398,14 +391,10 @@ export function createHouseOperator(write: DeviceWrite, onState: (state: Operato
 
     /** Whether nothing may be started now; remembers the tap otherwise. */
     const isHeld = (ids: readonly string[]): boolean => {
-        const now = performance.now();
-        if (running || question || lasts) {
+        if (running || question || lasts || lastTap.isEchoedBy(ids)) {
             return true;
         }
-        if (lastTap && now - lastTap.at < REPEAT_MS && ids.some(id => lastTap?.ids.has(id))) {
-            return true;
-        }
-        lastTap = { at: now, ids: new Set(ids) };
+        lastTap.take(ids);
         return false;
     };
 
