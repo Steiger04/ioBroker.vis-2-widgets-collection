@@ -1,0 +1,429 @@
+/**
+ * The lanes of the Lichtspur as they are drawn: the sky of the day, on it a lane for each room and the front door, the
+ * hours below, and the line that shows the moment.
+ *
+ * @module widgets/families/house/HouseLightTraceCollectionWidget/LightTraceLanes
+ * @remarks
+ * Light is a glowing line, an open window a pale one below it, the door that is not locked a white one; where nobody
+ * knows, the line is dashed, and a lane nothing is known of says why in words: an empty lane means that nothing was on
+ * or open. The sky is darkened ({@link skyStops}), so all of it stands out at every hour and needs no theme colour.
+ *
+ * The line of the moment is a slider over all lanes, for a finger, the mouse and the keyboard. The picture itself is
+ * not read aloud; each lane is said in words instead ({@link laneText}).
+ */
+import { Box, Slider } from '@mui/material';
+import { memo, useMemo, type CSSProperties, type ReactElement } from 'react';
+
+import { HOUR, MINUTE } from '@/widgets/families/shared/durations';
+import { UNSEEN } from '@/widgets/families/shared/LiveRegion';
+import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
+import type { GeoPoint } from '@/widgets/families/shared/sun';
+import { translate } from '@/core/util/translate';
+import { momentOf, type Lane, type Silence, type Span } from './lightTrace';
+import { hourMarks, skyStops } from './lightTraceDay';
+import { LEAST_LANE, type LightTracePartSizes } from './lightTracePlan';
+import {
+    drawnStretches,
+    laneName,
+    laneText,
+    silenceText,
+    spokenMoment,
+    TRACK_KINDS,
+    type TrackKind,
+} from './lightTraceTexts';
+import type { LightTrace } from './useLightTrace';
+
+/** How far the moment moves at a time, and with Shift or a page key. */
+const STEP = { one: 5 * MINUTE, far: HOUR } as const;
+
+/** How each kind is drawn: where its line lies in the lane, and its colour. */
+const BARS: Readonly<Record<TrackKind, CSSProperties>> = {
+    light: {
+        top: '22%',
+        height: 'min(7px, 44%)',
+        background: '#ffe2a6',
+        boxShadow: '0 0 10px 2px rgba(255, 176, 70, .7)',
+    },
+    window: { bottom: '10%', height: 'min(3px, 20%)', background: '#bfeaff' },
+    door: { top: '40%', height: 'min(3px, 25%)', background: '#ffffff' },
+};
+
+/** A line where nobody knows. */
+const UNKNOWN_BAR: CSSProperties = {
+    height: 0,
+    background: 'none',
+    boxShadow: 'none',
+    borderTop: '1px dashed rgba(255, 255, 255, .6)',
+};
+
+/** The part of the day a stretch nobody knows takes at least to say in it why. */
+const ROOM_FOR_TEXT = 0.3;
+
+/** Why nothing is known of a lane, and how much of the day the words have. */
+interface LaneSilence {
+    readonly why: Silence;
+    readonly share: number;
+}
+
+/**
+ * What a lane says in words instead of showing it.
+ *
+ * @param lane - The lane.
+ * @param span - The day.
+ * @returns Why nothing is known of it, and how much of the day that takes; none where there is something to show, or no
+ *   room for the words.
+ */
+export function laneSilence(lane: Lane, span: Span): LaneSilence | undefined {
+    const { start, end } = span;
+    if (!lane.silent) {
+        return undefined;
+    }
+    const ends = TRACK_KINDS.flatMap(kind => {
+        const first = lane[kind]?.[0];
+        return first ? [first.state === undefined ? first.to : start] : [];
+    });
+    const share = (Math.min(...ends) - start) / (end - start);
+    return share >= ROOM_FOR_TEXT ? { why: lane.silent, share } : undefined;
+}
+
+/** A lane. */
+function LaneRow({
+    lane,
+    trace,
+    first,
+    prefix,
+    font,
+}: {
+    lane: Lane;
+    trace: LightTrace;
+    first: boolean;
+    /** Whether its words name it: its name stands nowhere else. */
+    prefix: boolean;
+    font: number;
+}): ReactElement {
+    const {
+        span: { start, end },
+    } = trace;
+    const silence = laneSilence(lane, trace.span);
+    const percent = (ms: number): string => `${(ms / (end - start)) * 100}%`;
+    return (
+        <div
+            data-house-lane={lane.kind === 'room' ? lane.id : lane.kind}
+            style={{
+                position: 'relative',
+                flex: 1,
+                minHeight: silence ? LEAST_LANE.text : LEAST_LANE.plain,
+                borderTop: `1px solid ${first ? 'transparent' : 'rgba(255, 255, 255, .1)'}`,
+                boxSizing: 'border-box',
+            }}
+        >
+            {TRACK_KINDS.map(kind =>
+                drawnStretches(lane[kind] ?? [], kind)
+                    // Where the words stand no line runs through them.
+                    .filter(({ from, known }) => known || !silence || from > start)
+                    .map(({ from, to, known }) => (
+                        <span
+                            key={`${kind}${from}`}
+                            data-house-bar={known ? kind : `${kind}-unknown`}
+                            style={{
+                                position: 'absolute',
+                                minWidth: 4,
+                                borderRadius: known ? 9 : 0,
+                                ...BARS[kind],
+                                ...(known ? {} : UNKNOWN_BAR),
+                                left: percent(from - start),
+                                width: percent(to - from),
+                            }}
+                        />
+                    )),
+            )}
+            {silence ? (
+                <span
+                    data-house-lane-text=""
+                    style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: `${silence.share * 100}%`,
+                        boxSizing: 'border-box',
+                        paddingInline: 8,
+                        display: 'flex',
+                        alignItems: 'center',
+                        fontSize: font,
+                        lineHeight: 1,
+                        color: '#ffffff',
+                    }}
+                >
+                    <span
+                        style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingBlock: 1 }}
+                    >
+                        {prefix ? `${laneName(lane)}: ${silenceText(silence.why)}` : silenceText(silence.why)}
+                    </span>
+                </span>
+            ) : null}
+        </div>
+    );
+}
+
+/** All lanes: drawn again only when the day or what is known of it changes, not while the moment moves over them. */
+const Lanes = memo(function Lanes({
+    trace,
+    prefix,
+    font,
+}: {
+    trace: LightTrace;
+    prefix: boolean;
+    font: number;
+}): ReactElement {
+    return (
+        <>
+            {trace.lanes.map((lane, index) => (
+                <LaneRow
+                    key={`${lane.kind}${lane.id}`}
+                    lane={lane}
+                    trace={trace}
+                    first={!index}
+                    prefix={prefix}
+                    font={font}
+                />
+            ))}
+        </>
+    );
+});
+
+/** The lanes in words, for those who do not see them. */
+const ReadLanes = memo(function ReadLanes({ trace, lang }: { trace: LightTrace; lang: string }): ReactElement {
+    return (
+        <ul
+            data-house-lanes-read=""
+            style={UNSEEN}
+        >
+            {trace.lanes.map(lane => (
+                <li key={`${lane.kind}${lane.id}`}>{laneText(lane, trace, lang)}</li>
+            ))}
+        </ul>
+    );
+});
+
+/** The hours below the lanes. */
+const Hours = memo(function Hours({
+    trace: { span, zone },
+    lang,
+    parts,
+}: {
+    trace: LightTrace;
+    lang: string;
+    parts: LightTracePartSizes;
+}): ReactElement {
+    const { label } = useNeutralColors();
+    return (
+        <div
+            aria-hidden
+            data-house-hours=""
+            style={{
+                position: 'relative',
+                flex: 'none',
+                height: parts.hours,
+                fontSize: parts.hour,
+                fontVariantNumeric: 'tabular-nums',
+                color: label,
+                whiteSpace: 'nowrap',
+            }}
+        >
+            {hourMarks(span, zone, lang).map(({ at, text }) => (
+                <span
+                    key={at}
+                    style={{
+                        position: 'absolute',
+                        left: `${((at - span.start) / (span.end - span.start)) * 100}%`,
+                        bottom: 0,
+                        lineHeight: 1.25,
+                        transform: 'translateX(-50%)',
+                    }}
+                >
+                    {text}
+                </span>
+            ))}
+        </div>
+    );
+});
+
+/** Props of {@link LightTraceLanes}. */
+export interface LightTraceLanesProps {
+    readonly trace: LightTrace;
+    /** The moment the line shows. */
+    readonly at: number;
+    readonly onPick: (at: number) => void;
+    /** Where the house stands; without it the sky is the same all day. */
+    readonly place: GeoPoint | undefined;
+    readonly lang: string;
+    readonly parts: LightTracePartSizes;
+    /** The width of the names beside the lanes in px; none: they do not stand there. */
+    readonly names: number | undefined;
+    /** The gap between the names and the lanes, in px. */
+    readonly gap: number;
+}
+
+/**
+ * The lanes with their names, the hours and the moment.
+ *
+ * @param props - Component props, see {@link LightTraceLanesProps}.
+ * @param props.trace - The lanes and the day.
+ * @param props.at - The moment.
+ * @param props.onPick - Takes the moment the user chooses.
+ * @param props.place - Where the house stands.
+ * @param props.lang - The language.
+ * @param props.parts - The sizes.
+ * @param props.names - The width of the names.
+ * @param props.gap - The gap beside them.
+ * @returns The lanes.
+ */
+export default function LightTraceLanes({
+    trace,
+    at,
+    onPick,
+    place,
+    lang,
+    parts,
+    names,
+    gap,
+}: LightTraceLanesProps): ReactElement {
+    const { label } = useNeutralColors();
+    const { span, lanes } = trace;
+    const { start, end } = span;
+    const sky = useMemo(
+        () => `linear-gradient(90deg, ${skyStops({ start, end }, place).join(', ')})`,
+        [start, end, place],
+    );
+    const { light, door } = momentOf(lanes, at);
+    const isOpen = (lane: Lane): boolean => (lane.kind === 'door' ? door === 'unlocked' : light.open.includes(lane));
+    const share = (at - start) / (end - start);
+    const beside = names === undefined ? 0 : names + gap;
+    return (
+        <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+            <ReadLanes
+                trace={trace}
+                lang={lang}
+            />
+            <Box
+                // More lanes than there is room for scroll, with their names.
+                sx={{ flex: 1, minHeight: 0, overflowX: 'hidden', overflowY: 'auto', display: 'flex', gap: `${gap}px` }}
+            >
+                {names === undefined ? null : (
+                    <Box
+                        aria-hidden
+                        sx={{
+                            flex: 'none',
+                            width: names,
+                            minHeight: 'min-content',
+                            height: '100%',
+                            display: 'flex',
+                            flexDirection: 'column',
+                        }}
+                    >
+                        {lanes.map(lane => (
+                            <Box
+                                key={`${lane.kind}${lane.id}`}
+                                data-house-lane-name=""
+                                title={laneName(lane)}
+                                sx={{
+                                    flex: 1,
+                                    minHeight: LEAST_LANE.text,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                }}
+                            >
+                                <Box
+                                    component="span"
+                                    sx={{
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                        fontSize: parts.name,
+                                        lineHeight: 1.2,
+                                        ...(isOpen(lane) ? { fontWeight: 600 } : { color: label }),
+                                    }}
+                                >
+                                    {laneName(lane)}
+                                </Box>
+                            </Box>
+                        ))}
+                    </Box>
+                )}
+                <Box
+                    data-house-lanes=""
+                    sx={{
+                        position: 'relative',
+                        flex: 1,
+                        minWidth: 0,
+                        height: '100%',
+                        minHeight: lanes.length * (names === undefined ? LEAST_LANE.plain : LEAST_LANE.text),
+                        display: 'flex',
+                        flexDirection: 'column',
+                        borderRadius: `${parts.laneRadius}px`,
+                        overflow: 'hidden',
+                        '&:has(:focus-visible)': {
+                            outline: '2px solid',
+                            outlineColor: 'primary.main',
+                            outlineOffset: '-2px',
+                        },
+                    }}
+                    style={{ background: sky }}
+                >
+                    <div
+                        aria-hidden
+                        style={{ display: 'contents' }}
+                    >
+                        <Lanes
+                            trace={trace}
+                            prefix={names === undefined}
+                            font={parts.laneText}
+                        />
+                    </div>
+                    <Slider
+                        aria-label={translate('house_spur_zeitpunkt')}
+                        getAriaValueText={value => spokenMoment(trace, value, lang)}
+                        min={start}
+                        max={end}
+                        step={STEP.one}
+                        shiftStep={STEP.far}
+                        value={at}
+                        onChange={(_event, value) => onPick(value)}
+                        track={false}
+                        sx={{
+                            position: 'absolute',
+                            inset: 0,
+                            width: '100%',
+                            height: '100%',
+                            p: '0 !important',
+                            color: '#ffffff',
+                            cursor: 'ew-resize',
+                            // A finger that moves up or down scrolls the page.
+                            touchAction: 'pan-y',
+                            '& .MuiSlider-rail': { display: 'none' },
+                            '& .MuiSlider-thumb': {
+                                width: 3,
+                                height: '100%',
+                                borderRadius: 0,
+                                // At both ends the whole line stands on the lanes.
+                                transform: 'translate(calc(-100% * var(--share)), -50%)',
+                                transition: 'none',
+                                '&::before, &::after': { display: 'none' },
+                                '&:hover, &.Mui-focusVisible, &.Mui-active': { boxShadow: 'none' },
+                            },
+                        }}
+                        style={{ '--share': share } as CSSProperties}
+                    />
+                </Box>
+            </Box>
+            <div style={{ flex: 'none', marginInlineStart: beside }}>
+                <Hours
+                    trace={trace}
+                    lang={lang}
+                    parts={parts}
+                />
+            </div>
+        </Box>
+    );
+}

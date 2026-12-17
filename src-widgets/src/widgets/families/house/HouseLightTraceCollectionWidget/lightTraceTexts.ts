@@ -1,0 +1,221 @@
+/**
+ * What the Lichtspur says: the moment in words, what is not known, and each lane as it is read aloud.
+ *
+ * @module widgets/families/house/HouseLightTraceCollectionWidget/lightTraceTexts
+ * @remarks
+ * Guard rail „no false reassurance“: that no light is on is said only of a moment every lamp is known of; whoever is
+ * not known is named. Pure but for the translation.
+ */
+import { translate } from '@/core/util/translate';
+import { deviceName } from '@/widgets/families/house/shared/operationTexts';
+import type { HouseSituation } from '@/widgets/families/house/shared/houseSituation';
+import { doorText } from '@/widgets/families/house/shared/roomTexts';
+import { formatterOf } from '@/widgets/families/shared/formatters';
+import { momentOf, type Lane, type MomentOfKind, type Silence, type Span, type Track } from './lightTrace';
+
+/** The time of the clock as the language writes it. */
+export const timeText = (at: number, zone: string, lang: string): string =>
+    formatterOf(lang, { hour: 'numeric', minute: '2-digit', timeZone: zone }).format(at);
+
+/** The name of a lane. */
+export const laneName = ({ kind, name }: Lane): string =>
+    name ?? translate(kind === 'door' ? 'house_haustuer' : 'house_setup_no_room');
+
+const names = (lanes: readonly Lane[]): string => lanes.map(laneName).join(', ');
+
+/** The keys of what is said of a moment, by what the lanes show. */
+const MOMENT_TEXTS = {
+    light: { open: 'house_spur_licht', closed: 'house_spur_kein_licht', unknown: 'house_spur_licht_unbekannt' },
+    window: {
+        open: 'house_spur_fenster',
+        closed: 'house_spur_kein_fenster',
+        unknown: 'house_spur_fenster_unbekannt',
+    },
+} as const;
+
+/** „Licht: Küche, Bad · nicht bekannt: Flur“. */
+function kindText(kind: 'light' | 'window', { open, unknown }: MomentOfKind): string {
+    const texts = MOMENT_TEXTS[kind];
+    if (open.length) {
+        return [
+            translate(texts.open, names(open)),
+            ...(unknown.length ? [translate('house_spur_unbekannt', names(unknown))] : []),
+        ].join(' · ');
+    }
+    return unknown.length ? translate(texts.unknown, names(unknown)) : translate(texts.closed);
+}
+
+/**
+ * What the lanes say of a moment: the light, the windows and the front door, as far as there are any.
+ *
+ * @param lanes - The lanes.
+ * @param at - The moment.
+ * @returns The texts, in this order.
+ */
+export function momentTexts(lanes: readonly Lane[], at: number): readonly string[] {
+    const { light, window, door } = momentOf(lanes, at);
+    return [
+        ...(lanes.some(lane => lane.light) ? [kindText('light', light)] : []),
+        ...(lanes.some(lane => lane.window) ? [kindText('window', window)] : []),
+        ...(door ? [doorText(door)] : []),
+    ];
+}
+
+/** The date of a moment, to tell one day of the calendar from the other. */
+const dateAt = (at: number, zone: string): string =>
+    formatterOf('en', { dateStyle: 'short', timeZone: zone }).format(at);
+
+/**
+ * A moment of the day as it is read aloud: „gestern 23:10. Licht: Küche. Alle Fenster zu“.
+ *
+ * @param trace - The lanes, the day and its zone.
+ * @param trace.lanes - The lanes.
+ * @param trace.span - The day.
+ * @param trace.zone - The zone.
+ * @param at - The moment.
+ * @param lang - The language.
+ * @returns The text.
+ */
+export function spokenMoment(
+    { lanes, span, zone }: { readonly lanes: readonly Lane[]; readonly span: Span; readonly zone: string },
+    at: number,
+    lang: string,
+): string {
+    const time = timeText(at, zone, lang);
+    const when =
+        at >= span.end
+            ? translate('house_spur_jetzt', time)
+            : dateAt(at, zone) === dateAt(span.end, zone)
+              ? time
+              : `${new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(-1, 'day')} ${time}`;
+    return [when, ...momentTexts(lanes, at)].join('. ');
+}
+
+/** Why nobody knows. */
+const SILENCE_TEXTS: Readonly<Record<Silence, string>> = {
+    none: 'house_spur_nicht_aufgezeichnet',
+    failed: 'house_spur_nicht_abrufbar',
+    loading: 'house_spur_wird_gelesen',
+};
+
+/**
+ * Why nobody knows.
+ *
+ * @param why - Why.
+ * @returns The text: „nicht aufgezeichnet“.
+ */
+export const silenceText = (why: Silence): string => translate(SILENCE_TEXTS[why]);
+
+/**
+ * The devices part of whose day is not known, where their lane shows something else.
+ *
+ * @param lanes - The lanes whose own text does not say it.
+ * @param devices - What the devices report, for their rooms.
+ * @returns A note for each reason; none while they are being read.
+ */
+export function gapNotes(lanes: readonly Lane[], devices: HouseSituation['devices']): readonly string[] {
+    const gaps = lanes.flatMap(lane => lane.gaps);
+    return (['none', 'failed'] as const).flatMap(reason => {
+        const ids = new Set(gaps.filter(({ why }) => why === reason).map(({ device }) => device.id));
+        const named = devices.filter(({ device }) => ids.has(device.id)).map(deviceName);
+        return named.length ? [translate(`${SILENCE_TEXTS[reason]}_wer`, named.join(', '))] : [];
+    });
+}
+
+/** How many stretches of a lane are read aloud: the last ones. */
+const READ_ALOUD = 5;
+
+/** What a lane says aloud of one of its tracks. */
+const TRACK_TEXTS = {
+    light: { closed: 'off', is: 'house_spur_licht_an', never: 'house_spur_licht_nie', about: 'house_spur_licht' },
+    window: {
+        closed: 'closed',
+        is: 'house_spur_fenster_offen',
+        never: 'house_spur_fenster_nie',
+        about: 'house_spur_fenster_je',
+    },
+    door: { closed: 'locked', is: 'house_spur_aufgeschlossen', never: 'house_spur_immer_zu', about: undefined },
+} as const;
+
+/** The kinds of a lane's tracks. */
+export type TrackKind = keyof typeof TRACK_TEXTS;
+
+/** The kinds in the order they are drawn and read. */
+export const TRACK_KINDS = Object.keys(TRACK_TEXTS) as readonly TrackKind[];
+
+/** A stretch of a lane to be drawn: nobody knows, or it is not at its good end. */
+export interface DrawnStretch {
+    readonly from: number;
+    readonly to: number;
+    readonly known: boolean;
+}
+
+/**
+ * The stretches of a track that are to be seen: where light burnt, a window was open or the door was not locked, and
+ * where nobody knows.
+ *
+ * @param track - The track.
+ * @param kind - Its kind.
+ * @returns The stretches; a window open and then tilted is one.
+ */
+export function drawnStretches(track: Track, kind: TrackKind): readonly DrawnStretch[] {
+    const drawn: DrawnStretch[] = [];
+    for (const { from, to, state } of track) {
+        const last = drawn[drawn.length - 1];
+        const known = state !== undefined;
+        if (state === TRACK_TEXTS[kind].closed) {
+            continue;
+        }
+        if (last?.to === from && last.known === known) {
+            drawn[drawn.length - 1] = { ...last, to };
+        } else {
+            drawn.push({ from, to, known });
+        }
+    }
+    return drawn;
+}
+
+/** „Licht an 06:30–07:10, seit 18:00“. */
+function trackText(lane: Lane, kind: TrackKind, { end }: Span, time: (at: number) => string): string | undefined {
+    const track = lane[kind];
+    if (!track) {
+        return undefined;
+    }
+    const { is, never, about } = TRACK_TEXTS[kind];
+    const drawn = drawnStretches(track, kind);
+    const open = drawn.filter(({ known }) => known);
+    const periods = open
+        .slice(-READ_ALOUD)
+        .map(({ from, to }) => (to >= end ? translate('house_spur_seit', time(from)) : `${time(from)}–${time(to)}`));
+    const said = [
+        ...(open.length > READ_ALOUD ? [translate('house_spur_zuletzt')] : []),
+        ...(periods.length ? [translate(is, periods.join(', '))] : []),
+    ].join(' ');
+    if (open.length === drawn.length) {
+        return said || translate(never);
+    }
+    const reasons = lane.gaps.filter(({ device }) => (kind === 'door' ? 'lock' : kind) === device.kind);
+    const unknown = reasons.length
+        ? [...new Set(reasons.map(({ why }) => silenceText(why)))].join(', ')
+        : translate('house_spur_teils_unbekannt');
+    return said ? `${said}, ${unknown}` : about ? translate(about, unknown) : unknown;
+}
+
+/**
+ * A lane as it is read aloud.
+ *
+ * @param lane - The lane.
+ * @param trace - The day and its zone.
+ * @param trace.span - The day.
+ * @param trace.zone - The zone.
+ * @param lang - The language.
+ * @returns The text: „Küche: Licht an 06:30–07:10. Fenster nie offen“.
+ */
+export function laneText(
+    lane: Lane,
+    { span, zone }: { readonly span: Span; readonly zone: string },
+    lang: string,
+): string {
+    const said = TRACK_KINDS.map(kind => trackText(lane, kind, span, at => timeText(at, zone, lang)));
+    return `${laneName(lane)}: ${said.filter(Boolean).join('. ')}`;
+}

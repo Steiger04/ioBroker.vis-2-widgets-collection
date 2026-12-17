@@ -288,6 +288,14 @@ export interface WidgetFieldMappings {
     tplHouseOverviewCollectionWidget: ['base', 'common', 'commonObject', 'houseOverview'];
 
     /**
+     * Lichtspur - the last 24 hours of light, windows and front door (ADR-0147)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its devices stand in the device list of the installation.
+     */
+    tplHouseLightTraceCollectionWidget: ['base', 'common', 'commonObject', 'houseLightTrace'];
+
+    /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme
      *
      * @remarks
