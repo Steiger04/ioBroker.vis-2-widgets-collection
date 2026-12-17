@@ -223,6 +223,7 @@ export function houseGardenPlan(stage: DrawnStage, box: MeasuredBox, input: Hous
  * @param says.line - The line.
  * @param says.chip - The text of the chip, where there is one.
  * @param input - What the plan reads beyond the box.
+ * @param input.measures - The measures of the theme.
  * @returns Whether it fits.
  */
 export function holdsLine(
