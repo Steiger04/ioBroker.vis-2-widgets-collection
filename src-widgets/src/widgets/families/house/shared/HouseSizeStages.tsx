@@ -19,13 +19,14 @@ import { useContext, type ReactElement, type ReactNode } from 'react';
 
 import { countTilePlan } from '@/widgets/families/shared/countTile';
 import { countTileContent } from '@/widgets/families/shared/CountTileContent';
-import type { Hint } from '@/widgets/families/shared/HintLine';
+import type { Hint, HintLineSizes } from '@/widgets/families/shared/HintLine';
 import { UNSEEN } from '@/widgets/families/shared/LiveRegion';
 import { InMiniDialogContext } from '@/widgets/families/shared/MiniDialog';
 import { themeMeasures, type TileGround } from '@/widgets/families/shared/SizeStages';
 import { dialogStage } from '@/widgets/families/shared/stageRule';
 import TileStages, { type TileStagesProps } from '@/widgets/families/shared/TileStages';
 import { useToneColors } from '@/widgets/families/shared/toneSurface';
+import { narrowing, type Wordings } from './FittingText';
 import type { HouseBrief } from './houseBrief';
 import { HouseDialogAnnouncements, OnlyShown, useHouseOperation } from './HouseOperation';
 import { UNKNOWN } from './stateLabels';
@@ -36,6 +37,8 @@ export interface HouseTile {
     /** The main value: a word or a count; {@link UNKNOWN} where there is none. */
     readonly value: string;
     readonly line: Hint;
+    /** The text of the line in ever fewer words, for a tile that has no room for it. */
+    readonly shorterLines?: readonly string[];
     /** Whether smoke is reported. */
     readonly alarm?: boolean;
     /** What lies behind it; not drawn while smoke is reported. */
@@ -55,6 +58,23 @@ export const briefTile = (
     { says, line }: HouseBrief,
     words: Readonly<Record<Exclude<HouseBrief['says'], 'unknown'>, string>>,
 ): HouseTile => ({ value: says === 'unknown' ? UNKNOWN : words[says], line, alarm: says === 'smoke' });
+
+/**
+ * The text of the line in as many words as a tile has room for.
+ *
+ * @param texts - Its wordings, the full one first.
+ * @param width - The width of the tile's area (px).
+ * @param sizes - The sizes of the line.
+ * @param isMessage - Whether it stands on a surface of its own, with a sign.
+ * @param spacing - The theme's spacing unit (px).
+ * @returns The text; the one of fewest words where none has room.
+ */
+function lineInRoom(texts: Wordings, width: number, sizes: HintLineSizes, isMessage: boolean, spacing: number): string {
+    const { font, sign, gapUnits, padXUnits } = sizes;
+    const room = (width - (isMessage ? sign + (gapUnits + 2 * padXUnits) * spacing : 0)) / font;
+    const wordings = narrowing(texts);
+    return (wordings.find(({ ems }) => ems <= room) ?? wordings[wordings.length - 1]).text;
+}
 
 /**
  * A stage, in the widget or its Mini-Dialog: there it says aloud what became of an action, and takes no tap at first.
@@ -100,7 +120,7 @@ export default function HouseSizeStages<Data>({
     renderStage,
     ...stages
 }: HouseSizeStagesProps<Data>): ReactElement {
-    const { value, line, alarm, ground } = tile;
+    const { value, line, shorterLines, alarm, ground } = tile;
     const measures = themeMeasures(useTheme());
     const alarmColors = useToneColors('störung');
     const { chooseRoom } = useHouseOperation();
@@ -120,9 +140,18 @@ export default function HouseSizeStages<Data>({
                     : ground && { ...ground, drawn: <OnlyShown>{ground.drawn}</OnlyShown> }
             }
             renderTile={area => {
-                const content = countTileContent(
-                    countTilePlan(area, { text: { main: value, line: said }, word: true, measures }),
-                );
+                const plan = countTilePlan(area, { text: { main: value, line: said }, word: true, measures });
+                const text =
+                    shorterLines?.length && plan.footer
+                        ? lineInRoom(
+                              [said.text, ...shorterLines],
+                              area.width,
+                              plan.footer,
+                              !!said.message,
+                              measures.spacing,
+                          )
+                        : said.text;
+                const content = countTileContent({ ...plan, text: { main: value, line: { ...said, text } } });
                 return alarm
                     ? {
                           ...content,
