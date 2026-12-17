@@ -5,6 +5,7 @@
  * @remarks
  * Drawn from the upper left corner of its box at 0/0, in a `Drawing`: the plants stand above, the box below. The bed
  * knows the season, its plants only how they look in leaf: in spring every bed has seedlings, in winter none has any.
+ * What is no plant, such as a sprinkler, stands there all year (`fixture`).
  * Where the soil is known to be dry it is light and cracked, and the plants that can hang their leaves.
  */
 import type { ReactElement, ReactNode } from 'react';
@@ -149,6 +150,8 @@ export interface RaisedBedProps {
     readonly dry?: boolean;
     /** What grows in it, from its left end at the height of the soil. */
     readonly children: ReactNode;
+    /** What stands in it whatever the season, from the same point and in front of the plants. */
+    readonly fixture?: ReactNode;
 }
 
 /**
@@ -159,9 +162,16 @@ export interface RaisedBedProps {
  * @param props.height - The height of its box.
  * @param props.dry - Whether its soil is dry.
  * @param props.children - What grows in it.
+ * @param props.fixture - What stands in it all year.
  * @returns The bed.
  */
-export default function RaisedBed({ width: w, height: h, dry = false, children }: RaisedBedProps): ReactElement {
+export default function RaisedBed({
+    width: w,
+    height: h,
+    dry = false,
+    children,
+    fixture,
+}: RaisedBedProps): ReactElement {
     const { season } = useDrawnOutside();
     const grown = season === 'winter' ? 'bare' : season === 'spring' ? 'seedlings' : 'plants';
     return (
@@ -181,6 +191,7 @@ export default function RaisedBed({ width: w, height: h, dry = false, children }
             ) : null}
             {grown === 'seedlings' ? <Seedlings width={w} /> : null}
             {grown === 'plants' ? children : null}
+            {fixture}
             <path
                 d={path`M-3 3h${w + 6}v${h}h${-w - 6}z`}
                 fill={tinted(BOX.side)}
