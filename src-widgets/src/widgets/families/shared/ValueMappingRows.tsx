@@ -150,7 +150,7 @@ function NeutralRow<Key extends string>({
 }: RowProps<Key> & { neutral: Key; label: string }): React.JSX.Element {
     const type = oidTypeOf(object);
     const deviceOptions = deviceOptionsOf(object);
-    const none: ValueOption = { none: true, label: translate('heating_zuordnung_nicht_vorhanden') };
+    const none: ValueOption = { none: true, label: translate('widget_family_zuordnung_nicht_vorhanden') };
     const stored: readonly DeviceValue[] | undefined = mapping?.[neutral];
     const selected: ValueOption[] =
         stored === undefined
@@ -251,7 +251,7 @@ function InvertRow<Key extends string>({ shape, mapping, disabled, commit }: Row
                         onChange={event => commit(booleanMapping(shape, event.target.checked))}
                     />
                 }
-                label={translate('heating_wert_umkehren')}
+                label={translate('widget_family_wert_umkehren')}
             />
         </Box>
     );
@@ -261,12 +261,15 @@ function InvertRow<Key extends string>({ shape, mapping, disabled, commit }: Row
 type AdditionOption = { readonly addition: NonNullable<MappingAdditionValue>; readonly label: string };
 
 /** The label key of each unit (literal keys, complete by type). */
-const UNIT_LABELS: Readonly<Record<MappingUnit, string>> = { s: 'heating_einheit_s', min: 'heating_einheit_min' };
+const UNIT_LABELS: Readonly<Record<MappingUnit, string>> = {
+    s: 'widget_family_einheit_s',
+    min: 'widget_family_einheit_min',
+};
 
 /** The label key of each named time format (literal keys, complete by type). */
 const TIME_FORMAT_LABELS: Readonly<Record<NamedTimeFormat, string>> = {
-    timestamp: 'heating_zeitformat_timestamp',
-    iso: 'heating_zeitformat_iso',
+    timestamp: 'widget_family_zeitformat_timestamp',
+    iso: 'widget_family_zeitformat_iso',
 };
 
 /** The named options the addition row offers: units, then named time formats. */
@@ -285,10 +288,10 @@ const additionOptionsOf = (shape: MappingShape<string>): AdditionOption[] => [
 /** The label key of the addition row: unit, time format, or either. */
 const additionLabelOf = (shape: MappingShape<string>): string =>
     shape.additions.length > 1
-        ? 'heating_zuordnung_einheit_zeitformat'
+        ? 'widget_family_zuordnung_einheit_zeitformat'
         : shape.additions[0] === 'einheit'
-          ? 'heating_zuordnung_einheit'
-          : 'heating_zuordnung_zeitformat';
+          ? 'widget_family_zuordnung_einheit'
+          : 'widget_family_zuordnung_zeitformat';
 
 /**
  * The row of unit or time format: a choice of the named ones, a pattern as free input where the
