@@ -18,7 +18,7 @@ vi.mock('@iobroker/gui-components', async importOriginal => ({
     },
 }));
 
-import { DEMO_HOUSE, settled, type HouseServer, type MountedHouseWidget } from '@/testing/houseScene';
+import { DEMO_HOUSE, DEMO_SINCE, settled, type HouseServer, type MountedHouseWidget } from '@/testing/houseScene';
 import { choose, dialog, open, press, pressable, storedIn, turn, type } from '@/testing/houseSetupScene';
 import { speak } from '@/testing/hostLanguage';
 import type { BedDevice } from '../gardenDevices';
@@ -106,6 +106,17 @@ const SAFE = 'The valve closes by itself, checked';
 const UNSAFE = 'as long as nobody has confirmed that the valve closes by itself';
 
 describe('the valve of a Beet', () => {
+    it('says like the widgets that it does not answer to a stop of long ago', async () => {
+        await openBed(
+            { valve: REPORTING, stop: { oid: HALT, value: true } },
+            {
+                values: { [VALVE]: 1 },
+                before: server => server.hold(HALT, true, { ack: false, ts: DEMO_SINCE + 1, lc: DEMO_SINCE + 1 }),
+            },
+        );
+        expect(group('Valve').textContent).toContain('Reports right now: valve does not answer');
+    });
+
     it('is bound, asked what its values mean, and says what it reports as the widgets will', async () => {
         const { server } = await openBed({}, { values: { [VALVE]: 1 } });
         await bind('Valve', VALVE);

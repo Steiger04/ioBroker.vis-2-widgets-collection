@@ -17,7 +17,6 @@ import type { BarrelSituation } from '../barrelSituation';
 import { barrelText } from '../barrelTexts';
 import { HouseOfList, useHouse } from '../House';
 import type { ListedDevice } from '../deviceList';
-import { NOTHING_TOLD } from '../gardenActions';
 import type { MowerDevice } from '../gardenDevices';
 import type { BedSituation, Soil } from '../gardenSituation';
 import { soilNumber, soilState } from '../gardenTexts';
@@ -26,7 +25,6 @@ import { mowerState, type MowerSituation } from '../mowerSituation';
 import { batteryNumber, mowerStateText } from '../mowerTexts';
 import { houseOfDevices } from './houseDraft';
 import { STATE_LABELS } from '../stateLabels';
-import { waterStatus } from '../waterStatus';
 import { waterSaid } from '../waterTexts';
 
 /** What a value nobody has assigned says, or that there is none. */
@@ -52,14 +50,10 @@ function soilText(soil: Soil, lang: string): string {
         : unassignedText(soil.kind === 'unreadable' ? soil.value : undefined);
 }
 
-/** No Beet that should have closed by now: the window only says what is reported. */
-const NONE: ReadonlySet<string> = new Set();
-
 /** What the valve of a Beet reports, with how long the water still runs. */
 function waterSays(bed: BedSituation, now: number, lang: string): string {
-    const { water } = bed;
-    const said =
-        water.kind === 'unreadable' ? undefined : waterSaid(waterStatus(bed, NOTHING_TOLD, NONE), { now, lang });
+    const { water, status } = bed;
+    const said = water.kind === 'unreadable' ? undefined : waterSaid(status, { now, lang });
     return said === undefined
         ? unassignedText(water.kind === 'unreadable' ? water.value : undefined)
         : translate('house_setup_reports', said);
