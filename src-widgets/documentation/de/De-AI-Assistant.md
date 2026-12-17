@@ -94,13 +94,14 @@ Auch der Zeitraum steht in diesem Set; seine Beispiel-Prompts stehen auf der Sei
 
 ## Haus-Widgets
 
-Die Haus-Widgets bilden ein eigenes Set: Sein technischer Name lautet `vis-2-widgets-collection-house`, in der Widget-Palette heißt die Gruppe „Widget-Sammlung · Haus“. Nenne die Set-ID wörtlich in jeder Anfrage. Es enthält das [Haus](De-House-Overview-Widget.md#ki-assistent), den [Raum](De-House-Room-Widget.md#ki-assistent), die [Haustür](De-House-Front-Door-Widget.md#ki-assistent), [Gute Nacht](De-House-Good-Night-Widget.md#ki-assistent), die [Lichtspur](De-House-Light-Trace-Widget.md#ki-assistent) und [Noch offen](De-House-Open-Items-Widget.md#ki-assistent).
+Die Haus-Widgets bilden ein eigenes Set: Sein technischer Name lautet `vis-2-widgets-collection-house`, in der Widget-Palette heißt die Gruppe „Widget-Sammlung · Haus“. Nenne die Set-ID wörtlich in jeder Anfrage. Es enthält das [Haus](De-House-Overview-Widget.md#ki-assistent), den [Raum](De-House-Room-Widget.md#ki-assistent), die [Haustür](De-House-Front-Door-Widget.md#ki-assistent), [Gute Nacht](De-House-Good-Night-Widget.md#ki-assistent), die [Lichtspur](De-House-Light-Trace-Widget.md#ki-assistent), [Noch offen](De-House-Open-Items-Widget.md#ki-assistent) und den [Garten](De-House-Garden-Widget.md#ki-assistent).
 
 - „Welche Widgets bietet das Set `vis-2-widgets-collection-house`?“
 - „Setz das Haus aus dem Set `vis-2-widgets-collection-house` auf die View ‚Start‘.“
 - „Leg im Set `vis-2-widgets-collection-house` die Haustür und die Liste ‚Noch offen‘ für die View ‚Flur‘ an.“
+- „Setz den Garten aus dem Set `vis-2-widgets-collection-house` auf die View ‚Garten‘.“
 
-Diese Widgets haben keine Datenpunkt-Felder. Lampen, Fenster, Rauchmelder, Schlösser und Temperaturen stehen in einer Liste für die ganze Installation, und die füllst du selbst im Fenster [Haus einrichten](De-House-Setup.md). Laut seinem Leitfaden sucht der Assistent dafür keine Geräte und schreibt die Liste nicht. Beim [Raum](De-House-Room-Widget.md#den-raum-wählen) wählst du den Raum danach selbst. Mit einem Sprachmodell sind die Beispiel-Prompts der Haus-Widgets noch nicht geprüft.
+Diese Widgets haben keine Datenpunkt-Felder. Lampen, Fenster, Rauchmelder, Schlösser, Temperaturen, Beete, Mähroboter und Regentonnen stehen in einer Liste für die ganze Installation, und die füllst du selbst im Fenster [Haus einrichten](De-House-Setup.md). Laut seinem Leitfaden sucht der Assistent dafür keine Geräte und schreibt die Liste nicht. Beim [Raum](De-House-Room-Widget.md#den-raum-wählen) wählst du den Raum danach selbst. Beim [Garten](De-House-Garden-Widget.md#gießen-mit-sicherem-ende) bestätigst du selbst, dass ein Ventil von allein schließt. Mit einem Sprachmodell sind die Beispiel-Prompts der Haus-Widgets noch nicht geprüft.
 
 ## Theme per KI
 

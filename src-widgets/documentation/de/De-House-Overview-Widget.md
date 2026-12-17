@@ -19,6 +19,8 @@ Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Se
 
 - **Kopf:** die Bezeichnung und eine Zeile mit dem, was offen ist. „Alles zu, alles aus“ steht dort nur, wenn jedes Gerät etwas Lesbares gemeldet hat. Brennt eine Lampe mit „Bleibt an“, steht dort „Alles zu, 1 Licht bleibt an“.
 - **Zeichnung:** Haus, Bungalow oder Wohnung, wie unter [Haus einrichten](De-House-Setup.md#gebäude) gewählt. Ein Raum, von dem nichts Lesbares kommt, ist als unbekannt gezeichnet und nie als dunkel.
+- **Draußen:** Terrasse, Balkon und Garten stehen nur im Bild, wenn ein Raum deiner Liste diesen Platz hat, siehe [Plätze draußen](De-House-Setup.md#plätze-draußen). Im Garten am Haus siehst du laufendes Wasser und einen Mähroboter; seine Fahrt ist nur Zeichnung.
+- **Wasser:** Läuft es zu lange oder antwortet ein Ventil nicht, steht das im Kopf. „Alles zu, alles aus“ steht dann nicht da.
 - **Zähler:** Fenster, Türen und Licht. Ein Tipp auf einen Zähler hebt die Räume hervor, um die es geht; ein zweiter Tipp nimmt es zurück.
 - **Rauch:** Meldet ein Rauchmelder Rauch, steht das vor allem anderen, mit dem Raum und der Notrufnummer.
 - **Himmel:** Er folgt der Uhrzeit und dem Standort in ioBroker. Regen, Schnee und Wolken brauchen einen Datenpunkt, siehe [Jahreszeit und Wetter](De-House-Setup.md#jahreszeit-und-wetter).
@@ -27,7 +29,7 @@ Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Se
 
 - **Raum:** Ein Tipp schaltet sein Licht, siehe [Bedienen](De-House-Setup.md#bedienen). Ist das Bild so klein, dass die Namen fehlen, nimmt der schmale Raum neben der Haustür keinen Tipp an, damit keiner das Schloss trifft.
 - **Haustür:** Ein Tipp schließt ab. Ist sie abgeschlossen und das Aufschließen erlaubt, fragt das Widget „Haustür aufschließen?“.
-- **Alles aus:** schaltet die Lampen nacheinander aus und schließt ab. Danach bietet der Knopf **Rückgängig** an; es bringt die Lampen zurück, nicht die Tür.
+- **Alles aus:** schaltet die Lampen nacheinander aus und schließt ab. Danach bietet der Knopf **Rückgängig** an; es bringt die Lampen zurück, nicht die Tür. Wasser und Mähroboter bedienst du im Widget [Garten](De-House-Garden-Widget.md).
 
 ## Größenstufen
 
@@ -55,9 +57,11 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-ho
 - **Der Himmel ist kein Wetterbericht:** Ohne Wetter-Datenpunkt ist es immer klar.
 - **Schmale Widgets** kürzen die Zähler auf ein Wort. Bei einer einzigen Haustür steht dort „verriegelt“ oder „entriegelt“.
 - **Räume ohne Platz** stehen nicht in der Zeichnung, zählen aber mit.
+- **Kleine Bilder** zeigen nur das Haus, ohne Terrasse und Garten.
 
 ## Verwandte Seiten
 
 - [Haus einrichten](De-House-Setup.md) — Geräte, Rechte, Schloss und was für alle Haus-Widgets gilt
 - [Raum](De-House-Room-Widget.md) — ein einzelner Raum mit Temperatur und Schalter
 - [Noch offen](De-House-Open-Items-Widget.md) — dieselbe Auskunft als Liste
+- [Garten](De-House-Garden-Widget.md) — Beete, Wasser, Mähroboter und Regentonne

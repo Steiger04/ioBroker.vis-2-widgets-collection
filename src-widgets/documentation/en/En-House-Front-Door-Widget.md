@@ -25,6 +25,8 @@ No substitute for smoke detectors or an alarm, see [What you need to know](En-Ho
 
 Without a lock in the device list the widget speaks of windows and light only. It then says nothing about whether the door is locked.
 
+If water in the garden runs too long or a valve does not answer, it says **One moment**, with the name of the bed. You can stop it in the widget [Garden](En-House-Garden-Widget.md) or in [Still open](En-House-Open-Items-Widget.md).
+
 ## Operating
 
 One button always shows the next step:

@@ -24,6 +24,7 @@ Bleibt die Bezeichnung leer, trägt das Widget den Namen des Raums. Für mehrere
 ## Anzeige
 
 - **Fenster:** „Fenster zu“ und „Licht aus“ sagt das Widget nur, wenn alle Geräte dieser Art im Raum das gemeldet haben. Was nicht lesbar ist, nennt es zuerst.
+- **Draußen:** Steht der Raum unter „Haus einrichten“ auf der Terrasse, dem Balkon oder im Garten, zeigt das Widget diesen Platz statt eines Fensters, siehe [Plätze draußen](De-House-Setup.md#plätze-draußen). Im Garten siehst du laufendes Wasser und einen Mähroboter; seine Fahrt ist nur Zeichnung.
 - **Temperatur:** Hat der Raum mehrere Temperaturen, zeigt das Widget den Mittelwert derer, die lesbar sind.
 - **Rauch:** steht vor allem anderen, auch wenn er aus einem anderen Raum gemeldet wird.
 
@@ -56,9 +57,11 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-ho
 
 - **Keine Heizung:** Das Widget zeigt die Temperatur, stellt aber nichts. Dafür gibt es den [Raumthermostat](De-Heating-Thermostat-Widget.md).
 - **Keine einzelnen Lampen:** Es gibt einen Schalter für den ganzen Raum.
+- **Weder Wasser noch Mähroboter:** Das Widget zeigt sie, bedient sie aber nicht. Dafür gibt es den [Garten](De-House-Garden-Widget.md).
 
 ## Verwandte Seiten
 
 - [Haus einrichten](De-House-Setup.md) — Geräte, Rechte, Schloss und was für alle Haus-Widgets gilt
 - [Haus](De-House-Overview-Widget.md) — alle Räume in einer Zeichnung
+- [Garten](De-House-Garden-Widget.md) — Beete gießen und den Mähroboter losschicken
 - [Raumthermostat](De-Heating-Thermostat-Widget.md) — die Heizung eines Raums

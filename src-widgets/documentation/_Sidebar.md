@@ -45,6 +45,7 @@
     - [Gute Nacht](De-House-Good-Night-Widget.md)
     - [Lichtspur](De-House-Light-Trace-Widget.md)
     - [Noch offen](De-House-Open-Items-Widget.md)
+    - [Garten](De-House-Garden-Widget.md)
 - [Theme-Studio](De-Theme-Studio.md)
 - [KI-Assistent](De-AI-Assistant.md)
 
@@ -90,5 +91,6 @@
     - [Good Night](En-House-Good-Night-Widget.md)
     - [Light Trace](En-House-Light-Trace-Widget.md)
     - [Still Open](En-House-Open-Items-Widget.md)
+    - [Garden](En-House-Garden-Widget.md)
 - [Theme Studio](En-Theme-Studio.md)
 - [AI Assistant](En-AI-Assistant.md)

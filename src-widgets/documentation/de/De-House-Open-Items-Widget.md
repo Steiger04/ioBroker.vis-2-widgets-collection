@@ -4,7 +4,7 @@
 
 ## Beschreibung
 
-Das Widget listet auf, was im Haus offen, an oder nicht abgeschlossen ist, und seit wann. Jede Lampe hat einen Knopf **Aus**, die Haustür einen Knopf **Abschließen**. Ist nichts mehr offen, steht dort „Ruhe“.
+Das Widget listet auf, was im Haus offen, an oder nicht abgeschlossen ist, und seit wann. Jede Lampe hat einen Knopf **Aus**, die Haustür einen Knopf **Abschließen**. Wasser im Garten, das zu lange oder vielleicht noch läuft, hat einen Knopf **Stoppen**. Ist nichts mehr offen, steht dort „Ruhe“.
 
 Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Setup.md#was-du-wissen-musst).
 
@@ -20,11 +20,12 @@ Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Se
 Die Reihenfolge ist fest:
 
 1. Rauch, mit Raum und Notrufnummer
-2. offene und gekippte Fenster
-3. die Haustür, wenn sie nicht abgeschlossen ist
-4. Lampen, die an sind
-5. Geräte, die nichts Lesbares melden
-6. Lampen, die nur auf einen Befehl hin als aus gelten: „Nicht bestätigt“
+2. Wasser im Garten, das zu lange läuft oder dessen Ventil nicht antwortet oder nicht lesbar ist
+3. offene und gekippte Fenster
+4. die Haustür, wenn sie nicht abgeschlossen ist
+5. Lampen, die an sind
+6. andere Geräte, die nichts Lesbares melden
+7. Lampen, die nur auf einen Befehl hin als aus gelten: „Nicht bestätigt“
 
 - **Seit wann:** die Zeit der letzten Änderung am Datenpunkt. Bei einem Dimmer zählt auch das Verstellen der Helligkeit, die Lampe kann also länger an sein.
 - **Ruhe** steht nur da, wenn jedes Gerät etwas Lesbares gemeldet hat. Ist die Liste aus einem anderen Grund leer, sagt das Widget, aus welchem.
@@ -32,7 +33,7 @@ Die Reihenfolge ist fest:
 
 ## Bedienen
 
-**Aus** schaltet eine Lampe aus, **Abschließen** schließt ab. Einschalten und Aufschließen kann das Widget nicht. Ändern sich die Zeilen, nimmt die Liste eine halbe Sekunde lang keinen Tipp an. Reagiert ein Gerät nicht, steht „Nicht reagiert“ in seiner Zeile.
+**Aus** schaltet eine Lampe aus, **Abschließen** schließt ab, **Stoppen** stoppt das Wasser eines Beets. Einschalten und Aufschließen kann das Widget nicht, gießen auch nicht. Ändern sich die Zeilen, nimmt die Liste eine halbe Sekunde lang keinen Tipp an. Reagiert ein Gerät nicht, steht „Nicht reagiert“ in seiner Zeile.
 
 ## Größenstufen
 
@@ -59,9 +60,11 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-ho
 
 - **Nur die Geräteliste:** Das Widget kennt nichts, was nicht unter „Haus einrichten“ steht.
 - **Lampen mit „Bleibt an“** stehen nicht in der Liste, auch wenn sie brennen.
+- **Aus dem Garten nur Wasser:** Wasser, das läuft, wie es soll, steht nicht in der Liste. Trockene Beete, eine leere Regentonne und ein festgefahrener Mähroboter stehen nur im Widget [Garten](De-House-Garden-Widget.md).
 
 ## Verwandte Seiten
 
 - [Haus einrichten](De-House-Setup.md) — Geräte, Rechte, Schloss und was für alle Haus-Widgets gilt
 - [Haus](De-House-Overview-Widget.md) — dieselbe Auskunft als Zeichnung
+- [Garten](De-House-Garden-Widget.md) — Beete, Wasser, Mähroboter und Regentonne
 - [Servicemeldungen](De-Heating-Service-Messages-Widget.md) — Störungen und leere Batterien der Geräte

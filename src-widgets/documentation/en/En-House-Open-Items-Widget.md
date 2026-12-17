@@ -4,7 +4,7 @@
 
 ## Description
 
-The widget lists what is open, on or not locked in the house, and since when. Every lamp has a button **Off**, the front door a button **Lock**. When nothing is open any more, it says "All quiet".
+The widget lists what is open, on or not locked in the house, and since when. Every lamp has a button **Off**, the front door a button **Lock**. Water in the garden that runs too long or may still be running has a button **Stop**. When nothing is open any more, it says "All quiet".
 
 No substitute for smoke detectors or an alarm, see [What you need to know](En-House-Setup.md#what-you-need-to-know).
 
@@ -20,11 +20,12 @@ No substitute for smoke detectors or an alarm, see [What you need to know](En-Ho
 The order is fixed:
 
 1. smoke, with room and emergency number
-2. open and tilted windows
-3. the front door, if it is not locked
-4. lamps that are on
-5. devices that report nothing readable
-6. lamps that count as off only because of a command: "Not confirmed"
+2. water in the garden that runs too long or whose valve does not answer or is not readable
+3. open and tilted windows
+4. the front door, if it is not locked
+5. lamps that are on
+6. other devices that report nothing readable
+7. lamps that count as off only because of a command: "Not confirmed"
 
 - **Since when:** the time of the last change of the data point. With a dimmer, changing the brightness counts too, so the lamp may have been on for longer.
 - **All quiet** only appears if every device has reported something readable. If the list is empty for another reason, the widget says which.
@@ -32,7 +33,7 @@ The order is fixed:
 
 ## Operating
 
-**Off** switches off a lamp, **Lock** locks the door. The widget cannot switch on or unlock. When the rows change, the list takes no tap for half a second. If a device does not react, its row says "No response".
+**Off** switches off a lamp, **Lock** locks the door, **Stop** stops the water of a bed. The widget cannot switch on or unlock, nor water. When the rows change, the list takes no tap for half a second. If a device does not react, its row says "No response".
 
 ## Size stages
 
@@ -59,9 +60,11 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 
 - **Only the device list:** the widget knows nothing that is not under "Set up house".
 - **Lamps with "Stays on"** are not in the list, even while they are on.
+- **Only water from the garden:** water that runs as it should is not in the list. Dry beds, an empty rain barrel and a robot mower that is stuck are only in the widget [Garden](En-House-Garden-Widget.md).
 
 ## Related pages
 
 - [Set up house](En-House-Setup.md) — devices, rights, lock and what applies to all house widgets
 - [House](En-House-Overview-Widget.md) — the same information as a drawing
+- [Garden](En-House-Garden-Widget.md) — beds, water, robot mowers and rain barrel
 - [Service Messages](En-Heating-Service-Messages-Widget.md) — faults and empty batteries of the devices

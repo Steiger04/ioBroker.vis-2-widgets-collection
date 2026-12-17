@@ -32,9 +32,11 @@ Das Haus steht hier immer in der Nacht, auch am Mittag. Ohne Standort in den Sys
 
 Meldet ein Rauchmelder Rauch, stehen statt des Worts der Raum und die Notrufnummer da.
 
+Wasser im Garten zählt mit: Antwortet ein Ventil nicht, steht **Nicht sicher** da. Läuft das Wasser zu lange, steht nie **Schlaf gut** da. Dazu steht jeweils der Name des Beets.
+
 ## Bedienen
 
-Ein Tipp auf den Mond oder auf den Knopf schaltet die Lampen nacheinander aus und schließt dann die Haustür ab. Danach bietet der Knopf **Rückgängig** an: Es bringt die Lampen zurück und schließt nie auf. Fenster kann das Widget nicht schließen, es nennt ihre Räume. Einzelne Räume kannst du hier nicht antippen.
+Ein Tipp auf den Mond oder auf den Knopf schaltet die Lampen nacheinander aus und schließt dann die Haustür ab. Danach bietet der Knopf **Rückgängig** an: Es bringt die Lampen zurück und schließt nie auf. Fenster kann das Widget nicht schließen, es nennt ihre Räume. Auch das Wasser eines Beets stoppt es nicht. Einzelne Räume kannst du hier nicht antippen.
 
 ## Größenstufen
 

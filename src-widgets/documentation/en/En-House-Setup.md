@@ -4,7 +4,7 @@
 
 ## Description
 
-The house widgets say what is open, on or not locked in your house, and where a smoke detector goes off. Which lamps, windows, smoke detectors, locks and temperatures there are, you enter **once** in the window "Set up house". All house widgets use this one list.
+The house widgets say what is open, on or not locked in your house, where a smoke detector goes off and how the garden is doing. Which lamps, windows, smoke detectors, locks, temperatures and garden devices there are, you enter **once** in the window "Set up house". All house widgets use this one list.
 
 This page describes the window and everything that is the same for all house widgets. What a single widget shows is on its own page.
 
@@ -18,6 +18,7 @@ This page describes the window and everything that is the same for all house wid
 | [Good night](En-House-Good-Night-Widget.md)   | before sleep: a moon that gets fuller the less is open                    | 432 × 576  |
 | [Light trace](En-House-Light-Trace-Widget.md) | the last 24 hours: when light was on, a window open, the door unlocked    | 584 × 352  |
 | [Still open](En-House-Open-Items-Widget.md)   | a list of what is open or on, and since when                              | 512 × 504  |
+| [Garden](En-House-Garden-Widget.md)           | water beds, send robot mowers off, see soil moisture and the rain barrel  | 608 × 544  |
 
 - **vis-2 2.20.5 or newer.**
 - **Palette:** group "Widget collection · House", technical name of the set `vis-2-widgets-collection-house`.
@@ -27,12 +28,13 @@ This page describes the window and everything that is the same for all house wid
 - **No substitute for an alarm.** The widgets show what your devices report to ioBroker. They replace neither smoke detectors nor an alarm system: they trigger nothing, call nobody and stay silent while no screen is on.
 - **Unlocking is no access protection.** The permission in the window only decides whether the house widgets show a button for it. Whoever may write the data point of the lock in ioBroker can unlock it anyway.
 - **Check the lock at the door.** If its values are swapped, "Lock" unlocks. That is why the house widgets operate some locks only once you have confirmed the check, see [Lock](#lock).
+- **A valve has to close by itself.** The widgets run in the browser and can no longer do it once the tablet goes off. That is why they only water beds for which this is settled, see [Watering with a safe end](En-House-Garden-Widget.md#watering-with-a-safe-end).
 
 ## Quick start
 
 1. Put a house widget on a view, for example [House](En-House-Overview-Widget.md), and click **Set up house** in its attributes.
 2. Click **Search for devices**, tick what belongs to the house and take it over.
-3. Open every room and check what its devices report right now. For the lock, walk to the door once.
+3. Open every room and check what its devices report right now. For the lock, walk to the door once, and for a valve to the bed.
 4. Look in the preview whether every room is in its place.
 5. Choose **Apply**. All house widgets show the list at once.
 
@@ -43,7 +45,7 @@ The list applies to **all projects** of this ioBroker and is stored in the data 
 - A change takes effect in every house widget, in every project and on every screen, without a reload.
 - It does not belong to the project: **Undo** in vis-2 does not take it back, and the export of a project does not contain it.
 - If somebody changed the list while your window was open, it asks when you apply: **Reload** drops your changes, **Overwrite** replaces the others.
-- If the list comes from a newer version of the adapter, the widgets show what they understand and call it "Incomplete". The window does not change such a list.
+- If the list comes from a newer version of the adapter, the widgets show what they understand and call it "Incomplete". The window does not change such a list. This also applies if you go back to a version without the garden after setting up the garden.
 - Entries that are unusable are missing in the widgets and are counted. Applying removes them.
 
 ### Rights
@@ -54,7 +56,7 @@ Without a login, the user set in the instance of the `web` adapter counts. Whoev
 
 ## The window
 
-On the left there are three cards, on the right the preview of a house widget. The preview shows what your devices really report and switches nothing. Nothing is saved before **Apply**; until then you take steps back with undo and redo.
+On the left there are the cards, on the right the preview of a house widget. The preview shows what your devices really report and switches nothing. Nothing is saved before **Apply**; until then you take steps back with undo and redo.
 
 ### Building
 
@@ -68,25 +70,54 @@ The rooms come from the rooms of ioBroker; you can add your own. The window chan
 
 A room takes any number of devices. Each device has a name and a data point; below it you see what it reports right now.
 
-| Device         | States               | Note                                                                                         |
-| -------------- | -------------------- | -------------------------------------------------------------------------------------------- |
-| Light          | on, off              | For a dimmer, everything above 0 is on. **Stays on** exempts a lamp from all that follows    |
-| Window         | closed, tilted, open | Tilted counts as open                                                                        |
-| Smoke detector | no smoke, smoke      | Smoke comes before everything else in every house widget                                     |
-| Lock           | locked, unlocked     | see [Lock](#lock)                                                                            |
-| Temperature    | a number             | Several in one room are shown by the widget [Room](En-House-Room-Widget.md) as their average |
+| Device         | States                                                       | Note                                                                                         |
+| -------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Light          | on, off                                                      | For a dimmer, everything above 0 is on. **Stays on** exempts a lamp from all that follows    |
+| Window         | closed, tilted, open                                         | Tilted counts as open                                                                        |
+| Smoke detector | no smoke, smoke                                              | Smoke comes before everything else in every house widget                                     |
+| Lock           | locked, unlocked                                             | see [Lock](#lock)                                                                            |
+| Temperature    | a number                                                     | Several in one room are shown by the widget [Room](En-House-Room-Widget.md) as their average |
+| Bed            | dry, moist enough; water open, closed                        | see [Garden devices](#garden-devices)                                                        |
+| Robot mower    | mowing, returning, in its station, ready, paused, stuck, off | see [Garden devices](#garden-devices)                                                        |
+| Rain barrel    | level in percent                                             | see [Garden devices](#garden-devices)                                                        |
 
 - **Stays on** is for lamps that are meant to burn, such as a night light: they are not switched off with the others and do not count as left on.
 - **Assigning values:** if it is clear what the values of a data point mean, the assignment is filled in. Otherwise it says "Values not assigned", and you assign them. Until then the device counts as not readable.
 
+### Garden devices
+
+A garden device, too, belongs to a room of the list. In ioBroker it needs none: you choose it in the window, for example a room "Garden" that you add for this.
+
+**Bed:** soil moisture and valve are both optional.
+
+| Field                               | Default | Description                                                                                                                       |
+| ----------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Soil moisture                       | -       | A number, or only whether the soil is dry                                                                                         |
+| Dry below                           | 20 %    | Below it the bed counts as dry. If the sensor reports no percentage, you set the limit yourself; until then nothing is called dry |
+| Valve                               | -       | Reports whether the water is running. Without this data point the widgets do not water the bed                                    |
+| Runs too long after (minutes)       | 60      | 1 to 1440. From then on the widgets say that the water is running too long. They close nothing                                    |
+| Data point that waters              | -       | With it you choose how the device is told how long: here, before at a data point of its own, or not at all                        |
+| Watering time in minutes            | 15      | 1 to 240                                                                                                                          |
+| The valve closes by itself, checked | off     | Only with this do the widgets water the bed. If the search has set it up for a known adapter, it is already settled               |
+| Data point that stops the water     | -       | Without it the widgets cannot stop the water                                                                                      |
+| Time left                           | -       | Without it the widgets say since when the water has been running                                                                  |
+
+**Robot mower:** one data point for what it does, and one each that sends it off and sends it to its station. If it reports errors at a data point of their own, you only assign there what needs help. The battery is optional. If it needs a mowing time, you set 1 to 720 minutes (60 by default).
+
+**Rain barrel:** one data point for the level. If it reports no percentage, you enter the "Value when empty" and the "Value when full". It also works the other way round, for example with a distance sensor.
+
+Which adapters the search knows is described under [Garden adapters](En-House-Garden-Widget.md#garden-adapters).
+
 ### Search for devices
 
-The search only runs when you start it. It finds what is in a room or a function of ioBroker or has a smart name there, and lamps that their adapter names as such.
+The search only runs when you start it. It finds what is in a room or a function of ioBroker or has a smart name there, and lamps that their adapter names as such. It recognises beds, robot mowers and rain barrels by their adapter, see [Garden adapters](En-House-Garden-Widget.md#garden-adapters).
 
 - What it recognises for certain is ticked. What is already in your list stays unchanged and is shown as "already set up".
 - Devices without a room are at the bottom; choose a room for them, otherwise they stay out.
 - It does not offer groups of lamps, because every lamp would count twice.
 - **A group of smoke detectors may appear twice:** as a smoke detector of its own beside the detectors that belong to it, for example with Homematic. The objects give no sure sign of it. Leave the group out if its detectors are in the list one by one.
+- **A soil sensor without a valve** is suggested as a bed of its own. If it belongs to a bed with a valve, enter it there by hand and leave the suggestion out.
+- **Waters only once you confirm** is shown for a valve that is not certain to close by itself.
 
 ### Places in the drawing
 
@@ -94,21 +125,34 @@ Every room gets a place in the drawing: nine in the house, six in the bungalow, 
 
 A room without a place is not in the picture, but still counts in all lists and counters.
 
+### Places outside
+
+Beside the house there are places for outside: **Terrace beside the house** and **Garden beside the house**, in the flat the **Balcony** instead.
+
+- **Terrace, balcony and garden only appear if a room of the list stands there.** It needs no device. The window places rooms with common names itself.
+- With "Not in the picture" you take it out. Its devices still count.
+- A contact in such a room is called "door" instead of "window" in the widgets.
+- In small pictures there is only the house, because the names could not be read otherwise. The widget [Good night](En-House-Good-Night-Widget.md) always shows the house only.
+
 ### Season and weather
 
 The season follows the date and the location in the system settings of ioBroker. Without a location the picture shows a neutral day without a sun and without a season.
 
-| Data point          | Effect                                                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Weather             | Clouds, rain, snowfall or hail in the picture. If the data point does not name the meaning of its values, you assign them |
-| Snow depth          | Snow lies from 1 cm on and not below; nothing else counts then. If the data point names no unit, you choose it            |
-| Outdoor temperature | decides, without a snow depth, whether snow stays after a snowfall                                                        |
+| Data point          | Effect                                                                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Weather             | Clouds, rain, snowfall or hail in the picture. While it rains, the house widgets do not water. If the data point does not name the meaning of its values, you assign them |
+| Snow depth          | Snow lies from 1 cm on and not below; nothing else counts then. If the data point names no unit, you choose it                                                            |
+| Outdoor temperature | decides, without a snow depth, whether snow stays after a snowfall                                                                                                        |
 
 All three are optional. The widgets never ask a weather service themselves, they only read these data points.
 
 **Snow stays on the ground** without a snow depth only if all of this holds: the last snowfall is at most as many hours ago as you set (0 to 72, 12 by default), it freezes, and it has not rained since. Only the recording knows when it last snowed: **the data point of the weather has to be recorded for this**, by an instance of the adapter `history`, `sql` or `influxdb`. Without a recording the snow is gone as soon as it stops snowing.
 
 **One source for the snow depth** is the adapter `openmeteo-notify` (as of version 0.8.0): for each place it creates the data points `snow_depth` in centimetres, `weathercode` and `temperature` under `openmeteo-notify.0.<place>.current`. Its data come from Open-Meteo. You assign the weather code by hand in the window. Any other data point that reports the snow depth as a number in millimetres, centimetres or metres will do as well.
+
+### Garden
+
+This card appears as soon as there is a bed. You turn on the **winter break** when you have turned off the water for the winter. The house widgets then start no watering; stopping still works. Schedules of the device or of an adapter go on: turn them off there.
 
 ## Lock
 
@@ -139,7 +183,10 @@ The house widgets say "All closed", "You can go", "All quiet" or "Sleep well" on
 - it has no data point, or its data point no longer exists in ioBroker,
 - its data point is empty or holds a value that is not assigned,
 - it is a lock and has never confirmed,
+- it is a bed whose valve does not say whether it is open or closed,
 - ioBroker does not deliver its value within 12 seconds.
+
+Soil moisture, robot mowers and rain barrels do not count here: they change nothing about whether everything in the house is closed. Their state is shown by the widget [Garden](En-House-Garden-Widget.md).
 
 **Not confirmed** is said of a lamp that counts as off only because somebody told it so: its data point holds a command without a confirmation (`ack: false`). Then, too, the widgets do not say that everything is off. **Incomplete** is shown when entries of the list are missing; what is missing may be open.
 
@@ -147,10 +194,12 @@ The widgets name such devices instead of staying silent. What they cannot recogn
 
 ## Operating
 
-- **All off** switches off the lamps one after the other and then locks the front door. Lamps with "Stays on" stay on; the widgets then say "1 light stays on" instead of "everything off". Nobody can close the windows. When there is smoke, the widgets do none of this.
+- **All off** switches off the lamps one after the other and then locks the front door. Lamps with "Stays on" stay on; the widgets then say "1 light stays on" instead of "everything off". The button touches neither water nor robot mowers. Nobody can close the windows. When there is smoke, the widgets do none of this.
 - **Undo** brings the lamps back as long as nothing else has changed about them. The door stays locked.
 - **A room** is one switch: if one of its lamps is on, all go off, otherwise all go on. A dimmer goes to the brightness the widget saw last, otherwise to its maximum.
 - **No response:** if a lamp does not report the new state after 5 seconds or a lock after 20 seconds, it says "No response" with its name. The widgets do not try again on their own.
+- **Water and robot mowers** take longer: their devices have two minutes to answer. Until then it says "closing …", for example, and after that "Valve unclear". The water may then still be running.
+- **If water runs too long or a valve does not answer,** no house widget says "All closed", "You can go", "All quiet" or "Sleep well". Water that runs as it should changes nothing about it.
 - **Only with a connection:** without a connection to ioBroker the widgets say so and operate nothing.
 
 ## Fields of the house widgets
@@ -185,6 +234,6 @@ The AI assistant of vis-2 inserts house widgets, but does not set up the house: 
 
 ## Related pages
 
-- [House](En-House-Overview-Widget.md), [Room](En-House-Room-Widget.md), [Front door](En-House-Front-Door-Widget.md), [Good night](En-House-Good-Night-Widget.md), [Light trace](En-House-Light-Trace-Widget.md), [Still open](En-House-Open-Items-Widget.md)
+- [House](En-House-Overview-Widget.md), [Room](En-House-Room-Widget.md), [Front door](En-House-Front-Door-Widget.md), [Good night](En-House-Good-Night-Widget.md), [Light trace](En-House-Light-Trace-Widget.md), [Still open](En-House-Open-Items-Widget.md), [Garden](En-House-Garden-Widget.md)
 - [Theme Studio](En-Theme-Studio.md) — colours, font and frame defaults of all collection widgets
 - [AI Assistant](En-AI-Assistant.md) — set ID, example prompts and limits

@@ -388,12 +388,13 @@ The Widget Collection includes the following widgets:
 - [Calendar](En-DateTime-Calendar-Widget.md) - a month with appointments and holidays; a tap shows a day and can store it as a date; palette group "Widget collection · Date & time"
 - [Sun & Moon](En-DateTime-Sun-Moon-Widget.md) - the moon as a picture with its phase, rise and set, its cycle with the next main phases, or the sun over your house; palette group "Widget collection · Date & time"
 - [Adapters and Formats](En-DateTime-Adapters.md) - which adapter fits which date & time widget, and which form to set
-- [Set Up House](En-House-Setup.md) - Overview of the six house widgets and the window in which you enter lamps, windows, smoke detectors, locks and temperatures once for all of them
+- [Set Up House](En-House-Setup.md) - Overview of the seven house widgets and the window in which you enter lamps, windows, smoke detectors, locks, temperatures and garden devices once for all of them
 - [House](En-House-Overview-Widget.md) - the house as a drawing: what is open, on or not locked, with "All off"; palette group "Widget collection · House"
 - [Room](En-House-Room-Widget.md) - one room as its window, with temperature and one switch for all its lamps; palette group "Widget collection · House"
 - [Front Door](En-House-Front-Door-Widget.md) - on the way out: can I go, and what is left to do; switches off the light and locks the door; palette group "Widget collection · House"
 - [Good Night](En-House-Good-Night-Widget.md) - before sleep: a moon that gets fuller the less is open; palette group "Widget collection · House"
 - [Light Trace](En-House-Light-Trace-Widget.md) - when light was on, a window open and the front door unlocked in the last 24 hours; palette group "Widget collection · House"
 - [Still Open](En-House-Open-Items-Widget.md) - a list of what is open or on, and since when; palette group "Widget collection · House"
+- [Garden](En-House-Garden-Widget.md) - water beds, send robot mowers off, see soil moisture and the rain barrel, with an overview of the garden adapters; palette group "Widget collection · House"
 - [Theme Studio](En-Theme-Studio.md) - Collection-wide theme editor (colors, typography, shape) for all widgets of the collection
 - [AI Assistant](En-AI-Assistant.md) - Build collection widgets with the vis-2 AI assistant or an external MCP client: naming the set, example prompts, templates, limits

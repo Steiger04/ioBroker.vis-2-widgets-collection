@@ -25,6 +25,8 @@ Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Se
 
 Ohne Schloss in der Geräteliste spricht das Widget nur von Fenstern und Licht. Es sagt dann nichts darüber, ob die Tür abgeschlossen ist.
 
+Läuft im Garten Wasser zu lange oder antwortet ein Ventil nicht, steht **Moment noch** da, mit dem Namen des Beets. Stoppen kannst du es im Widget [Garten](De-House-Garden-Widget.md) oder in [Noch offen](De-House-Open-Items-Widget.md).
+
 ## Bedienen
 
 Ein Knopf zeigt immer den nächsten Schritt:

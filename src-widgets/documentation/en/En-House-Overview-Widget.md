@@ -19,6 +19,8 @@ No substitute for smoke detectors or an alarm, see [What you need to know](En-Ho
 
 - **Head:** the name and a line with what is open. It says "Everything closed, everything off" only if every device has reported something readable. If a lamp with "Stays on" is on, it says "Everything closed, 1 light stays on".
 - **Drawing:** house, bungalow or flat, as chosen under [Set up house](En-House-Setup.md#building). A room that reports nothing readable is drawn as unknown and never as dark.
+- **Outside:** terrace, balcony and garden are only in the picture if a room of your list has this place, see [Places outside](En-House-Setup.md#places-outside). In the garden beside the house you see running water and a robot mower; its ride is only a drawing.
+- **Water:** if it runs too long or a valve does not answer, the head says so. It does not say "Everything closed, everything off" then.
 - **Counters:** windows, doors and light. A tap on a counter makes the rooms it speaks of stand out; a second tap takes it back.
 - **Smoke:** if a smoke detector reports smoke, this comes before everything else, with the room and the emergency number.
 - **Sky:** it follows the time and the location in ioBroker. Rain, snow and clouds need a data point, see [Season and weather](En-House-Setup.md#season-and-weather).
@@ -27,7 +29,7 @@ No substitute for smoke detectors or an alarm, see [What you need to know](En-Ho
 
 - **Room:** a tap switches its light, see [Operating](En-House-Setup.md#operating). If the picture is so small that the names are missing, the narrow room beside the front door takes no tap, so that none hits the lock.
 - **Front door:** a tap locks it. If it is locked and unlocking is allowed, the widget asks "Unlock the front door?".
-- **All off:** switches off the lamps one after the other and locks the door. The button then offers **Undo**; it brings back the lamps, not the door.
+- **All off:** switches off the lamps one after the other and locks the door. The button then offers **Undo**; it brings back the lamps, not the door. You operate water and robot mowers in the widget [Garden](En-House-Garden-Widget.md).
 
 ## Size stages
 
@@ -55,9 +57,11 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 - **The sky is no weather report:** without a data point for the weather it is always clear.
 - **Narrow widgets** shorten the counters to one word. With a single front door it says "locked" or "unlocked".
 - **Rooms without a place** are not in the drawing, but still count.
+- **Small pictures** show the house only, without terrace and garden.
 
 ## Related pages
 
 - [Set up house](En-House-Setup.md) — devices, rights, lock and what applies to all house widgets
 - [Room](En-House-Room-Widget.md) — a single room with temperature and switch
 - [Still open](En-House-Open-Items-Widget.md) — the same information as a list
+- [Garden](En-House-Garden-Widget.md) — beds, water, robot mowers and rain barrel
