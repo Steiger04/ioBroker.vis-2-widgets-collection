@@ -217,6 +217,23 @@ describe.each(['widget', 'dialog'] as const)('in the %s', where => {
         await settled();
         expect(toldLock()).toEqual([['demo.0.lock', 'UNLOCKED']]);
     });
+
+    it('does not unlock with a row of quick taps that goes on where the question has just opened', async () => {
+        const { next, tap, toldLock } = await show(where, { values: {} });
+        await tap(next());
+        const [, yes] = question()!.querySelectorAll('button');
+        for (let count = 0; count < 12; count++) {
+            await pass(200);
+            act(() => fingerOn(yes));
+            await settled();
+        }
+        expect(toldLock()).toEqual([]);
+
+        await pass(500);
+        act(() => fingerOn(yes));
+        await settled();
+        expect(toldLock()).toEqual([['demo.0.lock', 'UNLOCKED']]);
+    });
 });
 
 describe('the tile', () => {
