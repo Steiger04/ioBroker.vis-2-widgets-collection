@@ -2,7 +2,7 @@
  * The browser's date formatters, each made once: making one costs far more than using it, and a clock uses it every
  * second.
  *
- * @module widgets/families/datetime/shared/formatters
+ * @module widgets/families/shared/formatters
  */
 
 const formatters = new Map<string, Intl.DateTimeFormat>();

@@ -41,7 +41,7 @@ import { neutralColors } from '@/widgets/families/shared/neutralColors';
 import { tintedSurface } from '@/widgets/families/shared/tintedSurface';
 import { werttextOn } from '@/widgets/families/shared/werttext';
 import { familyAccent, familyTick } from './familyTones';
-import { NOW_MARK, skyAt } from './sky';
+import { NOW_MARK, skyAt } from '@/widgets/families/shared/sky';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

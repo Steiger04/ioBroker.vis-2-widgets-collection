@@ -1,7 +1,7 @@
 /**
  * The colours of the sky over the height of the sun.
  *
- * @module widgets/families/datetime/shared/sky.test
+ * @module widgets/families/shared/sky.test
  */
 import { describe, expect, it } from 'vitest';
 

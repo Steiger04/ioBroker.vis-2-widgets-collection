@@ -8,7 +8,7 @@
  * Pure.
  */
 import { dateOf, dayOfDate } from './calendarDay';
-import { formatterOf } from './formatters';
+import { formatterOf } from '@/widgets/families/shared/formatters';
 
 /** The formats the browser writes, by their stored names. */
 const NAMED = {

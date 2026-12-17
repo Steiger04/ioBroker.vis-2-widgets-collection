@@ -11,7 +11,7 @@
  */
 import { translate } from '@/core/util/translate';
 import { framedWeekdayName } from './framedUnits';
-import { formatterOf } from './formatters';
+import { formatterOf } from '@/widgets/families/shared/formatters';
 import { reportsNothing } from './valueForms';
 
 /** What a Wochentage state reads as: its days, or that it reports nothing. */

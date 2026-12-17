@@ -36,7 +36,7 @@ import { onBeat } from '@/widgets/families/shared/beat';
 import { calendarDayOf, dateOf, wholeDateText } from './calendarDay';
 import DayMoon, { type SheetMoon } from './DayMoon';
 import { MINUTE } from '@/widgets/families/shared/durations';
-import { formatterOf } from './formatters';
+import { formatterOf } from '@/widgets/families/shared/formatters';
 import { firstDayOf, homeMonthOf, monthModel, monthOf, weekdayOf, type Month, type SheetDay } from './monthModel';
 import { monthSheetColors, type MonthSheetColors } from './monthSheetColors';
 import { monthSheetPlan, type MonthSheetPlan } from './monthSheetPlan';

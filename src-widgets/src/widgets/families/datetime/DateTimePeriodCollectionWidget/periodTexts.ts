@@ -20,7 +20,7 @@ import { calendarDayOf, dateOf, wholeDateText } from '@/widgets/families/datetim
 import { durationText } from '@/widgets/families/datetime/shared/durationText';
 import { framedWholeDateText } from '@/widgets/families/datetime/shared/framedUnits';
 import { DAY, MINUTE } from '@/widgets/families/shared/durations';
-import { formatterOf } from '@/widgets/families/datetime/shared/formatters';
+import { formatterOf } from '@/widgets/families/shared/formatters';
 import type { Reported } from '@/widgets/families/shared/missing';
 import type { MeasuredTexts } from '@/widgets/families/datetime/shared/textWidths';
 import type { Now } from '@/widgets/families/shared/now';

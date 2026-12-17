@@ -19,7 +19,7 @@ import type { Reported } from '@/widgets/families/shared/missing';
 import { moonInk } from '@/widgets/families/datetime/shared/moon';
 import MoonPicture from '@/widgets/families/datetime/shared/MoonPicture';
 import { useNow } from '@/widgets/families/shared/now';
-import { NOW_MARK } from '@/widgets/families/datetime/shared/sky';
+import { NOW_MARK } from '@/widgets/families/shared/sky';
 import { blackOrWhite } from '@/widgets/families/shared/colorStepping';
 import { InMiniDialogContext } from '@/widgets/families/shared/MiniDialog';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
