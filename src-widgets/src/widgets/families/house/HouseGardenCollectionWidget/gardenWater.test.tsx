@@ -349,7 +349,7 @@ describe('water that runs too long', () => {
 
         await pass(MINUTE);
         expect(text()).toContain('Water running too long: Herbs · Watering: Roses');
-        expect(text()).toContain('Running too long');
+        expect(text()).toContain('Runs too long');
         // It stands in front, and says so whatever the plates speak of.
         expect(heard()[0]).toMatch(/^Herbs: .*water running since .*, too long\. Stop the water$/);
         expect(plates()).toEqual(['running too long', '42%']);
@@ -366,7 +366,7 @@ describe('water that runs too long', () => {
         const { text, tileLabel } = await show([[bed('herbs', { tooLongAfter: 60 }), { valve: true, left: 5 }]], {
             box: TILE,
         });
-        expect(text()).toContain('Running too long');
+        expect(text()).toContain('Runs too long');
         expect(tileLabel()).toContain('Water running too long: Herbs');
     });
 

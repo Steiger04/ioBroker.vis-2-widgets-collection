@@ -15,7 +15,7 @@ import {
     type HouseServer,
     type MountedHouseWidget,
 } from '@/testing/houseScene';
-import { speak } from '@/testing/hostLanguage';
+import { LANGUAGES, speak } from '@/testing/hostLanguage';
 import type { DeviceList } from '@/widgets/families/house/shared/deviceList';
 import type { BarrelDevice, BedDevice, MowerDevice } from '@/widgets/families/house/shared/gardenDevices';
 import { textEms } from '@/widgets/families/house/shared/textLines';
@@ -157,10 +157,10 @@ const ORDER: readonly [what: string, scene: Scene, chip: string, value: string, 
     [
         'water that runs too long',
         { values: STUCK, list: LATE },
-        'Running too long',
+        'Runs too long',
         'Running',
         'Water running too long: Herbs',
-        'Running too long',
+        'Runs too long',
     ],
     ['a mower that is stuck', { values: STUCK }, 'Mower stuck', 'Help', 'Stuck, needs help: Dolly', 'Mower stuck'],
     ['water that runs', { values: RUNNING }, 'Running since', 'Running', 'Watering: Herbs', 'Watering: Herbs'],
@@ -229,6 +229,20 @@ describe('the line of a square tile', () => {
         expect(tileOf(container)).toEqual(['Check', 'Valve ?']);
         expect(container.querySelector('[data-heating-hint]')!.getAttribute('data-tone')).toBe('störung');
         expect(opener(container).getAttribute('aria-label')).toContain('Valve unclear: Roses');
+    });
+
+    it.each(LANGUAGES)('is whole in %s, whatever it has to say', async lang => {
+        speak(lang);
+        for (const [, { values, before, list }] of ORDER.slice(1)) {
+            const { container } = await mount({ values, before, list }, SQUARE_TILE);
+            expectWhole(container);
+        }
+        const { container, server } = await mount({}, SQUARE_TILE);
+        await server.disconnect();
+        await settled();
+        expectWhole(container);
+        const without = await mount({ list: { rooms: [], devices: [] } }, SQUARE_TILE);
+        expectWhole(without.container);
     });
 
     it('says in one word that there is no connection', async () => {

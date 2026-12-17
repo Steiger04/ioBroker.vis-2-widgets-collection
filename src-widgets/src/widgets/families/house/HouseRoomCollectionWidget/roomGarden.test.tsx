@@ -114,7 +114,7 @@ describe('a room at the place of the garden', () => {
                 server.holdObject('demo.0.herbs', { type: 'boolean', write: false });
             },
         });
-        expect([late.line, late.chip]).toEqual(['Water running too long: Herbs · Light on', 'Running too long']);
+        expect([late.line, late.chip]).toEqual(['Water running too long: Herbs · Light on', 'Runs too long']);
 
         const broken = await show([LAMP, HERBS], { values: { 'demo.0.lantern-o': false, 'demo.0.herbs': 'odd' } });
         expect([broken.line, broken.chip]).toEqual(['Valve not readable: Herbs · Light off', '1 not readable']);
