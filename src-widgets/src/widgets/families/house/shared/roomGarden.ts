@@ -39,6 +39,9 @@ export interface RoomGarden {
 /** The water that is to be seen, the one that counts most first. */
 const SEEN = ['running', 'unclear', 'closing', 'opening'] as const;
 
+/** A mower of which nothing is known. */
+const UNKNOWN_MOWER: Pick<MowerSituation, 'activity'> = { activity: { kind: 'pending' } };
+
 /** What there is to say of some water. */
 function waterOfRoom(beds: readonly WateredBed[], incomplete: boolean): readonly RoomWater[] {
     const has = (kind: WaterStatus['kind']): boolean => beds.some(({ status }) => status.kind === kind);
@@ -94,6 +97,3 @@ export function roomGarden(
             known.some(({ activity }) => activity.kind === 'unreadable'),
     };
 }
-
-/** A mower of which nothing is known. */
-const UNKNOWN_MOWER: Pick<MowerSituation, 'activity'> = { activity: { kind: 'pending' } };
