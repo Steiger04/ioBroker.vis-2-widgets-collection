@@ -12,16 +12,18 @@
  * not read aloud; each lane is said in words instead ({@link laneText}).
  */
 import { Box, Slider } from '@mui/material';
-import { memo, useMemo, type CSSProperties, type ReactElement } from 'react';
+import { memo, useMemo, useState, type CSSProperties, type ReactElement } from 'react';
 
+import { ONE_LINE } from '@/widgets/families/house/shared/textLines';
 import { HOUR, MINUTE } from '@/widgets/families/shared/durations';
 import { UNSEEN } from '@/widgets/families/shared/LiveRegion';
 import { useNeutralColors } from '@/widgets/families/shared/neutralSurface';
 import type { GeoPoint } from '@/widgets/families/shared/sun';
 import { translate } from '@/core/util/translate';
+import useElementDimensions from '@/core/util/useElementDimensions';
 import { momentOf, type Lane, type Silence, type Span } from './lightTrace';
 import { hourMarks, skyStops } from './lightTraceDay';
-import { LEAST_LANE, type LightTracePartSizes } from './lightTracePlan';
+import { LEAST_LANE, wholeLanes, type LightTracePartSizes } from './lightTracePlan';
 import {
     drawnStretches,
     laneName,
@@ -86,6 +88,9 @@ export function laneSilence(lane: Lane, span: Span): LaneSilence | undefined {
     return share >= ROOM_FOR_TEXT ? { why: lane.silent, share } : undefined;
 }
 
+/** The least height of a lane without its name beside it: one that speaks needs a line for it. */
+const leastOf = (lane: Lane, span: Span): number => (laneSilence(lane, span) ? LEAST_LANE.text : LEAST_LANE.plain);
+
 /** A lane. */
 function LaneRow({
     lane,
@@ -112,7 +117,7 @@ function LaneRow({
             style={{
                 position: 'relative',
                 flex: 1,
-                minHeight: silence ? LEAST_LANE.text : LEAST_LANE.plain,
+                minHeight: leastOf(lane, trace.span),
                 borderTop: `1px solid ${first ? 'transparent' : 'rgba(255, 255, 255, .1)'}`,
                 boxSizing: 'border-box',
             }}
@@ -169,16 +174,18 @@ function LaneRow({
 /** All lanes: drawn again only when the day or what is known of it changes, not while the moment moves over them. */
 const Lanes = memo(function Lanes({
     trace,
+    lanes,
     prefix,
     font,
 }: {
     trace: LightTrace;
+    lanes: readonly Lane[];
     prefix: boolean;
     font: number;
 }): ReactElement {
     return (
         <>
-            {trace.lanes.map((lane, index) => (
+            {lanes.map((lane, index) => (
                 <LaneRow
                     key={`${lane.kind}${lane.id}`}
                     lane={lane}
@@ -270,7 +277,12 @@ export interface LightTraceLanesProps {
     readonly names: number | undefined;
     /** The gap between the names and the lanes, in px. */
     readonly gap: number;
+    /** Whether lanes there is no room for are left out and named below; else they scroll. */
+    readonly wholeOnly: boolean;
 }
+
+/** The height of a line below the hours, in its font size. */
+const NOTE_LINE = 1.3;
 
 /**
  * The lanes with their names, the hours and the moment.
@@ -284,6 +296,7 @@ export interface LightTraceLanesProps {
  * @param props.parts - The sizes.
  * @param props.names - The width of the names.
  * @param props.gap - The gap beside them.
+ * @param props.wholeOnly - Whether lanes there is no room for are left out.
  * @returns The lanes.
  */
 export default function LightTraceLanes({
@@ -295,26 +308,42 @@ export default function LightTraceLanes({
     parts,
     names,
     gap,
+    wholeOnly,
 }: LightTraceLanesProps): ReactElement {
     const { label } = useNeutralColors();
-    const { span, lanes } = trace;
+    const { span } = trace;
     const { start, end } = span;
+    const [roomBox, setRoomBox] = useState<HTMLElement | null>(null);
+    const room = useElementDimensions(wholeOnly ? roomBox : null).height;
+    const note = Math.ceil(parts.note * NOTE_LINE);
+    const { drawn: lanes, left } = useMemo(
+        () =>
+            wholeOnly && room !== undefined
+                ? wholeLanes(trace.lanes, lane => leastOf(lane, trace.span), room - parts.hours, note)
+                : { drawn: trace.lanes, left: [] },
+        [wholeOnly, room, trace, parts.hours, note],
+    );
     const sky = useMemo(
         () => `linear-gradient(90deg, ${skyStops({ start, end }, place).join(', ')})`,
         [start, end, place],
     );
-    const { light, door } = momentOf(lanes, at);
+    const { light, door } = momentOf(trace.lanes, at);
     const isOpen = (lane: Lane): boolean => (lane.kind === 'door' ? door === 'unlocked' : light.open.includes(lane));
     const share = (at - start) / (end - start);
+    const leftOut = translate('house_spur_nicht_gezeigt', left.map(laneName).join(', '));
     const beside = names === undefined ? 0 : names + gap;
     return (
-        <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <Box
+            ref={setRoomBox}
+            className="house-trace-room"
+            sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}
+        >
             <ReadLanes
                 trace={trace}
                 lang={lang}
             />
             <Box
-                // More lanes than there is room for scroll, with their names.
+                // More lanes than there is room for scroll, with their names, where none is left out.
                 sx={{ flex: 1, minHeight: 0, overflowX: 'hidden', overflowY: 'auto', display: 'flex', gap: `${gap}px` }}
             >
                 {names === undefined ? null : (
@@ -384,6 +413,7 @@ export default function LightTraceLanes({
                     >
                         <Lanes
                             trace={trace}
+                            lanes={lanes}
                             prefix={names === undefined}
                             font={parts.laneText}
                         />
@@ -432,6 +462,24 @@ export default function LightTraceLanes({
                     parts={parts}
                 />
             </div>
+            {left.length ? (
+                <Box
+                    // Read aloud they are with the lanes.
+                    aria-hidden
+                    data-house-left-out=""
+                    title={leftOut}
+                    sx={{
+                        ...ONE_LINE,
+                        flex: 'none',
+                        height: note,
+                        fontSize: parts.note,
+                        lineHeight: NOTE_LINE,
+                        color: label,
+                    }}
+                >
+                    {leftOut}
+                </Box>
+            ) : null}
         </Box>
     );
 }

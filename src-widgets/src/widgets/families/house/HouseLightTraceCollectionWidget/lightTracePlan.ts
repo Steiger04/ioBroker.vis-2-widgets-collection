@@ -7,7 +7,8 @@
  * @remarks
  * Voll gives up the names beside the lanes first, then the symbol of the Kartenkopf. Einfach is the name with the time
  * over the lanes. The lanes take the height the others leave; the plan counts {@link COUNTED_LANES} of them, more get
- * narrower, and once each has its least height they scroll. Measures named `…Units` are in the theme's spacing units,
+ * narrower, and once each has its least height they scroll in Voll; Einfach shows whole ones only and names the others
+ * ({@link wholeLanes}). Measures named `…Units` are in the theme's spacing units,
  * the others in px. Pure; no component.
  */
 import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
@@ -243,6 +244,33 @@ export function lightTracePlan(stage: DrawnStage, box: MeasuredBox, input: Light
  */
 export const namesWidth = (names: readonly string[], font: number, width: number): number =>
     Math.round(Math.min(NAMES_SHARE * width, textWidth(Math.max(0, ...names.map(({ length }) => length)), font)));
+
+/**
+ * The lanes a box without scrolling holds whole: the front door always, then the rooms in their order.
+ *
+ * @param lanes - The lanes, the front door last.
+ * @param leastOf - The least height of a lane in px.
+ * @param room - The height for them in px.
+ * @param line - What the line with the names of the others takes of it, in px.
+ * @returns The lanes that are drawn and those that are left out.
+ */
+export function wholeLanes<Lane extends { readonly kind: string }>(
+    lanes: readonly Lane[],
+    leastOf: (lane: Lane) => number,
+    room: number,
+    line: number,
+): { readonly drawn: readonly Lane[]; readonly left: readonly Lane[] } {
+    const heightOf = (some: readonly Lane[]): number => some.reduce((sum, lane) => sum + leastOf(lane), 0);
+    if (heightOf(lanes) <= room) {
+        return { drawn: lanes, left: [] };
+    }
+    const door = lanes.filter(({ kind }) => kind === 'door');
+    const rooms = lanes.filter(({ kind }) => kind !== 'door');
+    const free = room - line - heightOf(door);
+    const fit = rooms.filter((_lane, index) => heightOf(rooms.slice(0, index + 1)) <= free).length;
+    const count = Math.max(fit, door.length ? 0 : 1);
+    return { drawn: [...rooms.slice(0, count), ...door], left: rooms.slice(count) };
+}
 
 /**
  * The height Voll needs in the Mini-Dialog: that of the lowest layout its width holds.

@@ -294,6 +294,7 @@ export default function HouseLightTraceContent(): ReactElement {
                                             : undefined
                                     }
                                     gap={gap}
+                                    wholeOnly={!layout}
                                 />
                             ) : message ? null : (
                                 <Box sx={{ flex: 1 }} />

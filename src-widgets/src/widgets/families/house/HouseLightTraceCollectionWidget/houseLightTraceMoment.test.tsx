@@ -5,6 +5,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { measureElements } from '@/testing/collectionScene';
 import { setDeviceClock } from '@/testing/deviceClock';
 import { installDialogBoxObserver } from '@/testing/dialogBoxObserver';
 import {
@@ -252,6 +253,62 @@ describe('its size stages', () => {
         expect(container.querySelectorAll('[data-house-lane]')).toHaveLength(3);
         press(slider(container), 'Home');
         expect(said(container)).toContain('yesterday');
+    });
+
+    describe('with more lanes than a small box holds', () => {
+        afterEach(() => void vi.unstubAllGlobals());
+
+        /** Eight rooms with a window nothing is recorded of, which each lane says in words, and the front door. */
+        const ROOMS = ['Attic', 'Bath', 'Cabin', 'Den', 'Entry', 'Foyer', 'Gallery', 'Hall'];
+        const MANY = {
+            ...DEMO_HOUSE,
+            rooms: ROOMS.map(name => ({ id: name, name, places: {} })),
+            devices: [
+                ...ROOMS.map(room => ({
+                    id: `window-${room}`,
+                    room,
+                    name: 'Window',
+                    kind: 'window' as const,
+                    oid: `demo.0.${room}`,
+                    mapping: { closed: [false], open: [true] },
+                })),
+                ...DEMO_HOUSE.devices.filter(({ kind }) => kind === 'lock'),
+            ],
+        };
+        const shownIn = async (height: number, box = EINFACH): Promise<[unknown[], string | undefined]> => {
+            measureElements({ 'house-trace-room': { width: 268, height } });
+            const { container } = await mount({
+                box,
+                list: MANY,
+                before: server => {
+                    record(server, NOW, 'demo.0.lock', [100, 'LOCKED'], [1, 'UNLOCKED']);
+                    ROOMS.forEach(room => server.hold(`demo.0.${room}`, false, { lc: NOW - HOUR }));
+                },
+            });
+            return [
+                [...container.querySelectorAll<HTMLElement>('[data-house-lane]')].map(
+                    ({ dataset }) => dataset.houseLane,
+                ),
+                container.querySelector('[data-house-left-out]')?.textContent ?? undefined,
+            ];
+        };
+
+        it('draws whole ones only, the front door among them, and names the others', async () => {
+            // The hours take 20 px of it, the line with the others 17, a lane that speaks 15 and the door 10.
+            expect(await shownIn(124)).toEqual([
+                ['Attic', 'Bath', 'Cabin', 'Den', 'Entry', 'door'],
+                'Not shown: Foyer, Gallery, Hall',
+            ]);
+        });
+
+        it('keeps the front door where there is room for one', async () => {
+            expect(await shownIn(50)).toEqual([['door'], `Not shown: ${ROOMS.join(', ')}`]);
+        });
+
+        it('draws them all where they fit, and where they scroll', async () => {
+            expect(await shownIn(150)).toEqual([[...ROOMS, 'door'], undefined]);
+            expect(await shownIn(120, { width: 660, height: 360 })).toEqual([[...ROOMS, 'door'], undefined]);
+        });
     });
 
     it.each<[string, HouseScene, (string | undefined)[]]>([
