@@ -59,6 +59,15 @@ const HouseContext = createContext<House>({ kind: 'loading' });
  */
 export const useHouse = (): House => useContext(HouseContext);
 
+/**
+ * Whether there is a house to draw: not while nobody knows its Bauform.
+ *
+ * @param house - The house.
+ * @param house.kind - What is known of it.
+ * @returns Whether there is.
+ */
+export const isDrawn = ({ kind }: House): boolean => kind === 'list' || kind === 'missing';
+
 const NO_BEDS: readonly BedSituation[] = [];
 
 /**

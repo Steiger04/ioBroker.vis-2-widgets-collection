@@ -16,22 +16,21 @@
  */
 import MeetingRoomOutlined from '@mui/icons-material/MeetingRoomOutlined';
 import { Box, useTheme } from '@mui/material';
-import { useContext, type ReactElement, type ReactNode } from 'react';
+import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
 import { useHouse, type House } from '@/widgets/families/house/shared/House';
-import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
 import { useHouseOperation, type HouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import HouseSizeStages from '@/widgets/families/house/shared/HouseSizeStages';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
+import PicturePlace from '@/widgets/families/house/shared/PicturePlace';
 import { UNKNOWN } from '@/widgets/families/house/shared/stateLabels';
 import { ONE_LINE } from '@/widgets/families/house/shared/textLines';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
-import { OnRaisedSurface, useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
+import { useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
 import { themeMeasures } from '@/widgets/families/shared/SizeStages';
 import ToggleSwitch from '@/widgets/families/shared/ToggleSwitch';
-import { useToneColors } from '@/widgets/families/shared/toneSurface';
 import type { HouseRoomCollectionContextProps } from '@/types';
 
 import { HOUSE_ROOM_TYPE_NAME } from './houseRoomFields';
@@ -107,102 +106,20 @@ const LargeTemperature = ({
     </Box>
 );
 
-/** Props of {@link PicturePlace}. */
-interface PicturePlaceProps {
-    readonly house: House;
-    readonly view: RoomView;
-    /** Who did not react, and what is to know of the device list. */
-    readonly notes: readonly string[];
-    readonly parts: RoomPartSizes;
-    readonly radius: number;
-    /** Where it stands beside the other parts. */
-    readonly sx?: object;
-    /** Whether a message leaves room for the window. */
-    readonly withWindow: boolean;
-}
-
-/** The raised place of the window: a message, the window and the notes. */
-function PicturePlace({ house, view, notes, parts, radius, sx, withWindow }: PicturePlaceProps): ReactElement {
-    const { raised, hairline, label, line } = useNeutralColors();
-    const alarm = useToneColors('störung');
-    const { room, state, garden, message } = view;
-    const content: ReactNode =
-        room && house.kind === 'list' ? (
-            !message || withWindow ? (
-                <Box sx={{ position: 'relative', flex: 1, alignSelf: 'stretch', minHeight: 0 }}>
-                    <RoomPicture
-                        room={room}
-                        building={house.list.building}
-                        state={state}
-                        garden={garden}
-                        hasLamp={house.situation.devices.some(
-                            ({ device, room: its }) => device.kind === 'light' && its?.id === room.id,
-                        )}
-                        current={house.situation.current}
-                    />
-                </Box>
-            ) : null
-        ) : message ? null : (
-            <MeetingRoomOutlined
-                aria-hidden
-                sx={{ fontSize: parts.pictureSymbol, color: line }}
-            />
-        );
-    return (
-        <Box
-            data-house-picture=""
-            sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                minWidth: 0,
-                minHeight: 0,
-                boxSizing: 'border-box',
-                border: 1,
-                // The translucent Haarlinie lies over the card beneath, not over the part's own surface.
-                backgroundClip: 'padding-box',
-                borderColor: message?.alarm ? 'transparent' : hairline,
-                bgcolor: message?.alarm ? alarm.surface : raised.first.surface,
-                color: message?.alarm ? alarm.text : undefined,
-                borderRadius: `${radius}px`,
-                textAlign: 'center',
-                // A message of many rooms can be read to its end.
-                overflow: message && !withWindow ? 'auto' : 'hidden',
-                ...sx,
-            }}
-        >
-            <OnRaisedSurface level="first">
-                {message ? (
-                    <HouseMessageText
-                        message={message}
-                        oneLine={!withWindow}
-                        sizes={parts}
-                        padding={parts.gapUnits}
-                    />
-                ) : null}
-                {content}
-                {notes.map(note => (
-                    <Box
-                        key={note}
-                        data-house-note=""
-                        sx={{
-                            flex: 'none',
-                            maxWidth: '100%',
-                            boxSizing: 'border-box',
-                            px: parts.gapUnits,
-                            py: 0.75,
-                            fontSize: parts.note,
-                            color: message?.alarm ? 'inherit' : label,
-                        }}
-                    >
-                        {note}
-                    </Box>
-                ))}
-            </OnRaisedSurface>
-        </Box>
-    );
-}
+/** The window of the room, or what is outside; nothing without a room. */
+const windowOf = (house: House, { room, state, garden }: RoomView): ReactElement | undefined =>
+    room && house.kind === 'list' ? (
+        <RoomPicture
+            room={room}
+            building={house.list.building}
+            state={state}
+            garden={garden}
+            hasLamp={house.situation.devices.some(
+                ({ device, room: its }) => device.kind === 'light' && its?.id === room.id,
+            )}
+            current={house.situation.current}
+        />
+    ) : undefined;
 
 /** Props of {@link Simple}. */
 interface SimpleProps extends Omit<LightSwitchProps, 'light'> {
@@ -219,7 +136,7 @@ function Simple({ house, view, name, action, silent, parts, spacing }: SimplePro
     const werttext = useWerttext();
     const { room, message, light, temperature, short } = view;
     const toggle = room && light ? <LightSwitch {...{ name, light, action }} /> : null;
-    const place = { house, view, notes: [], parts, radius: parts.simpleRadius, withWindow: false };
+    const place = { Symbol: MeetingRoomOutlined, sizes: parts, radius: parts.simpleRadius };
     const title = (
         <Box
             data-heating-head-name=""
@@ -236,7 +153,8 @@ function Simple({ house, view, name, action, silent, parts, spacing }: SimplePro
             >
                 <PicturePlace
                     {...place}
-                    sx={{ flex: 1, justifyContent: 'safe center' }}
+                    message={message}
+                    oneLine
                 />
                 {toggle ? (
                     <Box sx={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -252,7 +170,8 @@ function Simple({ house, view, name, action, silent, parts, spacing }: SimplePro
         <Box sx={{ display: 'flex', gap: parts.simpleGapUnits, width: '100%', height: '100%', minHeight: 0 }}>
             <PicturePlace
                 {...place}
-                sx={{ flex: '1.15 1 0' }}
+                picture={windowOf(house, view)}
+                flex="1.15 1 0"
             />
             <Box
                 sx={{
@@ -354,13 +273,12 @@ export default function HouseRoomContent(): ReactElement {
                             sizes={head}
                         />
                         <PicturePlace
-                            house={house}
-                            view={view}
+                            picture={windowOf(house, view)}
+                            Symbol={MeetingRoomOutlined}
+                            message={view.message}
                             notes={[...(silent ? [silent] : []), ...notes]}
-                            parts={parts}
+                            sizes={parts}
                             radius={parts.pictureRadius}
-                            withWindow
-                            sx={{ flex: 1 }}
                         />
                         {room && (temperature || light) ? (
                             <Box

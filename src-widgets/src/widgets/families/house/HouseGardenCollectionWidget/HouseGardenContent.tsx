@@ -22,16 +22,15 @@ import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
 import Counter from '@/widgets/families/house/shared/Counter';
 import { useHouse, type House } from '@/widgets/families/house/shared/House';
-import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import HouseSizeStages from '@/widgets/families/house/shared/HouseSizeStages';
 import MainActionButton from '@/widgets/families/house/shared/MainActionButton';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
+import PicturePlace from '@/widgets/families/house/shared/PicturePlace';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
-import { OnRaisedSurface, useNeutralColors } from '@/widgets/families/shared/neutralSurface';
+import { OnRaisedSurface } from '@/widgets/families/shared/neutralSurface';
 import { useNow } from '@/widgets/families/shared/now';
 import { themeMeasures, type TileGround } from '@/widgets/families/shared/SizeStages';
-import { useToneColors } from '@/widgets/families/shared/toneSurface';
 import type { HouseGardenCollectionContextProps } from '@/types';
 
 import { gardenMainAction } from './gardenMainAction';
@@ -44,7 +43,6 @@ import {
     houseGardenPlan,
     houseGardenStage,
     holdsLine,
-    type HouseGardenPartSizes,
 } from './houseGardenPlan';
 
 /** The symbol of each counter. */
@@ -57,13 +55,8 @@ const COUNTER_ICONS: Readonly<Record<PlateTopic, ComponentType<SvgIconProps>>> =
 /** The night sky behind the tile, whatever the hour, and the colour of the text on it. */
 const TILE_SURFACE: TileGround['surface'] = { paint: 'rgb(10, 18, 40)', text: '#ffffff' };
 
-/** A note takes no more of the picture: what is most urgent stands first. */
-const TWO_LINES = {
-    display: '-webkit-box',
-    WebkitBoxOrient: 'vertical',
-    WebkitLineClamp: '2',
-    overflow: 'hidden',
-} as const;
+/** A note takes no more lines of the picture: what is most urgent stands first. */
+const NOTE_LINES = 2;
 
 /** The garden of a house; nothing without one. */
 const Picture = ({
@@ -112,71 +105,6 @@ const tileGroundOf = (house: House, view: GardenView): TileGround => ({
     ) : undefined,
 });
 
-/** The place of the picture: a message, the garden and the notes. */
-function PicturePlace({
-    house,
-    view,
-    topic,
-    notes,
-    parts,
-}: {
-    house: House;
-    view: GardenView;
-    topic: PlateTopic | undefined;
-    notes: readonly string[];
-    parts: HouseGardenPartSizes;
-}): ReactElement {
-    const { label, line } = useNeutralColors();
-    const { message, drawn } = view;
-    return (
-        <>
-            {message ? (
-                <HouseMessageText
-                    message={message}
-                    sizes={parts}
-                    padding={parts.gapUnits}
-                />
-            ) : null}
-            {drawn ? (
-                <Box sx={{ position: 'relative', flex: 1, alignSelf: 'stretch', minHeight: 0 }}>
-                    <Picture
-                        house={house}
-                        view={view}
-                        topic={topic}
-                    />
-                </Box>
-            ) : message ? null : (
-                <LocalFloristOutlined
-                    aria-hidden
-                    sx={{ fontSize: parts.pictureSymbol, color: line }}
-                />
-            )}
-            {notes.map(note => (
-                <Box
-                    key={note}
-                    data-house-note=""
-                    sx={{
-                        flex: 'none',
-                        px: parts.gapUnits,
-                        py: 0.75,
-                        maxWidth: '100%',
-                        boxSizing: 'border-box',
-                        fontSize: parts.note,
-                        color: message?.alarm ? 'inherit' : label,
-                    }}
-                >
-                    <Box
-                        title={note}
-                        sx={TWO_LINES}
-                    >
-                        {note}
-                    </Box>
-                </Box>
-            ))}
-        </>
-    );
-}
-
 /**
  * The content of the widget „Garten“.
  *
@@ -188,8 +116,6 @@ export default function HouseGardenContent(): ReactElement {
         lang,
     } = useContext(CollectionContext) as HouseGardenCollectionContextProps;
     const theme = useTheme();
-    const { raised, hairline } = useNeutralColors();
-    const alarm = useToneColors('störung');
     const house = useHouse();
     const { silent, garden } = useHouseOperation();
     const now = useNow('minute');
@@ -250,37 +176,23 @@ export default function HouseGardenContent(): ReactElement {
                             symbol={layout?.symbol ? <LocalFloristOutlined sx={{ fontSize: head.icon }} /> : undefined}
                             sizes={head}
                         />
-                        <Box
-                            data-garden-picture=""
-                            sx={{
-                                // The translucent Haarlinie lies over the card beneath, not over the part's own surface.
-                                backgroundClip: 'padding-box',
-                                border: 1,
-                                boxSizing: 'border-box',
-                                ...(message?.alarm
-                                    ? { bgcolor: alarm.surface, color: alarm.text, borderColor: 'transparent' }
-                                    : { bgcolor: raised.first.surface, borderColor: hairline }),
-                                flex: 1,
-                                minHeight: 0,
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                borderRadius: `${parts.pictureRadius}px`,
-                                textAlign: 'center',
-                                overflow: 'hidden',
-                            }}
-                        >
-                            <OnRaisedSurface level="first">
-                                <PicturePlace
-                                    house={house}
-                                    view={view}
-                                    topic={topic}
-                                    notes={below}
-                                    parts={parts}
-                                />
-                            </OnRaisedSurface>
-                        </Box>
+                        <PicturePlace
+                            picture={
+                                view.drawn ? (
+                                    <Picture
+                                        house={house}
+                                        view={view}
+                                        topic={topic}
+                                    />
+                                ) : undefined
+                            }
+                            Symbol={LocalFloristOutlined}
+                            message={message}
+                            notes={below}
+                            noteLines={NOTE_LINES}
+                            sizes={parts}
+                            radius={parts.pictureRadius}
+                        />
                         {layout && counters.length ? (
                             <Box
                                 component="ul"
