@@ -9,9 +9,12 @@
  *
  * What the picture depends on can be asked for in the address of the page, to see the same house in every light:
  * `building=house|bungalow|flat`, `time=day|evening|night`, `state=open|calm|smoke|offline|empty`, `location=none`,
- * `season=spring|summer|autumn|winter`, `weather=clear|clouds|rain|snow|hail`, `snow=<centimetres>`, `names=long`, `lamps=<number>` more lamps in the hall, `unlock=yes` the front door may be unlocked, `mute=<room>` a
- * lamp that does not react, `unrecorded=<rooms>` and `refused=<rooms>` rooms whose devices are not recorded or whose
- * recording cannot be read, `answer=<ms>` the time a recording takes. The devices do what they are told.
+ * `season=spring|summer|autumn|winter`, `weather=clear|clouds|rain|snow|hail`, `snow=<centimetres>`, `names=long`,
+ * `lamps=<number>` more lamps in the hall, `unlock=yes` the front door may be unlocked, `outdoors=yes` a terrace beside
+ * the house or a balcony at the flat, `outdoors=bare` one without a device, `leaf=1|2` its door tilted or open,
+ * `fire=<room>` where the smoke is, `mute=<room>` a lamp that does not react, `unrecorded=<rooms>` and
+ * `refused=<rooms>` rooms whose devices are not recorded or whose recording cannot be read, `answer=<ms>` the time a
+ * recording takes. The devices do what they are told.
  */
 import {
     HOUSE_STATE_ID,
@@ -80,6 +83,9 @@ const ROOMS: readonly HouseRoom[] = [
     room('living', 'Living room', 'lowerRight', 'right', 'farRight'),
     room('laundry', 'Laundry', 'cellar'),
     room('garage', 'Garage', 'garage', 'garage'),
+    ...(asked.has('outdoors')
+        ? [room('terrace', building === 'flat' ? 'Balcony' : 'Terrace', 'terrace', 'terrace', 'balcony')]
+        : []),
 ];
 
 /** The temperature of each room that has a sensor, in °C. */
@@ -93,61 +99,63 @@ const TEMPERATURES: Readonly<Record<string, number>> = {
     laundry: 15.2,
 };
 
-const DEVICES: readonly HouseDevice[] = ROOMS.flatMap(({ id }): HouseDevice[] => [
-    {
-        id: `${id}-light`,
-        room: id,
-        name: 'Lamp',
-        kind: 'light',
-        oid: `demo.0.${id}.light`,
-        mapping: { on: [true], off: [false] },
-    },
-    {
-        id: `${id}-window`,
-        room: id,
-        name: 'Window',
-        kind: 'window',
-        oid: `demo.0.${id}.window`,
-        mapping: { closed: [0], tilted: [1], open: [2] },
-    },
-    {
-        id: `${id}-smoke`,
-        room: id,
-        name: 'Smoke detector',
-        kind: 'smoke',
-        oid: `demo.0.${id}.smoke`,
-        mapping: { clear: [false], smoke: [true] },
-    },
-    ...(id in TEMPERATURES
-        ? [
-              {
-                  id: `${id}-temperature`,
-                  room: id,
-                  name: 'Sensor',
-                  kind: 'temperature',
-                  oid: `demo.0.${id}.temperature`,
-              } as const,
-          ]
-        : []),
-]).concat(
-    Array.from({ length: Number(asked.get('lamps')) || 0 }, (_, index) => ({
-        id: `lamp-${index}`,
-        room: 'hall',
-        name: `Lamp ${index + 1}`,
-        kind: 'light',
-        oid: `demo.0.lamp-${index}`,
-        mapping: { on: [true], off: [false] },
-    })),
-    {
-        id: 'door',
-        room: 'hall',
-        name: 'Front door',
-        kind: 'lock',
-        oid: 'demo.0.door',
-        mapping: { locked: [true], unlocked: [false] },
-        checked: true,
-    },
-);
+const DEVICES: readonly HouseDevice[] = ROOMS.filter(({ id }) => id !== 'terrace' || asked.get('outdoors') !== 'bare')
+    .flatMap(({ id }): HouseDevice[] => [
+        {
+            id: `${id}-light`,
+            room: id,
+            name: 'Lamp',
+            kind: 'light',
+            oid: `demo.0.${id}.light`,
+            mapping: { on: [true], off: [false] },
+        },
+        {
+            id: `${id}-window`,
+            room: id,
+            name: 'Window',
+            kind: 'window',
+            oid: `demo.0.${id}.window`,
+            mapping: { closed: [0], tilted: [1], open: [2] },
+        },
+        {
+            id: `${id}-smoke`,
+            room: id,
+            name: 'Smoke detector',
+            kind: 'smoke',
+            oid: `demo.0.${id}.smoke`,
+            mapping: { clear: [false], smoke: [true] },
+        },
+        ...(id in TEMPERATURES
+            ? [
+                  {
+                      id: `${id}-temperature`,
+                      room: id,
+                      name: 'Sensor',
+                      kind: 'temperature',
+                      oid: `demo.0.${id}.temperature`,
+                  } as const,
+              ]
+            : []),
+    ])
+    .concat(
+        Array.from({ length: Number(asked.get('lamps')) || 0 }, (_, index) => ({
+            id: `lamp-${index}`,
+            room: 'hall',
+            name: `Lamp ${index + 1}`,
+            kind: 'light',
+            oid: `demo.0.lamp-${index}`,
+            mapping: { on: [true], off: [false] },
+        })),
+        {
+            id: 'door',
+            room: 'hall',
+            name: 'Front door',
+            kind: 'lock',
+            oid: 'demo.0.door',
+            mapping: { locked: [true], unlocked: [false] },
+            checked: true,
+        },
+    );
 
 const LIST: DeviceList = {
     version: 1,
@@ -173,11 +181,13 @@ const OPEN: Readonly<Record<string, ioBroker.StateValue>> = {
     'demo.0.laundry.light': true,
     'demo.0.bedroom.window': 2,
     'demo.0.bath.window': 1,
+    'demo.0.terrace.light': true,
+    'demo.0.terrace.window': Number(asked.get('leaf')) || 0,
     'demo.0.door': false,
 };
 const SMOKE: Readonly<Record<string, ioBroker.StateValue>> = {
     ...Object.fromEntries(ROOMS.map(({ id }) => [`demo.0.${id}.light`, true])),
-    'demo.0.kitchen.smoke': true,
+    [`demo.0.${asked.get('fire') ?? 'kitchen'}.smoke`]: true,
     'demo.0.bedroom.window': 2,
     'demo.0.door': false,
 };
