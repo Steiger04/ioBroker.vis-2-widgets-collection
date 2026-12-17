@@ -254,19 +254,36 @@ const isOpen = ({ device, state }: DeviceSituation): boolean =>
     state !== CLOSED[device.kind as OpenKind] &&
     !(device.kind === 'light' && device.staysOn);
 
+/** A device list that could be read. */
+type ListReading = Extract<DeviceListReading, { kind: 'list' }>;
+
+/** The Lage worked out last for some answers, with the list and the moment it is of. */
+const workedOut = new WeakMap<
+    DeviceReports,
+    { readonly reading: ListReading; readonly current: boolean; readonly situation: HouseSituation }
+>();
+
 /**
- * Works out the Lage des Hauses.
+ * Works out the Lage des Hauses; for the same list and the same answers once, whoever asks: who shows the house and who
+ * operates it hear the same.
  *
  * @param reading - The device list as it was read.
  * @param reports - What its data points have answered so far.
  * @param current - Whether the answers are of now: the connection stands and all were read since.
  * @returns The Lage.
  */
-export function houseSituation(
-    reading: Extract<DeviceListReading, { kind: 'list' }>,
-    reports: DeviceReports,
-    current: boolean,
-): HouseSituation {
+export function houseSituation(reading: ListReading, reports: DeviceReports, current: boolean): HouseSituation {
+    const known = workedOut.get(reports);
+    if (known?.reading === reading && known.current === current) {
+        return known.situation;
+    }
+    const situation = workOut(reading, reports, current);
+    workedOut.set(reports, { reading, current, situation });
+    return situation;
+}
+
+/** The Lage of a list with what its data points have answered. */
+function workOut(reading: ListReading, reports: DeviceReports, current: boolean): HouseSituation {
     const { list, newer, dropped } = reading;
     const rooms = new Map(list.rooms.map(room => [room.id, room]));
     const devices = list.devices.map(device => situationOfDevice(device, rooms.get(device.room), reports));

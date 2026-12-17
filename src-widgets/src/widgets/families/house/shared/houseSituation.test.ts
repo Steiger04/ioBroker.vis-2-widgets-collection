@@ -292,3 +292,12 @@ describe('a command nobody has carried out yet', () => {
         expect(stateOf(own, ordered(false, true)).state).toBe('off');
     });
 });
+
+it('is worked out once for the same list and the same answers', () => {
+    const reading = { kind: 'list', list: houseOf(ALL), newer: false, dropped: 0 } as const;
+    const reports = { ...QUIET };
+
+    expect(houseSituation(reading, reports, true)).toBe(houseSituation(reading, reports, true));
+    expect(houseSituation(reading, reports, false).current).toBe(false);
+    expect(houseSituation(reading, { ...QUIET }, true)).not.toBe(houseSituation(reading, reports, true));
+});

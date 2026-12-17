@@ -2,11 +2,14 @@
  * Following the data points of the house from a component.
  *
  * @module widgets/families/house/shared/useAnswers
+ * @remarks
+ * Devices report the same again and again. The component is drawn anew only when an answer says something else; the
+ * operator hears every one, because the same report again may be what it waits for.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
 import type { HouseOperator } from './houseOperator';
-import { watchDevices, type DeviceAnswers, type DeviceWatch, type HouseConnection } from './houseWatch';
+import { isSameAnswer, watchDevices, type DeviceAnswers, type DeviceWatch, type HouseConnection } from './houseWatch';
 
 /** Nothing has answered yet. */
 const NO_ANSWERS: DeviceAnswers = { reports: {}, current: true };
@@ -17,7 +20,7 @@ const NO_ANSWERS: DeviceAnswers = { reports: {}, current: true };
  * @param connection - The host's connection.
  * @param oids - The data points; empty and missing ones are left out.
  * @param operator - Who operates them: hears every answer at once, and may need them a little longer than the widget.
- * @returns What they have answered so far.
+ * @returns What they have answered so far; the same object as long as nothing has changed.
  */
 export function useAnswers(
     connection: HouseConnection,
@@ -31,9 +34,13 @@ export function useAnswers(
 
     useEffect(() => {
         const operates = operator?.current;
+        let shown: DeviceAnswers | undefined;
         const started = watchDevices(connection, next => {
             operates?.takeAnswers(next);
-            setAnswers(next);
+            if (!shown || !isSameAnswer(shown, next)) {
+                shown = next;
+                setAnswers(next);
+            }
         });
         watch.current = started;
         return () => {

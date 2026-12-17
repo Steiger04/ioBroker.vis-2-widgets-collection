@@ -106,6 +106,38 @@ export interface DeviceAnswers {
     readonly current: boolean;
 }
 
+/** What of a state tells one report from the next; when it was written last is nothing a widget shows. */
+const TOLD_APART = ['val', 'ack', 'lc', 'q'] as const;
+
+const isSameState = (one: ioBroker.State | null | undefined, other: ioBroker.State | null | undefined): boolean =>
+    one === other || (!!one && !!other && TOLD_APART.every(part => Object.is(one[part], other[part])));
+
+const isSameReport = (one: DeviceReport | undefined, other: DeviceReport | undefined): boolean =>
+    one === other ||
+    (!!one &&
+        !!other &&
+        isSameState(one.state, other.state) &&
+        isSameState(one.confirmed, other.confirmed) &&
+        one.exists === other.exists &&
+        one.unit === other.unit &&
+        one.common === other.common);
+
+/**
+ * Whether two answers say the same, so that nothing of the house has changed.
+ *
+ * @param one - The answers.
+ * @param other - Others.
+ * @returns Whether they do. To who waits for an answer the same report again may still be one.
+ */
+export function isSameAnswer(one: DeviceAnswers, other: DeviceAnswers): boolean {
+    const ids = Object.keys(one.reports);
+    return (
+        one.current === other.current &&
+        ids.length === Object.keys(other.reports).length &&
+        ids.every(id => id in other.reports && isSameReport(one.reports[id], other.reports[id]))
+    );
+}
+
 /** Follows the data points of the devices. */
 export interface DeviceWatch {
     /** Follows exactly these data points from now on; those already followed keep their answers. */
