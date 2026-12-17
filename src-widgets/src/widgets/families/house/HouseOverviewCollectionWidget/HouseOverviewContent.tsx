@@ -35,6 +35,7 @@ import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperatio
 import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import type { OpenKind } from '@/widgets/families/house/shared/houseSituation';
 import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/houseTexts';
+import { mainAction } from '@/widgets/families/house/shared/mainAction';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
 import { useAccentColors } from '@/widgets/families/shared/accentSurface';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
@@ -53,7 +54,7 @@ import {
     type HouseOverviewLayout,
     type HouseOverviewPartSizes,
 } from './houseOverviewPlan';
-import { houseCounters, mainAction, type HouseCounter } from './houseOverviewTexts';
+import { houseCounters, type HouseCounter } from './houseOverviewTexts';
 
 /** The symbol of each counter. */
 const COUNTER_ICONS: Readonly<Record<OpenKind, ComponentType<SvgIconProps>>> = {
