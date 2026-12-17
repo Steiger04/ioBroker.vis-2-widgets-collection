@@ -242,7 +242,7 @@ export function lightTracePlan(stage: DrawnStage, box: MeasuredBox, input: Light
  * @returns The width in px.
  */
 export const namesWidth = (names: readonly string[], font: number, width: number): number =>
-    Math.ceil(Math.min(NAMES_SHARE * width, textWidth(Math.max(0, ...names.map(({ length }) => length)), font)));
+    Math.round(Math.min(NAMES_SHARE * width, textWidth(Math.max(0, ...names.map(({ length }) => length)), font)));
 
 /**
  * The height Voll needs in the Mini-Dialog: that of the lowest layout its width holds.

@@ -7,9 +7,13 @@
  * not known is named. Pure but for the translation.
  */
 import { translate } from '@/core/util/translate';
+import type { House } from '@/widgets/families/house/shared/House';
+import { houseBrief } from '@/widgets/families/house/shared/houseBrief';
+import { UNKNOWN, type HouseTile } from '@/widgets/families/house/shared/HouseSizeStages';
 import { deviceName } from '@/widgets/families/house/shared/operationTexts';
 import type { HouseSituation } from '@/widgets/families/house/shared/houseSituation';
 import { doorText } from '@/widgets/families/house/shared/roomTexts';
+import { countedText } from '@/widgets/families/shared/countedText';
 import { formatterOf } from '@/widgets/families/shared/formatters';
 import { momentOf, type Lane, type MomentOfKind, type Silence, type Span, type Track } from './lightTrace';
 
@@ -59,6 +63,103 @@ export function momentTexts(lanes: readonly Lane[], at: number): readonly string
         ...(lanes.some(lane => lane.window) ? [kindText('window', window)] : []),
         ...(door ? [doorText(door)] : []),
     ];
+}
+
+/** Whether the device list holds entries nobody can use: then nobody knows of all lamps and windows. */
+const isIncomplete = (house: House): boolean => house.kind === 'list' && (house.newer || house.dropped > 0);
+
+/** What a lane says aloud of one of its tracks. */
+const TRACK_TEXTS = {
+    light: { closed: 'off', is: 'house_spur_licht_an', never: 'house_spur_licht_nie', about: 'house_spur_licht' },
+    window: {
+        closed: 'closed',
+        is: 'house_spur_fenster_offen',
+        never: 'house_spur_fenster_nie',
+        about: 'house_spur_fenster_je',
+    },
+    door: { closed: 'locked', is: 'house_spur_aufgeschlossen', never: 'house_spur_immer_zu', about: undefined },
+} as const;
+
+/** The kinds of a lane's tracks. */
+export type TrackKind = keyof typeof TRACK_TEXTS;
+
+/** The kinds in the order they are drawn and read. */
+export const TRACK_KINDS = Object.keys(TRACK_TEXTS) as readonly TrackKind[];
+
+/** What the widget speaks of first: the light; without a lamp the windows, else the front door. */
+function firstOf(lanes: readonly Lane[], at: number): { readonly kind: TrackKind } & MomentOfKind {
+    const moment = momentOf(lanes, at);
+    const kind = TRACK_KINDS.find(one => lanes.some(lane => lane[one])) ?? 'light';
+    if (kind !== 'door') {
+        return { kind, ...moment[kind] };
+    }
+    const door = lanes.filter(lane => lane.door);
+    return {
+        kind,
+        open: moment.door === 'unlocked' ? door : [],
+        unknown: moment.door === 'unknown' ? door : [],
+    };
+}
+
+/**
+ * The line of the Kartenkopf for a moment.
+ *
+ * @param house - The house.
+ * @param lanes - The lanes; at least one.
+ * @param at - The moment.
+ * @returns The light, without a lamp the windows, else the front door.
+ */
+export function momentLine(house: House, lanes: readonly Lane[], at: number): string {
+    const { open, unknown } = firstOf(lanes, at);
+    return isIncomplete(house) && !open.length && !unknown.length
+        ? translate('house_unvollstaendig')
+        : momentTexts(lanes, at)[0];
+}
+
+/**
+ * What the tile says: in how many rooms light is on now, and in which.
+ *
+ * @param house - The house.
+ * @param lanes - Its lanes; `undefined` while there are none yet.
+ * @param now - The end of the day.
+ * @param lang - The language.
+ * @returns The tile; it says that no light is on only once every lamp has said so.
+ */
+export function traceTile(house: House, lanes: readonly Lane[] | undefined, now: number, lang: string): HouseTile {
+    const { says, line } = houseBrief(house, lang);
+    if (says === 'smoke') {
+        return { value: translate('house_rauch'), line, alarm: true };
+    }
+    if (house.kind !== 'list' || !house.situation.current || !house.list.devices.length || !lanes) {
+        return { value: UNKNOWN, line: says === 'unknown' ? line : { text: translate('house_wird_gelesen') } };
+    }
+    if (!lanes.length) {
+        return { value: UNKNOWN, line: { text: translate('house_spur_nichts') } };
+    }
+    const { kind, open, unknown } = firstOf(lanes, now);
+    const incomplete = isIncomplete(house);
+    if (!open.length && (unknown.length || incomplete)) {
+        return { value: UNKNOWN, line: { text: momentLine(house, lanes, now), message: 'hinweis' } };
+    }
+    if (kind === 'door') {
+        return {
+            value: translate(open.length ? 'house_aufgeschlossen' : 'house_abgeschlossen'),
+            line: { text: translate('house_haustuer') },
+        };
+    }
+    const doubts = [
+        ...(unknown.length ? [translate('house_spur_unbekannt', names(unknown))] : []),
+        ...(incomplete ? [translate('house_unvollstaendig')] : []),
+    ];
+    return {
+        value: countedText(kind === 'light' ? 'house_an' : 'house_offen', open.length, lang),
+        line: open.length
+            ? {
+                  text: [...doubts, names(open)].join(' · '),
+                  ...(doubts.length ? { message: 'hinweis' } : {}),
+              }
+            : { text: translate(MOMENT_TEXTS[kind].closed) },
+    };
 }
 
 /** The date of a moment, to tell one day of the calendar from the other. */
@@ -124,24 +225,6 @@ export function gapNotes(lanes: readonly Lane[], devices: HouseSituation['device
 
 /** How many stretches of a lane are read aloud: the last ones. */
 const READ_ALOUD = 5;
-
-/** What a lane says aloud of one of its tracks. */
-const TRACK_TEXTS = {
-    light: { closed: 'off', is: 'house_spur_licht_an', never: 'house_spur_licht_nie', about: 'house_spur_licht' },
-    window: {
-        closed: 'closed',
-        is: 'house_spur_fenster_offen',
-        never: 'house_spur_fenster_nie',
-        about: 'house_spur_fenster_je',
-    },
-    door: { closed: 'locked', is: 'house_spur_aufgeschlossen', never: 'house_spur_immer_zu', about: undefined },
-} as const;
-
-/** The kinds of a lane's tracks. */
-export type TrackKind = keyof typeof TRACK_TEXTS;
-
-/** The kinds in the order they are drawn and read. */
-export const TRACK_KINDS = Object.keys(TRACK_TEXTS) as readonly TrackKind[];
 
 /** A stretch of a lane to be drawn: nobody knows, or it is not at its good end. */
 export interface DrawnStretch {

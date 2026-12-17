@@ -1,7 +1,7 @@
 /**
  * The content of the widget „Lichtspur“ by its size stage (ADR-0122): in Voll the Kartenkopf with what the lanes say
  * of the moment, its time and the play button over the lanes of the last 24 hours; in Einfach the name and the time
- * over the lanes.
+ * over the lanes; in the smallest the tile of the house family with where light is on now.
  *
  * @module widgets/families/house/HouseLightTraceCollectionWidget/HouseLightTraceContent
  * @remarks
@@ -22,12 +22,13 @@ import { useHouse, type House } from '@/widgets/families/house/shared/House';
 import { useHouseLocation } from '@/widgets/families/house/shared/houseLocation';
 import { houseMessage, listNotes, smokeText, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
 import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
+import HouseSizeStages from '@/widgets/families/house/shared/HouseSizeStages';
 import { useAccentColors } from '@/widgets/families/shared/accentSurface';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import LiveRegion, { DialogLiveRegion, type Announcement } from '@/widgets/families/shared/LiveRegion';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { useNeutralColors, useWerttext } from '@/widgets/families/shared/neutralSurface';
-import SizeStages, { themeMeasures } from '@/widgets/families/shared/SizeStages';
+import { themeMeasures } from '@/widgets/families/shared/SizeStages';
 import { useToneColors } from '@/widgets/families/shared/toneSurface';
 import type { HouseLightTraceCollectionContextProps } from '@/types';
 
@@ -41,7 +42,7 @@ import {
     namesWidth,
     type LightTracePartSizes,
 } from './lightTracePlan';
-import { gapNotes, laneName, momentTexts, spokenMoment, timeText } from './lightTraceTexts';
+import { gapNotes, laneName, momentLine, spokenMoment, timeText, traceTile } from './lightTraceTexts';
 import { useLightTrace, type LightTrace } from './useLightTrace';
 import { useMomentOfDay, type MomentOfDay } from './useMomentOfDay';
 
@@ -77,7 +78,7 @@ function lineOf(
     if (isNow && house.kind === 'list' && !house.situation.current) {
         return translate('house_keine_verbindung');
     }
-    return trace ? momentTexts(trace.lanes, at)[0] : translate('house_wird_gelesen');
+    return trace ? momentLine(house, trace.lanes, at) : translate('house_wird_gelesen');
 }
 
 /**
@@ -193,12 +194,8 @@ export default function HouseLightTraceContent(): ReactElement {
     return (
         <>
             <LiveRegion announcement={announcement} />
-            <SizeStages
-                // Never the tile.
-                rule={(box, input) => {
-                    const stage = lightTraceStage(box, input);
-                    return stage === 'mini' ? 'einfach' : stage;
-                }}
+            <HouseSizeStages
+                rule={(box, input) => lightTraceStage(box, input)}
                 data={{ measures }}
                 ansicht={data.ansicht}
                 inset={data.inhaltsabstand}
@@ -206,7 +203,7 @@ export default function HouseLightTraceContent(): ReactElement {
                 typeName={typeName}
                 dialogSize={LIGHT_TRACE_START.dialogSize}
                 dialogContentHeight={area => lightTraceDialogHeight(area, { measures })}
-                renderTile={() => null}
+                tile={traceTile(house, followed?.lanes, followed?.span.end ?? 0, lang)}
                 renderStage={(stage, box) => {
                     const { sizes, layout } = lightTracePlan(stage, box, { measures });
                     const { head, parts } = sizes;

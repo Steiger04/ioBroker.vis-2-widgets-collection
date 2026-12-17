@@ -11,6 +11,19 @@ import type { Span } from './lightTrace';
 /** How far playing goes on at a time, and after how many ms: the day in 13 seconds. */
 const PLAYED = { step: 10 * MINUTE, after: 90 } as const;
 
+/** What the user has chosen. */
+interface Chosen {
+    /** The moment; none: now. */
+    readonly picked?: number;
+    readonly playing: boolean;
+}
+
+/** Nothing: now. */
+const NOW: Chosen = { playing: false };
+
+/** A moment chosen; at the end of the day it is now again, and playing ends. */
+const chosenAt = (at: number, end: number, playing = false): Chosen => (at < end ? { picked: at, playing } : NOW);
+
 /** The moment and what changes it. */
 export interface MomentOfDay {
     readonly at: number;
@@ -35,41 +48,31 @@ export interface MomentOfDay {
  * @returns The moment and what changes it.
  */
 export function useMomentOfDay({ start, end }: Span): MomentOfDay {
-    /** The moment chosen; none: now. */
-    const [picked, setPicked] = useState<number>();
-    const [playing, setPlaying] = useState(false);
+    const [{ picked, playing }, setChosen] = useState<Chosen>(NOW);
     // What was chosen stays while the day goes on, until it lies before it.
     const at = picked === undefined ? end : Math.max(picked, start);
-    const goTo = (next: number): void => setPicked(next < end ? next : undefined);
 
     useEffect(() => {
         if (!playing) {
             return undefined;
         }
-        const timer = setTimeout(() => {
-            const next = at + PLAYED.step;
-            setPicked(next < end ? next : undefined);
-            setPlaying(next < end);
-        }, PLAYED.after);
-        return () => clearTimeout(timer);
-    }, [playing, at, end]);
+        const timer = setInterval(
+            () => setChosen(({ picked: before = end }) => chosenAt(Math.max(before, start) + PLAYED.step, end, true)),
+            PLAYED.after,
+        );
+        return () => clearInterval(timer);
+    }, [playing, start, end]);
 
     return {
         at,
         isNow: picked === undefined,
         playing,
-        pick: next => {
-            setPlaying(false);
-            goTo(next);
-        },
-        play: () => {
-            goTo(picked === undefined ? start : at);
-            setPlaying(true);
-        },
-        halt: () => setPlaying(false),
+        pick: next => setChosen(chosenAt(next, end)),
+        play: () => setChosen(chosenAt(picked === undefined ? start : at, end, true)),
+        halt: () => setChosen({ picked, playing: false }),
         goOn: () => {
             const next = picked === undefined ? start : Math.min(at + HOUR, end);
-            goTo(next);
+            setChosen(chosenAt(next, end));
             return next;
         },
     };
