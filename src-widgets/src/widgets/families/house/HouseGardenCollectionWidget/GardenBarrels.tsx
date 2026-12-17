@@ -12,11 +12,14 @@ import TapTarget, { type Tap } from '@/widgets/families/house/shared/drawing/Tap
 import Barrel, { BARREL } from './Barrel';
 import type { BarrelView } from './barrelView';
 
-/** Where they stand: the first one at the shed, as the only one does, the next one behind it, the third at the house. */
+/**
+ * Where they stand, and the widest a plate may be there by how many there are: the first one at the shed, as the only
+ * one does, the next one at the tree, the third on the other side of the shed.
+ */
 const PLACES = [
-    { x: 233, left: 0.5 },
-    { x: 384, left: 0.75 },
-    { x: 108, left: 0.5 },
+    { x: 233, widths: [220, 160, 122] },
+    { x: 72, widths: [0, 160, 160] },
+    { x: 358, widths: [0, 0, 122] },
 ] as const;
 
 /** How many Regentonnen the picture has room for. */
@@ -26,16 +29,13 @@ const BARRELS_AT_ONCE = PLACES.length;
 const GROUND = -62;
 const PLATE_ABOVE = 96;
 
-/** The widest a plate may be, by how many Regentonnen there are. */
-const PLATE_WIDTHS = [0, 220, 148, 124] as const;
-
 /** A Regentonne in the picture. */
 export interface DrawnBarrel {
     readonly barrel: BarrelView;
     /** Where it stands. */
     readonly x: number;
-    /** Where its plate stands, the widest it may be, and which share of it lies left of that place. */
-    readonly plate: { readonly x: number; readonly y: number; readonly width: number; readonly left: number };
+    /** Where its plate stands, and the widest it may be. */
+    readonly plate: { readonly x: number; readonly y: number; readonly width: number };
 }
 
 /**
@@ -47,8 +47,8 @@ export interface DrawnBarrel {
 export function drawnBarrels(barrels: readonly BarrelView[]): readonly DrawnBarrel[] {
     const shown = barrels.slice(0, BARRELS_AT_ONCE);
     return shown.map((barrel, index) => {
-        const { x, left } = PLACES[index];
-        return { barrel, x, plate: { x, y: GROUND - PLATE_ABOVE, width: PLATE_WIDTHS[shown.length], left } };
+        const { x, widths } = PLACES[index];
+        return { barrel, x, plate: { x, y: GROUND - PLATE_ABOVE, width: widths[shown.length - 1] } };
     });
 }
 

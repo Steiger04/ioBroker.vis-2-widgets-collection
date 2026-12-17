@@ -16,9 +16,11 @@
  * `refused=<rooms>` rooms whose devices are not recorded or whose recording cannot be read, `answer=<ms>` the time a
  * recording takes. `beds=34,x,-,v` the beds by the moisture of their soil in percent: not readable, without a data point
  * and without one. `water=12,on,off,x,stuck,-` their valves: how many minutes the water still runs, running without saying
- * so, closed, not readable, told to close without an answer, and none. `mowers=mowing:63,docked` the mowers by their state, which may be one that is not assigned, and
- * their battery in percent. The scene of the garden has its places outside, three beds with valves and a mower unless
- * told otherwise. The devices do what they are told.
+ * so, closed, not readable, told to close without an answer, and none. `mowers=mowing:63,docked` the mowers by their
+ * state, which may be one that is not assigned, and their battery in percent. `barrels=72,x,-` the rain barrels by their
+ * level in percent: not readable, and without a data point. `winter=yes` the winter break. The scene of the garden has
+ * its places outside, three beds with valves, a mower and a rain barrel unless told otherwise. The devices do what they
+ * are told.
  */
 import {
     DEVICE_LIST_VERSION,
@@ -27,7 +29,7 @@ import {
     type HouseDevice,
     type HouseRoom,
 } from '@/widgets/families/house/shared/deviceList';
-import type { BedDevice, MowerDevice } from '@/widgets/families/house/shared/gardenDevices';
+import type { BarrelDevice, BedDevice, MowerDevice } from '@/widgets/families/house/shared/gardenDevices';
 
 /** The clock of the scenes by the season and the light outside: the evening lies half an hour before sunset in Berlin. */
 const TIMES = {
@@ -96,6 +98,9 @@ const mowing = (asked.get('mowers') ?? (isGarden ? 'mowing:63' : ''))
     .split(',')
     .filter(Boolean)
     .map(mower => mower.split(':'));
+
+/** What the rain barrels report, one after the other. */
+const levels = (asked.get('barrels') ?? (isGarden ? '72' : '')).split(',').filter(Boolean);
 
 const ROOMS: readonly HouseRoom[] = [
     room('study', 'Study', 'attic'),
@@ -226,13 +231,22 @@ const MOWERS: readonly MowerDevice[] = mowing.map(([, battery], index) => ({
     ...(battery ? { battery: `demo.0.mower-${index}.battery` } : {}),
 }));
 
+const BARRELS: readonly BarrelDevice[] = levels.map((level, index) => ({
+    id: `barrel-${index}`,
+    room: building === 'flat' ? 'terrace' : 'garden',
+    name: `${['Rain barrel', 'Butt', 'Cistern'][index % 3]}${asked.get('names') === 'long' ? ' behind the old greenhouse' : ''}`,
+    kind: 'barrel',
+    ...(level === '-' ? {} : { level: { oid: `demo.0.barrel-${index}.level` } }),
+}));
+
 const LIST: DeviceList = {
     version: DEVICE_LIST_VERSION,
     building,
     emergencyNumber: '112',
     unlockAllowed: asked.get('unlock') === 'yes',
     rooms: ROOMS,
-    devices: [...DEVICES, ...BEDS, ...MOWERS],
+    devices: [...DEVICES, ...BEDS, ...MOWERS, ...BARRELS],
+    ...(asked.get('winter') === 'yes' ? { winterBreak: true as const } : {}),
     weather: {
         condition: {
             oid: 'demo.0.weather',
@@ -361,6 +375,10 @@ const valueOf = (id: string): ioBroker.StateValue => {
         const [its, battery] = mowing[Number(ofMower[1])];
         return ofMower[2] === 'state' ? its : Number(battery);
     }
+    if (id.endsWith('.level')) {
+        const level = Number(levels[Number(roomOf(id).slice('barrel-'.length))]);
+        return Number.isNaN(level) ? null : level;
+    }
     if (id.endsWith('.temperature')) {
         return TEMPERATURES[roomOf(id)];
     }
@@ -463,7 +481,7 @@ export const houseSocket = (): Record<string, unknown> => ({
             common: {
                 name: id,
                 ...(id.endsWith('.temperature') ? { unit: '°C' } : {}),
-                ...(id.endsWith('.soil') ? { unit: '%' } : {}),
+                ...(/\.(soil|level)$/.test(id) ? { unit: '%' } : {}),
                 ...(id.endsWith('.run') ? { type: 'number' } : id.endsWith('.halt') ? { type: 'boolean' } : {}),
                 ...(unrecorded.includes(roomOf(id)) ? {} : { custom: { 'history.0': { enabled: true } } }),
             },

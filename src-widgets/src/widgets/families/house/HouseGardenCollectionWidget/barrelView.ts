@@ -31,11 +31,13 @@ export interface BarrelView {
     readonly plate: PlateText | undefined;
 }
 
-/** A Regentonne on its plate. */
-function plateOf(barrel: BarrelSituation, lang: string): PlateText | undefined {
+/** A Regentonne on its plate: one of several has no room there but for its level. */
+function plateOf(barrel: BarrelSituation, isOnly: boolean, lang: string): PlateText | undefined {
     switch (barrel.level.kind) {
-        case 'percent':
-            return { text: translate('house_tonne', levelNumber(barrel, lang) ?? ''), tone: 'quiet' };
+        case 'percent': {
+            const level = levelNumber(barrel, lang) ?? '';
+            return { text: isOnly ? translate('house_tonne', level) : level, tone: 'quiet' };
+        }
         case 'unreadable':
             return { text: translate('house_nicht_lesbar'), tone: 'unsure' };
         case 'unbound':
@@ -67,7 +69,7 @@ export const barrelViews = (
             room: room?.id,
             level: current && level.kind === 'percent' ? Math.floor(level.percent) : undefined,
             says: `${name}: ${current ? barrelText(barrel, lang) : translate('house_zustand_unbekannt')}`,
-            plate: current ? plateOf(barrel, lang) : undefined,
+            plate: current ? plateOf(barrel, barrels.length === 1, lang) : undefined,
         };
     });
 
