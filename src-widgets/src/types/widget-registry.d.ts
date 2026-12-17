@@ -305,6 +305,14 @@ export interface WidgetFieldMappings {
     tplHouseRoomCollectionWidget: ['base', 'common', 'commonObject', 'houseRoom'];
 
     /**
+     * Garten - the beds with the moisture of their soil, and the light outside (ADR-0147)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its devices stand in the device list of the installation.
+     */
+    tplHouseGardenCollectionWidget: ['base', 'common', 'commonObject', 'houseGarden'];
+
+    /**
      * Haustür - the front door and whether one can go: what is still open, the lamps and the lock (ADR-0147)
      *
      * @remarks

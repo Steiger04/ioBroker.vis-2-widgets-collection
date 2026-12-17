@@ -36,6 +36,7 @@ import type { HouseFrontDoorFieldsRxData } from './house-front-door-fields';
 import type { HouseOpenItemsFieldsRxData } from './house-open-items-fields';
 import type { HouseLightTraceFieldsRxData } from './house-light-trace-fields';
 import type { HouseRoomFieldsRxData } from './house-room-fields';
+import type { HouseGardenFieldsRxData } from './house-garden-fields';
 import type { HouseGoodNightFieldsRxData } from './house-good-night-fields';
 import type { HouseOverviewFieldsRxData } from './house-overview-fields';
 
@@ -205,6 +206,9 @@ export interface FieldDefinitions {
     /** Lichtspur field types (the widget's own; its devices stand in the installation's device list) */
     houseLightTrace: HouseLightTraceFieldsRxData;
     houseRoom: HouseRoomFieldsRxData;
+
+    /** Garten field types (the widget's own; its devices stand in the installation's device list) */
+    houseGarden: HouseGardenFieldsRxData;
 
     /** Haustür field types (the widget's own; its devices stand in the installation's device list) */
     houseFrontDoor: HouseFrontDoorFieldsRxData;

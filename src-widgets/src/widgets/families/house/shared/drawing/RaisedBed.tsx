@@ -5,6 +5,7 @@
  * @remarks
  * Drawn from the upper left corner of its box at 0/0, in a `Drawing`: the plants stand above, the box below. The bed
  * knows the season, its plants only how they look in leaf: in spring every bed has seedlings, in winter none has any.
+ * Where the soil is known to be dry it is light and cracked, and the plants that can hang their leaves.
  */
 import type { ReactElement, ReactNode } from 'react';
 
@@ -14,6 +15,7 @@ import { useDrawnOutside } from './outside';
 import { path, spot } from './pathText';
 
 const SOIL = '#563b29';
+const DRY_SOIL = { color: '#c9a877', crack: '#8d7049' } as const;
 const BOX = { side: '#9a6c45', edge: '#b9895c', joint: '#7a5333' } as const;
 const SEEDLING = { stem: '#5aa648', leaf: '#7cc463' } as const;
 
@@ -49,6 +51,14 @@ const TOMATO_LEAVES = [
 ] as const;
 const TOMATO_GREENS = ['#68b155', '#4c9440'] as const;
 
+/** The same of one that hangs its leaves, and the greens of what has withered. */
+const HANGING_LEAVES = [
+    [0.5, -16, 10],
+    [0.74, 15, 12],
+    [0.93, -12, 12],
+] as const;
+export const WITHERED = ['#b1a65d', '#9a9550'] as const;
+
 /** The fruits of a tomato: beside the stem, how high on it, and how large each is when it is ripe. */
 const FRUITS = [
     [-9, 0.36, 4.6],
@@ -62,16 +72,28 @@ const RIPENESS = {
     autumn: { colors: ['#d9351f', '#d9351f', '#e2412f'], size: 1 },
 } as const;
 
+/** Props of what grows in a bed. */
+export interface PlantsProps {
+    /** The width of the bed. */
+    readonly width: number;
+    /** Whether the plants want water. */
+    readonly wilted?: boolean;
+}
+
 /**
  * Tomatoes at their stakes.
  *
- * @param props - Component props.
+ * @param props - Component props, see {@link PlantsProps}.
  * @param props.width - The width of their bed.
+ * @param props.wilted - Whether they hang their leaves.
  * @returns The plants.
  */
-export function Tomatoes({ width }: { width: number }): ReactElement {
+export function Tomatoes({ width, wilted = false }: PlantsProps): ReactElement {
     const { season } = useDrawnOutside();
-    const ripe = season === 'summer' || season === 'autumn' ? RIPENESS[season] : undefined;
+    const ripe = !wilted && (season === 'summer' || season === 'autumn') ? RIPENESS[season] : undefined;
+    const greens = wilted ? WITHERED : TOMATO_GREENS;
+    const leaves = wilted ? HANGING_LEAVES : TOMATO_LEAVES;
+    const [tip, reach, droop] = wilted ? [6, 0.95, 9] : [1, 1, 7];
     const all = TOMATOES.map(([share, height]) => ({ x: width * share, height }));
     return (
         <>
@@ -82,20 +104,24 @@ export function Tomatoes({ width }: { width: number }): ReactElement {
                 strokeLinecap="round"
             />
             <path
-                d={all.map(({ x, height }) => path`M${x} 0Q${x - 3} ${-height * 0.5} ${x + 1} ${-height}`).join('')}
+                d={all
+                    .map(({ x, height }) => path`M${x} 0Q${x - 3} ${-height * 0.5} ${x + tip} ${-height * reach}`)
+                    .join('')}
                 fill="none"
-                stroke={tinted(TOMATO_GREENS[1])}
+                stroke={tinted(greens[1])}
                 strokeWidth={3}
             />
-            {TOMATO_GREENS.map((green, nth) => (
+            {greens.map((green, nth) => (
                 <path
                     key={green}
                     d={all
                         .flatMap(({ x, height }) =>
-                            TOMATO_LEAVES.filter((_leaf, index) => index % TOMATO_GREENS.length === nth).map(
-                                ([at, dx, dy]) =>
-                                    path`M${x} ${-height * at}q${dx * 0.6} ${dy - 6} ${dx} ${dy}q${-dx * 0.3} 7 ${-dx} ${-dy}z`,
-                            ),
+                            leaves
+                                .filter((_leaf, index) => index % greens.length === nth)
+                                .map(
+                                    ([at, dx, dy]) =>
+                                        path`M${x} ${-height * at}q${dx * 0.6} ${dy - 6} ${dx} ${dy}q${-dx * 0.3} ${droop} ${-dx} ${-dy}z`,
+                                ),
                         )
                         .join('')}
                     fill={tinted(green)}
@@ -119,6 +145,8 @@ export interface RaisedBedProps {
     readonly width: number;
     /** How high its box is. */
     readonly height: number;
+    /** Whether its soil is dry. */
+    readonly dry?: boolean;
     /** What grows in it, from its left end at the height of the soil. */
     readonly children: ReactNode;
 }
@@ -129,18 +157,28 @@ export interface RaisedBedProps {
  * @param props - Component props, see {@link RaisedBedProps}.
  * @param props.width - Its width.
  * @param props.height - The height of its box.
+ * @param props.dry - Whether its soil is dry.
  * @param props.children - What grows in it.
  * @returns The bed.
  */
-export default function RaisedBed({ width: w, height: h, children }: RaisedBedProps): ReactElement {
+export default function RaisedBed({ width: w, height: h, dry = false, children }: RaisedBedProps): ReactElement {
     const { season } = useDrawnOutside();
     const grown = season === 'winter' ? 'bare' : season === 'spring' ? 'seedlings' : 'plants';
     return (
         <g data-house-bed={grown}>
             <path
                 d={path`M2 5Q${w * 0.05} -7 ${w * 0.2} -7H${w * 0.8}Q${w * 0.95} -7 ${w - 2} 5z`}
-                fill={tinted(SOIL)}
+                fill={tinted(dry ? DRY_SOIL.color : SOIL)}
             />
+            {dry ? (
+                <path
+                    data-house-soil="dry"
+                    d={path`M${w * 0.14} -6l5 4-3 4M${w * 0.42} -7l-4 5 5 4M${w * 0.7} -6l5 4-2 4`}
+                    fill="none"
+                    stroke={tinted(DRY_SOIL.crack)}
+                    strokeWidth={1.4}
+                />
+            ) : null}
             {grown === 'seedlings' ? <Seedlings width={w} /> : null}
             {grown === 'plants' ? children : null}
             <path
@@ -156,7 +194,9 @@ export default function RaisedBed({ width: w, height: h, children }: RaisedBedPr
                 stroke={tinted(BOX.joint)}
                 strokeWidth={1.6}
             />
-            <LyingSnow d={path`M-4 4Q${w * 0.02} -13 ${w * 0.24} -11Q${w * 0.5} -8 ${w * 0.74} -12Q${w * 0.98} -13 ${w + 4} 4z`} />
+            <LyingSnow
+                d={path`M-4 4Q${w * 0.02} -13 ${w * 0.24} -11Q${w * 0.5} -8 ${w * 0.74} -12Q${w * 0.98} -13 ${w + 4} 4z`}
+            />
         </g>
     );
 }

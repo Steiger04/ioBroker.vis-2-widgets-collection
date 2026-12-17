@@ -909,6 +909,13 @@ export type HouseLightTraceCollectionContextProps = CollectionContextProps<
 export type HouseRoomCollectionContextProps = CollectionContextProps<WidgetRegistry['tplHouseRoomCollectionWidget']>;
 
 /**
+ * React Context props for Garten (house family).
+ */
+export type HouseGardenCollectionContextProps = CollectionContextProps<
+    WidgetRegistry['tplHouseGardenCollectionWidget']
+>;
+
+/**
  * React Context props for Haustür (house family).
  */
 export type HouseFrontDoorCollectionContextProps = CollectionContextProps<
@@ -972,7 +979,8 @@ export type AllCollectionContextProps =
     | HouseLightTraceCollectionContextProps
     | HouseRoomCollectionContextProps
     | HouseFrontDoorCollectionContextProps
-    | HouseGoodNightCollectionContextProps;
+    | HouseGoodNightCollectionContextProps
+    | HouseGardenCollectionContextProps;
 
 /**
  * Generate context type for a specific widget ID.

@@ -133,6 +133,7 @@ const WIDGET_BODIES: Record<WidgetName, string> = {
     HouseRoomCollectionWidget: 'HouseRoomCollection',
     HouseFrontDoorCollectionWidget: 'HouseFrontDoorCollection',
     HouseGoodNightCollectionWidget: 'HouseGoodNightCollection',
+    HouseGardenCollectionWidget: 'HouseGardenCollection',
 };
 for (const name of PLACEABLE_TYPES) {
     vi.doMock(`../../${widgetFolder(name)}/${WIDGET_BODIES[name]}`, () => ({ default: () => null }));
@@ -325,8 +326,8 @@ describe('Naht 1: the assistant’s view of the widget catalog', () => {
     });
 
     it('checks every type of the registry: the placeable widgets and the order', () => {
-        expect(PLACEABLE_TYPES).toHaveLength(35);
-        expect(PLACEABLE_WIDGETS).toHaveLength(34);
+        expect(PLACEABLE_TYPES).toHaveLength(36);
+        expect(PLACEABLE_WIDGETS).toHaveLength(35);
         expect(Object.keys(ORDER_TYPES)).toEqual(['ThemeConfigWizard']);
     });
 
@@ -1269,7 +1270,9 @@ describe.each(houseWidgets)('%s: its KI-Leitfaden sends the user to „Haus einr
         expect(guide()).toMatch(/Never look for devices for it(?: and|,) never write that list/);
         expect(guide()).toContain('opened from the attributes of this widget');
         expect(guide()).toContain(`"${en.house_setup}"`);
-        expect(guide()).toContain(`"${en.house_nicht_eingerichtet}"`);
+        // What it shows until then: the garden may be missing in a house that is set up.
+        const until = name === 'HouseGardenCollectionWidget' ? en.house_kein_garten : en.house_nicht_eingerichtet;
+        expect(guide()).toContain(`"${until}"`);
     });
 
     it('names every field of its own, and quotes nothing but keys, values and texts of the interface', () => {

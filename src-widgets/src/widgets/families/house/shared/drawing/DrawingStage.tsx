@@ -106,7 +106,7 @@ const DrawingStage = ({ view, current, sx, children }: DrawingStageProps): React
             filter: current ? 'none' : 'grayscale(0.9)',
         }}
     >
-        <Box sx={{ ...stageSx(view), ...sx }}>{children}</Box>
+        <Box sx={[stageSx(view), sx ?? {}]}>{children}</Box>
     </Box>
 );
 

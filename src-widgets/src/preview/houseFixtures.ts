@@ -14,14 +14,18 @@
  * rooms outside (the terrace of a flat is its balcony), `bare=yes` without a device there, `leaf=1|2` their doors
  * tilted or open, `fire=<room>` where the smoke is, `mute=<room>` a lamp that does not react, `unrecorded=<rooms>` and
  * `refused=<rooms>` rooms whose devices are not recorded or whose recording cannot be read, `answer=<ms>` the time a
- * recording takes. The devices do what they are told.
+ * recording takes. `beds=34,x,-,v` the beds by the moisture of their soil in percent: not readable, without a data point
+ * and with a valve alone. The scene of the garden has its places outside and three beds unless told otherwise. The
+ * devices do what they are told.
  */
 import {
+    DEVICE_LIST_VERSION,
     HOUSE_STATE_ID,
     type DeviceList,
     type HouseDevice,
     type HouseRoom,
 } from '@/widgets/families/house/shared/deviceList';
+import type { BedDevice } from '@/widgets/families/house/shared/gardenDevices';
 
 /** The clock of the scenes by the season and the light outside: the evening lies half an hour before sunset in Berlin. */
 const TIMES = {
@@ -73,8 +77,14 @@ const room = (id: string, name: string, ...[house, bungalow, flat]: (string | un
     places: { ...(house && { house }), ...(bungalow && { bungalow }), ...(flat && { flat }) },
 });
 
+/** Whether the garden is what the scene is about. */
+const isGarden = asked.get('scene') === 'house-garden';
+
 /** The rooms outside the walls. */
-const outdoors = asked.get('outdoors')?.split(',') ?? [];
+const outdoors = (asked.get('outdoors') ?? (isGarden ? 'terrace,garden' : '')).split(',');
+
+/** What the beds report, one after the other. */
+const soils = (asked.get('beds') ?? (isGarden ? '34,14,41' : '')).split(',').filter(Boolean);
 
 const ROOMS: readonly HouseRoom[] = [
     room('study', 'Study', 'attic'),
@@ -163,13 +173,26 @@ const DEVICES: readonly HouseDevice[] = ROOMS.filter(({ id }) => !(asked.has('ba
         },
     );
 
+const BED_NAMES = ['Tomatoes', 'Salad', 'Flowers', 'Herbs', 'Strawberries', 'Pumpkins'];
+
+const BEDS: readonly BedDevice[] = soils.map((soil, index) => ({
+    id: `bed-${index}`,
+    room: building === 'flat' ? 'terrace' : 'garden',
+    name: `${BED_NAMES[index % BED_NAMES.length]}${asked.get('names') === 'long' ? ' beside the old greenhouse' : ''}`,
+    kind: 'bed',
+    ...(soil === '-' || soil === 'v' ? {} : { moisture: { oid: `demo.0.bed-${index}.soil` } }),
+    ...(soil === 'v' ? { valve: { oid: `demo.0.bed-${index}.valve` } } : {}),
+    minutes: 15,
+    tooLongAfter: 60,
+}));
+
 const LIST: DeviceList = {
-    version: 1,
+    version: DEVICE_LIST_VERSION,
     building,
     emergencyNumber: '112',
     unlockAllowed: asked.get('unlock') === 'yes',
     rooms: ROOMS,
-    devices: DEVICES,
+    devices: [...DEVICES, ...BEDS],
     weather: {
         condition: {
             oid: 'demo.0.weather',
@@ -280,6 +303,10 @@ const valueOf = (id: string): ioBroker.StateValue => {
     if (id === 'demo.0.snow') {
         return Number(snowDepth);
     }
+    if (id.endsWith('.soil')) {
+        const soil = Number(soils[Number(roomOf(id).slice('bed-'.length))]);
+        return Number.isNaN(soil) ? null : soil;
+    }
     if (id.endsWith('.temperature')) {
         return TEMPERATURES[roomOf(id)];
     }
@@ -358,6 +385,7 @@ export const houseSocket = (): Record<string, unknown> => ({
             common: {
                 name: id,
                 ...(id.endsWith('.temperature') ? { unit: '°C' } : {}),
+                ...(id.endsWith('.soil') ? { unit: '%' } : {}),
                 ...(unrecorded.includes(roomOf(id)) ? {} : { custom: { 'history.0': { enabled: true } } }),
             },
             native: {},
