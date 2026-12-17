@@ -208,6 +208,7 @@ function RoomPanel({
                                 <DeviceRow
                                     key={device.id}
                                     device={device}
+                                    devices={shown.devices}
                                     rooms={rooms}
                                     connection={connection}
                                     theme={theme}

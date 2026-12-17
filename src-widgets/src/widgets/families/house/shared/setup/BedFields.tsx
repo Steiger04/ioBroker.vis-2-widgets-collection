@@ -1,5 +1,5 @@
 /**
- * What can be set of a Beet in „Haus einrichten“: its moisture, read as a number or as dry and not dry.
+ * What can be set of a Beet in „Haus einrichten“: its moisture, read as a number or as dry and not dry, and its water.
  *
  * @module widgets/families/house/shared/setup/BedFields
  */
@@ -12,13 +12,15 @@ import { InfoBox, OptionalNumberField } from '@/core/ui/controls';
 import { translate } from '@/core/util/translate';
 import { valueListOf } from '@/widgets/families/shared/mappingEncoding';
 import ValueMappingRows from '@/widgets/families/shared/ValueMappingRows';
+import type { ListedDevice } from '../deviceList';
 import { GARDEN_STATES, type BedDevice, type BedMoisture, type GardenStateOf } from '../gardenDevices';
 import { dryBelowOf, DRY_BELOW_PERCENT } from '../gardenSituation';
 import DataPointField from './DataPointField';
-import { isOnlyRated, withMoistureFrom, withMoistureNumber, withMoistureRating, withoutMoisture } from './gardenDraft';
+import { isOnlyRated, withMoistureFrom, withMoistureNumber, withMoistureRating, withoutBedPart } from './gardenDraft';
 import ReportedNow from './ReportedNow';
 import SetupField from './SetupField';
 import { useCommon } from './useCommon';
+import WaterFields from './WaterFields';
 
 /** The name of each state of the soil above its values (literal keys, complete by type). */
 const MOISTURE_LABELS: Readonly<Record<GardenStateOf<'moisture'>, string>> = {
@@ -102,6 +104,8 @@ function MoistureReading({
 
 /** Props of {@link BedFields}. */
 export interface BedFieldsProps extends BedShared {
+    /** The devices of the list. */
+    readonly devices: readonly ListedDevice[];
     readonly connection: Connection;
     /** The theme of the editor. */
     readonly theme: VisTheme;
@@ -112,41 +116,51 @@ export interface BedFieldsProps extends BedShared {
  *
  * @param props - Component props, see {@link BedFieldsProps}.
  * @param props.bed - The Beet.
+ * @param props.devices - The devices of the list.
  * @param props.onChange - Changes it.
  * @param props.connection - The host's connection.
  * @param props.theme - The theme of the editor.
  * @returns The fields.
  */
-export default function BedFields({ bed, onChange, connection, theme }: BedFieldsProps): ReactElement {
+export default function BedFields({ bed, devices, onChange, connection, theme }: BedFieldsProps): ReactElement {
     const { moisture } = bed;
     const common = useCommon(connection, moisture?.oid ?? '');
     return (
-        <DataPointField
-            connection={connection}
-            theme={theme}
-            label={translate('house_setup_moisture')}
-            oid={moisture?.oid}
-            without={translate('house_setup_moisture_without')}
-            warning={common === null ? translate('house_setup_object_missing') : undefined}
-            onChoose={(oid, said) => onChange(one => withMoistureFrom(one, oid, said))}
-            onRemove={() => onChange(withoutMoisture)}
-        >
-            {moisture && common !== undefined && (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                    <MoistureReading
-                        bed={bed}
-                        moisture={moisture}
-                        common={common}
-                        onChange={onChange}
-                    />
-                    {common && (
-                        <ReportedNow
-                            connection={connection}
-                            device={bed}
+        <>
+            <DataPointField
+                connection={connection}
+                theme={theme}
+                label={translate('house_setup_moisture')}
+                oid={moisture?.oid}
+                without={translate('house_setup_moisture_without')}
+                warning={common === null ? translate('house_setup_object_missing') : undefined}
+                onChoose={(oid, said) => onChange(one => withMoistureFrom(one, oid, said))}
+                onRemove={() => onChange(one => withoutBedPart(one, 'moisture'))}
+            >
+                {moisture && common !== undefined && (
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                        <MoistureReading
+                            bed={bed}
+                            moisture={moisture}
+                            common={common}
+                            onChange={onChange}
                         />
-                    )}
-                </Box>
-            )}
-        </DataPointField>
+                        {common && (
+                            <ReportedNow
+                                connection={connection}
+                                device={bed}
+                            />
+                        )}
+                    </Box>
+                )}
+            </DataPointField>
+            <WaterFields
+                bed={bed}
+                devices={devices}
+                onChange={onChange}
+                connection={connection}
+                theme={theme}
+            />
+        </>
     );
 }

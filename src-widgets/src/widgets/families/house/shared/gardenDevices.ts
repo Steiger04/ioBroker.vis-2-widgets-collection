@@ -339,7 +339,7 @@ export function readGardenDevice(kind: GardenKind, base: GardenDeviceBase, store
     }
 }
 
-/** The data points of a garden device as they are stored, the missing ones too. */
+/** The data points of a garden device as they are stored, the missing ones and those still to be chosen too. */
 function partsOf(device: GardenDevice): readonly (string | undefined)[] {
     switch (device.kind) {
         case 'bed': {
@@ -369,5 +369,5 @@ function partsOf(device: GardenDevice): readonly (string | undefined)[] {
  * @returns Their ids, each once; none while it has none.
  */
 export const gardenPointsOf = (device: GardenDevice): readonly string[] => [
-    ...new Set(partsOf(device).filter(oid => oid !== undefined)),
+    ...new Set(partsOf(device).filter((oid): oid is string => !!oid)),
 ];

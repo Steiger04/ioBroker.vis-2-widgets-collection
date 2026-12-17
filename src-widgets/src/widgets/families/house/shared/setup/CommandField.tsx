@@ -31,18 +31,16 @@ export const writeWarning = (common: ioBroker.StateCommon | null | undefined): s
           ? translate('house_setup_command_readonly')
           : undefined;
 
-/** The value that is written: chosen where the data point names its values, else typed. */
-function CommandValue({
-    label,
-    command,
-    common,
-    onChange,
-}: {
+/** Props of {@link CommandValue}. */
+interface CommandValueProps {
     readonly label: string;
     readonly command: ValueCommand;
     readonly common: ioBroker.StateCommon | null;
     readonly onChange: (value: ValueCommand['value']) => void;
-}): ReactElement {
+}
+
+/** The value that is written: chosen where the data point names its values, else typed. */
+function ValueChoice({ label, command, common, onChange }: CommandValueProps): ReactElement {
     const [typed, setTyped] = useState('');
     const values = commandValuesOf(common);
     const { value } = command;
@@ -71,6 +69,34 @@ function CommandValue({
         />
     );
 }
+
+/**
+ * The value a command writes, with the warning while nobody has said it.
+ *
+ * @param props - Component props.
+ * @param props.label - The caption, which says what the value does.
+ * @param props.command - The command.
+ * @param props.common - The `common` of its data point; `null` without one.
+ * @param props.onChange - Takes another value.
+ * @returns The field.
+ */
+export const CommandValue = ({ label, command, common, onChange }: CommandValueProps): ReactElement => (
+    <>
+        <ValueChoice
+            key={command.oid}
+            label={label}
+            command={command}
+            common={common}
+            onChange={onChange}
+        />
+        {lacksValue(command) && (
+            <InfoBox
+                tone="warning"
+                text={translate('house_setup_command_value_missing')}
+            />
+        )}
+    </>
+);
 
 /** Props of {@link CommandField}. */
 export interface CommandFieldProps {
@@ -130,21 +156,12 @@ export default function CommandField({
             onRemove={onRemove}
         >
             {command && common !== undefined && (
-                <>
-                    <CommandValue
-                        key={command.oid}
-                        label={valueLabel}
-                        command={command}
-                        common={common}
-                        onChange={value => onChange({ oid: command.oid, value }, `command:${label}`)}
-                    />
-                    {lacksValue(command) && (
-                        <InfoBox
-                            tone="warning"
-                            text={translate('house_setup_command_value_missing')}
-                        />
-                    )}
-                </>
+                <CommandValue
+                    label={valueLabel}
+                    command={command}
+                    common={common}
+                    onChange={value => onChange({ oid: command.oid, value }, `command:${label}`)}
+                />
             )}
             {command && children}
         </DataPointField>

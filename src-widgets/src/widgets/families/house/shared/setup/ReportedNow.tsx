@@ -15,13 +15,16 @@ import { hostLanguage } from '@/widgets/families/shared/objectName';
 import { HouseOfList, useHouse } from '../House';
 import type { ListedDevice } from '../deviceList';
 import type { MowerDevice } from '../gardenDevices';
-import type { Soil } from '../gardenSituation';
+import { GARDEN_IDLE } from '../gardenOperator';
+import type { BedSituation, Soil } from '../gardenSituation';
 import { soilNumber, soilState } from '../gardenTexts';
 import type { DeviceSituation } from '../houseSituation';
 import { mowerState, type MowerSituation } from '../mowerSituation';
 import { batteryNumber, mowerStateText } from '../mowerTexts';
 import { EMPTY_HOUSE } from './houseDraft';
 import { STATE_LABELS } from '../stateLabels';
+import { waterStatus } from '../waterStatus';
+import { waterSaid } from '../waterTexts';
 
 /** What a value nobody has assigned says, or that there is none. */
 const unassignedText = (value: ioBroker.StateValue | undefined): string =>
@@ -46,6 +49,21 @@ function soilText(soil: Soil, lang: string): string {
         : unassignedText(soil.kind === 'unreadable' ? soil.value : undefined);
 }
 
+/** No Beet that should have closed by now: the window only says what is reported. */
+const NONE: ReadonlySet<string> = new Set();
+
+/** What the valve of a Beet reports, with how long the water still runs. */
+function waterSays(bed: BedSituation, lang: string): string {
+    const { water } = bed;
+    const said =
+        water.kind === 'unreadable'
+            ? undefined
+            : waterSaid(waterStatus(bed, GARDEN_IDLE, NONE), { now: Date.now(), lang });
+    return said === undefined
+        ? unassignedText(water.kind === 'unreadable' ? water.value : undefined)
+        : translate('house_setup_reports', said);
+}
+
 /** What the one data point of a mower that is asked for reports. */
 function mowerSays(mower: MowerSituation, lang: string): string {
     const { activity, battery } = mower;
@@ -57,7 +75,7 @@ function mowerSays(mower: MowerSituation, lang: string): string {
 }
 
 /** What the one device of the house around it reports, in words; nothing before it has answered. */
-function ReportedText(): ReactElement | null {
+function ReportedText({ part }: Pick<ReportedNowProps, 'part'>): ReactElement | null {
     const house = useHouse();
     if (house.kind !== 'list' || house.situation.loading || house.situation.garden.loading) {
         return null;
@@ -77,7 +95,9 @@ function ReportedText(): ReactElement | null {
           ? deviceText(device, lang)
           : mower
             ? mowerSays(mower, lang)
-            : soilText(bed.soil, lang);
+            : part === 'valve'
+              ? waterSays(bed, lang)
+              : soilText(bed.soil, lang);
     return (
         <Typography
             variant="body2"
@@ -95,15 +115,12 @@ export interface ReportedNowProps {
     readonly connection: Connection;
     /** The device as it stands in the working copy; it has a data point. */
     readonly device: Exclude<ListedDevice, { kind: 'barrel' }>;
-    /** Which data point of a mower is asked for; it has several. */
-    readonly part?: 'state' | 'error' | 'battery';
+    /** Which data point of a garden device is asked for; it has several. Of a Beet it is the moisture if left out. */
+    readonly part?: 'state' | 'error' | 'battery' | 'valve';
 }
 
 /** A mower that says nothing but what is asked for. */
-function onlyWith(
-    { state, error, battery, ...rest }: MowerDevice,
-    part: NonNullable<ReportedNowProps['part']>,
-): MowerDevice {
+function onlyWith({ state, error, battery, ...rest }: MowerDevice, part: ReportedNowProps['part']): MowerDevice {
     return part === 'battery' ? { ...rest, battery } : { ...rest, state: part === 'error' ? error : state };
 }
 
@@ -113,10 +130,10 @@ function onlyWith(
  * @param props - Component props, see {@link ReportedNowProps}.
  * @param props.connection - The host's connection.
  * @param props.device - The device.
- * @param props.part - Which data point of a mower.
+ * @param props.part - Which data point of a garden device.
  * @returns The line.
  */
-export default function ReportedNow({ connection, device, part = 'state' }: ReportedNowProps): ReactElement {
+export default function ReportedNow({ connection, device, part }: ReportedNowProps): ReactElement {
     const house = useMemo(
         () => ({
             kind: 'list' as const,
@@ -131,7 +148,7 @@ export default function ReportedNow({ connection, device, part = 'state' }: Repo
             connection={connection}
             list={house}
         >
-            <ReportedText />
+            <ReportedText part={part} />
         </HouseOfList>
     );
 }

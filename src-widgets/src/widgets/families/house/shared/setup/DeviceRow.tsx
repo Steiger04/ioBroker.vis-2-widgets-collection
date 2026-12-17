@@ -33,7 +33,10 @@ import type { EditHouse } from './useHouseSetup';
 function isUnassigned(device: ListedDevice): boolean {
     switch (device.kind) {
         case 'bed':
-            return !!device.moisture?.mapping && !Object.keys(device.moisture.mapping).length;
+            return (
+                (!!device.moisture?.mapping && !Object.keys(device.moisture.mapping).length) ||
+                (!!device.valve && !device.valve.mapping)
+            );
         case 'mower':
             return [device.state, device.error].some(point => point && !point.mapping);
         case 'barrel':
@@ -72,6 +75,8 @@ function PointsLine({ device }: { readonly device: ListedDevice }): ReactElement
 /** Props of {@link DeviceRow}. */
 export interface DeviceRowProps {
     readonly device: ListedDevice;
+    /** The devices of the list. */
+    readonly devices: readonly ListedDevice[];
     /** The rooms it can stand in, the list's and those of ioBroker. */
     readonly rooms: readonly HouseRoom[];
     readonly connection: Connection;
@@ -91,6 +96,7 @@ export interface DeviceRowProps {
  *
  * @param props - Component props, see {@link DeviceRowProps}.
  * @param props.device - The device.
+ * @param props.devices - The devices of the list.
  * @param props.rooms - The rooms it can stand in.
  * @param props.connection - The host's connection.
  * @param props.theme - The theme of the editor.
@@ -103,6 +109,7 @@ export interface DeviceRowProps {
  */
 export default function DeviceRow({
     device,
+    devices,
     rooms,
     connection,
     theme,
@@ -225,6 +232,7 @@ export default function DeviceRow({
                     {device.kind === 'bed' && (
                         <BedFields
                             bed={device}
+                            devices={devices}
                             connection={connection}
                             theme={theme}
                             onChange={(next, coalesceKey) => change(current => next(current as BedDevice), coalesceKey)}
