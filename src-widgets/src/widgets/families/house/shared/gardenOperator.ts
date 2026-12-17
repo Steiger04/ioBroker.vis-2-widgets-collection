@@ -16,7 +16,8 @@
  *   only once a minute. Until then it is `asked`, then in doubt (`silent`) until it says so after all. What else the
  *   user operates changes nothing about that doubt.
  * - **One after the other, none holding up the others:** the next has its turn after {@link PACE_MS} at the latest.
- * - **Stopping never waits.** It goes out beside what is under way, and what has not been opened yet is not opened.
+ * - **Stopping never waits for another device.** It goes out beside what is under way, and what has not been opened yet
+ *   is not opened. What it takes itself may still have to be read; nothing is sent before, and the others go first.
  * - **A tap counts once**, as in the house; the second of a double tap does not do the opposite either.
  * - A sequence the user started is brought to its end also when the widget goes: every start has its own end.
  *
@@ -25,7 +26,7 @@
 import type { DeviceCommand } from './commandPoints';
 import { isGardenDevice } from './deviceList';
 import type { GardenDevice } from './gardenDevices';
-import { GARDEN_DEEDS, REPORT_MS, type DeedReport, type GardenDeed } from './gardenActions';
+import { canBeAsked, GARDEN_DEEDS, REPORT_MS, type DeedReport, type GardenDeed } from './gardenActions';
 import { inRain, type GardenSituation } from './gardenSituation';
 import { PACE_MS, REPEAT_MS, type DeviceWrite } from './houseOperator';
 import { houseSituation } from './houseSituation';
@@ -134,6 +135,8 @@ export function createGardenOperator(
     let told: GardenOutcome['told'] = [];
     let gathering: ReturnType<typeof setTimeout> | undefined;
     let outcome: GardenOutcome | undefined;
+    /** Who waits for an answer of ioBroker: each is asked whenever there is something new. */
+    const listeners = new Set<() => void>();
     /** What is still to be done once the widget has gone; missing while it is there. */
     let lasts: (() => void)[] | undefined;
 
@@ -203,6 +206,7 @@ export function createGardenOperator(
                 }
                 publish();
                 resolve();
+                listeners.forEach(listen => listen());
             },
         };
         orders.set(id, own);
@@ -236,6 +240,34 @@ export function createGardenOperator(
         if (changed) {
             publish();
         }
+        listeners.forEach(listen => listen());
+    };
+
+    /** Whether only an answer is missing for what a device is to do. */
+    const isComing = ({ id, deed }: Pick<Order, 'id' | 'deed'>): boolean =>
+        !!garden && !!GARDEN_DEEDS[deed].awaits?.(garden, id);
+
+    /**
+     * Takes the next order that can be told out of some. While an answer is missing for each of them it waits for the
+     * first one, as long as an answer may take.
+     */
+    const takeNext = async (those: Order[]): Promise<Order | undefined> => {
+        const isReady = (one: Order): boolean => orders.get(one.id) !== one || !isComing(one);
+        if (those.length && !those.some(isReady)) {
+            let listen = (): void => undefined;
+            const answered = new Promise<void>(resolve => {
+                listen = () => {
+                    if (those.some(isReady)) {
+                        resolve();
+                    }
+                };
+            });
+            listeners.add(listen);
+            await inTime(answered).catch(() => undefined);
+            listeners.delete(listen);
+        }
+        const [next] = those.splice(Math.max(0, those.findIndex(isReady)), 1);
+        return next;
     };
 
     /** Writes a value; `late` while ioBroker does not answer. */
@@ -314,7 +346,8 @@ export function createGardenOperator(
         const out = new Map<string, ReturnType<typeof send>>();
         sequences += 1;
         publish();
-        for (const own of those) {
+        const rest = [...those];
+        for (let own = await takeNext(rest); own; own = await takeNext(rest)) {
             if (orders.get(own.id) === own) {
                 await tell(own, out);
                 await Promise.race([own.settled, pause(PACE_MS)]);
@@ -341,13 +374,13 @@ export function createGardenOperator(
             observe();
         },
         run: (does, ids) => {
-            const { of, reaches, urgent } = GARDEN_DEEDS[does];
+            const { reaches, urgent } = GARDEN_DEEDS[does];
             const here = garden;
             const now = performance.now();
             if (!here || !isCurrent(does) || lasts || (sequences && !urgent)) {
                 return;
             }
-            const able = ids.filter(id => of(here, id) && orders.get(id)?.deed !== does);
+            const able = ids.filter(id => canBeAsked(does, here, id) && orders.get(id)?.deed !== does);
             if (!able.length || (lastTap && now - lastTap.at < REPEAT_MS && able.some(id => lastTap?.ids.has(id)))) {
                 return;
             }

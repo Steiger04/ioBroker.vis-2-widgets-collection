@@ -23,7 +23,7 @@ import { createContext, useContext, useMemo, useState, type ReactElement, type R
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import LiveRegion, { DialogLiveRegion, type Announcement } from '@/widgets/families/shared/LiveRegion';
-import { GARDEN_DEEDS, type GardenDeed } from './gardenActions';
+import { canBeAsked, GARDEN_DEEDS, type GardenDeed } from './gardenActions';
 import { GARDEN_IDLE, type GardenOperator, type GardenOperatorState, type GardenOutcome } from './gardenOperator';
 import type { House } from './House';
 import {
@@ -171,8 +171,8 @@ const gardenActionsOf =
         operator: RefObject<GardenOperator | null>,
     ): HouseOperation['garden'] =>
     (does, ids) => {
-        const { of, urgent } = GARDEN_DEEDS[does];
-        const able = ids.filter(id => of(garden, id));
+        const { urgent } = GARDEN_DEEDS[does];
+        const able = ids.filter(id => canBeAsked(does, garden, id));
         if (!able.length) {
             return undefined;
         }

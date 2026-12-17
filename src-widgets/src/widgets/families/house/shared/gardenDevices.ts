@@ -373,10 +373,16 @@ export const gardenPointsOf = (device: GardenDevice): readonly string[] => [
 ];
 
 /**
- * The data points that say whether the water of a garden device runs, and the one that stops it.
+ * The data points that say whether the water of a garden device runs, and those that stopping it takes.
  *
  * @param device - The device.
  * @returns Their ids; none of a device without a valve.
  */
-export const valvePointsOf = (device: GardenDevice): readonly string[] =>
-    device.kind === 'bed' ? [device.valve?.oid, device.stop?.oid].filter((oid): oid is string => !!oid) : [];
+export function valvePointsOf(device: GardenDevice): readonly string[] {
+    if (device.kind !== 'bed') {
+        return [];
+    }
+    const { valve, start, stop } = device;
+    const standing = stop?.resetsDuration && start?.form === 'separate' ? start.duration.oid : undefined;
+    return [valve?.oid, stop?.oid, standing].filter((oid): oid is string => !!oid);
+}

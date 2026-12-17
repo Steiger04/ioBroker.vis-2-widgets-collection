@@ -8,7 +8,8 @@
  * off. This is the only place the start of water comes from; without `ends` in the list there is none, on no way. Nor is there one
  * where nobody could tell whether the water runs, where the duration would be 0 or not arrive as it was meant, and
  * where the value would stand for something else. Stopping asks for none of it: it is there as soon as its data point
- * can be written.
+ * can be written — but where a duration would stay in the device, only together with setting that to 0. A stop without it
+ * would open the valve again after that time, and then nothing closes it.
  *
  * What is missing has a name ({@link Lack}), so the window can say it from the same source the widget goes by.
  *
@@ -56,7 +57,9 @@ export type Lack =
     /** Nothing would report that it was done: whether the valve is open, or where the mower goes. */
     | 'unreported'
     /** Nobody has said that the water ends without this browser. */
-    | 'unsafe';
+    | 'unsafe'
+    /** The duration that would stay can not be set to 0 before: the valve would open again after it. */
+    | 'standing';
 
 /** A command, or why there is none. */
 export type Commanding = { readonly command: GardenCommand } | { readonly lacks: Lack };
@@ -239,6 +242,26 @@ export function startOf(
         : { lacks: 'unsafe' };
 }
 
+/**
+ * What sets a duration that would stay in the device to 0.
+ *
+ * @param bed - The Beet; its stop needs it.
+ * @param place - Where the command is worked out.
+ * @returns The command, or why there is none.
+ */
+function resetOf(bed: BedDevice, place: CommandPlace): { readonly command: DeviceCommand } | { readonly lacks: Lack } {
+    const own = ownDuration(bed);
+    if (!own?.oid) {
+        return { lacks: 'standing' };
+    }
+    const lacks = lackOf(own.oid, place);
+    if (lacks) {
+        return { lacks: lacks === 'pending' ? lacks : 'standing' };
+    }
+    const value = arriving({ oid: own.oid, value: durationValue(0, own) }, place);
+    return value === undefined ? { lacks: 'standing' } : { command: { oid: own.oid, value } };
+}
+
 /** Whether a value would water a Beet instead of stopping the water. */
 function wouldWater(bed: BedDevice, command: DeviceCommand): boolean {
     const { start } = bed;
@@ -278,13 +301,10 @@ export function stopOf(
     if (value === undefined || wouldWater(bed, { oid: stop.oid, value })) {
         return { lacks: 'value' };
     }
-    const own = stop.resetsDuration && ownDuration(bed);
-    const reset =
-        own && !lackOf(own.oid, place) ? arriving({ oid: own.oid, value: durationValue(0, own) }, place) : undefined;
-    return {
-        command: {
-            ...(own && reset !== undefined ? { first: { oid: own.oid, value: reset } } : {}),
-            command: { oid: stop.oid, value },
-        },
-    };
+    const command = { oid: stop.oid, value };
+    if (!stop.resetsDuration) {
+        return { command: { command } };
+    }
+    const reset = resetOf(bed, place);
+    return 'command' in reset ? { command: { first: reset.command, command } } : reset;
 }

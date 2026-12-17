@@ -42,6 +42,11 @@ export interface DeedReport {
 interface DeedRules {
     /** The command that does it now; `undefined` where there is none or it is not the time. */
     readonly of: (garden: GardenSituation, id: string) => GardenCommand | undefined;
+    /**
+     * Whether only an answer of ioBroker is missing for that command. It can be asked for all the same, and is told once
+     * the answer is there; without this rule there is nothing to ask for until then.
+     */
+    readonly awaits?: (garden: GardenSituation, id: string) => boolean;
     /** What the device reports of it; `undefined` once the list does not have it any more. */
     readonly report: (garden: GardenSituation, id: string) => DeedReport | undefined;
     /** Who else the command reaches: they do it as well. */
@@ -111,6 +116,10 @@ export const GARDEN_DEEDS: Readonly<Record<GardenDeed, DeedRules>> = {
     },
     stop: {
         of: (garden, id) => commandIn(bedOf(garden, id)?.stop),
+        awaits: (garden, id) => {
+            const stop = bedOf(garden, id)?.stop;
+            return !!stop && 'lacks' in stop && stop.lacks === 'pending';
+        },
         report: valveReport('closed'),
         reaches: (garden, id) => {
             const own = commandIn(bedOf(garden, id)?.stop)?.command;
@@ -139,4 +148,17 @@ export const GARDEN_DEEDS: Readonly<Record<GardenDeed, DeedRules>> = {
         },
         report: mowerReport(WENT_HOME),
     },
+};
+
+/**
+ * Whether a device can be asked to do something now.
+ *
+ * @param deed - What it is to do.
+ * @param garden - The garden.
+ * @param id - The id of the device.
+ * @returns Whether there is a command for it, or it is only still to be read.
+ */
+export const canBeAsked = (deed: GardenDeed, garden: GardenSituation, id: string): boolean => {
+    const { of, awaits } = GARDEN_DEEDS[deed];
+    return !!of(garden, id) || !!awaits?.(garden, id);
 };

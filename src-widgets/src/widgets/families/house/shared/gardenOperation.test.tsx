@@ -446,6 +446,54 @@ describe('stopping', () => {
         expect(written()).toEqual(['herbs.minutes 0']);
     });
 
+    describe('where the duration that would stay has not answered yet', () => {
+        const MINUTES = 'demo.0.herbs.minutes';
+        const late = { open: ['herbs'], before: (server: HouseServer) => server.silence(MINUTES) };
+
+        it('waits for it and then sends both', async () => {
+            const { server, stop, written, asked } = await operate([separate('herbs')], late);
+            await stop('herbs');
+            await pass(3_000);
+            expect(written()).toEqual([]);
+            expect(asked()).toEqual({ herbs: 'stop' });
+            await server.changeObject(MINUTES, { type: 'number' });
+            await server.report(MINUTES, 15);
+            await pass(1_000);
+            expect(written()).toEqual(['herbs.minutes 0', 'herbs.halt true']);
+        });
+
+        it('stops the others meanwhile', async () => {
+            const { stop, written } = await operate([separate('herbs'), bed('salad')], {
+                ...late,
+                open: ['herbs', 'salad'],
+            });
+            await stop('herbs', 'salad');
+            await pass(1_000);
+            expect(written()).toEqual(['salad.halt true']);
+        });
+
+        it('sends nothing and is in doubt when it never answers', async () => {
+            const { now, stop, written, silent } = await operate([separate('herbs')], late);
+            await stop('herbs');
+            await pass(13_000);
+            expect(written()).toEqual([]);
+            expect(silent()).toEqual({ herbs: 'stop' });
+            expect(said()).toBe('Herbs: valve does not answer. The water may still be running.');
+            expect(now().garden('stop', ['herbs'])).toBeUndefined();
+        });
+    });
+
+    it('does not offer to stop what would open again after its duration', async () => {
+        const { now, stop, written } = await operate([separate('herbs')], {
+            open: ['herbs'],
+            before: server => server.holdObject('demo.0.herbs.minutes', { write: false }),
+        });
+        expect(now().garden('stop', ['herbs'])).toBeUndefined();
+        await stop('herbs');
+        await pass(MINUTE);
+        expect(written()).toEqual([]);
+    });
+
     it('is also there for water a schedule has started', async () => {
         const { valve, stop, written } = await operate([bed('herbs')]);
         await valve('herbs', true);

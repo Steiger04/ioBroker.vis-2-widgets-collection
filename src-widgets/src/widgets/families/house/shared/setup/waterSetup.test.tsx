@@ -286,6 +286,33 @@ describe('what stops the water', () => {
         expect(bedOf(server).stop).toEqual({ oid: SWITCH, value: false, resetsDuration: true });
     });
 
+    describe('that needs the duration set back to 0', () => {
+        const start = {
+            form: 'separate',
+            oid: SWITCH,
+            value: true,
+            duration: { oid: TIME, unit: 'min', written: 'number' },
+        } as const;
+        const stop = { oid: HALT, value: true, resetsDuration: true } as const;
+        const WARNING = 'they can not set the watering time to 0 before';
+
+        it('says that the widgets do not stop where they can not do that', async () => {
+            await openBed({ valve: REPORTING, start, stop }, { objects: { [TIME]: { type: 'number', write: false } } });
+            expect(group(STOP).textContent).toContain(WARNING);
+        });
+
+        it('says so too once there is no such duration any more, and can do without', async () => {
+            const { server } = await openBed({ valve: REPORTING, start, stop });
+            expect(group(STOP).textContent).not.toContain(WARNING);
+            await press(`Remove data point: ${START}`);
+            expect(group(STOP).textContent).toContain(WARNING);
+            await turn('Set the watering time to 0 before stopping');
+            expect(group(STOP).textContent).not.toContain(WARNING);
+            await press('Apply');
+            expect(bedOf(server).stop).toEqual({ oid: HALT, value: true });
+        });
+    });
+
     it('says when its value would open the valve', async () => {
         await openBed({
             valve: { oid: SWITCH, mapping: { open: [true], closed: [false] } },

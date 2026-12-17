@@ -259,6 +259,30 @@ describe('a tap on a bed', () => {
         expect(text()).not.toContain('Valve unclear');
     });
 
+    it('stops nothing that would open again, and says what is left to do', async () => {
+        const herbs = bed('herbs', {
+            start: {
+                form: 'separate',
+                oid: 'demo.0.herbs.run',
+                value: 1,
+                duration: { oid: 'demo.0.herbs.minutes', unit: 'min', written: 'number' },
+                ends: 'confirmed',
+            },
+            stop: { oid: 'demo.0.herbs.halt', value: true, resetsDuration: true },
+        });
+        const NOTE = 'No way to stop this from here: Herbs. Close the valve at the device or in its app.';
+        const { main, bedOf, text, server, tap, pass, written } = await show([[herbs, { valve: true }]], {
+            before: one => one.holdObject('demo.0.herbs.minutes', { type: 'number', write: false }),
+        });
+        expect(main()).toBeNull();
+        expect(text()).toContain(NOTE);
+        await tap(bedOf('herbs'));
+        await pass(MINUTE);
+        expect(written()).toEqual([]);
+        await server.report('demo.0.herbs.valve', false);
+        expect(text()).not.toContain(NOTE);
+    });
+
     it('only shows a valve that is write-protected', async () => {
         const { bedOf } = await show([[bed('herbs'), { valve: true }]], {
             before: server => server.holdObject('demo.0.herbs.halt', { type: 'boolean', write: false }),

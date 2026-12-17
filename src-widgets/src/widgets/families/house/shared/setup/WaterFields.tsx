@@ -76,6 +76,7 @@ const LACKS: Readonly<Record<'start' | 'stop', Readonly<Partial<Record<Lack, str
     stop: {
         door: 'house_setup_command_door',
         value: 'house_setup_stop_value_wrong',
+        standing: 'house_setup_stop_standing',
     },
 };
 
@@ -286,6 +287,8 @@ function EndFields({ bed, devices, onChange, connection }: WaterFieldsProps): Re
 /** What stops the water. */
 function StopField({ bed, devices, onChange, connection, theme }: WaterFieldsProps): ReactElement {
     const { start, stop } = bed;
+    // Also without such a duration: the widgets do not stop then, and here it can be taken back.
+    const resets = start?.form === 'separate' || !!stop?.resetsDuration;
     return (
         <CommandField
             connection={connection}
@@ -314,7 +317,7 @@ function StopField({ bed, devices, onChange, connection, theme }: WaterFieldsPro
                             checked={!!stop.stopsAll}
                             onChange={isSo => onChange(one => withStopSaid(one, 'stopsAll', isSo))}
                         />
-                        {start?.form === 'separate' && (
+                        {resets && (
                             <SwitchRow
                                 label={translate('house_setup_resets_duration')}
                                 checked={!!stop.resetsDuration}
@@ -322,7 +325,7 @@ function StopField({ bed, devices, onChange, connection, theme }: WaterFieldsPro
                             />
                         )}
                     </SwitchList>
-                    {start?.form === 'separate' && <InfoBox text={translate('house_setup_resets_duration_note')} />}
+                    {resets && <InfoBox text={translate('house_setup_resets_duration_note')} />}
                 </>
             )}
         </CommandField>

@@ -428,8 +428,8 @@ function soilCounter(beds: readonly BedSituation[], current: boolean, resting: b
 }
 
 /**
- * What to know before the water is stopped: which beds a command reaches that stops all of its device, as long as one of
- * them is to be stopped.
+ * What to know before the water is stopped, as long as there is any to stop: which valves somebody has to go to because
+ * their command can not be given, and which beds a command reaches that stops all of its device.
  */
 function stopNotes(beds: readonly BedView[], situations: readonly BedSituation[]): readonly string[] {
     const runs = new Set(beds.filter(({ water }) => TO_STOP.includes(water)).map(({ id }) => id));
@@ -441,9 +441,15 @@ function stopNotes(beds: readonly BedView[], situations: readonly BedSituation[]
             devices.set(key, [...(devices.get(key) ?? []), bed]);
         }
     }
-    return [...devices.values()]
-        .filter(those => those.some(({ device }) => runs.has(device.id)))
-        .map(those => translate('house_stoppt_alle', namesOf(those)));
+    const barred = situations.filter(
+        ({ device, stop }) => runs.has(device.id) && stop && 'lacks' in stop && stop.lacks !== 'pending',
+    );
+    return [
+        ...(barred.length ? [translate('house_stoppt_nicht_wo', namesOf(barred))] : []),
+        ...[...devices.values()]
+            .filter(those => those.some(({ device }) => runs.has(device.id)))
+            .map(those => translate('house_stoppt_alle', namesOf(those))),
+    ];
 }
 
 /** A bed as it is shown. */

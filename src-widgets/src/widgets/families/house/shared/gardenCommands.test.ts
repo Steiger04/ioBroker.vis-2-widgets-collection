@@ -190,11 +190,28 @@ describe('stopping the water', () => {
         });
     });
 
-    it('stops without it where the duration can not be written', () => {
+    it.each<[string, PointCommon | null]>([
+        ['is write-protected', { type: 'number', write: false }],
+        ['is gone', null],
+        ['belongs to a door', { type: 'number', role: 'lock.timer' }],
+        ['does not take a 0', { type: 'boolean' }],
+    ])('is not there where a duration that would stay %s: the valve would open again', (_why, common) => {
         const stop = { ...HALT, resetsDuration: true } as const;
-        expect(stopOf(bed({ start: SEPARATE, stop }), points({ 'demo.0.minutes': { write: false } }), [])).toEqual({
-            command: { command: { oid: 'demo.0.halt', value: true } },
+        expect(stopOf(bed({ start: SEPARATE, stop }), points({ 'demo.0.minutes': common }), [])).toEqual({
+            lacks: 'standing',
         });
+    });
+
+    it('is not there either where the list does not say any more which duration would stay', () => {
+        const stop = { ...HALT, resetsDuration: true } as const;
+        expect(stopOf(bed({ stop }), points(), [])).toEqual({ lacks: 'standing' });
+        expect(stopOf(bed({ start: OPEN, stop }), points(), [])).toEqual({ lacks: 'standing' });
+    });
+
+    it('waits for the duration that would stay', () => {
+        const stop = { ...HALT, resetsDuration: true } as const;
+        const { 'demo.0.minutes': _unheard, ...reports } = points();
+        expect(stopOf(bed({ start: SEPARATE, stop }), reports, [])).toEqual({ lacks: 'pending' });
     });
 
     it('takes a value that stands beside the durations on the data point of the start', () => {
