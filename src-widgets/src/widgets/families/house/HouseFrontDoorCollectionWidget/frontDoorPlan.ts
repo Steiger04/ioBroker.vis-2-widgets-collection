@@ -9,15 +9,10 @@
  * beside the picture and no button. Nothing that is open changes the stage or the Maßstab. Measures named `…Units` are
  * in the theme's spacing units, the others in px. Pure; no component.
  */
+import { designSizes, startOf, type DrawnSizes, type PlanInput } from '@/widgets/families/house/shared/sizePlan';
 import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
-import {
-    KARTENKOPF_DAMPED_TEXTS,
-    kartenkopfSizes,
-    textWidth,
-    type KartenkopfSizes,
-} from '@/widgets/families/shared/kartenkopfSizes';
-import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';
-import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '@/widgets/families/shared/SizeStages';
+import { textWidth } from '@/widgets/families/shared/kartenkopfSizes';
+import { STANDARD_THEME_MEASURES } from '@/widgets/families/shared/SizeStages';
 import {
     arrangementHolds,
     arrangementLeastBox,
@@ -25,7 +20,7 @@ import {
     chooseArrangement,
     type Arrangement,
 } from '@/widgets/families/shared/stageChoice';
-import { showsVoll, startArrangementOf, type StartArrangement } from '@/widgets/families/shared/startArrangement';
+import type { StartArrangement } from '@/widgets/families/shared/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '@/widgets/families/shared/stageRule';
 
 /** The design measures of the parts below the Kartenkopf. */
@@ -59,13 +54,6 @@ export const TEXT_LINES = { most: 3, kept: 2 } as const;
 /** The sizes of the parts below the Kartenkopf. */
 export type HouseFrontDoorPartSizes = { readonly [Key in keyof typeof HOUSE_FRONT_DOOR_DESIGN]: number };
 
-/** The sizes the widget draws at: the Maßstab and every measure at it. */
-export interface HouseFrontDoorSizes {
-    readonly scale: number;
-    readonly head: KartenkopfSizes;
-    readonly parts: HouseFrontDoorPartSizes;
-}
-
 /** What the picture needs in Voll: at the least, and in the design. */
 const VOLL_PICTURE = { least: { width: 200, height: 150 }, design: { width: 320, height: 300 } } as const;
 
@@ -77,37 +65,20 @@ const ACTION_CHARS = 22;
 const UNDO_CHARS = 12;
 const SMALL_WORD_CHARS = 8;
 
-/** What the plan reads beyond the box. */
-export interface HouseFrontDoorInput {
-    /** The Kartenkopf's lines that stand unshortened (the Start-Anordnung). */
-    readonly headLines?: KartenkopfLines;
-    /** The theme's measures; the standard where left out. */
-    readonly measures?: ThemeMeasures;
-}
-
-/** The least Maßstab: the buttons keep the size of a finger, every text 11 px, the Kartenkopf damped. */
-const LEAST = leastScale({
-    controls: [HOUSE_FRONT_DOOR_DESIGN.action],
-    texts: [HOUSE_FRONT_DOOR_DESIGN.text, HOUSE_FRONT_DOOR_DESIGN.actionText, HOUSE_FRONT_DOOR_DESIGN.smallText],
-    damped: KARTENKOPF_DAMPED_TEXTS,
-});
-
-/** The sizes at a Maßstab. */
-const sizesAt = (scale: number): HouseFrontDoorSizes => ({
-    scale,
-    head: kartenkopfSizes(headScale(scale)),
-    parts: scaled(HOUSE_FRONT_DOOR_DESIGN, scale),
+const SIZES = designSizes(HOUSE_FRONT_DOOR_DESIGN, {
+    texts: ['text', 'actionText', 'smallText'],
+    controls: ['action'],
 });
 
 /** Voll with a picture that has a size, by the Maßstab. */
 const vollArrangement = (
     symbol: boolean,
     picture: 'least' | 'design',
-    { headLines, measures = STANDARD_THEME_MEASURES }: HouseFrontDoorInput,
+    { headLines, measures = STANDARD_THEME_MEASURES }: PlanInput,
 ): Arrangement => ({
-    least: LEAST,
+    least: SIZES.least,
     need: scale => {
-        const { head, parts } = sizesAt(scale);
+        const { head, parts } = SIZES.at(scale);
         const { spacing } = measures;
         const gap = parts.gapUnits * spacing;
         const kartenkopf = kartenkopfNeed(
@@ -132,10 +103,10 @@ const vollArrangement = (
 });
 
 /** Einfach: the name, the word in two rows and a line, beside the picture. */
-const einfachArrangement = ({ measures = STANDARD_THEME_MEASURES }: HouseFrontDoorInput): Arrangement => ({
-    least: LEAST,
+const einfachArrangement = ({ measures = STANDARD_THEME_MEASURES }: PlanInput): Arrangement => ({
+    least: SIZES.least,
     need: scale => {
-        const { head, parts } = sizesAt(scale);
+        const { head, parts } = SIZES.at(scale);
         const { spacing } = measures;
         const gap = parts.gapUnits * spacing;
         return {
@@ -151,7 +122,7 @@ const einfachArrangement = ({ measures = STANDARD_THEME_MEASURES }: HouseFrontDo
     },
 });
 
-const vollArrangements = (input: HouseFrontDoorInput): Arrangement[] =>
+const vollArrangements = (input: PlanInput): Arrangement[] =>
     [true, false].map(symbol => vollArrangement(symbol, 'least', input));
 
 /**
@@ -162,12 +133,12 @@ const vollArrangements = (input: HouseFrontDoorInput): Arrangement[] =>
  * @param input - What the plan reads beyond the box.
  * @returns The stage.
  */
-export const houseFrontDoorStage = (box: MeasuredBox, input: HouseFrontDoorInput = {}): SizeStage =>
+export const houseFrontDoorStage = (box: MeasuredBox, input: PlanInput = {}): SizeStage =>
     boxStage({ voll: vollArrangements(input), einfach: [einfachArrangement(input)] }, box);
 
 /** The plan of a drawn stage. */
 export interface HouseFrontDoorPlan {
-    readonly sizes: HouseFrontDoorSizes;
+    readonly sizes: DrawnSizes<typeof HOUSE_FRONT_DOOR_DESIGN>;
     /** Whether the Kartenkopf of Voll has its symbol. */
     readonly symbol: boolean;
     /** Whether „Rückgängig“ has room for its word beside the button of the next step. */
@@ -182,18 +153,14 @@ export interface HouseFrontDoorPlan {
  * @param input - What the plan reads beyond the box.
  * @returns The plan.
  */
-export function houseFrontDoorPlan(
-    stage: DrawnStage,
-    box: MeasuredBox,
-    input: HouseFrontDoorInput = {},
-): HouseFrontDoorPlan {
+export function houseFrontDoorPlan(stage: DrawnStage, box: MeasuredBox, input: PlanInput = {}): HouseFrontDoorPlan {
     if (stage === 'einfach') {
         const einfach = einfachArrangement(input);
-        return { sizes: sizesAt(chooseArrangement([[einfach]], box, einfach).scale), symbol: false, undo: 'icon' };
+        return { sizes: SIZES.at(chooseArrangement([[einfach]], box, einfach).scale), symbol: false, undo: 'icon' };
     }
     const symbol = arrangementHolds(vollArrangement(true, 'least', input), { ...box, height: Infinity });
     const design = vollArrangement(symbol, 'design', input);
-    const sizes = sizesAt(chooseArrangement([[design]], box, design).scale);
+    const sizes = SIZES.at(chooseArrangement([[design]], box, design).scale);
     const { spacing } = input.measures ?? STANDARD_THEME_MEASURES;
     const { gapUnits, actionPadUnits, actionText } = sizes.parts;
     const buttons = (4 * actionPadUnits + gapUnits) * spacing + textWidth(ACTION_CHARS + UNDO_CHARS, actionText);
@@ -207,7 +174,7 @@ export function houseFrontDoorPlan(
  * @param input - What the plan reads beyond the box.
  * @returns The height in px.
  */
-export const houseFrontDoorDialogHeight = (_area: MeasuredBox, input: HouseFrontDoorInput = {}): number =>
+export const houseFrontDoorDialogHeight = (_area: MeasuredBox, input: PlanInput = {}): number =>
     Math.ceil(arrangementLeastBox(vollArrangement(false, 'least', input)).height);
 
 /** The least font of a word that would not fit otherwise (px). */
@@ -227,19 +194,11 @@ export const wordFont = (word: string, font: number, width: number): number =>
 /** The Start-Anordnung's Kartenkopf, unshortened: the type name and „Nicht abgeschlossen“ in the longest language. */
 export const HOUSE_FRONT_DOOR_START_HEAD: KartenkopfLines = { name: 16, second: 22 };
 
-/** Voll with the picture of the design, the Kartenkopf unshortened. */
-const START = vollArrangement(true, 'design', { headLines: HOUSE_FRONT_DOOR_START_HEAD });
-
-/** The Start-Anordnung of the widget „Haustür“ (ADR-0122 Nachtrag 2026-11-30, K2). */
-export const HOUSE_FRONT_DOOR_START: StartArrangement = startArrangementOf({
-    least: arrangementLeastBox(START),
+/** The Start-Anordnung of the widget „Haustür“: Voll with the picture of the design. */
+export const HOUSE_FRONT_DOOR_START: StartArrangement = startOf({
+    arrangement: vollArrangement(true, 'design', { headLines: HOUSE_FRONT_DOOR_START_HEAD }),
+    headLines: HOUSE_FRONT_DOOR_START_HEAD,
     stage: houseFrontDoorStage,
-    shows: box =>
-        arrangementHolds(START, box) &&
-        showsVoll(
-            box,
-            { stage: houseFrontDoorStage, plan: (inBox, input) => houseFrontDoorPlan('voll', inBox, input) },
-            { counted: { headLines: HOUSE_FRONT_DOOR_START_HEAD }, drawn: {} },
-            ({ symbol }) => symbol,
-        ),
+    plan: houseFrontDoorPlan,
+    draws: ({ symbol }) => symbol,
 });

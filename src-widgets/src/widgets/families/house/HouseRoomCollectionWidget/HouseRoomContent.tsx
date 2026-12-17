@@ -238,7 +238,7 @@ export default function HouseRoomContent(): ReactElement {
             name={name}
             typeName={typeName}
             dialogSize={ROOM_START.dialogSize}
-            dialogContentHeight={() => roomDialogHeight({ measures })}
+            dialogContentHeight={area => roomDialogHeight(area, { measures })}
             tile={tile}
             renderStage={(stage, box) => {
                 const { sizes, layout } = roomPlan(stage, box, { measures });

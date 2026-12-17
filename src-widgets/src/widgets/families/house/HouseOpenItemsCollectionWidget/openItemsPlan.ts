@@ -9,15 +9,10 @@
  * more rows scroll. Einfach holds while one row and the button fit. Both give up the symbols of the rows before they
  * give up the stage. Measures named `…Units` are in the theme's spacing units, the others in px. Pure; no component.
  */
+import { designSizes, startOf, type DrawnSizes, type PlanInput } from '@/widgets/families/house/shared/sizePlan';
 import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
-import {
-    KARTENKOPF_DAMPED_TEXTS,
-    kartenkopfSizes,
-    textWidth,
-    type KartenkopfSizes,
-} from '@/widgets/families/shared/kartenkopfSizes';
-import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';
-import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '@/widgets/families/shared/SizeStages';
+import { textWidth } from '@/widgets/families/shared/kartenkopfSizes';
+import { STANDARD_THEME_MEASURES } from '@/widgets/families/shared/SizeStages';
 import {
     arrangementHolds,
     arrangementLeastBox,
@@ -25,7 +20,7 @@ import {
     chooseArrangement,
     type Arrangement,
 } from '@/widgets/families/shared/stageChoice';
-import { showsVoll, startArrangementOf, type StartArrangement } from '@/widgets/families/shared/startArrangement';
+import type { StartArrangement } from '@/widgets/families/shared/startArrangement';
 import type { DrawnStage, MeasuredBox, SizeStage } from '@/widgets/families/shared/stageRule';
 
 /** The design measures of the parts below the Kartenkopf. */
@@ -59,13 +54,6 @@ export const HOUSE_OPEN_ITEMS_DESIGN = {
 /** The sizes of the parts below the Kartenkopf. */
 export type HouseOpenItemsPartSizes = { readonly [Key in keyof typeof HOUSE_OPEN_ITEMS_DESIGN]: number };
 
-/** The sizes the widget draws at: the Maßstab and every measure at it. */
-export interface HouseOpenItemsSizes {
-    readonly scale: number;
-    readonly head: KartenkopfSizes;
-    readonly parts: HouseOpenItemsPartSizes;
-}
-
 /** The rows a stage holds at the least, and those its Maßstab is found by. */
 const ROWS: Readonly<Record<DrawnStage, { readonly least: number; readonly design: number }>> = {
     voll: { least: 3, design: 6 },
@@ -80,32 +68,9 @@ const TEXT_CHARS = 16;
 const ACTION_CHARS = 12;
 const DETAIL_CHARS = 23;
 
-/** What the plan reads beyond the box. */
-export interface HouseOpenItemsInput {
-    /** The Kartenkopf's lines that stand unshortened (the Start-Anordnung). */
-    readonly headLines?: KartenkopfLines;
-    /** The theme's measures; the standard where left out. */
-    readonly measures?: ThemeMeasures;
-}
-
-/** The least Maßstab: every button keeps the size of a finger, every text 11 px, the Kartenkopf damped. */
-const LEAST = leastScale({
-    controls: [HOUSE_OPEN_ITEMS_DESIGN.action, HOUSE_OPEN_ITEMS_DESIGN.more],
-    texts: [
-        HOUSE_OPEN_ITEMS_DESIGN.text,
-        HOUSE_OPEN_ITEMS_DESIGN.detail,
-        HOUSE_OPEN_ITEMS_DESIGN.actionText,
-        HOUSE_OPEN_ITEMS_DESIGN.moreText,
-        HOUSE_OPEN_ITEMS_DESIGN.calmText,
-    ],
-    damped: KARTENKOPF_DAMPED_TEXTS,
-});
-
-/** The sizes at a Maßstab. */
-const sizesAt = (scale: number): HouseOpenItemsSizes => ({
-    scale,
-    head: kartenkopfSizes(headScale(scale)),
-    parts: scaled(HOUSE_OPEN_ITEMS_DESIGN, scale),
+const SIZES = designSizes(HOUSE_OPEN_ITEMS_DESIGN, {
+    texts: ['text', 'detail', 'actionText', 'moreText', 'calmText'],
+    controls: ['action', 'more'],
 });
 
 /** A stage with so many rows. */
@@ -117,9 +82,9 @@ interface ListArrangement extends Arrangement {
 /** The Kartenkopf's need with the gap below it. */
 const headNeed = (
     stage: DrawnStage,
-    { head, parts }: HouseOpenItemsSizes,
+    { head, parts }: DrawnSizes<typeof HOUSE_OPEN_ITEMS_DESIGN>,
     symbol: boolean,
-    { headLines, measures = STANDARD_THEME_MEASURES }: HouseOpenItemsInput,
+    { headLines, measures = STANDARD_THEME_MEASURES }: PlanInput,
 ): MeasuredBox => {
     const need = kartenkopfNeed(
         head,
@@ -134,16 +99,11 @@ const headNeed = (
 };
 
 /** A stage in an arrangement. */
-const listArrangement = (
-    stage: DrawnStage,
-    rows: number,
-    symbol: boolean,
-    input: HouseOpenItemsInput,
-): ListArrangement => ({
+const listArrangement = (stage: DrawnStage, rows: number, symbol: boolean, input: PlanInput): ListArrangement => ({
     symbol,
-    least: LEAST,
+    least: SIZES.least,
     need: scale => {
-        const sizes = sizesAt(scale);
+        const sizes = SIZES.at(scale);
         const { parts } = sizes;
         const { spacing } = input.measures ?? STANDARD_THEME_MEASURES;
         const gap = parts.rowGapUnits * spacing;
@@ -159,7 +119,7 @@ const listArrangement = (
 });
 
 /** The arrangements of a stage, first the one that gives up nothing, with the rows it holds at the least. */
-const arrangementsOf = (stage: DrawnStage, input: HouseOpenItemsInput): ListArrangement[] =>
+const arrangementsOf = (stage: DrawnStage, input: PlanInput): ListArrangement[] =>
     [true, false].map(symbol => listArrangement(stage, ROWS[stage].least, symbol, input));
 
 /**
@@ -169,12 +129,12 @@ const arrangementsOf = (stage: DrawnStage, input: HouseOpenItemsInput): ListArra
  * @param input - What the plan reads beyond the box.
  * @returns The stage.
  */
-export const houseOpenItemsStage = (box: MeasuredBox, input: HouseOpenItemsInput = {}): SizeStage =>
+export const houseOpenItemsStage = (box: MeasuredBox, input: PlanInput = {}): SizeStage =>
     boxStage({ voll: arrangementsOf('voll', input), einfach: arrangementsOf('einfach', input) }, box);
 
 /** The plan of a drawn stage. */
 export interface HouseOpenItemsPlan {
-    readonly sizes: HouseOpenItemsSizes;
+    readonly sizes: DrawnSizes<typeof HOUSE_OPEN_ITEMS_DESIGN>;
     /** Whether the rows have their symbol. */
     readonly symbol: boolean;
 }
@@ -188,15 +148,11 @@ export interface HouseOpenItemsPlan {
  * @param input - What the plan reads beyond the box.
  * @returns The plan.
  */
-export function houseOpenItemsPlan(
-    stage: DrawnStage,
-    box: MeasuredBox,
-    input: HouseOpenItemsInput = {},
-): HouseOpenItemsPlan {
+export function houseOpenItemsPlan(stage: DrawnStage, box: MeasuredBox, input: PlanInput = {}): HouseOpenItemsPlan {
     const [whole] = arrangementsOf(stage, input);
     const symbol = arrangementHolds(whole, { ...box, height: Infinity });
     const design = listArrangement(stage, ROWS[stage].design, symbol, input);
-    return { sizes: sizesAt(chooseArrangement([[design]], box, design).scale), symbol };
+    return { sizes: SIZES.at(chooseArrangement([[design]], box, design).scale), symbol };
 }
 
 /**
@@ -214,7 +170,7 @@ export const houseOpenItemsRoom = (
     stage: DrawnStage,
     { sizes, symbol }: HouseOpenItemsPlan,
     box: MeasuredBox,
-    input: HouseOpenItemsInput = {},
+    input: PlanInput = {},
 ): number => box.height - headNeed(stage, sizes, symbol, input).height;
 
 /**
@@ -242,7 +198,7 @@ export const rowsInEinfach = (
  * @param input - What the plan reads beyond the box.
  * @returns The height in px.
  */
-export const houseOpenItemsDialogHeight = (_area: MeasuredBox, input: HouseOpenItemsInput = {}): number =>
+export const houseOpenItemsDialogHeight = (_area: MeasuredBox, input: PlanInput = {}): number =>
     Math.ceil(Math.min(...arrangementsOf('voll', input).map(voll => arrangementLeastBox(voll).height)));
 
 /**
@@ -251,19 +207,11 @@ export const houseOpenItemsDialogHeight = (_area: MeasuredBox, input: HouseOpenI
  */
 export const HOUSE_OPEN_ITEMS_START_HEAD: KartenkopfLines = { name: 12, second: 31 };
 
-/** Voll with the list of the design, the Kartenkopf unshortened. */
-const START = listArrangement('voll', ROWS.voll.design, true, { headLines: HOUSE_OPEN_ITEMS_START_HEAD });
-
-/** The Start-Anordnung of the widget „Noch offen“ (ADR-0122 Nachtrag 2026-11-30, K2). */
-export const HOUSE_OPEN_ITEMS_START: StartArrangement = startArrangementOf({
-    least: arrangementLeastBox(START),
+/** The Start-Anordnung of the widget „Noch offen“: Voll with the list of the design. */
+export const HOUSE_OPEN_ITEMS_START: StartArrangement = startOf({
+    arrangement: listArrangement('voll', ROWS.voll.design, true, { headLines: HOUSE_OPEN_ITEMS_START_HEAD }),
+    headLines: HOUSE_OPEN_ITEMS_START_HEAD,
     stage: houseOpenItemsStage,
-    shows: box =>
-        arrangementHolds(START, box) &&
-        showsVoll(
-            box,
-            { stage: houseOpenItemsStage, plan: (inBox, input) => houseOpenItemsPlan('voll', inBox, input) },
-            { counted: { headLines: HOUSE_OPEN_ITEMS_START_HEAD }, drawn: {} },
-            ({ symbol }) => symbol,
-        ),
+    plan: houseOpenItemsPlan,
+    draws: ({ symbol }) => symbol,
 });

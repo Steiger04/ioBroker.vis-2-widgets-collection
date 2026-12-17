@@ -273,7 +273,7 @@ export default function HouseGoodNightContent(): ReactElement {
             name={name}
             typeName={typeName}
             dialogSize={HOUSE_GOOD_NIGHT_START.dialogSize}
-            dialogContentHeight={() => houseGoodNightDialogHeight({ measures })}
+            dialogContentHeight={area => houseGoodNightDialogHeight(area, { measures })}
             tile={briefTile(brief, {
                 smoke: translate('house_rauch'),
                 open: translate('house_noch', String(brief.open)),

@@ -11,24 +11,10 @@
  * theme's spacing units, the others in px. Pure; no component.
  */
 import { pictureAt } from '@/widgets/families/house/shared/pictureNeed';
+import { designSizes, layoutPlan, startOf } from '@/widgets/families/house/shared/sizePlan';
 import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
-import {
-    KARTENKOPF_DAMPED_TEXTS,
-    kartenkopfSizes,
-    textWidth,
-    type KartenkopfSizes,
-} from '@/widgets/families/shared/kartenkopfSizes';
-import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';
-import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '@/widgets/families/shared/SizeStages';
-import {
-    arrangementHolds,
-    arrangementLeastBox,
-    boxStage,
-    chooseArrangement,
-    type Arrangement,
-} from '@/widgets/families/shared/stageChoice';
-import { showsVoll, startArrangementOf, type StartArrangement } from '@/widgets/families/shared/startArrangement';
-import type { DrawnStage, MeasuredBox, SizeStage } from '@/widgets/families/shared/stageRule';
+import { textWidth } from '@/widgets/families/shared/kartenkopfSizes';
+import type { StartArrangement } from '@/widgets/families/shared/startArrangement';
 
 /** The design measures of the parts below and beside the Kartenkopf. */
 export const GOOD_NIGHT_DESIGN = {
@@ -65,13 +51,6 @@ export const SIMPLE_WORDS_SHARE = 1.3;
 /** The sizes of the parts below and beside the Kartenkopf. */
 export type GoodNightPartSizes = { readonly [Key in keyof typeof GOOD_NIGHT_DESIGN]: number };
 
-/** The sizes the widget draws at: the Maßstab and every measure at it. */
-export interface GoodNightSizes {
-    readonly scale: number;
-    readonly head: KartenkopfSizes;
-    readonly parts: GoodNightPartSizes;
-}
-
 /** What the picture keeps at the least Maßstab and at the design, in px. */
 const PICTURE = {
     voll: { least: { width: 220, height: 170 }, design: { width: 300, height: 290 } },
@@ -87,33 +66,7 @@ const CHARS = { word: 10, wordPart: 5, action: 16 } as const;
 /** The chip of the Start-Anordnung: how many are left. */
 const UNSHORTENED_CHIP = 'x'.repeat(8);
 
-/** What the plan reads beyond the box. */
-export interface GoodNightInput {
-    /** The Kartenkopf's lines that stand unshortened (the Start-Anordnung). */
-    readonly headLines?: KartenkopfLines;
-    /** The theme's measures; the standard where left out. */
-    readonly measures?: ThemeMeasures;
-}
-
-/** The least Maßstab: every text keeps 11 px, the Kartenkopf damped. */
-const LEAST = leastScale({
-    controls: [],
-    texts: [
-        GOOD_NIGHT_DESIGN.note,
-        GOOD_NIGHT_DESIGN.text,
-        GOOD_NIGHT_DESIGN.line,
-        GOOD_NIGHT_DESIGN.actionText,
-        GOOD_NIGHT_DESIGN.simpleLine,
-    ],
-    damped: KARTENKOPF_DAMPED_TEXTS,
-});
-
-/** The sizes at a Maßstab. */
-const sizesAt = (scale: number): GoodNightSizes => ({
-    scale,
-    head: kartenkopfSizes(headScale(scale)),
-    parts: scaled(GOOD_NIGHT_DESIGN, scale),
-});
+const SIZES = designSizes(GOOD_NIGHT_DESIGN, { texts: ['note', 'text', 'line', 'actionText', 'simpleLine'] });
 
 /** How the parts of Voll stand. */
 export interface GoodNightLayout {
@@ -121,26 +74,16 @@ export interface GoodNightLayout {
     readonly symbol: boolean;
 }
 
-/** An arrangement of Voll. */
-interface VollArrangement extends Arrangement {
-    readonly layout: GoodNightLayout;
-}
-
 /** The layout a placed widget starts with, and the one of the narrowest box. */
 const START_LAYOUT: GoodNightLayout = { symbol: true };
 const NARROWEST_LAYOUT: GoodNightLayout = { symbol: false };
 
-/** Voll in a layout. */
-const vollArrangement = (
-    { symbol }: GoodNightLayout,
-    { headLines, measures = STANDARD_THEME_MEASURES }: GoodNightInput,
-): VollArrangement => ({
-    layout: { symbol },
-    least: LEAST,
-    need: scale => {
-        const { head, parts } = sizesAt(scale);
+const PLAN = layoutPlan<GoodNightLayout, typeof GOOD_NIGHT_DESIGN>({
+    sizes: SIZES,
+    ranks: [[START_LAYOUT], [NARROWEST_LAYOUT]],
+    voll({ symbol }, { scale, head, parts, headLines, measures }) {
         const { spacing, textLine } = measures;
-        const picture = pictureAt(PICTURE.voll, scale, LEAST);
+        const picture = pictureAt(PICTURE.voll, scale, SIZES.least);
         const kartenkopf = kartenkopfNeed(
             head,
             { form: 'zeile', symbol, secondLine: true, chips: [headLines ? UNSHORTENED_CHIP : null], lines: headLines },
@@ -162,18 +105,9 @@ const vollArrangement = (
                 3 * parts.gapUnits * spacing,
         };
     },
-});
-
-const vollArrangements = (input: GoodNightInput): VollArrangement[][] =>
-    [START_LAYOUT, NARROWEST_LAYOUT].map(layout => [vollArrangement(layout, input)]);
-
-/** Einfach: the name and the word with its line beside the moon. */
-const einfachArrangement = ({ measures = STANDARD_THEME_MEASURES }: GoodNightInput): Arrangement => ({
-    least: LEAST,
-    need: scale => {
-        const { parts } = sizesAt(scale);
-        const { spacing, textLine } = measures;
-        const picture = pictureAt(PICTURE.einfach, scale, LEAST);
+    // The name and the word with its line beside the moon.
+    einfach({ scale, parts, measures: { spacing, textLine } }) {
+        const picture = pictureAt(PICTURE.einfach, scale, SIZES.least);
         const words = Math.max(textWidth(CHARS.wordPart, parts.simpleWord), picture.width * SIMPLE_WORDS_SHARE);
         return {
             width: words * (1 + 1 / SIMPLE_WORDS_SHARE) + parts.simpleGapUnits * spacing,
@@ -185,50 +119,14 @@ const einfachArrangement = ({ measures = STANDARD_THEME_MEASURES }: GoodNightInp
     },
 });
 
-/**
- * The stage of a box: Voll while it holds, else Einfach while the moon has its least size, else the tile.
- *
- * @param box - The measured box inside the Inhaltsabstand.
- * @param input - What the plan reads beyond the box.
- * @returns The stage.
- */
-export const houseGoodNightStage = (box: MeasuredBox, input: GoodNightInput = {}): SizeStage =>
-    boxStage({ voll: vollArrangements(input).flat(), einfach: [einfachArrangement(input)] }, box);
+/** The stage of a box. */
+export const houseGoodNightStage = PLAN.stage;
 
 /** The plan of a drawn stage. */
-export interface GoodNightPlan {
-    readonly sizes: GoodNightSizes;
-    /** How the parts of Voll stand; none in Einfach. */
-    readonly layout?: GoodNightLayout;
-}
+export const houseGoodNightPlan = PLAN.plan;
 
-/**
- * The widget's plan in a stage: the arrangement and the largest Maßstab at which its design fits the box, never below
- * the least.
- *
- * @param stage - The drawn stage.
- * @param box - The measured box inside the Inhaltsabstand.
- * @param input - What the plan reads beyond the box.
- * @returns The plan.
- */
-export function houseGoodNightPlan(stage: DrawnStage, box: MeasuredBox, input: GoodNightInput = {}): GoodNightPlan {
-    if (stage === 'einfach') {
-        const einfach = einfachArrangement(input);
-        return { sizes: sizesAt(chooseArrangement([[einfach]], box, einfach).scale) };
-    }
-    const floor = vollArrangement(NARROWEST_LAYOUT, input);
-    const { arrangement, scale } = chooseArrangement(vollArrangements(input), box, floor);
-    return { sizes: sizesAt(scale), layout: arrangement.layout };
-}
-
-/**
- * The height Voll needs in the Mini-Dialog.
- *
- * @param input - What the plan reads beyond the box.
- * @returns The height in px.
- */
-export const houseGoodNightDialogHeight = (input: GoodNightInput = {}): number =>
-    Math.ceil(arrangementLeastBox(vollArrangement(NARROWEST_LAYOUT, input)).height);
+/** The height Voll needs in the Mini-Dialog. */
+export const houseGoodNightDialogHeight = PLAN.dialogHeight;
 
 /**
  * The Start-Anordnung's Kartenkopf, unshortened: the type name and the line of two windows, the front door and three
@@ -239,27 +137,12 @@ export const HOUSE_GOOD_NIGHT_START_HEAD: KartenkopfLines = { name: 10, second: 
 /** How much higher the picture of a placed widget is than the least one, in px: the house is to be seen. */
 const START_PICTURE = 100;
 
-const HEAD_UNSHORTENED = vollArrangement(START_LAYOUT, { headLines: HOUSE_GOOD_NIGHT_START_HEAD });
-
-/** Voll with the Kartenkopf unshortened and a picture to look at. */
-const START: Arrangement = {
-    ...HEAD_UNSHORTENED,
-    need: (...at) => {
-        const { width, height } = HEAD_UNSHORTENED.need(...at);
-        return { width, height: height + START_PICTURE };
-    },
-};
-
-/** The Start-Anordnung of the widget „Gute Nacht“ (ADR-0122 Nachtrag 2026-11-30, K2). */
-export const HOUSE_GOOD_NIGHT_START: StartArrangement = startArrangementOf({
-    least: arrangementLeastBox(START),
+/** The Start-Anordnung of the widget „Gute Nacht“: a picture to look at. */
+export const HOUSE_GOOD_NIGHT_START: StartArrangement = startOf({
+    arrangement: PLAN.voll(START_LAYOUT, { headLines: HOUSE_GOOD_NIGHT_START_HEAD }),
+    headLines: HOUSE_GOOD_NIGHT_START_HEAD,
+    more: START_PICTURE,
     stage: houseGoodNightStage,
-    shows: box =>
-        arrangementHolds(START, box) &&
-        showsVoll(
-            box,
-            { stage: houseGoodNightStage, plan: (inBox, input) => houseGoodNightPlan('voll', inBox, input) },
-            { counted: { headLines: HOUSE_GOOD_NIGHT_START_HEAD }, drawn: {} },
-            ({ layout }) => layout?.symbol === true,
-        ),
+    plan: houseGoodNightPlan,
+    draws: ({ layout }) => layout?.symbol === true,
 });

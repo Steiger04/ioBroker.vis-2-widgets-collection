@@ -19,24 +19,19 @@ import {
     type CounterLayout,
 } from '@/widgets/families/house/shared/counterPlan';
 import { pictureAt, type PictureNeed } from '@/widgets/families/house/shared/pictureNeed';
+import {
+    designSizes,
+    layoutPlan,
+    startOf,
+    type DrawnPlan,
+    type DrawnSizes,
+    type PlanInput,
+} from '@/widgets/families/house/shared/sizePlan';
 import { kartenkopfNeed, type KartenkopfLines } from '@/widgets/families/shared/Kartenkopf';
-import {
-    KARTENKOPF_DAMPED_TEXTS,
-    kartenkopfSizes,
-    textWidth,
-    type KartenkopfSizes,
-} from '@/widgets/families/shared/kartenkopfSizes';
-import { headScale, leastScale, scaled } from '@/widgets/families/shared/scaleRule';
-import { STANDARD_THEME_MEASURES, type ThemeMeasures } from '@/widgets/families/shared/SizeStages';
-import {
-    arrangementHolds,
-    arrangementLeastBox,
-    boxStage,
-    chooseArrangement,
-    type Arrangement,
-} from '@/widgets/families/shared/stageChoice';
-import { showsVoll, startArrangementOf, type StartArrangement } from '@/widgets/families/shared/startArrangement';
-import type { DrawnStage, MeasuredBox, SizeStage } from '@/widgets/families/shared/stageRule';
+import { textWidth } from '@/widgets/families/shared/kartenkopfSizes';
+import { STANDARD_THEME_MEASURES } from '@/widgets/families/shared/SizeStages';
+import type { StartArrangement } from '@/widgets/families/shared/startArrangement';
+import type { DrawnStage, MeasuredBox } from '@/widgets/families/shared/stageRule';
 
 /** The design measures of the parts below the Kartenkopf. */
 export const HOUSE_OVERVIEW_DESIGN = {
@@ -57,13 +52,6 @@ export const HOUSE_OVERVIEW_DESIGN = {
 
 /** The sizes of the parts below the Kartenkopf. */
 export type HouseOverviewPartSizes = { readonly [Key in keyof typeof HOUSE_OVERVIEW_DESIGN]: number };
-
-/** The sizes the widget draws at: the Maßstab and every measure at it. */
-export interface HouseOverviewSizes {
-    readonly scale: number;
-    readonly head: KartenkopfSizes;
-    readonly parts: HouseOverviewPartSizes;
-}
 
 /**
  * The large picture: the names of the rooms stand in it in 11 px, with seven characters in the narrowest slot and ten
@@ -99,55 +87,38 @@ export interface HouseOverviewLayout extends CounterLayout {
  */
 export const HOUSE_OVERVIEW_START_HEAD: KartenkopfLines = { name: 10, second: 40 };
 
-/** What the plan reads beyond the box. */
-export interface HouseOverviewInput {
-    /** The Kartenkopf's lines that stand unshortened (the Start-Anordnung). */
-    readonly headLines?: KartenkopfLines;
-    /** The theme's measures; the standard where left out. */
-    readonly measures?: ThemeMeasures;
-}
-
-/** The least Maßstab: every text keeps 11 px, the Kartenkopf damped. */
-const LEAST = leastScale({
-    controls: [],
-    texts: [
-        HOUSE_OVERVIEW_DESIGN.note,
-        HOUSE_OVERVIEW_DESIGN.text,
-        HOUSE_OVERVIEW_DESIGN.counterLabel,
-        HOUSE_OVERVIEW_DESIGN.counterValue,
-        HOUSE_OVERVIEW_DESIGN.actionText,
-    ],
-    damped: KARTENKOPF_DAMPED_TEXTS,
-});
-
-/** The sizes at a Maßstab. */
-const sizesAt = (scale: number): HouseOverviewSizes => ({
-    scale,
-    head: kartenkopfSizes(headScale(scale)),
-    parts: scaled(HOUSE_OVERVIEW_DESIGN, scale),
+const SIZES = designSizes(HOUSE_OVERVIEW_DESIGN, {
+    texts: ['note', 'text', 'counterLabel', 'counterValue', 'actionText'],
 });
 
 /** A layout as it is chosen: with the long words comes the large picture. */
 type ChosenLayout = Omit<HouseOverviewLayout, 'line'>;
 
-/** An arrangement of Voll. */
-interface VollArrangement extends Arrangement {
-    readonly layout: ChosenLayout;
-}
+/** The layout a placed widget starts with. */
+const START_LAYOUT: ChosenLayout = { action: 'below', counters: 'row', words: 'long', symbol: true };
 
-/** Voll in a layout. */
-const vollArrangement = (
-    layout: ChosenLayout,
-    { headLines, measures = STANDARD_THEME_MEASURES }: HouseOverviewInput,
-): VollArrangement => ({
-    layout,
-    least: LEAST,
-    need: scale => {
-        const { head, parts } = sizesAt(scale);
+/** The layout of the narrowest box: a column of a page for a telephone holds it. */
+const NARROWEST_LAYOUT: ChosenLayout = { action: 'below', counters: 'stacked', words: 'short', symbol: false };
+
+/** The layouts of Voll in ranks: an earlier one gives up less. */
+const LAYOUTS: readonly (readonly ChosenLayout[])[] = [
+    [{ ...START_LAYOUT, action: 'beside' }, START_LAYOUT],
+    [
+        { action: 'beside', counters: 'row', words: 'short', symbol: true },
+        { action: 'below', counters: 'row', words: 'short', symbol: true },
+        { ...NARROWEST_LAYOUT, symbol: true },
+    ],
+    [NARROWEST_LAYOUT],
+];
+
+const PLAN = layoutPlan<ChosenLayout, typeof HOUSE_OVERVIEW_DESIGN>({
+    sizes: SIZES,
+    ranks: LAYOUTS,
+    voll(layout, { scale, head, parts, headLines, measures }) {
         const { spacing } = measures;
         const { action, counters, words, symbol } = layout;
         const gap = parts.gapUnits * spacing;
-        const picture = pictureAt(words === 'long' ? LARGE_PICTURE : SMALL_PICTURE, scale, LEAST);
+        const picture = pictureAt(words === 'long' ? LARGE_PICTURE : SMALL_PICTURE, scale, SIZES.least);
         const kartenkopf = kartenkopfNeed(
             head,
             { form: 'zeile', symbol, secondLine: true, chips: [null], lines: headLines },
@@ -172,34 +143,9 @@ const vollArrangement = (
                 (action === 'below' ? gap + parts.action : 0),
         };
     },
-});
-
-/** The layout a placed widget starts with. */
-const START_LAYOUT: ChosenLayout = { action: 'below', counters: 'row', words: 'long', symbol: true };
-
-/** The layout of the narrowest box: a column of a page for a telephone holds it. */
-const NARROWEST_LAYOUT: ChosenLayout = { action: 'below', counters: 'stacked', words: 'short', symbol: false };
-
-/** The layouts of Voll in ranks: an earlier one gives up less. */
-const LAYOUTS: readonly (readonly ChosenLayout[])[] = [
-    [{ ...START_LAYOUT, action: 'beside' }, START_LAYOUT],
-    [
-        { action: 'beside', counters: 'row', words: 'short', symbol: true },
-        { action: 'below', counters: 'row', words: 'short', symbol: true },
-        { ...NARROWEST_LAYOUT, symbol: true },
-    ],
-    [NARROWEST_LAYOUT],
-];
-
-const vollArrangements = (input: HouseOverviewInput): VollArrangement[][] =>
-    LAYOUTS.map(rank => rank.map(layout => vollArrangement(layout, input)));
-
-/** Einfach: the name with the chip over the picture. */
-const einfachArrangement = ({ measures = STANDARD_THEME_MEASURES }: HouseOverviewInput): Arrangement => ({
-    least: LEAST,
-    need: scale => {
-        const { head, parts } = sizesAt(scale);
-        const picture = pictureAt(SMALL_PICTURE, scale, LEAST);
+    // The name with the chip over the picture.
+    einfach({ scale, head, parts, measures }) {
+        const picture = pictureAt(SMALL_PICTURE, scale, SIZES.least);
         const kartenkopf = kartenkopfNeed(head, { form: 'zeile', chips: [null] }, measures);
         return {
             width: Math.max(kartenkopf.width, picture.width),
@@ -208,23 +154,18 @@ const einfachArrangement = ({ measures = STANDARD_THEME_MEASURES }: HouseOvervie
     },
 });
 
-/**
- * The stage of a box: Voll while one of its layouts holds, else Einfach while the picture has its least size, else the
- * tile.
- *
- * @param box - The measured box inside the Inhaltsabstand.
- * @param input - What the plan reads beyond the box.
- * @returns The stage.
- */
-export const houseOverviewStage = (box: MeasuredBox, input: HouseOverviewInput = {}): SizeStage =>
-    boxStage({ voll: vollArrangements(input).flat(), einfach: [einfachArrangement(input)] }, box);
+/** The stage of a box. */
+export const houseOverviewStage = PLAN.stage;
+
+/** The height Voll needs in the Mini-Dialog. */
+export const houseOverviewDialogHeight = PLAN.dialogHeight;
 
 /** A chosen layout with the words the drawn sizes have room for. */
 function withWordsThatFit(
     layout: ChosenLayout,
-    { head, parts }: HouseOverviewSizes,
+    { head, parts }: DrawnSizes<typeof HOUSE_OVERVIEW_DESIGN>,
     { width }: MeasuredBox,
-    { measures = STANDARD_THEME_MEASURES }: HouseOverviewInput,
+    { measures = STANDARD_THEME_MEASURES }: PlanInput,
 ): HouseOverviewLayout {
     if (layout.words === 'long') {
         return { ...layout, line: 'long' };
@@ -244,65 +185,30 @@ function withWordsThatFit(
     };
 }
 
-/** The plan of a drawn stage. */
-export interface HouseOverviewPlan {
-    readonly sizes: HouseOverviewSizes;
-    /** How the parts of Voll stand; none in Einfach. */
-    readonly layout?: HouseOverviewLayout;
-}
-
 /**
- * The widget's plan in a stage: the arrangement and the largest Maßstab at which its design fits the box, never below
- * the least.
+ * The widget's plan in a stage.
  *
  * @param stage - The drawn stage.
  * @param box - The measured box inside the Inhaltsabstand.
  * @param input - What the plan reads beyond the box.
- * @returns The plan.
+ * @returns The plan, its words as long as the drawn sizes have room for.
  */
 export function houseOverviewPlan(
     stage: DrawnStage,
     box: MeasuredBox,
-    input: HouseOverviewInput = {},
-): HouseOverviewPlan {
-    if (stage === 'einfach') {
-        const einfach = einfachArrangement(input);
-        return { sizes: sizesAt(chooseArrangement([[einfach]], box, einfach).scale) };
-    }
-    const floor = vollArrangement(NARROWEST_LAYOUT, input);
-    const { arrangement, scale } = chooseArrangement(vollArrangements(input), box, floor);
-    const sizes = sizesAt(scale);
-    return { sizes, layout: withWordsThatFit(arrangement.layout, sizes, box, input) };
+    input: PlanInput = {},
+): DrawnPlan<HouseOverviewLayout, typeof HOUSE_OVERVIEW_DESIGN> {
+    const { sizes, layout } = PLAN.plan(stage, box, input);
+    return { sizes, layout: layout && withWordsThatFit(layout, sizes, box, input) };
 }
 
 /**
- * The height Voll needs in the Mini-Dialog: that of the lowest layout its width holds.
- *
- * @param area - The dialog's area.
- * @param input - What the plan reads beyond the box.
- * @returns The height in px.
+ * The Start-Anordnung of the widget „Haus“: „Alles aus“ in its own row, which needs the smaller box.
  */
-export function houseOverviewDialogHeight(area: MeasuredBox, input: HouseOverviewInput = {}): number {
-    const needs = vollArrangements(input)
-        .flat()
-        .map(arrangement => arrangementLeastBox(arrangement));
-    const held = needs.filter(({ width }) => width <= area.width);
-    return Math.ceil(Math.min(...(held.length ? held : needs.slice(-1)).map(({ height }) => height)));
-}
-
-/** Voll with „Alles aus“ in its own row, which needs the smaller box, and the Kartenkopf unshortened. */
-const START = vollArrangement(START_LAYOUT, { headLines: HOUSE_OVERVIEW_START_HEAD });
-
-/** The Start-Anordnung of the widget „Haus“ (ADR-0122 Nachtrag 2026-11-30, K2). */
-export const HOUSE_OVERVIEW_START: StartArrangement = startArrangementOf({
-    least: arrangementLeastBox(START),
+export const HOUSE_OVERVIEW_START: StartArrangement = startOf({
+    arrangement: PLAN.voll(START_LAYOUT, { headLines: HOUSE_OVERVIEW_START_HEAD }),
+    headLines: HOUSE_OVERVIEW_START_HEAD,
     stage: houseOverviewStage,
-    shows: box =>
-        arrangementHolds(START, box) &&
-        showsVoll(
-            box,
-            { stage: houseOverviewStage, plan: (inBox, input) => houseOverviewPlan('voll', inBox, input) },
-            { counted: { headLines: HOUSE_OVERVIEW_START_HEAD }, drawn: {} },
-            ({ layout }) => layout?.words === START_LAYOUT.words && layout.action === START_LAYOUT.action,
-        ),
+    plan: houseOverviewPlan,
+    draws: ({ layout }) => layout?.words === START_LAYOUT.words && layout.action === START_LAYOUT.action,
 });
