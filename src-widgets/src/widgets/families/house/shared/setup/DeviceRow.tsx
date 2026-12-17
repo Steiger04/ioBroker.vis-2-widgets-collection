@@ -26,7 +26,7 @@ import { KIND_LOOKS } from './deviceKinds';
 import { boundTo, withDeviceChanged, withDeviceIn, withoutDevice } from './houseDraft';
 import ReportedNow from './ReportedNow';
 import SetupField from './SetupField';
-import { STATE_LABELS } from './stateLabels';
+import { STATE_LABELS } from '../stateLabels';
 import { useCommon } from './useCommon';
 import type { EditHouse } from './useHouseSetup';
 

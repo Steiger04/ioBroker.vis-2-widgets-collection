@@ -1,9 +1,9 @@
 /**
- * The names of the neutral states in „Haus einrichten“.
+ * The names of the neutral states, in „Haus einrichten“ and in a list of devices.
  *
- * @module widgets/families/house/shared/setup/stateLabels
+ * @module widgets/families/house/shared/stateLabels
  */
-import type { DeviceStateOf, MappedKind } from '../deviceList';
+import type { DeviceStateOf, MappedKind } from './deviceList';
 
 /** The key of each neutral state's name (literal keys, complete by type). */
 export const STATE_LABELS: Readonly<Record<DeviceStateOf<MappedKind>, string>> = {

@@ -19,7 +19,7 @@ import { HouseOfList, useHouse } from '../House';
 import type { HouseDevice } from '../deviceList';
 import { isOtherwiseMapped } from '../deviceRecognition';
 import { EMPTY_HOUSE } from './houseDraft';
-import { STATE_LABELS } from './stateLabels';
+import { STATE_LABELS } from '../stateLabels';
 
 /** What the one device of the house around it reports, in words; nothing before it has answered. */
 function ReportedText(): ReactElement | null {
