@@ -168,6 +168,24 @@ describe('„Sleep well“ and the full moon', () => {
             'Incomplete',
         ],
         ['an open window', { values: { 'demo.0.porthole': 2 } }, 'Almost done', '1 window open: Galley'],
+        [
+            'an open window beside what nobody can read: that goes first',
+            { values: { 'demo.0.porthole': 2, 'demo.0.detector': undefined } },
+            'Not certain',
+            '1 not readable · 1 window open: Galley',
+        ],
+        [
+            'a lamp to turn off beside what nobody can read',
+            { values: { 'demo.0.lantern': true, 'demo.0.porthole': 2, 'demo.0.detector': undefined } },
+            'Not certain',
+            '1 not readable · 1 window open: Galley · Tap the moon: lights off',
+        ],
+        [
+            'an open window on a list with gaps',
+            { list: { ...HOUSE, version: 2 }, values: { 'demo.0.porthole': 2 } },
+            'Not certain',
+            'Incomplete · 1 window open: Galley',
+        ],
     ])('do not with %s', async (_case, scene, said, why) => {
         const { word, line, lit } = await show(scene);
 
@@ -478,12 +496,12 @@ describe('Einfach', () => {
             values: { 'demo.0.lantern': true, 'demo.0.porthole': 1, 'demo.0.skylight': undefined },
         });
         expect(container.querySelector('[data-house-action]')).toBeNull();
-        expect(word()).toBe('Soon dark');
+        expect(word()).toBe('Not certain');
         expect(line()).toBe('1 not readable · 2 left · Tap the moon');
 
         await tap(moon());
         expect(written()).toEqual([['demo.0.lantern', false]]);
-        expect(word()).toBe('Almost done');
+        expect(word()).toBe('Not certain');
         expect(line()).toBe('1 not readable · 1 window open: Galley');
     });
 

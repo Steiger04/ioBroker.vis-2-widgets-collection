@@ -6,7 +6,8 @@
  * Guard rail „no false reassurance“: „Schlaf gut“ and the full moon come from `calm` of the Lage (`houseSituation`)
  * and from nothing else. What is not known keeps the moon from being full like something open does; without a
  * connection, and while there is smoke, nothing of it is lit. What a tap does is named as far as it goes: the widget can
- * not close a window, so it names the room.
+ * not close a window, so it names the room. Where something is not known the word says that, and not how near the house
+ * is to its rest, also while something is open.
  *
  * The texts of a tap come from what „Alles aus“ would do in this house, not from whether it can be operated here: the
  * preview says the same as the canvas. Pure but for the translation.
@@ -118,18 +119,29 @@ function wordsOf(
     );
     const tap = busy ? undefined : tapTexts(plan)?.line;
     const tapShort = tap && translate('house_nacht_tipp_kurz');
-    if (plan?.targets.some(({ device }) => device.state === 'on')) {
+    // What a tap turns off or locks is named with the tap.
+    const left = openWhere(
+        open.filter(one => !(tap && plan?.targets.some(({ device }) => device === one))),
+        lang,
+    );
+    const burning = plan?.targets.some(({ device }) => device.state === 'on');
+    const openShort = burning ? translate('house_noch', String(open.length)) : left;
+    // A lamp that is just being told to go out still has the time to confirm it.
+    if (open.length && (unreadable.length || incomplete || (unconfirmed.length && !busy))) {
+        return {
+            word: translate('house_nacht_unklar'),
+            line: joined(doubts, left, tap),
+            short: joined(doubts, openShort, tapShort),
+        };
+    }
+    if (burning) {
         return {
             word: translate('house_nacht_gleich_dunkel'),
             line: tap ?? countdown,
-            short: joined(doubts, translate('house_noch', String(open.length)), tapShort),
+            short: joined(doubts, openShort, tapShort),
         };
     }
     if (open.length) {
-        const left = openWhere(
-            open.filter(one => !plan?.targets.some(({ device }) => device === one)),
-            lang,
-        );
         return {
             word: translate('house_nacht_fast_fertig'),
             line: joined(doubts, left, tap) || countdown,
