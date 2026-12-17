@@ -53,7 +53,7 @@ Ein Raum nimmt beliebig viele Geräte auf. Zu jedem Gerät gehören ein Name und
 
 - **Bleibt an** ist für Lampen, die brennen sollen, etwa ein Nachtlicht: Sie werden nicht mit den anderen ausgeschaltet und zählen nicht als vergessen.
 - **Werte zuordnen:** Ist klar, was die Werte eines Datenpunkts bedeuten, ist die Zuordnung vorbelegt. Sonst steht dort „Werte nicht zugeordnet“, und du ordnest sie zu. Bis dahin zählt das Gerät als nicht lesbar.
-- **Was einem Gerät noch fehlt,** steht in seiner Zeile in der Liste: „Werte nicht zugeordnet“, „Werte für leer und voll fehlen“, „Angaben fehlen“ oder „Gießt erst nach deiner Bestätigung“. Fehlt mehreres, steht dort das Wichtigste zuerst. Klapp die Zeile auf und ergänze es.
+- **Fehlt einem Gerät noch eine Angabe,** steht das in seiner Zeile in der Liste: „Werte nicht zugeordnet“, „Werte für leer und voll fehlen“, „Angaben fehlen“ oder „Gießt erst nach deiner Bestätigung“. Fehlt mehreres, steht dort das Wichtigste zuerst. Klapp die Zeile auf und ergänze es.
 
 ### Gartengeräte
 
