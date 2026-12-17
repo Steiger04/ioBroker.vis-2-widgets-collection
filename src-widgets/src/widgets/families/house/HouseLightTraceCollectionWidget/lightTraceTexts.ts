@@ -207,6 +207,9 @@ const SILENCE_TEXTS: Readonly<Record<Silence, string>> = {
  */
 export const silenceText = (why: Silence): string => translate(SILENCE_TEXTS[why]);
 
+/** Whose day nobody knows. */
+const GAP_TEXTS = { none: 'house_spur_nicht_aufgezeichnet_wer', failed: 'house_spur_nicht_abrufbar_wer' } as const;
+
 /**
  * The devices part of whose day is not known, where their lane shows something else.
  *
@@ -219,7 +222,7 @@ export function gapNotes(lanes: readonly Lane[], devices: HouseSituation['device
     return (['none', 'failed'] as const).flatMap(reason => {
         const ids = new Set(gaps.filter(({ why }) => why === reason).map(({ device }) => device.id));
         const named = devices.filter(({ device }) => ids.has(device.id)).map(deviceName);
-        return named.length ? [translate(`${SILENCE_TEXTS[reason]}_wer`, named.join(', '))] : [];
+        return named.length ? [translate(GAP_TEXTS[reason], named.join(', '))] : [];
     });
 }
 
