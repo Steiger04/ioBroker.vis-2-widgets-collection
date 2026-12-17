@@ -210,7 +210,8 @@
         "components": [
           "HouseOverviewCollectionWidget",
           "HouseOpenItemsCollectionWidget",
-          "HouseLightTraceCollectionWidget"
+          "HouseLightTraceCollectionWidget",
+          "HouseFrontDoorCollectionWidget"
         ]
       }
     },

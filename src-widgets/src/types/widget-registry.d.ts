@@ -304,6 +304,14 @@ export interface WidgetFieldMappings {
     tplHouseLightTraceCollectionWidget: ['base', 'common', 'commonObject', 'houseLightTrace'];
 
     /**
+     * Haustür - the front door and whether one can go: what is still open, the lamps and the lock (ADR-0147)
+     *
+     * @remarks
+     * `commonObject` for type compatibility only: its devices stand in the device list of the installation.
+     */
+    tplHouseFrontDoorCollectionWidget: ['base', 'common', 'commonObject', 'houseFrontDoor'];
+
+    /**
      * Theme-Auftrag - a placed Theme Studio type: a one-time order to change the stored theme
      *
      * @remarks

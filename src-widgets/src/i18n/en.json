@@ -2510,5 +2510,19 @@
     "house_spur_anhalten": "Stop",
     "house_spur_stunde_weiter": "One hour on",
     "house_spur_nichts": "Nothing to trace",
-    "house_spur_nichts_text": "The device list holds no lamp, no window and no lock. Add them under “Set up house” in the attributes."
+    "house_spur_nichts_text": "The device list holds no lamp, no window and no lock. Add them under “Set up house” in the attributes.",
+    "house_front_door_collection_widget": "Front door",
+    "house_front_door_collection_widget_help": "Says whether you can go: what is still open or on, with a button that turns the lights off and then locks the door.",
+    "house_front_door_collection_widget_ai_guide": "Says to who leaves whether one can go: the drawn front door with its lock, the season and the weather, a word whether everything is closed and off, the rooms with an open window or light, the devices that report nothing readable, and on a smoke alarm the room and the emergency number, a type of the widget set \"vis-2-widgets-collection-house\". Its one button leads through leaving: first it turns off the lamps, which can be undone, then it locks the front door; unlocking needs the permission in \"Set up house\" and always asks first. Without a lock in the device list it speaks of windows and light only. It needs no state ID and takes none: the devices, their rooms and the emergency number stand in one device list for the whole installation, which the user sets up in the window \"Set up house\", opened from the attributes of this widget. Never look for devices for it and never write that list: insert the widget and tell the user to add the devices in \"Set up house\"; until then it shows \"Not set up yet\". Set only what the user asks for and leave out every other field. \"bezeichnung\" is the name in its head; left empty, it shows \"Front door\" in the language of the interface. Leave \"header\" and \"footer\" empty unless the user explicitly asks for them. \"ansicht\" \"einfach\" keeps the widget in its simple layout, the word and one line beside the picture, which opens the whole widget in a dialog, \"voll\" (the default) allows all of it. \"inhaltsabstand\" is the space inside the card around the content, in the theme's spacing units from 0 to 4 (1.5 when unset); set it only when the user asks for more or less space. Insert it at its start size of 456 × 592 px (width × height): on a page without sections give its style this width and height; at a smaller size it changes to its simpler layouts, and below about 290 × 205 px to a tile with one value and one line, which operates nothing and opens the whole widget in a dialog. Set the frame fields \"noHeader\", \"noFooter\", \"noCard\", \"outlined\", \"outlinedFrame\", \"basePadding\" and \"baseElevation\" only when the user explicitly asks for them on this widget; left unset, they follow the theme of the widget collection, which sets the frame of all widgets (tplCollectionThemeWizard). When asked, the five on/off fields take true or false as their names say (\"noCard\": true removes the card), \"basePadding\" a number from 0 to 10 and \"baseElevation\" a whole number from 0 to 24.",
+    "house_geh_ruhig": "You can go",
+    "house_moment_noch": "One moment",
+    "house_raus_hier": "Get out",
+    "house_ruf_draussen": "Call %s once you are outside.",
+    "house_licht_an_wo": "Light on: %s",
+    "house_nicht_lesbar_wo": "Not readable: %s",
+    "house_nur_noch_abschliessen": "Only the front door is left to lock",
+    "house_lichter_ausschalten_one": "Turn off %s light",
+    "house_lichter_ausschalten_few": "Turn off %s lights",
+    "house_lichter_ausschalten_many": "Turn off %s lights",
+    "house_lichter_ausschalten_other": "Turn off %s lights"
 }

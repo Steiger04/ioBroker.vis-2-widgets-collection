@@ -23,9 +23,8 @@ import { useHouse, type House } from '@/widgets/families/house/shared/House';
 import { houseBrief, unreadableCount } from '@/widgets/families/house/shared/houseBrief';
 import { useHouseOperation } from '@/widgets/families/house/shared/HouseOperation';
 import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/HouseSizeStages';
-import type { HouseMessage } from '@/widgets/families/house/shared/houseMessages';
+import { nothingToWatch, type HouseMessage } from '@/widgets/families/house/shared/houseMessages';
 import HouseMessageText from '@/widgets/families/house/shared/HouseMessageText';
-import { OPEN_KINDS } from '@/widgets/families/house/shared/houseSituation';
 import { houseTexts, type HouseTexts } from '@/widgets/families/house/shared/houseTexts';
 import { useStrayTaps } from '@/widgets/families/house/shared/useStrayTaps';
 import { countedText } from '@/widgets/families/shared/countedText';
@@ -76,16 +75,10 @@ function emptyText(house: House, { line, chip, message }: HouseTexts): EmptyText
     if (message) {
         return message;
     }
-    if (house.kind === 'list') {
-        const { calm, current, counts } = house.situation;
-        if (calm) {
-            return { title: translate('house_ruhe'), text: translate('house_alles_zu'), calm: true };
-        }
-        if (current && OPEN_KINDS.every(kind => !counts[kind].total)) {
-            return { title: translate('house_nichts_eingerichtet'), text: translate('house_einrichten_weg') };
-        }
+    if (house.kind === 'list' && house.situation.calm) {
+        return { title: translate('house_ruhe'), text: translate('house_alles_zu'), calm: true };
     }
-    return { title: line || (chip?.text ?? ''), text: '' };
+    return nothingToWatch(house) ?? { title: line || (chip?.text ?? ''), text: '' };
 }
 
 /**

@@ -29,9 +29,13 @@ export interface HouseBrief {
 /** „n nicht lesbar“. */
 export const unreadableCount = (count: number): string => translate('house_n_nicht_lesbar', String(count));
 
-/** Where the smoke is: the rooms, for a detector without one its name. */
-export const smokePlaces = (smoke: readonly DeviceSituation[]): string =>
-    [...new Set(smoke.map(({ room, device }) => room?.name || device.name).filter(Boolean))].join(', ');
+/** Where some devices are: the rooms, each once, for a device without one its name. */
+export const placesOf = (some: readonly DeviceSituation[]): string[] => [
+    ...new Set(some.map(({ room, device }) => room?.name || device.name).filter(Boolean)),
+];
+
+/** Where the smoke is. */
+export const smokePlaces = (smoke: readonly DeviceSituation[]): string => placesOf(smoke).join(', ');
 
 /** What is open of a Geräteart: „2 Fenster offen“, „Haustür auf“, „1 Licht an“. */
 const openText: Readonly<Record<OpenKind, (count: number, lang: string) => string>> = {

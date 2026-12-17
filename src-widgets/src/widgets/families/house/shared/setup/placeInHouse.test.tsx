@@ -276,6 +276,27 @@ describe('the preview of „Noch offen“', () => {
     });
 });
 
+describe('the preview of „Haustür“', () => {
+    it('shows the farewell with its next step, which operates nothing', async () => {
+        const { server } = await open({
+            list: { ...PLACED, unlockAllowed: true },
+            values: { 'demo.0.lantern': true, 'demo.0.lock': 'UNLOCKED' },
+        });
+        await press('Front door', preview());
+        const next = preview().querySelector<HTMLElement>('[data-house-action]')!;
+        expect(preview().querySelector('[data-house-word]')!.textContent).toBe('One moment');
+        expect([next.textContent, next.getAttribute('aria-disabled')]).toEqual(['Turn off 1 light', 'true']);
+
+        await server.report('demo.0.lantern', false);
+        expect(next.textContent).toBe('Lock');
+        await server.report('demo.0.lock', 'LOCKED');
+        expect(next.textContent).toBe('Unlock');
+        await tap(next);
+        expect(document.querySelector('[data-house-question]')).toBeNull();
+        expect(server.writes).toEqual([]);
+    });
+});
+
 it('a list of a newer version is not changed from the preview', async () => {
     await open({ list: { ...PLACED, version: 2 } });
     await tap(at('attic'));
