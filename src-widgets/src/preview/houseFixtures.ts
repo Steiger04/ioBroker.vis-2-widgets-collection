@@ -15,8 +15,9 @@
  * tilted or open, `fire=<room>` where the smoke is, `mute=<room>` a lamp that does not react, `unrecorded=<rooms>` and
  * `refused=<rooms>` rooms whose devices are not recorded or whose recording cannot be read, `answer=<ms>` the time a
  * recording takes. `beds=34,x,-,v` the beds by the moisture of their soil in percent: not readable, without a data point
- * and with a valve alone. The scene of the garden has its places outside and three beds unless told otherwise. The
- * devices do what they are told.
+ * and with a valve alone. `mowers=mowing:63,docked` the mowers by their state, which may be one that is not assigned, and
+ * their battery in percent. The scene of the garden has its places outside, three beds and a mower unless told
+ * otherwise. The devices do what they are told.
  */
 import {
     DEVICE_LIST_VERSION,
@@ -25,7 +26,7 @@ import {
     type HouseDevice,
     type HouseRoom,
 } from '@/widgets/families/house/shared/deviceList';
-import type { BedDevice } from '@/widgets/families/house/shared/gardenDevices';
+import type { BedDevice, MowerDevice } from '@/widgets/families/house/shared/gardenDevices';
 
 /** The clock of the scenes by the season and the light outside: the evening lies half an hour before sunset in Berlin. */
 const TIMES = {
@@ -85,6 +86,12 @@ const outdoors = (asked.get('outdoors') ?? (isGarden ? 'terrace,garden' : '')).s
 
 /** What the beds report, one after the other. */
 const soils = (asked.get('beds') ?? (isGarden ? '34,14,41' : '')).split(',').filter(Boolean);
+
+/** What the mowers report, one after the other: the state and the battery. */
+const mowing = (asked.get('mowers') ?? (isGarden ? 'mowing:63' : ''))
+    .split(',')
+    .filter(Boolean)
+    .map(mower => mower.split(':'));
 
 const ROOMS: readonly HouseRoom[] = [
     room('study', 'Study', 'attic'),
@@ -186,13 +193,27 @@ const BEDS: readonly BedDevice[] = soils.map((soil, index) => ({
     tooLongAfter: 60,
 }));
 
+const MOWER_STATES = ['mowing', 'returning', 'docked', 'ready', 'paused', 'stuck', 'off'] as const;
+
+const MOWERS: readonly MowerDevice[] = mowing.map(([, battery], index) => ({
+    id: `mower-${index}`,
+    room: building === 'flat' ? 'terrace' : 'garden',
+    name: `${['Mower', 'Second mower', 'Third mower'][index % 3]}${asked.get('names') === 'long' ? ' behind the old greenhouse' : ''}`,
+    kind: 'mower',
+    state: {
+        oid: `demo.0.mower-${index}.state`,
+        mapping: Object.fromEntries(MOWER_STATES.map(one => [one, [one]])),
+    },
+    ...(battery ? { battery: `demo.0.mower-${index}.battery` } : {}),
+}));
+
 const LIST: DeviceList = {
     version: DEVICE_LIST_VERSION,
     building,
     emergencyNumber: '112',
     unlockAllowed: asked.get('unlock') === 'yes',
     rooms: ROOMS,
-    devices: [...DEVICES, ...BEDS],
+    devices: [...DEVICES, ...BEDS, ...MOWERS],
     weather: {
         condition: {
             oid: 'demo.0.weather',
@@ -306,6 +327,11 @@ const valueOf = (id: string): ioBroker.StateValue => {
     if (id.endsWith('.soil')) {
         const soil = Number(soils[Number(roomOf(id).slice('bed-'.length))]);
         return Number.isNaN(soil) ? null : soil;
+    }
+    const ofMower = /^demo\.0\.mower-(\d+)\.(state|battery)$/.exec(id);
+    if (ofMower) {
+        const [its, battery] = mowing[Number(ofMower[1])];
+        return ofMower[2] === 'state' ? its : Number(battery);
     }
     if (id.endsWith('.temperature')) {
         return TEMPERATURES[roomOf(id)];

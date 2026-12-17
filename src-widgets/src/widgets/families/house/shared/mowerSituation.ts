@@ -17,13 +17,7 @@ import type { DataPointState } from '@/widgets/families/shared/dataPointReading'
 import { neutralOfDeviceValue } from '@/widgets/families/shared/valueMapping';
 import type { HouseRoom } from './deviceList';
 import { isOwnState, readState, type DeviceReport, type DeviceReports } from './deviceReports';
-import {
-    GARDEN_STATES,
-    gardenPointsOf,
-    type GardenStateOf,
-    type MappedPoint,
-    type MowerDevice,
-} from './gardenDevices';
+import { GARDEN_STATES, gardenPointsOf, type GardenStateOf, type MappedPoint, type MowerDevice } from './gardenDevices';
 
 /** A neutral state of a mower. */
 export type MowerState = GardenStateOf<'mower'>;
