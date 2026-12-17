@@ -271,15 +271,17 @@ function Bed({
                         width={BED.width}
                         height={BED.height}
                         dry={dry}
+                        fixture={
+                            <Sprinkler
+                                width={BED.width}
+                                // What ran before the connection was lost may have ended since.
+                                water={current || water === 'none' ? water : 'pending'}
+                            />
+                        }
                     >
                         <Plants
                             width={BED.width}
                             wilted={dry}
-                        />
-                        <Sprinkler
-                            width={BED.width}
-                            // What ran before the connection was lost may have ended since.
-                            water={current || water === 'none' ? water : 'pending'}
                         />
                     </RaisedBed>
                 </g>

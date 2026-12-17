@@ -86,15 +86,19 @@ async function show(
         before,
         winterBreak,
         weather = 'clear',
+        location,
     }: {
         box?: typeof VOLL;
         before?: (server: HouseServer) => void;
         winterBreak?: DeviceList['winterBreak'];
         weather?: string;
+        /** Without one there is no season. */
+        location?: { readonly latitude: number; readonly longitude: number };
     } = {},
 ): Promise<Shown> {
     const mounted = await mountHouseWidget(HouseGardenCollectionWidget, {
         box,
+        location,
         list: { ...DEMO_HOUSE, devices: beds.map(([device]) => device), weather: DEMO_WEATHER, winterBreak },
         values: {
             [DEMO_WEATHER.condition!.oid]: weather,
@@ -278,6 +282,20 @@ describe('a tap on a bed', () => {
         await pass(1_000);
         await tap(main());
         expect(written()).toEqual(['herbs.halt true']);
+    });
+
+    it.each([
+        ['winter', Date.UTC(2026, 0, 15, 12)],
+        ['spring', Date.UTC(2026, 3, 10, 12)],
+        ['summer', Date.UTC(2026, 6, 15, 12)],
+        ['autumn', Date.UTC(2026, 9, 10, 12)],
+    ])('shows water that runs in %s, whatever grows in the bed', async (season, now) => {
+        vi.setSystemTime(now);
+        const { container } = await show([[bed('herbs'), { valve: true, left: 5 }]], {
+            location: { latitude: 51, longitude: 10 },
+        });
+        expect(container.querySelector('[data-house-season]')?.getAttribute('data-house-season')).toBe(season);
+        expect(container.querySelector('[data-garden-water="running"]')).not.toBeNull();
     });
 
     it('shows no water without a connection: nobody knows whether it still runs', async () => {
