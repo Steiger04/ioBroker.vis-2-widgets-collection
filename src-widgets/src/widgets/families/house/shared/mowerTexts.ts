@@ -8,6 +8,7 @@
  */
 import { translate } from '@/core/util/translate';
 import { percentText } from './gardenTexts';
+import type { MowerOrder } from './mowerOrder';
 import { mowerState, type MowerSituation, type MowerState } from './mowerSituation';
 
 /** The key of each state in words (literal keys, complete by type), and of the short word where the other is long. */
@@ -62,17 +63,36 @@ function activityText(mower: MowerSituation): string {
     }
 }
 
+/** The key of what a mower was told, in words and in few characters (literal keys, complete by type). */
+const ORDER_WORDS: Readonly<Record<MowerOrder, readonly [long: string, short: string]>> = {
+    go: ['house_maeher_wird_losgeschickt', 'house_maeher_losgeschickt_kurz'],
+    dock: ['house_maeher_wird_zurueckgeschickt', 'house_maeher_gerufen_kurz'],
+    silent: ['house_maeher_ohne_reaktion', 'house_maeher_stumm_kurz'],
+};
+
+/**
+ * What a mower was told and has not done yet, in words.
+ *
+ * @param order - What it was told.
+ * @param words - In few characters or not.
+ * @returns The words: „wird losgeschickt“, „losgeschickt“.
+ */
+export const mowerOrderText = (order: MowerOrder, words: 'long' | 'short' = 'long'): string =>
+    translate(ORDER_WORDS[order][words === 'short' ? 1 : 0]);
+
 /**
  * Everything that is known of a mower, in words.
  *
  * @param mower - The mower.
  * @param lang - The language.
+ * @param order - What it was told and has not done yet.
  * @returns The text: „mäht, Akku 63 %“.
  */
-export function mowerText(mower: MowerSituation, lang: string): string {
+export function mowerText(mower: MowerSituation, lang: string, order?: MowerOrder): string {
     const battery = batteryNumber(mower, lang);
     return [
         activityText(mower),
+        ...(order ? [mowerOrderText(order)] : []),
         ...(mower.faultUnknown ? [translate('house_maeher_fehler_unlesbar')] : []),
         ...(battery !== undefined ? [translate('house_akku', battery)] : []),
         ...(mower.battery?.kind === 'unreadable' ? [translate('house_akku_unlesbar')] : []),

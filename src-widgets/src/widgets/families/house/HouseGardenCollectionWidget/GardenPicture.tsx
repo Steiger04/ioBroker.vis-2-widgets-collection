@@ -9,8 +9,8 @@
  * their text never gets smaller than a text may be, and is cut off before it reaches the next one. Read aloud, a bed
  * says everything its plate says, and more.
  *
- * A tap on a bed waters it, and stops its water while it runs; one on the light of a place outside switches it. In the
- * preview of „Haus einrichten“ a tap chooses the room.
+ * A tap on a bed waters it, and stops its water while it runs; one on a mower sends it off or to its station; one on the
+ * light of a place outside switches it. In the preview of „Haus einrichten“ a tap chooses the room.
  */
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
@@ -34,9 +34,10 @@ import type { BarrelView } from './barrelView';
 import { PLANTS } from './BedPlants';
 import { bedAction, bedActionText, bedDeed } from './gardenMainAction';
 import GardenBarrels, { drawnBarrels } from './GardenBarrels';
-import GardenMowers, { drawnMowers } from './GardenMowers';
+import GardenMowers, { drawnMowers, type MowerTap } from './GardenMowers';
 import { GARDEN_SCENES, GARDEN_VIEW, NARROW_GARDEN_VIEW, type GardenScene } from './gardenScenes';
 import type { BedView, OutdoorRoom, PlateText, PlateTopic } from './gardenView';
+import { mowerAction, mowerActionText } from './mowerAction';
 import type { MowerView } from './mowerView';
 import Sprinkler from './Sprinkler';
 
@@ -339,6 +340,17 @@ export default function GardenPicture({
               }
             : choosing(bed.room);
     };
+    const tapOnMower = ({ id, lasts, room }: MowerView): MowerTap | undefined => {
+        const action = chooseRoom ? undefined : mowerAction(id, garden);
+        const tap = action
+            ? {
+                  hint: action.held ? undefined : mowerActionText(action, lasts, lang),
+                  held: !!action.held,
+                  onTap: action.run,
+              }
+            : choosing(room);
+        return tap && { ...tap, does: action?.does ?? '' };
+    };
     /** The plate of a bed. One whose water may be running unseen says so whatever the others speak of. */
     const plateOn = ({ name, water, plates }: BedView): PlateText | undefined =>
         topic === undefined && water !== 'unclear' ? nameOn(name) : plates[water === 'unclear' ? 'water' : topic!];
@@ -397,8 +409,7 @@ export default function GardenPicture({
                             })}
                             {drawn.map(({ mower, plate: at }) => {
                                 const plate =
-                                    // One that needs somebody says so whatever the others speak of.
-                                    topic === 'mower' || mower.state === 'stuck'
+                                    topic === 'mower' || mower.urgent
                                         ? mower.plate
                                         : topic === undefined
                                           ? nameOn(mower.name)
@@ -438,7 +449,7 @@ export default function GardenPicture({
                     />
                     <GardenMowers
                         mowers={drawn}
-                        tapOn={({ room }) => choosing(room)}
+                        tapOn={tapOnMower}
                     />
                     <g {...strayTaps}>
                         {shown.map((bed, index) => (

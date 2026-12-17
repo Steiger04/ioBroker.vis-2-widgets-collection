@@ -110,15 +110,28 @@ describe('a data point that also takes the commands', () => {
         expect(only(sameOne, { [STATE]: told }).activity).toEqual({ kind: 'unreadable' });
     });
 
-    it('is taken as it stands where nobody confirms', () => {
+    it('is no report of the user’s own state either, only one that takes no command is', () => {
         const own = '0_userdata.0.mower';
-        const device = mower({ state: { oid: own, mapping: { mowing: [7] } }, go: { oid: own, value: 7 } });
-        expect(only(device, { [own]: said(7, { ack: false }) }).activity).toEqual({ kind: 'state', state: 'mowing' });
-        // Its state alone takes no command.
-        expect(only(mower(), { [STATE]: said(7, { ack: false }) }).activity).toEqual({
-            kind: 'state',
-            state: 'mowing',
-        });
+        const told = { [own]: said(7, { ack: false }) };
+        const state = { oid: own, mapping: { mowing: [7] } };
+        expect(only(mower({ state, go: { oid: own, value: 7 } }), told).activity).toEqual({ kind: 'unreadable' });
+        expect(only(mower({ state }), told).activity).toEqual({ kind: 'state', state: 'mowing' });
+    });
+});
+
+describe('when a mower last said something else', () => {
+    it.each<[string, ioBroker.State, ioBroker.State, number]>([
+        ['its state', said(7, { lc: 3000 }).state!, said(5, { lc: 1000 }).state!, 3000],
+        // Both may have been read at one time: that the error went is news, too.
+        ['its errors', said(7, { lc: 1000 }).state!, said(0, { lc: 2500 }).state!, 2500],
+    ])('is the last change of %s', (_what, state, error, since) => {
+        const reports = { [STATE]: { state, exists: true }, [ERROR]: { state: error, exists: true } };
+        expect(only(mower(withError), reports).since).toBe(since);
+    });
+
+    it('is not when it was told something', () => {
+        const told = { ...said(7, { ack: false, lc: 9000 }), confirmed: said(1).state! };
+        expect(only(mower({ go: { oid: STATE, value: 7 } }), { [STATE]: told }).since).toBe(1000);
     });
 });
 

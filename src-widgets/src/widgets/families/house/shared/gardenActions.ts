@@ -11,13 +11,18 @@
  * when the user taps and once more right before the write, so it holds on every way. Nothing keeps water from being
  * stopped but a missing command.
  *
+ * A mower is sent off and to its station only from where it says it is. One that is stuck or turned off needs somebody
+ * to go there, one nobody can read is sent nowhere, and while nobody knows whether it is stuck it is only sent home.
+ *
  * Pure.
  */
-import type { GardenCommand } from './gardenCommands';
+import type { Commanding, GardenCommand } from './gardenCommands';
 import type { BedSituation, GardenSituation } from './gardenSituation';
+import { WENT_HOME, WENT_OFF } from './mowerCommands';
+import { mowerState, type MowerSituation, type MowerState } from './mowerSituation';
 
 /** What the family can have the garden do. */
-export type GardenDeed = 'water' | 'stop';
+export type GardenDeed = 'water' | 'stop' | 'go' | 'dock';
 
 /** What a device reports of something it was told. */
 export interface DeedReport {
@@ -65,8 +70,32 @@ const valveReport =
         };
     };
 
-const commandIn = (commanding: BedSituation['start']): GardenCommand | undefined =>
+const commandIn = (commanding: Commanding | undefined): GardenCommand | undefined =>
     commanding && 'command' in commanding ? commanding.command : undefined;
+
+/** The states from which a mower can be sent off, and to its station. */
+const GOES_FROM: readonly (MowerState | undefined)[] = ['docked', 'returning', 'ready', 'paused'];
+const DOCKS_FROM: readonly (MowerState | undefined)[] = ['mowing', 'ready', 'paused'];
+
+const mowerOf = (garden: GardenSituation, id: string): MowerSituation | undefined =>
+    garden.mowers.find(({ device }) => device.id === id);
+
+/** What a mower reports of having gone somewhere. */
+const mowerReport =
+    (wanted: readonly MowerState[]): DeedRules['report'] =>
+    (garden, id) => {
+        const mower = mowerOf(garden, id);
+        if (!mower) {
+            return undefined;
+        }
+        const { device, since } = mower;
+        const state = mowerState(mower);
+        return {
+            done: state !== undefined && wanted.includes(state),
+            point: JSON.stringify([device.state?.oid, device.error?.oid]),
+            ...(since === undefined ? {} : { since }),
+        };
+    };
 
 /** Everything the family can have the garden do. */
 export const GARDEN_DEEDS: Readonly<Record<GardenDeed, DeedRules>> = {
@@ -90,5 +119,21 @@ export const GARDEN_DEEDS: Readonly<Record<GardenDeed, DeedRules>> = {
                 .map(({ device }) => device.id);
         },
         urgent: true,
+    },
+    go: {
+        of: (garden, id) => {
+            const mower = mowerOf(garden, id);
+            return mower && !mower.faultUnknown && GOES_FROM.includes(mowerState(mower))
+                ? commandIn(mower.go)
+                : undefined;
+        },
+        report: mowerReport(WENT_OFF),
+    },
+    dock: {
+        of: (garden, id) => {
+            const mower = mowerOf(garden, id);
+            return mower && DOCKS_FROM.includes(mowerState(mower)) ? commandIn(mower.dock) : undefined;
+        },
+        report: mowerReport(WENT_HOME),
     },
 };

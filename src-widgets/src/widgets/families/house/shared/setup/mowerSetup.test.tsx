@@ -206,4 +206,59 @@ describe('the commands of a mower', () => {
         );
         expect(group(DOCK).textContent).toContain('cannot be written');
     });
+
+    it.each<[string, string, Partial<MowerDevice>, string]>([
+        [
+            'nothing says when it mows',
+            GO,
+            { state: { oid: STATE, mapping: { docked: [1] } }, go: { oid: ACTION, value: 0 } },
+            'nothing says when it mows',
+        ],
+        [
+            'nothing says that it goes back',
+            DOCK,
+            { state: { oid: STATE, mapping: { mowing: [7] } }, dock: { oid: ACTION, value: 2 } },
+            'nothing says when it returns',
+        ],
+        [
+            'its value stands for something else',
+            GO,
+            { state: { oid: STATE, mapping: { mowing: [7], docked: [1] } }, go: { oid: STATE, value: 1 } },
+            'does not send it off',
+        ],
+        [
+            'it belongs to a door',
+            DOCK,
+            { state: { oid: STATE, mapping: { docked: [1] } }, dock: { oid: 'demo.0.lock', value: true } },
+            'belongs to a door',
+        ],
+        [
+            'the mower takes no such mowing time',
+            DURATION,
+            {
+                state: { oid: STATE, mapping: { mowing: [7] } },
+                go: {
+                    oid: START,
+                    value: true,
+                    duration: { oid: TIME, unit: 'min', written: 'number', max: 10, step: 60, minutes: 60 },
+                },
+            },
+            'does not take a duration',
+        ],
+    ])('say why the widgets do not give one: %s', async (_what, field, part, reason) => {
+        await openMower(part, {
+            objects: { [STATE]: { type: 'number', write: true }, 'demo.0.lock': { type: 'boolean', write: true } },
+        });
+        expect(group(field).textContent).toContain(reason);
+    });
+
+    it('say nothing where the widgets give them', async () => {
+        await openMower({
+            state: { oid: STATE, mapping: { mowing: [7], docked: [1] } },
+            go: { oid: ACTION, value: 0 },
+            dock: { oid: ACTION, value: 2 },
+        });
+        expect(group(GO).textContent).not.toContain('The widgets');
+        expect(group(DOCK).textContent).not.toContain('The widgets');
+    });
 });

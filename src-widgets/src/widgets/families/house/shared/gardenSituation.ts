@@ -192,7 +192,7 @@ export function gardenSituation(
         .map(device => situationOfBed(device, rooms.get(device.room), reports, devices));
     const mowers = devices
         .filter(device => device.kind === 'mower')
-        .map(device => mowerSituation(device, rooms.get(device.room), reports));
+        .map(device => mowerSituation(device, rooms.get(device.room), reports, devices));
     const barrels = devices
         .filter(device => device.kind === 'barrel')
         .map(device => barrelSituation(device, rooms.get(device.room), reports));

@@ -17,10 +17,10 @@
  * recording takes. `beds=34,x,-,v` the beds by the moisture of their soil in percent: not readable, without a data point
  * and without one. `water=12,on,off,x,stuck,-` their valves: how many minutes the water still runs, running without saying
  * so, closed, not readable, told to close without an answer, and none. `mowers=mowing:63,docked` the mowers by their
- * state, which may be one that is not assigned, and their battery in percent. `barrels=72,x,-` the rain barrels by their
- * level in percent: not readable, and without a data point. `winter=yes` the winter break. The scene of the garden has
- * its places outside, three beds with valves, a mower and a rain barrel unless told otherwise. The devices do what they
- * are told.
+ * state, which may be one that is not assigned, and their battery in percent; they go where they are sent unless
+ * `mute=mower`. `barrels=72,x,-` the rain barrels by their level in percent: not readable, and without a data point.
+ * `winter=yes` the winter break. The scene of the garden has its places outside, three beds with valves, a mower and a
+ * rain barrel unless told otherwise. The devices do what they are told.
  */
 import {
     DEVICE_LIST_VERSION,
@@ -228,6 +228,8 @@ const MOWERS: readonly MowerDevice[] = mowing.map(([, battery], index) => ({
         oid: `demo.0.mower-${index}.state`,
         mapping: Object.fromEntries(MOWER_STATES.map(one => [one, [one]])),
     },
+    go: { oid: `demo.0.mower-${index}.action`, value: 'START' },
+    dock: { oid: `demo.0.mower-${index}.action`, value: 'PARK' },
     ...(battery ? { battery: `demo.0.mower-${index}.battery` } : {}),
 }));
 
@@ -422,9 +424,8 @@ const stateOf = (id: string): ioBroker.State => ({
     lc:
         id.endsWith('.valve') && !changed.has(id)
             ? STUCK.since
-            : changed.has(id) || !/\.(light|window|door)$/.test(id)
-              ? HOUSE_NOW
-              : (recordsOf(id).at(-1)?.ts ?? HOUSE_NOW),
+            : (moments.get(id) ??
+              (/\.(light|window|door)$/.test(id) ? (recordsOf(id).at(-1)?.ts ?? HOUSE_NOW) : HOUSE_NOW)),
     q: 0,
     from: 'demo',
 });
@@ -460,6 +461,7 @@ export const houseSocket = (): Record<string, unknown> => ({
     },
     setState: (id: string, value: ioBroker.StateValue) => {
         const ofBed = /^demo\.0\.bed-(\d+)\.(run|halt)$/.exec(id);
+        const ofMower = /^demo\.0\.mower-(\d+)\.action$/.exec(id);
         if (ofBed) {
             const of = (part: string): string => `demo.0.bed-${ofBed[1]}.${part}`;
             report(id, value);
@@ -468,6 +470,14 @@ export const houseSocket = (): Record<string, unknown> => ({
                     report(of('left'), ofBed[2] === 'run' ? value : 0);
                     report(of('valve'), ofBed[2] === 'run');
                 }, 900);
+            }
+        } else if (ofMower && asked.get('mute') !== 'mower') {
+            const tells = (state: string): void => report(`demo.0.mower-${ofMower[1]}.state`, state);
+            if (value === 'START') {
+                setTimeout(tells, 900, 'mowing');
+            } else {
+                setTimeout(tells, 900, 'returning');
+                setTimeout(tells, 6_000, 'docked');
             }
         } else if (id !== `demo.0.${asked.get('mute')}.light`) {
             setTimeout(() => report(id, value), 80);
