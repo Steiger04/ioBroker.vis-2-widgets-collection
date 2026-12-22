@@ -23,7 +23,7 @@ The widget shows your garden as a picture: beds with the moisture of their soil,
 - **Counters:** soil, water and mower. A tap on a counter changes what the labels in the picture say.
 - **Mower:** what it reports, and its battery. **Its ride in the picture is not real.** It shows that the mower is mowing, but not where it is. The picture has room for three.
 - **Rain barrel:** its level in percent. A low level is no warning. The picture has room for three.
-- **Terrace, balcony and garden light** are only in the picture if a room of your list has this place, see [Places outside](En-House-Setup.md#places-outside).
+- **Terrace and garden light** are only in the picture if a room of your list has this place, see [Places outside](En-House-Setup.md#places-outside). In a flat the picture always shows the balcony; only its light needs such a room.
 - **Picture:** it is in 3D or drawn, depending on the device and the switch, see [3D pictures](En-House-Setup.md#3d-pictures).
 - **Sky:** it follows the time, the location and the weather, see [Season and weather](En-House-Setup.md#season-and-weather).
 

@@ -23,7 +23,7 @@ Das Widget zeigt deinen Garten als Bild: Beete mit ihrer Bodenfeuchte, laufendes
 - **Zähler:** Boden, Wasser und Mäher. Ein Tipp auf einen Zähler wechselt, was die Schilder im Bild sagen.
 - **Mäher:** was er meldet, und sein Akku. **Seine Fahrt im Bild ist nicht echt.** Sie zeigt, dass er mäht, aber nicht, wo er ist. Im Bild ist Platz für drei.
 - **Regentonne:** ihr Füllstand in Prozent. Ein niedriger Stand ist keine Warnung. Im Bild ist Platz für drei.
-- **Terrasse, Balkon und Gartenlicht** stehen nur im Bild, wenn ein Raum deiner Liste diesen Platz hat, siehe [Plätze draußen](De-House-Setup.md#plätze-draußen).
+- **Terrasse und Gartenlicht** stehen nur im Bild, wenn ein Raum deiner Liste diesen Platz hat, siehe [Plätze draußen](De-House-Setup.md#plätze-draußen). In der Wohnung zeigt das Bild immer den Balkon; nur sein Licht braucht einen solchen Raum.
 - **Bild:** Es ist in 3D oder gezeichnet, je nach Gerät und Schalter, siehe [Bilder in 3D](De-House-Setup.md#bilder-in-3d).
 - **Himmel:** Er folgt der Uhrzeit, dem Standort und dem Wetter, siehe [Jahreszeit und Wetter](De-House-Setup.md#jahreszeit-und-wetter).
 
