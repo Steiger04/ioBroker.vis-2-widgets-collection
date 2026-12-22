@@ -320,6 +320,18 @@ export function withWinterBreak(list: DeviceList, rests: boolean): DeviceList {
 }
 
 /**
+ * The list with the gerechnete Bilder on or off; only that they are off is stored.
+ *
+ * @param list - The device list.
+ * @param isOn - Whether they are on.
+ * @returns The new list.
+ */
+export function withRenderedPictures(list: DeviceList, isOn: boolean): DeviceList {
+    const { renderedPictures: _before, ...rest } = list;
+    return isOn ? rest : { ...rest, renderedPictures: false };
+}
+
+/**
  * The list with its weather changed.
  *
  * @param list - The device list.

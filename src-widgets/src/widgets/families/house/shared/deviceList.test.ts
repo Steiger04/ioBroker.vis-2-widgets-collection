@@ -176,6 +176,18 @@ describe('readDeviceList', () => {
         expect(dropped).toBe(0);
     });
 
+    it.each([
+        [undefined, undefined],
+        [false, false],
+        [true, undefined],
+        ['false', undefined],
+        [0, undefined],
+    ])('reads renderedPictures = %j as %j: they are off only where that is stored', (renderedPictures, read) => {
+        const { list, dropped } = listOf({ ...STORED, renderedPictures });
+        expect(list).toEqual({ ...STORED, ...(read === undefined ? {} : { renderedPictures: read }) });
+        expect(dropped).toBe(0);
+    });
+
     it.each([undefined, false, 'true', 1])('reads checked = %j of a lock as not checked', checked => {
         const { devices } = listOf({ devices: [{ id: 'd1', kind: 'lock', oid: 'demo.0.bolt', checked }] }).list;
 

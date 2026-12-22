@@ -11,6 +11,8 @@
  * widgets of several sizes would show two kinds of pictures else. Where it can not be seen it asks for nothing, and keeps
  * the picture it has for when it can.
  *
+ * Where the house says that its pictures stay drawn (`useRendersPictures`), it is as if there were none to render.
+ *
  * A picture that shows something else than what is does not stay for longer than a second: when the next one is not there
  * by then, the drawn one comes back until it is.
  */
@@ -30,6 +32,7 @@ import {
 import useElementDimensions from '@/core/util/useElementDimensions';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import type { Rect } from '../drawing/places';
+import { useRendersPictures } from '../House';
 import { cutoutOf, type BoxSize } from './pictureSpace';
 import type { BuiltScene } from './renderable';
 import type { PictureOrder } from './studio/pictureOrder';
@@ -189,7 +192,8 @@ export default function RenderedPicture<Scene extends BuiltScene>({
     const tries = useSyncExternalStore(studio.subscribe, studio.tries);
 
     // As text, so only what makes another picture makes another order.
-    const truth = useMemo(() => JSON.stringify(scene) as string | undefined, [scene]);
+    const isOn = useRendersPictures();
+    const truth = useMemo(() => (isOn ? (JSON.stringify(scene) as string | undefined) : undefined), [isOn, scene]);
     const paused = usePaused(truth);
     const wanted = useMemo(() => {
         if (!paused || !size) {
