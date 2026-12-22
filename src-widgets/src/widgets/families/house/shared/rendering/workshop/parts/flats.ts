@@ -62,7 +62,7 @@ export const flatsWallsPart = partOf(
             });
             yield;
         }
-        kit.box([14, top, deep], [left + 7, top / 2, back - deep / 2], mortar, plaster);
+        kit.box([14, top, deep - 12], [left + 7, top / 2, back - 6 - deep / 2], mortar, plaster);
         kit.box([right - left, top, 10], [middle, top / 2, back - deep], mortar, plaster);
         const foot = outlineOf({ left: left - 3, right: right + 3, bottom: 0, top: base });
         kit.wall(foot, [openingOf(entrance)], { front: back + 3, thick: 6 }, colors.base, { of: 'plaster' });
