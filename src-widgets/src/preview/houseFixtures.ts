@@ -10,8 +10,8 @@
  * What the picture depends on can be asked for in the address of the page, to see the same house in every light:
  * `building=house|bungalow|flat`, `time=day|evening|night`, `state=open|calm|smoke|offline|empty`, `location=none`,
  * `season=spring|summer|autumn|winter`, `weather=clear|clouds|rain|snow|hail`, `snow=<centimetres>`, `names=long`,
- * `lamps=<number>` more lamps in the hall, `unlock=yes` the front door may be unlocked, `outdoors=terrace,garden` the
- * rooms outside (the terrace of a flat is its balcony), `bare=yes` without a device there, `leaf=1|2` their doors
+ * `lamps=<number>` more lamps in the hall, `lit=<rooms>` rooms with their lamp on besides (the scene of a room: its own),
+ * `unlock=yes` the front door may be unlocked, `outdoors=terrace,garden` the rooms outside (the terrace of a flat is its balcony), `bare=yes` without a device there, `leaf=1|2` their doors
  * tilted or open, `fire=<room>` where the smoke is, `mute=<room>` a lamp that does not react, `unrecorded=<rooms>` and
  * `refused=<rooms>` rooms whose devices are not recorded or whose recording cannot be read, `answer=<ms>` the time a
  * recording takes. `beds=34,x,-,v` the beds by the moisture of their soil in percent: not readable, without a data point
@@ -269,11 +269,17 @@ const LIST: DeviceList = {
     },
 };
 
+/** The rooms whose lamp is on besides those of the evening at home; a room that is seen alone has light. */
+const lit = (asked.get('lit') ?? (asked.get('scene') === 'house-room' ? (asked.get('room') ?? 'bedroom') : ''))
+    .split(',')
+    .filter(Boolean);
+
 /** What is not at rest, by data point. */
 const OPEN: Readonly<Record<string, ioBroker.StateValue>> = {
     'demo.0.kitchen.light': true,
     'demo.0.study.light': true,
     'demo.0.laundry.light': true,
+    ...Object.fromEntries(lit.map(id => [`demo.0.${id}.light`, true])),
     'demo.0.bedroom.window': 2,
     'demo.0.bath.window': 1,
     ...Object.fromEntries(

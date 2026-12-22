@@ -3,8 +3,9 @@
  *
  * @module preview/scenes/house-room
  * @remarks
- * Demo story: the bedroom in the late evening at the start size, its window open. Another room (`room=<id>`), times of
- * day, states and sizes are asked for in the address (`preview/houseFixtures`).
+ * Demo story: the bedroom in the late evening at the start size, its window open and its light on. Another room
+ * (`room=<id>`), without light (`lit=`), times of day, states and sizes are asked for in the address
+ * (`preview/houseFixtures`).
  */
 import HouseRoomCollection from '@/widgets/families/house/HouseRoomCollectionWidget/HouseRoomCollection';
 import HouseRoomCollectionWidget from '@/widgets/families/house/HouseRoomCollectionWidget/HouseRoomCollectionWidget';
