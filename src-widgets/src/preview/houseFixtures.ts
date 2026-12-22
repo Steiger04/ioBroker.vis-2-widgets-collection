@@ -10,8 +10,8 @@
  * What the picture depends on can be asked for in the address of the page, to see the same house in every light:
  * `building=house|bungalow|flat`, `time=day|evening|night`, `state=open|calm|smoke|offline|empty`, `location=none`,
  * `season=spring|summer|autumn|winter`, `weather=clear|clouds|rain|snow|hail`, `snow=<centimetres>`, `names=long`,
- * `lamps=<number>` more lamps in the hall, `unlock=yes` the front door may be unlocked, `outdoors=terrace,garden` the
- * rooms outside (the terrace of a flat is its balcony), `bare=yes` without a device there, `leaf=1|2` their doors
+ * `lamps=<number>` more lamps in the hall, `lit=<rooms>` rooms with their lamp on besides (the scene of a room: its own),
+ * `unlock=yes` the front door may be unlocked, `outdoors=terrace,garden` the rooms outside (the terrace of a flat is its balcony), `bare=yes` without a device there, `leaf=1|2` their doors
  * tilted or open, `fire=<room>` where the smoke is, `mute=<room>` a lamp that does not react, `unrecorded=<rooms>` and
  * `refused=<rooms>` rooms whose devices are not recorded or whose recording cannot be read, `answer=<ms>` the time a
  * recording takes. `beds=34,x,-,v` the beds by the moisture of their soil in percent: not readable, without a data point
@@ -19,9 +19,12 @@
  * saying so, running for longer than the bed is to have, closed, not readable, told to close without an answer, and none. `mowers=mowing:63,docked` the mowers by their
  * state, which may be one that is not assigned, and their battery in percent; they go where they are sent unless
  * `mute=mower`. `barrels=72,x,-` the rain barrels by their level in percent: not readable, and without a data point.
- * `winter=yes` the winter break. The scene of the garden has its places outside, three beds with valves, a mower and a
- * rain barrel unless told otherwise. The devices do what they are told.
+ * `winter=yes` the winter break. `pictures=drawn` the drawn pictures instead of those in 3D. The scene of the garden has
+ * its places outside, three beds with valves, a mower and a rain barrel unless told otherwise. The devices do what they
+ * are told.
  */
+import { useEffect, useState } from 'react';
+
 import {
     DEVICE_LIST_VERSION,
     HOUSE_STATE_ID,
@@ -30,6 +33,9 @@ import {
     type HouseRoom,
 } from '@/widgets/families/house/shared/deviceList';
 import type { BarrelDevice, BedDevice, MowerDevice } from '@/widgets/families/house/shared/gardenDevices';
+import type { Refusal } from '@/widgets/families/house/shared/rendering/studio/pictureOrder';
+import { useStudioRefusal } from '@/widgets/families/house/shared/rendering/studio/StudioContext';
+import type { Completion } from './types';
 
 /** The clock of the scenes by the season and the light outside: the evening lies half an hour before sunset in Berlin. */
 const TIMES = {
@@ -83,6 +89,9 @@ const room = (id: string, name: string, ...[house, bungalow, flat]: (string | un
 
 /** Whether the garden is what the scene is about. */
 const isGarden = asked.get('scene') === 'house-garden';
+
+/** Whether the pictures are the drawn ones. */
+const isDrawn = asked.get('pictures') === 'drawn';
 
 /** The rooms outside the walls. */
 const outdoors = (asked.get('outdoors') ?? (isGarden ? 'terrace,garden' : '')).split(',');
@@ -249,6 +258,7 @@ const LIST: DeviceList = {
     rooms: ROOMS,
     devices: [...DEVICES, ...BEDS, ...MOWERS, ...BARRELS],
     ...(asked.get('winter') === 'yes' ? { winterBreak: true as const } : {}),
+    ...(isDrawn ? { renderedPictures: false as const } : {}),
     weather: {
         condition: {
             oid: 'demo.0.weather',
@@ -259,11 +269,17 @@ const LIST: DeviceList = {
     },
 };
 
+/** The rooms whose lamp is on besides those of the evening at home; a room that is seen alone has light. */
+const lit = (asked.get('lit') ?? (asked.get('scene') === 'house-room' ? (asked.get('room') ?? 'bedroom') : ''))
+    .split(',')
+    .filter(Boolean);
+
 /** What is not at rest, by data point. */
 const OPEN: Readonly<Record<string, ioBroker.StateValue>> = {
     'demo.0.kitchen.light': true,
     'demo.0.study.light': true,
     'demo.0.laundry.light': true,
+    ...Object.fromEntries(lit.map(id => [`demo.0.${id}.light`, true])),
     'demo.0.bedroom.window': 2,
     'demo.0.bath.window': 1,
     ...Object.fromEntries(
@@ -522,3 +538,44 @@ export const houseSocket = (): Record<string, unknown> => ({
     },
     getSystemConfig: () => Promise.resolve({ common: asked.get('location') === 'none' ? {} : BERLIN, native: {} }),
 });
+
+/** Why there is no picture in 3D, for whoever makes the images. */
+const PROBLEMS: Readonly<Record<Refusal, string>> = {
+    noWebGl: 'this browser has no WebGL 2',
+    noGpu: 'this browser has no graphics chip to work with (it would reckon in the processor)',
+    tooSlow: 'this device took too long; run it again while nothing else keeps it busy',
+    contextLost: 'the browser took the graphics away several times',
+    notLoaded: 'the part that makes the pictures could not be loaded',
+    failed: 'the picture could not be made',
+};
+
+/** How long no picture may come or go before the one that is seen is the last (ms): the devices report one by one. */
+const QUIET = 1_500;
+
+/**
+ * Whether the picture in 3D of a scene is finished (`PreviewScene.useCompletion`).
+ *
+ * @returns Complete once it is seen and stays; the problem where there will be none.
+ */
+export function useFinishedPicture(): Completion {
+    const { refusal } = useStudioRefusal();
+    const [isQuiet, setIsQuiet] = useState(isDrawn);
+    useEffect(() => {
+        if (isDrawn) {
+            return undefined;
+        }
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const look = (): void => {
+            clearTimeout(timer);
+            timer = setTimeout(() => setIsQuiet(!!document.querySelector('[data-house-shown]')), QUIET);
+        };
+        const observer = new MutationObserver(look);
+        observer.observe(document.body, { subtree: true, childList: true, attributeFilter: ['data-house-shown'] });
+        look();
+        return () => {
+            observer.disconnect();
+            clearTimeout(timer);
+        };
+    }, []);
+    return { isComplete: isQuiet, problem: refusal && `no picture in 3D, because ${PROBLEMS[refusal]}` };
+}

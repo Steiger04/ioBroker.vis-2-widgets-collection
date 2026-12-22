@@ -30,9 +30,35 @@ On the left there are the cards, on the right the preview of a house widget. If 
 
 ### Building
 
-- **Type of building:** house, bungalow or flat. It determines the drawing and its places.
+- **Type of building:** house, bungalow or flat. It determines the picture and its places.
+- **3D pictures:** on by default, for all house widgets on all devices, see [3D pictures](#3d-pictures).
 - **Emergency number:** 112 by default. It is shown in the widgets when there is smoke. The widgets do not call.
 - **Allow unlocking:** off by default. With it the house widgets may unlock the front door, always after asking.
+
+### 3D pictures
+
+House, Room, Front door, Good night and Garden show their picture like a model in real light, with soft shadows and lamps that light up the wall and the ground. Every picture also exists as a drawing. Both say the same, and you operate both in the same way.
+
+**If you see drawn pictures,** the switch is off, or your device cannot manage 3D pictures. Open **Set up house** on this device: the reason is shown below the switch.
+
+| Reason                                     | What you can do                                                                                                                                                             |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The browser cannot display 3D pictures     | It needs WebGL 2 for them. Try a newer browser                                                                                                                              |
+| The browser does not use the graphics chip | Turn on hardware acceleration in the browser settings, restart the browser and choose **Try again**. If the device has no suitable graphics chip, the drawn pictures remain |
+| It took too long                           | Close what else keeps the device busy and choose **Try again**. If the reason comes back, the device is too slow                                                            |
+| The browser stopped several times          | Choose **Try again** or restart the browser                                                                                                                                 |
+| The 3D display could not be loaded         | Choose **Try again**. If that does not help, apply your changes and reload the page                                                                                         |
+| A 3D picture could not be made             | Choose **Try again**. If the reason comes back, 3D may be blocked in this browser                                                                                           |
+
+- **Turning them off:** with the switch **3D pictures** in the card "Building" you change all house widgets on all devices to the drawn pictures. The devices then no longer load the part for 3D.
+- **When a view opens,** the drawn picture is there first, until the one in 3D is finished. On a device that cannot manage it, the drawn one stays.
+- **A device remembers** that it was too slow or does not use the graphics chip, and tries again by itself only after an hour, and after that only once a week. **Try again** does not wait.
+- **It remains a picture:** you cannot turn it. A new one is only made when something changes.
+- **Without the Internet:** every device makes its pictures itself and loads nothing from the Internet for them.
+- **Always drawn** is the picture in the [tile](#size-and-mini-dialog). Light trace and Still open have no such picture.
+- **Older version of the adapter:** if you go back to a version without 3D pictures and apply the window there, the list forgets that you had turned them off. After the next update they are on again.
+
+The 3D pictures have been checked in Chrome on a Mac with the M5 Max chip. Other devices and browsers have not been checked yet.
 
 ### Rooms and devices
 
@@ -91,9 +117,9 @@ The search only runs when you start it. It finds what is in a room or a function
 - **A soil sensor without a valve** is suggested as a bed of its own. If it belongs to a bed with a valve, enter it there by hand and leave the suggestion out.
 - **Waters only once you confirm** is shown for a valve that is not certain to close by itself.
 
-### Places in the drawing
+### Places in the picture
 
-Every room gets a place in the drawing: nine in the house, six in the bungalow, five in the flat. The window places rooms with common names itself, but only in free places. If a place is taken, the two rooms swap. Each type of building remembers its places separately.
+Every room gets a place in the picture: nine in the house, six in the bungalow, five in the flat. The window places rooms with common names itself, but only in free places. If a place is taken, the two rooms swap. Each type of building remembers its places separately.
 
 A room without a place is not in the picture, but still counts in all lists and counters.
 

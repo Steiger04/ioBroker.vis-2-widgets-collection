@@ -66,6 +66,6 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-ho
 ## Verwandte Seiten
 
 - [Haus einrichten](De-House-Setup.md) — Geräte, Rechte, Schloss und was für alle Haus-Widgets gilt
-- [Haus](De-House-Overview-Widget.md) — dieselbe Auskunft als Zeichnung
+- [Haus](De-House-Overview-Widget.md) — dieselbe Auskunft als Bild
 - [Garten](De-House-Garden-Widget.md) — Beete, Wasser, Mäher und Regentonne
 - [Servicemeldungen](De-Heating-Service-Messages-Widget.md) — Störungen und leere Batterien der Geräte

@@ -1,5 +1,5 @@
 /**
- * „Gerechnete Bilder“ in the card „Gebäude“ of „Haus einrichten“ (ADR-0148): on or off for all house widgets, and why
+ * „Bilder in 3D“ in the card „Gebäude“ of „Haus einrichten“ (ADR-0148): on or off for all house widgets, and why
  * this device renders none.
  *
  * @module widgets/families/house/shared/setup/PicturesSwitch

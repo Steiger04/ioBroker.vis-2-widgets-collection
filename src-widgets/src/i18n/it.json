@@ -2866,5 +2866,14 @@
     "house_lampe_an": "%s: accesa",
     "house_rest_ist_aus": "Il resto è spento",
     "house_spur_nicht_gezeigt": "Non mostrato: %s",
-    "editor_draft_restored": "Le tue modifiche non salvate sono state ripristinate. La finestra è stata chiusa prima che tu le applicassi o le scartassi."
+    "editor_draft_restored": "Le tue modifiche non salvate sono state ripristinate. La finestra è stata chiusa prima che tu le applicassi o le scartassi.",
+    "house_setup_pictures": "Immagini in 3D",
+    "house_setup_pictures_note": "I widget della casa mostrano allora la tua casa come un modellino in luce reale. Vedi le stesse cose delle immagini disegnate. Vale per tutti i widget della casa su tutti i dispositivi. Un dispositivo che non riesce a creare le immagini in 3D mostra quelle disegnate.",
+    "house_setup_pictures_no_webgl": "Questo dispositivo mostra le immagini disegnate: il suo browser non può visualizzare immagini in 3D. Forse aiuta un browser più recente.",
+    "house_setup_pictures_no_gpu": "Questo dispositivo mostra le immagini disegnate: il suo browser non usa il chip grafico. Forse l'accelerazione hardware è disattivata nelle impostazioni del browser. Attivala, riavvia il browser e scegli qui “Riprova”.",
+    "house_setup_pictures_too_slow": "Questo dispositivo mostra le immagini disegnate: ha impiegato troppo tempo per creare le immagini in 3D. Forse era solo occupato. Riprova più tardi.",
+    "house_setup_pictures_lost": "Questo dispositivo mostra le immagini disegnate: il browser ha interrotto più volte la visualizzazione in 3D. Riprova o riavvia il browser.",
+    "house_setup_pictures_not_loaded": "Questo dispositivo mostra le immagini disegnate: impossibile caricare la visualizzazione in 3D. Riprova, oppure applica le modifiche e ricarica la pagina.",
+    "house_setup_pictures_failed": "Questo dispositivo mostra le immagini disegnate: impossibile creare un'immagine in 3D. Riprova.",
+    "house_setup_pictures_retry": "Riprova"
 }

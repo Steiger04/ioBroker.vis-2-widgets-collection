@@ -4,7 +4,7 @@
 
 ## Beschreibung
 
-Das Widget ist für den Moment, in dem du gehst. Es zeichnet die Haustür mit ihrem Schloss und sagt in einem Wort, ob du gehen kannst: **Geh ruhig** oder **Moment noch**. Darunter steht, in welchen Räumen ein Fenster offen ist oder Licht brennt. Ein Knopf führt Schritt für Schritt hinaus: erst das Licht, dann das Schloss.
+Das Widget ist für den Moment, in dem du gehst. Es zeigt die Haustür mit ihrem Schloss und sagt in einem Wort, ob du gehen kannst: **Geh ruhig** oder **Moment noch**. Darunter steht, in welchen Räumen ein Fenster offen ist oder Licht brennt. Ein Knopf führt Schritt für Schritt hinaus: erst das Licht, dann das Schloss.
 
 Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Widgets.md#was-du-wissen-musst).
 
@@ -28,6 +28,8 @@ Ohne Schloss in der Geräteliste spricht das Widget nur von Fenstern und Licht. 
 
 Läuft im Garten Wasser zu lange oder antwortet ein Ventil nicht, steht **Moment noch** da, mit dem Namen des Beets. Stoppen kannst du es im Widget [Garten](De-House-Garden-Widget.md) oder in [Noch offen](De-House-Open-Items-Widget.md).
 
+Ob das Bild der Tür in 3D oder gezeichnet ist, hängt vom Gerät und vom Schalter ab, siehe [Bilder in 3D](De-House-Setup.md#bilder-in-3d).
+
 ## Bedienen
 
 Ein Knopf zeigt immer den nächsten Schritt:
@@ -44,7 +46,7 @@ Bei Rauch schaltet der Knopf nichts aus und schließt nicht ab: Der Weg nach dra
 
 | Stufe   | Inhalt                                                                             |
 | ------- | ---------------------------------------------------------------------------------- |
-| Voll    | Kopf, gezeichnete Tür, Wort mit Zeilen und Knopf                                   |
+| Voll    | Kopf, Bild der Tür, Wort mit Zeilen und Knopf                                      |
 | Einfach | Wort und eine Zeile neben dem Bild; ein Tipp öffnet das ganze Widget               |
 | Kachel  | unter etwa 290 × 205 px: ein Wert und eine Zeile; ein Tipp öffnet das ganze Widget |
 

@@ -34,6 +34,12 @@ export interface PreviewSceneContext {
     socket?: Record<string, unknown>;
 }
 
+/** Whether the image of a scene is finished; `problem` says why it never will be. */
+export interface Completion {
+    readonly isComplete: boolean;
+    readonly problem?: string;
+}
+
 /**
  * A declarative preview scene: which component to render, at what size, with
  * which demo context.
@@ -67,4 +73,10 @@ export interface PreviewScene {
      * generator runs. Absent: the real clock.
      */
     now?: number;
+    /**
+     * Whether the body shows all it is to show, as a hook inside the scene's provider — for one that goes on
+     * after its fonts are there. The driver waits for it and ends with the problem if there is one. Absent:
+     * complete with the fonts.
+     */
+    useCompletion?: () => Completion;
 }

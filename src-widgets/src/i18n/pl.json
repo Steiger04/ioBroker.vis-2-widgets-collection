@@ -2866,5 +2866,14 @@
     "house_lampe_an": "%s: włączone",
     "house_rest_ist_aus": "Reszta jest wyłączona",
     "house_spur_nicht_gezeigt": "Nie pokazano: %s",
-    "editor_draft_restored": "Twoje niezapisane zmiany zostały przywrócone. Okno zostało zamknięte, zanim je zastosowano lub odrzucono."
+    "editor_draft_restored": "Twoje niezapisane zmiany zostały przywrócone. Okno zostało zamknięte, zanim je zastosowano lub odrzucono.",
+    "house_setup_pictures": "Obrazy 3D",
+    "house_setup_pictures_note": "Widgety domu pokazują wtedy Twój dom jak makietę w prawdziwym świetle. Widać to samo co na rysowanych obrazach. Dotyczy to wszystkich widgetów domu na wszystkich urządzeniach. Urządzenie, które nie radzi sobie z obrazami 3D, pokazuje rysowane.",
+    "house_setup_pictures_no_webgl": "To urządzenie pokazuje rysowane obrazy: jego przeglądarka nie potrafi wyświetlać obrazów 3D. Może pomóc nowsza przeglądarka.",
+    "house_setup_pictures_no_gpu": "To urządzenie pokazuje rysowane obrazy: jego przeglądarka nie korzysta z układu graficznego. Być może w ustawieniach przeglądarki wyłączono akcelerację sprzętową. Włącz ją, uruchom przeglądarkę ponownie i wybierz tutaj „Spróbuj ponownie”.",
+    "house_setup_pictures_too_slow": "To urządzenie pokazuje rysowane obrazy: tworzenie obrazów 3D trwało zbyt długo. Być może było tylko chwilowo zajęte. Spróbuj ponownie później.",
+    "house_setup_pictures_lost": "To urządzenie pokazuje rysowane obrazy: przeglądarka kilka razy przerwała wyświetlanie 3D. Spróbuj ponownie lub uruchom przeglądarkę od nowa.",
+    "house_setup_pictures_not_loaded": "To urządzenie pokazuje rysowane obrazy: nie udało się załadować wyświetlania 3D. Spróbuj ponownie albo zastosuj zmiany i przeładuj stronę.",
+    "house_setup_pictures_failed": "To urządzenie pokazuje rysowane obrazy: nie udało się utworzyć obrazu 3D. Spróbuj ponownie.",
+    "house_setup_pictures_retry": "Spróbuj ponownie"
 }

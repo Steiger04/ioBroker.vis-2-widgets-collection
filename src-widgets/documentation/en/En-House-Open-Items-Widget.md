@@ -66,6 +66,6 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 ## Related pages
 
 - [Set up house](En-House-Setup.md) — devices, rights, lock and what applies to all house widgets
-- [House](En-House-Overview-Widget.md) — the same information as a drawing
+- [House](En-House-Overview-Widget.md) — the same information as a picture
 - [Garden](En-House-Garden-Widget.md) — beds, water, robot mowers and rain barrel
 - [Service Messages](En-Heating-Service-Messages-Widget.md) — faults and empty batteries of the devices

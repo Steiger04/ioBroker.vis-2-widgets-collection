@@ -4,10 +4,14 @@
  * @module scripts/gen-previews
  * @remarks
  * Boots a standalone Vite server (vite.preview.config.ts — no Module Federation),
- * drives headless Chromium to render each preview scene, screenshots `#scene` at
- * 2x, and writes the PNG to all three committed locations (public/img is the Vite
+ * drives a headless Google Chrome to render each preview scene, screenshots `#scene`
+ * at 2x, and writes the PNG to all three committed locations (public/img is the Vite
  * build source, widgets/.../img is the shipped visPrev target, documentation/img
  * is the docs mirror).
+ *
+ * It takes the Chrome that is installed, with its graphics chip: the 3D pictures of
+ * the house widgets are made by it. A scene whose picture can not be finished ends
+ * the run with the reason (`PreviewScene.useCompletion`) and writes no image of it.
  *
  * Usage:
  *   npm run gen-previews              # regenerate every scene
@@ -66,6 +70,12 @@ async function startServer() {
     return server;
 }
 
+// --- browser -------------------------------------------------------------
+// Headless Chrome leaves the graphics chip alone unless told otherwise.
+const GRAPHICS = process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : ['--enable-gpu'];
+
+const launchBrowser = () => chromium.launch({ channel: 'chrome', args: GRAPHICS });
+
 // --- core ----------------------------------------------------------------
 // First run triggers Vite dependency pre-bundling (MUI, gui-components,
 // rxjs, …) which can take well over 30s cold; cached in node_modules/.vite
@@ -94,7 +104,16 @@ async function renderScene(page, slug) {
 
     const modeQuery = mode ? `&mode=${mode}` : '';
     await page.goto(`${PREVIEW_HTML}?scene=${encodeURIComponent(slug)}${modeQuery}`, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.__previewReady === true, undefined, { timeout: COLD_TIMEOUT });
+    const outcome = await page
+        .waitForFunction(
+            () => (window.__previewProblem ? { problem: window.__previewProblem } : window.__previewReady && {}),
+            undefined,
+            { timeout: COLD_TIMEOUT },
+        )
+        .then(r => r.jsonValue());
+    if (outcome.problem) {
+        throw new Error(`Scene "${slug}" has no image: ${outcome.problem}`);
+    }
 
     // Let entrance animations finish before the shot. `__previewReady` fires after
     // fonts + two frames — mid-flight for an animated chart (echarts' default
@@ -138,7 +157,7 @@ async function scaffold(page, widgetName) {
 }
 
 async function main() {
-    const browser = await chromium.launch();
+    const browser = await launchBrowser();
 
     try {
         if (newWidget) {

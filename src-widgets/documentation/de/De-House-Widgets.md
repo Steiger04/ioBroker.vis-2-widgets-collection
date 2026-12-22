@@ -8,7 +8,7 @@ Sieben Widgets für das ganze Haus: was offen, an oder nicht abgeschlossen ist, 
 
 | Widget                                      | Wofür                                                                                | Startgröße |
 | ------------------------------------------- | ------------------------------------------------------------------------------------ | ---------- |
-| [Haus](De-House-Overview-Widget.md)         | das ganze Haus als Zeichnung, mit Zählern und „Alles aus“                            | 656 × 576  |
+| [Haus](De-House-Overview-Widget.md)         | das ganze Haus als Bild, mit Zählern und „Alles aus“                                 | 656 × 576  |
 | [Raum](De-House-Room-Widget.md)             | ein Raum als sein Fenster, mit Temperatur und einem Schalter für alle Lampen         | 360 × 384  |
 | [Haustür](De-House-Front-Door-Widget.md)    | beim Gehen: Kann ich gehen, und was fehlt noch?                                      | 456 × 592  |
 | [Gute Nacht](De-House-Good-Night-Widget.md) | vor dem Schlafen: ein Mond, der voller wird, je weniger offen ist                    | 432 × 576  |
@@ -48,6 +48,7 @@ Geschaltet wird nur, wenn jemand tippt. Was dabei für alle gilt, steht unter [B
 ## Gemeinsame Regeln
 
 - **Größe:** Jedes Widget ordnet sich nach seiner Fläche; klein wird es zur Kachel, siehe [Größe und Mini-Dialog](De-House-Setup.md#größe-und-mini-dialog).
+- **Bilder in 3D:** Haus, Raum, Haustür, Gute Nacht und Garten zeigen ihr Bild in 3D, wenn das Gerät es schafft, sonst gezeichnet. Warum das so ist und wie du es ausschaltest, steht unter [Bilder in 3D](De-House-Setup.md#bilder-in-3d).
 - **Farben und Schrift** kommen aus dem [Theme-Studio](De-Theme-Studio.md).
 - **Rahmen:** Die Haus-Widgets nutzen den [Widget-Rahmen](De-Home.md#widget-rahmen) der Collection, siehe [Rahmen und ausgeblendete Felder](De-House-Setup.md#rahmen-und-ausgeblendete-felder).
 

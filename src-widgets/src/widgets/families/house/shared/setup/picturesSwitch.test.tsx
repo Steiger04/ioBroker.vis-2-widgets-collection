@@ -1,5 +1,5 @@
 /**
- * „Gerechnete Bilder“ in the card „Gebäude“ of „Haus einrichten“ (ADR-0148): what is stored of the switch, what it does
+ * „Bilder in 3D“ in the card „Gebäude“ of „Haus einrichten“ (ADR-0148): what is stored of the switch, what it does
  * to the preview and to the widgets, and what is said where the device renders none.
  */
 import { act } from 'react';
@@ -21,7 +21,7 @@ const PLACED: DeviceList = {
     })),
 };
 const OFF: DeviceList = { ...PLACED, renderedPictures: false };
-const SWITCH = 'Rendered pictures';
+const SWITCH = '3D pictures';
 
 beforeEach(() => {
     speak('en');
@@ -146,12 +146,12 @@ describe('the pictures', () => {
 
 describe('a device that renders none', () => {
     const REASONS: Record<Exclude<StudioCase, 'finished'>, string> = {
-        noWebGl: 'no WebGL 2',
+        noWebGl: 'cannot display 3D pictures',
         noGpu: 'does not use the graphics chip',
         tooSlow: 'took too long',
-        contextLost: 'took the graphics chip away',
+        contextLost: 'stopped the 3D display several times',
         notLoaded: 'could not be loaded',
-        failed: 'could not be rendered',
+        failed: 'could not be made',
     };
     const RETRY = 'Try again';
 

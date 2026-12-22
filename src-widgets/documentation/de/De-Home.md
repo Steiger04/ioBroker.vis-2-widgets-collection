@@ -391,7 +391,7 @@ Die Widget Collection umfasst folgende Widgets:
 - [Adapter und Formate](De-DateTime-Adapters.md) - welcher Adapter zu welchem Zeit-&-Datum-Widget passt und welche Form du einstellst
 - [Haus-Widgets](De-House-Widgets.md) - Überblick über die sieben Haus-Widgets: welches wofür, was du wissen musst, Schnellstart
 - [Haus einrichten](De-House-Setup.md) - Das Fenster, in dem du Lampen, Fenster, Rauchmelder, Schlösser, Temperaturen und Gartengeräte einmal für alle einträgst
-- [Haus](De-House-Overview-Widget.md) - das Haus als Zeichnung: was offen, an oder nicht abgeschlossen ist, mit „Alles aus“; Palettengruppe „Widget-Sammlung · Haus“
+- [Haus](De-House-Overview-Widget.md) - das Haus als Bild: was offen, an oder nicht abgeschlossen ist, mit „Alles aus“; Palettengruppe „Widget-Sammlung · Haus“
 - [Raum](De-House-Room-Widget.md) - ein Raum als sein Fenster, mit Temperatur und einem Schalter für alle Lampen; Palettengruppe „Widget-Sammlung · Haus“
 - [Haustür](De-House-Front-Door-Widget.md) - beim Gehen: kann ich gehen, und was fehlt noch; schaltet das Licht aus und schließt ab; Palettengruppe „Widget-Sammlung · Haus“
 - [Gute Nacht](De-House-Good-Night-Widget.md) - vor dem Schlafen: ein Mond, der voller wird, je weniger offen ist; Palettengruppe „Widget-Sammlung · Haus“
