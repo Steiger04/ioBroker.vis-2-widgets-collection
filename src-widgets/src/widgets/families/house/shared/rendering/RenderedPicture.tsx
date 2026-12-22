@@ -30,7 +30,7 @@ import type { PictureOrder } from './studio/pictureOrder';
 import { StudioContext } from './studio/StudioContext';
 
 /** How long a picture takes to blend in (ms), as everything in the drawing does. */
-const BLENDING = 600;
+export const BLENDING = 600;
 
 /** How long a size has to stay before a picture is made for it (ms). */
 const SETTLING = 200;

@@ -48,6 +48,7 @@ import { outsideText } from '../outsideTexts';
 import { renderedHouseLayout } from '../rendering/houseInSpace';
 import type { HouseScene } from '../rendering/renderable';
 import RenderedHouse from '../rendering/RenderedHouse';
+import SmokeOver from '../rendering/SmokeOver';
 import { doorSituation } from '../roomSituations';
 import { doorText, roomText } from '../roomTexts';
 import DrawingStage, { filterOf } from './DrawingStage';
@@ -386,43 +387,51 @@ export default function HousePicture({
                     smoke={smoke}
                 />
                 <RenderedHouse
-                    // Smoke is no part of the description, and only the drawn picture shows it. Before every device
-                    // has answered a picture would be made in vain.
-                    description={onlyDrawn || smoke.size || situation?.loading ? undefined : description}
+                    // Before every device has answered a picture would be made in vain.
+                    description={onlyDrawn || situation?.loading ? undefined : description}
                     layout={renderedLayout}
                     onShown={setRendered}
                 />
-                <DrawingStage {...stage}>
-                    <svg
-                        role="group"
-                        aria-label={pictureText(light.outside, small)}
-                        viewBox={viewBox}
-                    >
-                        {atNight?.tapped(view)}
-                        <DoorTap
-                            area={layout.door}
-                            says={door && doorText(door)}
-                            {...doorTap}
-                            onTap={tapDoor}
-                        />
-                        {parts.map(({ place, outdoors, room, tap, state, garden, free }) => (
-                            <PlaceTap
-                                key={place.id}
-                                place={place}
-                                says={
-                                    free
-                                        ? free.says(place.id)
-                                        : room && roomText(room.name, state, lang, outdoors, garden)
-                                }
-                                hint={free?.hint}
-                                target={free ? place.id : room?.id}
-                                {...tap}
-                                onTap={free ? takePlace : tapRoom}
-                            />
-                        ))}
-                    </svg>
-                </DrawingStage>
             </Box>
+            {/* What is known of smoke holds without a connection too, so it stays red over the grey picture. */}
+            {onlyDrawn ? null : (
+                <SmokeOver
+                    smoke={smoke}
+                    layout={renderedLayout}
+                    shown={!!rendered}
+                />
+            )}
+            <DrawingStage
+                {...stage}
+                current={current}
+            >
+                <svg
+                    role="group"
+                    aria-label={pictureText(light.outside, small)}
+                    viewBox={viewBox}
+                >
+                    {atNight?.tapped(view)}
+                    <DoorTap
+                        area={layout.door}
+                        says={door && doorText(door)}
+                        {...doorTap}
+                        onTap={tapDoor}
+                    />
+                    {parts.map(({ place, outdoors, room, tap, state, garden, free }) => (
+                        <PlaceTap
+                            key={place.id}
+                            place={place}
+                            says={
+                                free ? free.says(place.id) : room && roomText(room.name, state, lang, outdoors, garden)
+                            }
+                            hint={free?.hint}
+                            target={free ? place.id : room?.id}
+                            {...tap}
+                            onTap={free ? takePlace : tapRoom}
+                        />
+                    ))}
+                </svg>
+            </DrawingStage>
         </UnderTheSky>
     );
 }
