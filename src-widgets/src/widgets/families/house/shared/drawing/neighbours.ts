@@ -24,7 +24,7 @@ export interface NeighbourWindow extends Rect {
     readonly isCurtained: boolean;
 }
 
-/** The second window of the ground floor gives way to the entrance. */
+/** The third window of the ground floor gives way to the entrance. */
 const isEntrance = (floor: number, index: number): boolean => floor === 2 && index === 2;
 
 /** All of them. */
