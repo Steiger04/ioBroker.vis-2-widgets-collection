@@ -31,7 +31,6 @@ const NOWHERE = -5000;
 
 /** The land of a place that has neither a path nor a drive to it. */
 const OPEN_LAND: Grounds = {
-    door: NOWHERE,
     footprint: [],
     // From near the crowns of the trees and the sky are to be seen, as the drawing has them.
     growth: 0.66,
