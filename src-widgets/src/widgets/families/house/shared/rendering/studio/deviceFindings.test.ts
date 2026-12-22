@@ -61,15 +61,18 @@ describe('what is known of a device', () => {
         expect(loaded(memory).effort).toBe(0);
     });
 
-    it('counts for an hour every time where the graphics were taken away: they come back', () => {
-        const findings = loaded(browserMemory());
-        for (let time = 0; time < 3; time++) {
-            findings.contextLost();
-            expect(findings.refusal).toBe('contextLost');
-            later(HOUR);
-            expect(findings.refusal).toBeUndefined();
-        }
-    });
+    it.each(['contextLost', 'noWebGl'] as const)(
+        'counts for an hour every time where it may end by itself: %s',
+        what => {
+            const findings = loaded(browserMemory());
+            for (let time = 0; time < 3; time++) {
+                findings[what]();
+                expect(findings.refusal).toBe(what);
+                later(HOUR);
+                expect(findings.refusal).toBeUndefined();
+            }
+        },
+    );
 
     it('is forgotten where the best picture was made in time: the next time counts as the first one', () => {
         const findings = loaded(browserMemory());

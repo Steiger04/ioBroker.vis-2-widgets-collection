@@ -1,19 +1,29 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { graphicsRefusal, type Looking } from './graphics';
+
+/** How many contexts were taken and not given back: a page has only few. */
+let held = 0;
+beforeEach(() => {
+    held = 0;
+});
+afterEach(() => expect(held).toBe(0));
 
 /** A canvas over a graphics chip, or over none. */
 function canvasOver(renderer: string | undefined, slow = false): () => HTMLCanvasElement {
     const context = {
         RENDERER: 1,
         getExtension: (name: string) =>
-            name === 'WEBGL_debug_renderer_info' ? { UNMASKED_RENDERER_WEBGL: 2 } : { loseContext: () => undefined },
+            name === 'WEBGL_debug_renderer_info' ? { UNMASKED_RENDERER_WEBGL: 2 } : { loseContext: () => held-- },
         getParameter: (parameter: number) => (parameter === 2 ? renderer : 'WebKit WebGL'),
     };
     return () =>
         ({
-            getContext: (kind: string, options?: WebGLContextAttributes) =>
-                kind === 'webgl2' && renderer && !(slow && options?.failIfMajorPerformanceCaveat) ? context : null,
+            getContext: (kind: string, options?: WebGLContextAttributes) => {
+                const isThere = kind === 'webgl2' && renderer && !(slow && options?.failIfMajorPerformanceCaveat);
+                held += isThere ? 1 : 0;
+                return isThere ? context : null;
+            },
         }) as unknown as HTMLCanvasElement;
 }
 
@@ -57,20 +67,27 @@ describe('the graphics of a device', () => {
         ).toBe('noWebGl');
     });
 
-    it('are looked at by a worker, so the page goes on meanwhile', async () => {
-        const makeCanvas = vi.fn(canvasOver('Adreno (TM) 610'));
-        const inWorker =
-            (graphics: string): Looking['inWorker'] =>
-            () =>
-                Promise.resolve(graphics);
-        expect(await graphicsRefusal({ inWorker: inWorker('Mali-G52'), makeCanvas })).toBeUndefined();
+    const inWorker =
+        (graphics: string | undefined): Looking['inWorker'] =>
+        () =>
+            Promise.resolve(graphics);
+
+    it('are looked at by a worker first: without a chip the page would stand still meanwhile', async () => {
+        const makeCanvas = vi.fn(canvasOver('llvmpipe'));
         expect(await graphicsRefusal({ inWorker: inWorker('llvmpipe'), makeCanvas })).toBe('noGpu');
         expect(makeCanvas).not.toHaveBeenCalled();
     });
 
+    it('are of no use where the page itself gets none, whatever a worker has', async () => {
+        const looking = { inWorker: inWorker('Mali-G52') };
+        expect(await graphicsRefusal({ ...looking, makeCanvas: canvasOver('Mali-G52') })).toBeUndefined();
+        expect(await graphicsRefusal({ ...looking, makeCanvas: canvasOver(undefined) })).toBe('noWebGl');
+        expect(await graphicsRefusal({ ...looking, makeCanvas: canvasOver('Mali-G52', true) })).toBe('noGpu');
+    });
+
     it('are looked at by the page where a worker finds none: older browsers have them there only', async () => {
-        const inWorker = (): Promise<undefined> => Promise.resolve(undefined);
-        expect(await graphicsRefusal({ inWorker, makeCanvas: canvasOver('Apple GPU') })).toBeUndefined();
-        expect(await graphicsRefusal({ inWorker, makeCanvas: canvasOver(undefined) })).toBe('noWebGl');
+        const looking = { inWorker: inWorker(undefined) };
+        expect(await graphicsRefusal({ ...looking, makeCanvas: canvasOver('Apple GPU') })).toBeUndefined();
+        expect(await graphicsRefusal({ ...looking, makeCanvas: canvasOver(undefined) })).toBe('noWebGl');
     });
 });

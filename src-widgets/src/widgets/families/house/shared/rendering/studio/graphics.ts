@@ -4,10 +4,11 @@
  *
  * @module widgets/families/house/shared/rendering/studio/graphics
  * @remarks
- * Without a chip even looking takes a second in which nothing else goes on. So a worker looks. Only where a worker can
- * not, as in older browsers, the page does it itself.
+ * Without a chip even looking takes a second in which nothing else goes on. So a worker looks first, and where that
+ * finds none the page is spared. But the pictures are made on a canvas of the page, and a browser can keep WebGL from
+ * that alone: so what the page gets is what counts. With a chip that is asked in a moment.
  */
-import type { Refusal } from './pictureOrder';
+import type { GraphicsRefusal } from './pictureOrder';
 
 /** Those that reckon in the processor: SwiftShader (Chrome), llvmpipe (Mesa), Windows and macOS without a driver. */
 const IN_THE_PROCESSOR = /swiftshader|llvmpipe|softpipe|software|basic render/i;
@@ -15,22 +16,23 @@ const IN_THE_PROCESSOR = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 /** What a canvas says of the graphics: who reckons, `software` where the browser itself warns of it, nothing without any. */
 type Graphics = string | undefined;
 
-/** Looks with a canvas. It is sent to a worker as text, so it knows nothing but what it is given. */
+/**
+ * Looks with a canvas, and gives its context back: a page has only few. It is sent to a worker as text, so it knows
+ * nothing but what it is given.
+ */
 function look(makeCanvas: () => HTMLCanvasElement | OffscreenCanvas): Graphics {
-    const context = makeCanvas().getContext('webgl2', {
-        failIfMajorPerformanceCaveat: true,
-    });
+    const fast = makeCanvas().getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+    const context = fast || makeCanvas().getContext('webgl2');
     if (!context) {
-        return makeCanvas().getContext('webgl2') ? 'software' : undefined;
+        return undefined;
     }
     const names = context.getExtension('WEBGL_debug_renderer_info');
     const renderer = String(context.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : context.RENDERER));
-    // A page has only few contexts: this one is not needed any more.
     const loss = context.getExtension('WEBGL_lose_context');
     if (loss) {
         loss.loseContext();
     }
-    return renderer;
+    return fast ? renderer : 'software';
 }
 
 /** Lets a worker look; nothing where it finds nothing or can not look. */
@@ -63,12 +65,16 @@ export interface Looking {
  *
  * @param looking - How.
  * @param looking.inWorker - Lets a worker look.
- * @param looking.makeCanvas - Makes a canvas of the page to look with where the worker finds nothing.
+ * @param looking.makeCanvas - Makes a canvas of the page, which has the last word.
  * @returns Why there can be no picture; nothing where there can.
  */
-export async function graphicsRefusal({ inWorker, makeCanvas }: Looking): Promise<Refusal | undefined> {
+export async function graphicsRefusal({ inWorker, makeCanvas }: Looking): Promise<GraphicsRefusal | undefined> {
     try {
-        const graphics = (await inWorker().catch(() => undefined)) ?? look(makeCanvas);
+        const inTheWorker = await inWorker().catch(() => undefined);
+        if (inTheWorker !== undefined && IN_THE_PROCESSOR.test(inTheWorker)) {
+            return 'noGpu';
+        }
+        const graphics = look(makeCanvas);
         if (graphics === undefined) {
             return 'noWebGl';
         }

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browserMemory } from '@/testing/studioStandIn';
 import { DeviceFindings } from './deviceFindings';
 import { EFFORTS, type Effort } from './effort';
-import type { PictureOrder, Refusal, Setback, StudioAnswer, Workshop } from './pictureOrder';
+import type { GraphicsRefusal, PictureOrder, Refusal, Setback, StudioAnswer, Workshop } from './pictureOrder';
 import { createStudio, IDLE, type Studio, type StudioParts } from './studio';
 
 /** An order for a picture; the sun tells one from another. */
@@ -74,7 +74,7 @@ describe('the Studio', () => {
         expect(load).toHaveBeenCalledTimes(1);
     });
 
-    it.each<Refusal>(['noWebGl', 'noGpu'])('loads nothing where the graphics say %s', async refusal => {
+    it.each<GraphicsRefusal>(['noWebGl', 'noGpu'])('loads nothing where the graphics say %s', async refusal => {
         const { workshop } = fakeWorkshop();
         const load = vi.fn(() => Promise.resolve(() => workshop));
         const studio = studioWith(workshop, { check: () => Promise.resolve(refusal), load });
@@ -82,6 +82,21 @@ describe('the Studio', () => {
         expect(studio.refusal()).toBe(refusal);
         expect(load).not.toHaveBeenCalled();
     });
+
+    it.each<GraphicsRefusal>(['noWebGl', 'noGpu'])(
+        'does not even look again when the page is loaded anew: %s',
+        async refusal => {
+            const memory = browserMemory();
+            const { workshop } = fakeWorkshop();
+            const check = vi.fn(() => Promise.resolve(refusal));
+            const parts = (): Partial<StudioParts> => ({ check, findings: new DeviceFindings(() => memory) });
+            await studioWith(workshop, parts()).picture(order(1), never);
+            const next = studioWith(workshop, parts());
+            expect(next.refusal()).toBe(refusal);
+            expect(await next.picture(order(1), never)).toEqual({ refused: refusal });
+            expect(check).toHaveBeenCalledTimes(1);
+        },
+    );
 
     it('says that the workshop could not be loaded, and tries again with the next order', async () => {
         const { workshop } = fakeWorkshop();

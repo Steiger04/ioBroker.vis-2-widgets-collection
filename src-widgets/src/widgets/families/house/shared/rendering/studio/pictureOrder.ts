@@ -27,12 +27,15 @@ export interface FinishedPicture {
 /** What comes in the way of a picture: it takes too long with what it may cost, or the browser takes the graphics away. */
 export type Setback = 'tooSlow' | 'contextLost';
 
+/** What the graphics of a device lack: WebGL 2 in its browser, or a chip behind it. */
+export type GraphicsRefusal = 'noWebGl' | 'noGpu';
+
 /**
  * Why there is no picture: the browser has no WebGL 2, there is no graphics chip behind it, the device is too slow even
  * for the least one, the browser took the graphics away again and again, the workshop could not be loaded, or it could
  * not make the picture.
  */
-export type Refusal = 'noWebGl' | 'noGpu' | 'notLoaded' | 'failed' | Setback;
+export type Refusal = GraphicsRefusal | 'notLoaded' | 'failed' | Setback;
 
 /** What the Studio answers: the picture, or why there is none. */
 export type StudioAnswer = { readonly picture: FinishedPicture } | { readonly refused: Refusal };

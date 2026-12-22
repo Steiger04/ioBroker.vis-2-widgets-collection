@@ -18,13 +18,13 @@
  */
 import type { DeviceFindings } from './deviceFindings';
 import { EFFORTS, type Effort } from './effort';
-import type { FinishedPicture, PictureOrder, Refusal, StudioAnswer, Workshop } from './pictureOrder';
+import type { FinishedPicture, GraphicsRefusal, PictureOrder, Refusal, StudioAnswer, Workshop } from './pictureOrder';
 import { inSlices } from './slices';
 
 /** What the Studio needs. */
 export interface StudioParts {
     /** Looks at the graphics of the device; says why it can make no picture, nothing where it can. */
-    readonly check: () => Promise<Refusal | undefined>;
+    readonly check: () => Promise<GraphicsRefusal | undefined>;
     /** Loads the workshop; what it gives opens it. */
     readonly load: () => Promise<() => Workshop>;
     /** What is known of the device. */
@@ -176,10 +176,8 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
         }
         if (!isChecked) {
             const refused = await check();
-            if (refused === 'noGpu') {
-                telling(() => findings.noGpu());
-            }
             if (refused) {
+                telling(() => findings[refused]());
                 return { refused };
             }
             isChecked = true;

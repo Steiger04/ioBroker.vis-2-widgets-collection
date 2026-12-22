@@ -1,17 +1,18 @@
 /**
- * What the Studio has found out about this device, kept in the browser: that it has no graphics chip, takes too long, or
- * loses its graphics again and again. So it is not tried anew with every loading of the page.
+ * What the Studio has found out about this device, kept in the browser: that it has no WebGL 2 or no graphics chip, takes
+ * too long, or loses its graphics again and again. So it is not tried anew with every loading of the page.
  *
  * @module widgets/families/house/shared/rendering/studio/deviceFindings
  * @remarks
  * A finding can be wrong: the device was busy with something else, or the browser had just lost its graphics. So one
  * counts for an hour only. Is it the same when it is tried again after that, it counts for a week. A graphics chip that
- * was taken away comes back, so that counts for an hour every time.
+ * was taken away comes back, so that counts for an hour every time; and so does a browser that gives no WebGL 2: it may
+ * give it again after it was started anew, and nobody is offered to try it (`PicturesSwitch`).
  *
  * Where the browser keeps nothing it is remembered as long as the page lives.
  */
 import { EFFORTS } from './effort';
-import type { Setback } from './pictureOrder';
+import type { GraphicsRefusal, Setback } from './pictureOrder';
 
 /** Where it is kept in the browser. */
 export const FINDINGS_KEY = 'vis-2-widgets-collection:house:pictures';
@@ -19,6 +20,9 @@ export const FINDINGS_KEY = 'vis-2-widgets-collection:house:pictures';
 const HOUR = 3_600_000;
 
 const WEEK = 7 * 24 * HOUR;
+
+/** What may end by itself. */
+const PASSING: ReadonlySet<string> = new Set(['noWebGl', 'contextLost']);
 
 /** One finding. */
 interface Finding {
@@ -30,6 +34,7 @@ interface Finding {
 
 /** All of them. */
 interface Findings {
+    readonly noWebGl?: Finding;
     readonly noGpu?: Finding;
     readonly contextLost?: Finding;
     /** The effort (`EFFORTS`) that is left for a device that takes too long; none after the last one. */
@@ -47,8 +52,9 @@ const isFinding = (value: unknown): value is Finding =>
 /** What was kept, as far as it can be read. */
 function parsed(text: string | null): Findings {
     try {
-        const { noGpu, contextLost, tooSlow } = (JSON.parse(text ?? '{}') ?? {}) as Record<string, unknown>;
+        const { noWebGl, noGpu, contextLost, tooSlow } = (JSON.parse(text ?? '{}') ?? {}) as Record<string, unknown>;
         return {
+            ...(isFinding(noWebGl) ? { noWebGl } : {}),
             ...(isFinding(noGpu) ? { noGpu } : {}),
             ...(isFinding(contextLost) ? { contextLost } : {}),
             ...(isFinding(tooSlow) && 'effort' in tooSlow && typeof tooSlow.effort === 'number'
@@ -74,12 +80,10 @@ export class DeviceFindings {
     }
 
     /** Why this device is not tried at the moment; nothing where it is. */
-    get refusal(): 'noGpu' | Setback | undefined {
-        if (this.#counts('noGpu')) {
-            return 'noGpu';
-        }
-        if (this.#counts('contextLost')) {
-            return 'contextLost';
+    get refusal(): GraphicsRefusal | Setback | undefined {
+        const known = (['noWebGl', 'noGpu', 'contextLost'] as const).find(what => this.#counts(what));
+        if (known) {
+            return known;
         }
         return this.effort < EFFORTS.length ? undefined : 'tooSlow';
     }
@@ -87,6 +91,11 @@ export class DeviceFindings {
     /** The effort a picture is made with (`EFFORTS`); beyond the last one it is too slow for any. */
     get effort(): number {
         return this.#counts('tooSlow') ? (this.#all.tooSlow?.effort ?? 0) : 0;
+    }
+
+    /** Its browser gives no WebGL 2. */
+    noWebGl(): void {
+        this.#keep({ ...this.#all, noWebGl: this.#again('noWebGl') });
     }
 
     /** It has no graphics chip. */
@@ -139,7 +148,7 @@ export class DeviceFindings {
         }
         const age = Date.now() - finding.at;
         // One from the future is of a clock that was wrong.
-        return age >= 0 && age < (finding.times > 1 && what !== 'contextLost' ? WEEK : HOUR);
+        return age >= 0 && age < (finding.times > 1 && !PASSING.has(what) ? WEEK : HOUR);
     }
 
     #again(what: keyof Findings): Finding {
