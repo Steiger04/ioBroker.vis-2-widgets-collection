@@ -20,6 +20,8 @@ export interface HouseScene {
     /** Only while the lock of the front door is open. */
     readonly doorUnlocked?: true;
     readonly places: readonly PlaceDescription[];
+    /** Only where it stands small under a large night sky: that leaves the place of the moon to the page. */
+    readonly small?: true;
 }
 
 /** What the workshop can build. */
@@ -33,13 +35,14 @@ export type BuiltScene = HouseScene | FrontDoorScene;
  */
 export function houseSceneOf(description: HouseDescription): HouseScene | undefined {
     const { building, small, doorUnlocked, places } = description;
-    return building === 'house' && !small
+    return building === 'house'
         ? {
               kind: 'house',
               building,
               outside: seenOutside(description.outside),
               ...(doorUnlocked ? { doorUnlocked } : {}),
               places,
+              ...(small ? { small } : {}),
           }
         : undefined;
 }

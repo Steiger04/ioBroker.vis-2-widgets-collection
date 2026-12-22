@@ -68,10 +68,15 @@ describe('what can be rendered', () => {
         expect(houseSceneOf(house)?.outside).toEqual(house.outside);
     });
 
+    it('is the small house at night, which leaves the place of the moon free', () => {
+        expect(houseSceneOf(houseWith({ small: true }))?.small).toBe(true);
+        expect(houseSceneOf(houseWith())).not.toHaveProperty('small');
+    });
+
     // Whatever a scene can not say would be missing from the picture, so the drawn one stays.
     it.each<[string, Parameters<typeof houseWith>[0]]>([
         ['another Bauform', { building: 'bungalow' }],
-        ['the small house at night', { small: true }],
+        ['another Bauform, small at night', { building: 'bungalow', small: true }],
     ])('is not yet %s', (_, change) => {
         expect(houseSceneOf(houseWith(change))).toBeUndefined();
     });

@@ -47,6 +47,8 @@ export interface Light {
         readonly sunFromTop?: number;
         /** Whether the moon and the stars are there. */
         readonly isNight: boolean;
+        /** Whether the place of the moon is left to the page. */
+        readonly isMoonless?: boolean;
         readonly clouds: Clouds;
     };
     /** The haze far away: its colour, where it begins behind the front wall and where it closes. */

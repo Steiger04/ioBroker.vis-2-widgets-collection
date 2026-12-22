@@ -36,10 +36,15 @@ const known = new WeakMap<PictureLayout, PictureLayout>();
  *
  * @param building - The Bauform.
  * @param isThere - Whether the place outside with this id is in the picture.
+ * @param small - Whether it stands small under a large sky.
  * @returns The layout; the same object for the same house.
  */
-export function renderedHouseLayout(building: Building, isThere: (place: string) => boolean): PictureLayout {
-    const { layout: drawn } = drawnHouse(building, false, isThere);
+export function renderedHouseLayout(
+    building: Building,
+    isThere: (place: string) => boolean,
+    small = false,
+): PictureLayout {
+    const { layout: drawn } = drawnHouse(building, small, isThere);
     let layout = known.get(drawn);
     if (!layout) {
         const places = [...drawn.places.values()].map(({ id, at, gate, label, alone }) => {

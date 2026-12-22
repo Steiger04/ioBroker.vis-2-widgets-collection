@@ -121,12 +121,14 @@ function gardenWith(
  * @param scene.outside - What it is like outside.
  * @param scene.doorUnlocked - Whether the lock of the front door is open.
  * @param scene.places - What the places show.
+ * @param scene.small - Whether the place of the moon is left free.
  * @returns The scene.
  */
-export function houseScene({ building, outside, doorUnlocked, places }: HouseScene): Scene {
+export function houseScene({ building, outside, doorUnlocked, places, small }: HouseScene): Scene {
     const { season, snow, christmas, clouds } = outside;
     const colors = colorsOf(outside);
     const glass = glassOf(outside);
+    const light = lightOf(outside);
     const there = new Map(places.map(place => [place.id, place]));
     const plan = drawnPlan(building, id => there.has(id));
     const { garage, door } = plan;
@@ -190,7 +192,7 @@ export function houseScene({ building, outside, doorUnlocked, places }: HouseSce
     ];
     return {
         eye: HOUSE_EYE,
-        light: lightOf(outside),
+        light: small ? { ...light, sky: { ...light.sky, isMoonless: true } } : light,
         lamps,
         parts: [
             groundPart(HOUSE_EYE, snow, { ...lawn, hillFar, hillNear }, snow ? floors : []),

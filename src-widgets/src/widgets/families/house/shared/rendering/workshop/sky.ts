@@ -145,7 +145,7 @@ export const makeSky = (vertexShader: string): ShaderMaterial =>
  * @param aspect - How many times as wide as high the picture is.
  */
 export function setSky({ uniforms }: ShaderMaterial, { sky, sun }: Light, aspect: number): void {
-    const { colors, sunFromTop, isNight, clouds } = sky;
+    const { colors, sunFromTop, isNight, isMoonless, clouds } = sky;
     for (const [name, color] of Object.entries(colors)) {
         (uniforms[name].value as Color).set(color);
     }
@@ -159,7 +159,7 @@ export function setSky({ uniforms }: ShaderMaterial, { sky, sun }: Light, aspect
     const x = share * aspect + more;
     const isOpen = clouds !== 'closed';
     (uniforms.sun.value as Vector3).set(x, 1 - (sunFromTop ?? 0), sunFromTop === undefined ? 0 : 0.05);
-    (uniforms.moon.value as Vector3).set(x, 1 - MOON_FROM_TOP, isNight && isOpen ? 0.052 : 0);
+    (uniforms.moon.value as Vector3).set(x, 1 - MOON_FROM_TOP, isNight && isOpen && !isMoonless ? 0.052 : 0);
     uniforms.stars.value = isNight && isOpen ? 1 : 0;
     uniforms.cover.value = COVERS[clouds];
 }
