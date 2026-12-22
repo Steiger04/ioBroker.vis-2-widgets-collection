@@ -186,13 +186,26 @@ export class Kit {
      * blades do not go with it.
      */
     hinged(hinge: Three, turned: Three, put: () => void): void {
-        const back = new Matrix4().makeTranslation(-hinge[0], -hinge[1], -hinge[2]);
-        this.#swung = new Matrix4()
-            .makeTranslation(...hinge)
-            .multiply(new Matrix4().makeRotationFromEuler(new Euler(...turned)))
-            .multiply(back);
+        this.moved(hinge, turned, () =>
+            this.#within(new Matrix4().makeTranslation(-hinge[0], -hinge[1], -hinge[2]), put),
+        );
+    }
+
+    /**
+     * Puts what is made around 0/0/0 somewhere else, turned and so many times as large; leaves and blades do not go
+     * with it.
+     */
+    moved(to: Three, turned: Three, put: () => void, size = 1): void {
+        const move = new Matrix4().makeRotationFromEuler(new Euler(...turned)).scale(new Vector3(size, size, size));
+        this.#within(move.setPosition(...to), put);
+    }
+
+    /** What is put meanwhile is moved, by all that it is put in. */
+    #within(move: Matrix4, put: () => void): void {
+        const outer = this.#swung;
+        this.#swung = outer ? new Matrix4().multiplyMatrices(outer, move) : move;
         put();
-        this.#swung = undefined;
+        this.#swung = outer;
     }
 
     /** Puts a box around a point. */

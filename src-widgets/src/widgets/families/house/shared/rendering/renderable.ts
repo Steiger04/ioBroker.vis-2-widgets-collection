@@ -30,9 +30,6 @@ const SUN_STEP = 2.5;
 const seenOutside = ({ sun, ...outside }: OutsideDescription): OutsideDescription =>
     sun === undefined ? outside : { ...outside, sun: Math.round(sun / SUN_STEP) * SUN_STEP };
 
-/** Whether a place is shown so far: every room behind its window and the garage, whatever they report. */
-const isBuildable = ({ id }: PlaceDescription): boolean => id !== 'terrace' && id !== 'garden';
-
 /**
  * The scene of the house.
  *
@@ -41,7 +38,7 @@ const isBuildable = ({ id }: PlaceDescription): boolean => id !== 'terrace' && i
  */
 export function houseSceneOf(description: HouseDescription): HouseScene | undefined {
     const { building, small, doorUnlocked, places } = description;
-    return building === 'house' && !small && places.every(isBuildable)
+    return building === 'house' && !small
         ? {
               kind: 'house',
               building,

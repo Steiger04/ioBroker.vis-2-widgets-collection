@@ -6,7 +6,8 @@
  * Reckoned for every point by the surfaces themselves and not by lamps of the scene: a dozen lamps would each get a few
  * passes only and leave grains. A window is two lights: a bright area that shines softly to all sides, and the lamp in
  * the room, whose light comes through the opening as a beam with soft edges and the shadows of the bars in it. Nothing
- * but the opening stops it.
+ * but the opening stops it. A bulb in the open shines to all sides and not far; nothing stops it but its cap. As near as it
+ * is, its light keeps some of its amber on whatever it meets: on green grass it would be a sickly yellow otherwise.
  */
 import { Vector2, Vector4 } from 'three';
 
@@ -15,7 +16,7 @@ import type { Three } from '../kit/Kit';
 import { toneOf } from '../kit/tones';
 
 /** A lamp behind an opening in the front of the house. */
-export interface Lamp {
+export interface WindowLamp {
     readonly opening: Opening;
     /** The depth its light comes out at. */
     readonly depth: number;
@@ -25,8 +26,24 @@ export interface Lamp {
     readonly panes: number;
 }
 
-/** The most lamps a scene has: one for each place. */
+/** A bulb in the open: one of a string of lights, a light of a path. */
+export interface Bulb {
+    readonly at: Three;
+    /** How bright it is beside a lamp behind a window. */
+    readonly power: number;
+    /** The height its cap ends its light at; none where it has no cap. */
+    readonly below?: number;
+}
+
+/** A lamp that is on. */
+export type Lamp = WindowLamp | Bulb;
+
+/** The most lamps of each kind a scene has: one for each window, and two strings of lights with those of a path. */
 const MOST = 12;
+const MOST_BULBS = 40;
+
+/** Higher than any light goes. */
+const NO_CAP = 100000;
 
 /** The amber of the light. */
 const COLOR = toneOf('#ffb851');
@@ -39,6 +56,10 @@ export interface LampUniforms {
     /** Where the lamp is, and the depth of the opening. */
     readonly lampFrom: { readonly value: readonly Vector4[] };
     readonly lampPanes: { readonly value: readonly Vector2[] };
+    readonly bulbCount: { value: number };
+    /** Where the bulb is, and how bright. */
+    readonly bulbAt: { readonly value: readonly Vector4[] };
+    readonly bulbCap: { readonly value: number[] };
 }
 
 /**
@@ -52,6 +73,9 @@ export const makeLampUniforms = (): LampUniforms => ({
     lampOpening: { value: Array.from({ length: MOST }, () => new Vector4()) },
     lampFrom: { value: Array.from({ length: MOST }, () => new Vector4()) },
     lampPanes: { value: Array.from({ length: MOST }, () => new Vector2()) },
+    bulbCount: { value: 0 },
+    bulbAt: { value: Array.from({ length: MOST_BULBS }, () => new Vector4()) },
+    bulbCap: { value: new Array<number>(MOST_BULBS).fill(NO_CAP) },
 });
 
 /**
@@ -62,9 +86,16 @@ export const makeLampUniforms = (): LampUniforms => ({
  * @param power - How bright they are against the light outside.
  */
 export function setLamps(uniforms: LampUniforms, lamps: readonly Lamp[], power: number): void {
-    uniforms.lampCount.value = Math.min(MOST, lamps.length);
+    const windows = lamps.filter(lamp => 'opening' in lamp).slice(0, MOST);
+    const bulbs = lamps.filter(lamp => 'at' in lamp).slice(0, MOST_BULBS);
     uniforms.lampPower.value = power;
-    lamps.slice(0, MOST).forEach(({ opening: { left, right, bottom, top }, depth, from, panes }, index) => {
+    uniforms.lampCount.value = windows.length;
+    uniforms.bulbCount.value = bulbs.length;
+    bulbs.forEach(({ at, power: own, below = NO_CAP }, index) => {
+        uniforms.bulbAt.value[index].set(...at, own);
+        uniforms.bulbCap.value[index] = below;
+    });
+    windows.forEach(({ opening: { left, right, bottom, top }, depth, from, panes }, index) => {
         uniforms.lampOpening.value[index].set(left, right, bottom, top);
         uniforms.lampFrom.value[index].set(...from, depth);
         uniforms.lampPanes.value[index].set(panes, (right - left) / panes);
@@ -73,8 +104,9 @@ export function setLamps(uniforms: LampUniforms, lamps: readonly Lamp[], power: 
 
 const LAMP_LIGHT = `
 uniform int lampCount; uniform float lampPower;
+uniform int bulbCount; uniform vec4 bulbAt[${MOST_BULBS}]; uniform float bulbCap[${MOST_BULBS}];
 uniform vec4 lampOpening[${MOST}]; uniform vec4 lampFrom[${MOST}]; uniform vec2 lampPanes[${MOST}];
-vec3 lampLight(vec3 at, vec3 facing) {
+vec3 lampLight(vec3 at, vec3 facing, vec3 surface) {
     float sum = 0.0;
     for (int i = 0; i < ${MOST}; i++) {
         if (i >= lampCount) break;
@@ -101,7 +133,17 @@ vec3 lampLight(vec3 at, vec3 facing) {
         sum += inside.x * inside.y * clamp(shadow, 0.0, 1.0) * max(dot(facing, way) / far, 0.0)
             / (0.6 + far * far / 26000.0) * smoothstep(0.0, 30.0, before) * 0.9;
     }
-    return vec3(${COLOR.map(part => part?.toFixed(4)).join(', ')}) * sum * lampPower;
+    float near = 0.0;
+    for (int i = 0; i < ${MOST_BULBS}; i++) {
+        if (i >= bulbCount) break;
+        vec3 way = bulbAt[i].xyz - at;
+        float far = length(way);
+        // Softer than from a point: a wall right beside a bulb would have a hard spot.
+        float turned = max(dot(facing, way) / far * 0.85 + 0.15, 0.0);
+        near += bulbAt[i].w * turned * 420.0 / (420.0 + far * far) * smoothstep(260.0, 90.0, far)
+            * (1.0 - smoothstep(bulbCap[i] - 10.0, bulbCap[i] + 4.0, at.y));
+    }
+    return vec3(${COLOR.map(part => part?.toFixed(4)).join(', ')}) * lampPower * (surface * sum + mix(surface, vec3(dot(surface, vec3(0.2126, 0.7152, 0.0722))), 0.5) * near);
 }`;
 
 /**
@@ -118,6 +160,6 @@ export function takeLamps(shader: { uniforms: object; fragmentShader: string }, 
     shader.fragmentShader = `${LAMP_LIGHT}\n${shader.fragmentShader}`.replace(
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
-        reflectedLight.directDiffuse += lampLight(cameraPosition - vViewPosition, normal) * BRDF_Lambert(material.diffuseColor);`,
+        reflectedLight.directDiffuse += lampLight(cameraPosition - vViewPosition, normal, BRDF_Lambert(material.diffuseColor));`,
     );
 }

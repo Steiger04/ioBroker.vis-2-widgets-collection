@@ -20,6 +20,8 @@ export interface PictureOrder {
 /** A finished picture. It stands for itself: nothing of the Studio has to live on for it to be shown. */
 export interface FinishedPicture {
     readonly image: Blob;
+    /** What of it moves, with nothing around it (`Apart`); none where nothing does. */
+    readonly apart?: Blob;
 }
 
 /** What comes in the way of a picture: it takes too long with what it may cost, or the browser takes the graphics away. */

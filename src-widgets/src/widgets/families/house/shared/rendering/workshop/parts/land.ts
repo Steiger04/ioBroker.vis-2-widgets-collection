@@ -9,7 +9,7 @@
 import type { Eye } from '../../pictureSpace';
 import { foliage, putFir, together } from '../kit/growth';
 import { later, type Tone } from '../kit/heap';
-import type { Kit, Leaf } from '../kit/Kit';
+import type { Kit, Leaf, Three } from '../kit/Kit';
 import { shape } from '../kit/shapes';
 import { net, SNOW } from '../kit/snow';
 import { lit, mixed, times, toneOf } from '../kit/tones';
@@ -57,14 +57,33 @@ const between = (from: number, to: number, at: number): number => {
     return share * share * (3 - 2 * share);
 };
 
+/** Pieces of ground that something beside the house takes: no grass grows there and nothing else does. */
+export type Taken = readonly (readonly [left: number, right: number, back: number, front: number])[];
+
+/**
+ * Whether a point of the ground is taken.
+ *
+ * @param taken - The pieces that are.
+ * @param x - Where.
+ * @param z - Where.
+ * @returns Whether it lies in one of them.
+ */
+export const isTaken = (taken: Taken, x: number, z: number): boolean =>
+    taken.some(([left, right, back, front]) => x > left && x < right && z > back && z < front);
+
 /**
  * How high the snow lies: over everything, thinner where people walk and drive.
  *
  * @param x - Where.
  * @param z - Where.
+ * @param taken - Where a floor lies over the ground.
  * @returns Its height.
  */
-export function snowAt(x: number, z: number): number {
+export function snowAt(x: number, z: number, taken: Taken = []): number {
+    if (isTaken(taken, x, z)) {
+        // Under a floor, which has snow of its own.
+        return groundAt(x, z) + 1;
+    }
     const drift = 1.6 * Math.sin(x * 0.021 + z * 0.013) + 1.1 * Math.sin(x * 0.047 - z * 0.036 + 1.4);
     const path = z > 40 ? 1 - between(24, 46, Math.abs(x - pathAt(z))) : 0;
     const drive = z > -290 ? 1 - between(48, 64, Math.abs(x - (DRIVE.left + DRIVE.right) / 2)) : 0;
@@ -89,7 +108,7 @@ const linesFrom = (stops: readonly (readonly [from: number, step: number])[], to
     return [...lines, to];
 };
 
-function putSnow(kit: Kit): void {
+function putSnow(kit: Kit, floors: Taken): void {
     const across = linesFrom(
         [
             [-3200, 120],
@@ -110,7 +129,7 @@ function putSnow(kit: Kit): void {
         660,
     );
     kit.put(
-        net(across, along, (x, z) => [x, snowAt(x, z), z]),
+        net(across, along, (x, z) => [x, snowAt(x, z, floors), z]),
         [0, 0, 0],
         SNOW,
         { of: 'snow' },
@@ -145,9 +164,15 @@ function putGrass(kit: Kit, colors: LawnColors): void {
 /** The ground itself, green or under snow, and the hills in the distance. */
 export const groundPart = partOf(
     'ground',
-    function* putGround(kit: Kit, eye: Eye, snow: boolean, colors: LawnColors & Pick<Colors, 'hillFar' | 'hillNear'>) {
+    function* putGround(
+        kit: Kit,
+        eye: Eye,
+        snow: boolean,
+        colors: LawnColors & Pick<Colors, 'hillFar' | 'hillNear'>,
+        floors: Taken,
+    ) {
         if (snow) {
-            putSnow(kit);
+            putSnow(kit, floors);
         } else {
             putGrass(kit, colors);
         }
@@ -189,18 +214,26 @@ const FIRS = [
     [890, 230, -820],
 ] as const;
 
-/** The two trees beside the house. */
+/** The two trees beside the house: where each is seen, its height there and its depth; and that behind what lies there. */
 const TREES = [
-    [-438, 318, -40],
-    [500, 300, -90],
+    [-438, 318, -40, -230],
+    [500, 300, -90, -250],
 ] as const;
+
+/** Where a tree stands: further back where something lies before it, and seen in the same place. */
+function treeAt(eye: Eye, [seenX, seenHeight, depth, further]: (typeof TREES)[number], taken: Taken): Three {
+    const near = behind(eye, seenX, depth, seenHeight);
+    const isFree = !taken.some(([left, right]) => near.x > left - 60 && near.x < right + 60);
+    const { x, height } = isFree ? near : behind(eye, seenX, further, seenHeight);
+    return [x, height, isFree ? depth : further];
+}
 
 /** Trees and firs. */
 export const treesPart = partOf(
     'trees',
-    function* putTrees(kit: Kit, eye: Eye, look: TreeLook, needles: readonly string[]) {
-        for (const [seenX, seenHeight, depth] of TREES) {
-            const { x, height } = behind(eye, seenX, depth, seenHeight);
+    function* putTrees(kit: Kit, eye: Eye, look: TreeLook, needles: readonly string[], taken: Taken) {
+        for (const tree of TREES) {
+            const [x, height, depth] = treeAt(eye, tree, taken);
             putTree(kit, [x, groundAt(x, depth), depth], height, look);
             yield;
         }
@@ -215,8 +248,11 @@ export const treesPart = partOf(
 );
 
 /** Where the two trees beside the house stand. */
-export const treeFeet = (eye: Eye): readonly (readonly [x: number, z: number])[] =>
-    TREES.map(([seenX, , depth]) => [behind(eye, seenX, depth, 0).x, depth]);
+export const treeFeet = (eye: Eye, taken: Taken): readonly (readonly [x: number, z: number])[] =>
+    TREES.map(tree => {
+        const [x, , depth] = treeAt(eye, tree, taken);
+        return [x, depth];
+    });
 
 /**
  * Whether something else than grass is at a point of the ground: the house, the path, the drive.
@@ -236,11 +272,11 @@ export const isPaved = (x: number, z: number): boolean =>
  *
  * @yields {Leaf} One after the other.
  */
-function* bladesOf(kit: Kit, greens: readonly Tone[]): Iterable<Leaf> {
+function* bladesOf(kit: Kit, greens: readonly Tone[], taken: Taken): Iterable<Leaf> {
     for (let blades = 0; blades < 52000;) {
         const x = kit.between(-1250, 1400);
         const z = 520 - kit.random() ** 1.5 * 1050;
-        if (!isPaved(x, z)) {
+        if (!isPaved(x, z) && !isTaken(taken, x, z)) {
             blades++;
             yield {
                 at: [x, groundAt(x, z), z],
@@ -274,7 +310,7 @@ export const pathPart = partOf('path', function* putPath(kit: Kit) {
 });
 
 /** The blades of the lawn. */
-export const lawnPart = partOf('lawn', function* putLawn(kit: Kit, colors: LawnColors) {
+export const lawnPart = partOf('lawn', function* putLawn(kit: Kit, colors: LawnColors, taken: Taken) {
     const greens = [0, 0.3, 0.6].map(share =>
         lit(
             mixed(toneOf(colors.groundNear), toneOf(colors.groundFar), share),
@@ -285,7 +321,7 @@ export const lawnPart = partOf('lawn', function* putLawn(kit: Kit, colors: LawnC
         greens.push(mixed(greens[1], FROST, 0.3), mixed(greens[2], FROST, 0.55));
     }
     yield;
-    kit.leaves('blade', bladesOf(kit, greens));
+    kit.leaves('blade', bladesOf(kit, greens, taken));
 });
 
 /** Low shrubs under the large window, beside the garage and at the corner: where each stands and how large it is. */
@@ -315,8 +351,8 @@ function* whitened(kit: Kit, leaves: Iterable<Leaf>, above: (share: number) => n
 }
 
 /** The shrubs; what looks up lies under the snow. */
-export const shrubsPart = partOf('shrubs', function* putShrubs(kit: Kit, snow: boolean) {
-    for (const [x, radius, z] of SHRUBS) {
+export const shrubsPart = partOf('shrubs', function* putShrubs(kit: Kit, snow: boolean, taken: Taken) {
+    for (const [x, radius, z] of SHRUBS.filter(([at, , depth]) => !isTaken(taken, at, depth))) {
         kit.ball(radius * 0.8, [x, radius * 0.7, z], BOX[0]);
         const leaves = foliage(kit, [x, radius * 0.75, z], radius, { count: 260, size: 5.4, colors: BOX });
         kit.leaves('leaf', snow ? whitened(kit, leaves, share => radius * share) : leaves);

@@ -40,6 +40,16 @@ describe('what can be rendered', () => {
         expect(houseSceneOf(houseWith({ place }))?.places).toContainEqual(place);
     });
 
+    it.each<PlaceDescription>([
+        { id: 'terrace' },
+        { id: 'terrace', light: 'on', window: 'open' },
+        { id: 'garden', light: 'off', window: 'closed' },
+        { id: 'garden', water: 'running', mower: 'mowing' },
+        { id: 'garden', water: 'unclear', mower: 'unknown' },
+    ])('is what lies beside the house, whatever it reports: %o', place => {
+        expect(houseSceneOf(houseWith({ place }))?.places).toContainEqual(place);
+    });
+
     it('is the lock of the front door', () => {
         expect(houseSceneOf(houseWith({ doorUnlocked: true }))?.doorUnlocked).toBe(true);
         expect(houseSceneOf(houseWith())).not.toHaveProperty('doorUnlocked');
@@ -62,8 +72,6 @@ describe('what can be rendered', () => {
     it.each<[string, Parameters<typeof houseWith>[0]]>([
         ['another Bauform', { building: 'bungalow' }],
         ['the small house at night', { small: true }],
-        ['the terrace', { place: { id: 'terrace' } }],
-        ['the garden', { place: { id: 'garden' } }],
     ])('is not yet %s', (_, change) => {
         expect(houseSceneOf(houseWith(change))).toBeUndefined();
     });

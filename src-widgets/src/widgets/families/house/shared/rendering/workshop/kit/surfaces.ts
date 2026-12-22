@@ -7,7 +7,7 @@
  * reckoned from where a point stands; there is no picture to load for it.
  */
 import { makeLampUniforms, setLamps, takeLamps, type Lamp } from '../look/lampLight';
-import { DoubleSide, MeshBasicMaterial, MeshStandardMaterial, type Material } from 'three';
+import { DoubleSide, MeshBasicMaterial, MeshStandardMaterial, ShadowMaterial, type Material } from 'three';
 
 /** A pattern of heights over the scene, in the shader's words, by the point `at`; its slope tilts the surface. */
 const GRAIN = {
@@ -65,6 +65,8 @@ const MAKERS = {
     shining: () => new MeshBasicMaterial({ vertexColors: true }),
     /** The same, and what is behind it shows through. */
     pane: () => new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }),
+    /** Nothing but the shadow that falls on it: the ground of what is made without one (`Apart`). */
+    shade: () => new ShadowMaterial({ opacity: 0.5 }),
 } as const satisfies Readonly<Record<string, () => Material>>;
 
 /** What a thing is made of. */

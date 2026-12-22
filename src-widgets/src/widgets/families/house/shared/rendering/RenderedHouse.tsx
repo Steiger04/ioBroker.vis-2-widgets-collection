@@ -3,12 +3,17 @@
  *
  * @module widgets/families/house/shared/rendering/RenderedHouse
  * @remarks
- * A lamp that changes is seen at once: its window is lit or dimmed over the picture until the next one is there.
+ * A lamp that changes is seen at once: its window is lit or dimmed over the picture until the next one is there, and a
+ * place outside glows or darkens. Where the box is too small for what lies beside the house the picture is that of the
+ * house alone, as in the drawing (`houseAlone`).
  */
-import { useCallback, useMemo, type ReactElement } from 'react';
+import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
+import { usePaint } from '../drawing/paints';
 import type { HouseDescription, PlaceDescription } from '../drawing/pictureDescription';
 import type { PictureLayout } from '../drawing/pictureLayout';
+import { HOUSE_EYE } from './houseInSpace';
+import MovingGarden from './MovingGarden';
 import { houseSceneOf, type HouseScene } from './renderable';
 import RenderedPicture from './RenderedPicture';
 
@@ -20,6 +25,21 @@ const isLit = ({ light }: PlaceDescription): boolean => light === 'on';
 /** A scene as text, without its lamps: these are seen ahead. */
 const withoutLamps = (scene: HouseScene): string =>
     JSON.stringify(scene, (key, value: unknown) => (key === 'light' ? undefined : value));
+
+/** The scene without what lies beside the house. */
+const aloneIn = ({ places, ...scene }: HouseScene, layout: PictureLayout): HouseScene => ({
+    ...scene,
+    places: places.filter(({ id }) => !layout.places.get(id)?.alone),
+});
+
+/** Since when something is so, by the clock of the page; now, while it is not. */
+function useBegan(isSo: boolean): number {
+    const [began, setBegan] = useState(() => ({ isSo, at: Date.now() }));
+    if (began.isSo !== isSo) {
+        setBegan(() => ({ isSo, at: Date.now() }));
+    }
+    return began.at;
+}
 
 /** Props of {@link RenderedHouse}. */
 export interface RenderedHouseProps {
@@ -44,33 +64,70 @@ export default function RenderedHouse({ description, layout, onShown }: Rendered
     // The description is made anew with everything that changes in the house; the scene only where it is another one.
     const text = JSON.stringify(description && houseSceneOf(description));
     const scene = useMemo(() => (text ? (JSON.parse(text) as HouseScene) : undefined), [text]);
-    const ahead = useCallback(
-        (shown: HouseScene) => {
-            const lit = new Set(shown.places.filter(isLit).map(({ id }) => id));
-            return scene?.places
-                .filter(place => isLit(place) !== lit.has(place.id))
-                .map(place => {
-                    const { at, gate = at } = layout.places.get(place.id) ?? {};
-                    return gate ? (
-                        <rect
-                            key={place.id}
-                            data-house-ahead={isLit(place) ? 'on' : 'off'}
-                            x={gate.x}
-                            y={gate.y}
-                            width={gate.width}
-                            height={gate.height}
-                            {...AHEAD[isLit(place) ? 'on' : 'off']}
-                        />
-                    ) : null;
-                });
-        },
-        [scene, layout],
+    const { view, house } = layout;
+    const small = useMemo(
+        () => house && { scene: scene && aloneIn(scene, layout), view: house },
+        [scene, layout, house],
     );
-    const isTrueWithAhead = (shown: HouseScene): boolean => !!scene && withoutLamps(shown) === withoutLamps(scene);
+    const paint = usePaint();
+    const ahead = (shown: HouseScene): ReactNode => {
+        const lit = new Map(shown.places.map(place => [place.id, isLit(place)]));
+        return scene?.places
+            .filter(place => lit.has(place.id) && isLit(place) !== lit.get(place.id))
+            .map(place => {
+                const { at, gate = at, alone } = layout.places.get(place.id) ?? {};
+                const now = isLit(place) ? 'on' : 'off';
+                if (!gate) {
+                    return null;
+                }
+                return alone ? (
+                    <ellipse
+                        key={place.id}
+                        data-house-ahead={now}
+                        cx={gate.x + gate.width / 2}
+                        cy={gate.y + gate.height / 2}
+                        rx={gate.width * 0.72}
+                        ry={gate.height * 0.8}
+                        fill={paint(now === 'on' ? 'glow' : 'dusk')}
+                    />
+                ) : (
+                    <rect
+                        key={place.id}
+                        data-house-ahead={now}
+                        x={gate.x}
+                        y={gate.y}
+                        width={gate.width}
+                        height={gate.height}
+                        {...AHEAD[now]}
+                    />
+                );
+            });
+    };
+    const isTrueWithAhead = (shown: HouseScene): boolean =>
+        [scene, small?.scene].some(now => !!now && withoutLamps(shown) === withoutLamps(now));
+
+    const garden = scene?.places.find(({ id }) => id === 'garden');
+    const began = { mower: useBegan(garden?.mower === 'mowing'), water: useBegan(garden?.water === 'running') };
     return (
         <RenderedPicture
             scene={scene}
-            view={layout.view}
+            view={view}
+            small={small}
+            over={({ scene: shown, cutout, apart }) => {
+                const shows = shown.places.find(({ id }) => id === 'garden');
+                const area = layout.places.get('garden')?.at;
+                return shows && area ? (
+                    <MovingGarden
+                        eye={HOUSE_EYE}
+                        area={area}
+                        shows={shows}
+                        phase={shown.outside.phase}
+                        mower={apart}
+                        cutout={cutout}
+                        began={began}
+                    />
+                ) : null;
+            }}
             ahead={ahead}
             isTrueWithAhead={isTrueWithAhead}
             onShown={onShown}

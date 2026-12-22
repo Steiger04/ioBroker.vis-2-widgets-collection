@@ -9,7 +9,9 @@
  */
 import { Group, InstancedMesh, Mesh } from 'three';
 
-import type { FinishedPicture, Steps, Workshop } from '../studio/pictureOrder';
+import type { FinishedPicture, PictureOrder, Steps, Workshop } from '../studio/pictureOrder';
+import type { Rect } from '../../drawing/places';
+import type { BoxSize } from '../pictureSpace';
 import { Darkroom } from './darkroom';
 import { Kit } from './kit/Kit';
 import { forgetShapes } from './kit/shapes';
@@ -33,16 +35,24 @@ function disposePart(part: Group): void {
     });
 }
 
-/** The canvas as a picture that needs no canvas. */
-const printed = (canvas: HTMLCanvasElement): Promise<FinishedPicture> =>
+/**
+ * The canvas as a picture that needs no canvas. JPEG is ten times as fast as WebP, and the picture is not kept anywhere;
+ * one with nothing around it has to be a PNG, and is small.
+ */
+const printed = (canvas: HTMLCanvasElement, type: 'image/jpeg' | 'image/png' = 'image/jpeg'): Promise<Blob> =>
     new Promise((resolve, reject) => {
         canvas.toBlob(
-            image => (image ? resolve({ image }) : reject(new Error('The picture could not be written'))),
-            // Ten times as fast as WebP, and the picture is not kept anywhere.
-            'image/jpeg',
+            image => (image ? resolve(image) : reject(new Error('The picture could not be written'))),
+            type,
             0.95,
         );
     });
+
+/** The size of a part of a picture that is made for itself: as sharp as the picture. */
+const pixelsOf = (part: Rect, { cutout, pixels }: Pick<PictureOrder, 'cutout' | 'pixels'>): BoxSize => ({
+    width: Math.max(1, Math.round((part.width / cutout.width) * pixels.width)),
+    height: Math.max(1, Math.round((part.height / cutout.height) * pixels.height)),
+});
 
 /**
  * Opens a workshop. It takes hold of the graphics chip with the first picture; where that fails, making it throws.
@@ -54,9 +64,24 @@ export function openWorkshop(): Workshop {
     let darkroom: Darkroom | undefined;
     let kept = new Map<string, Group>();
 
-    function* build(parts: readonly Part[], detail: number): Steps<Group> {
-        const scene = new Group();
+    /**
+     * Builds everything a picture is made of, each list of parts for itself.
+     *
+     * @yields {void} After every step.
+     */
+    function* build(lists: readonly (readonly Part[])[], detail: number): Steps<Group[]> {
         const next = new Map<string, Group>();
+        const scenes: Group[] = [];
+        for (const parts of lists) {
+            scenes.push(yield* buildOne(parts, detail, next));
+        }
+        kept.forEach((part, key) => next.has(key) || disposePart(part));
+        kept = next;
+        return scenes;
+    }
+
+    function* buildOne(parts: readonly Part[], detail: number, next: Map<string, Group>): Steps<Group> {
+        const scene = new Group();
         for (const { key: name, build: buildPart } of parts) {
             const key = `${name} ${detail}`;
             let part = kept.get(key);
@@ -71,8 +96,6 @@ export function openWorkshop(): Workshop {
             next.set(key, part);
             scene.add(part);
         }
-        kept.forEach((part, key) => next.has(key) || disposePart(part));
-        kept = next;
         return scene;
     }
 
@@ -87,12 +110,29 @@ export function openWorkshop(): Workshop {
 
     return {
         *make({ scene, cutout, pixels }, effort) {
-            const { parts, light, eye, lamps } = sceneOf(scene);
+            const { parts, light, eye, lamps, apart } = sceneOf(scene);
             surfaces.lampsOn(lamps, light.lamps);
-            const built = yield* build(parts, effort.detail);
+            const [built, moving] = yield* build([parts, apart?.parts ?? []], effort.detail);
             darkroom ??= new Darkroom();
             yield;
-            return (yield* darkroom.expose({ built, light, eye, cutout, pixels }, effort)) ?? printed(darkroom.canvas);
+            const setback = yield* darkroom.expose({ built, light, eye, cutout, pixels }, effort);
+            if (setback) {
+                return setback;
+            }
+            const image = printed(darkroom.canvas);
+            if (!apart) {
+                return image.then((one): FinishedPicture => ({ image: one }));
+            }
+            yield;
+            const own = { cutout: apart.cutout, pixels: pixelsOf(apart.cutout, { cutout, pixels }) };
+            const second = yield* darkroom.expose({ built: moving, light, eye, ...own, isAlone: true }, effort);
+            return (
+                second ??
+                Promise.all([image, printed(darkroom.canvas, 'image/png')]).then(([one, other]): FinishedPicture => ({
+                    image: one,
+                    apart: other,
+                }))
+            );
         },
         rest,
         close: () => {

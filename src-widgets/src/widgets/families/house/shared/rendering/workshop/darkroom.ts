@@ -53,6 +53,8 @@ export interface Exposure {
     readonly eye: Eye;
     readonly cutout: Rect;
     readonly pixels: BoxSize;
+    /** Whether there is nothing around it: no sky, and the picture is clear there. */
+    readonly isAlone?: boolean;
 }
 
 const NEAR = 400;
@@ -73,7 +75,7 @@ const makeSum = (): ShaderMaterial =>
         // A single gleam must not outweigh all other passes.
         fragmentShader: `
             uniform sampler2D pass; uniform float share; varying vec2 vAt;
-            void main() { gl_FragColor = vec4(min(texture2D(pass, vAt).rgb, vec3(12.0)) * share, share); }`,
+            void main() { vec4 one = texture2D(pass, vAt); gl_FragColor = vec4(min(one.rgb, vec3(12.0)), min(one.a, 1.0)) * share; }`,
         blending: CustomBlending,
         blendEquation: AddEquation,
         blendSrc: OneFactor,
@@ -123,8 +125,8 @@ const makePrint = (): ShaderMaterial =>
                 color = neutral((color + shine * glow) * exposure);
                 color = mix(color, color * color * (3.0 - 2.0 * color), 0.05);
                 color = mix(color * 12.92, 1.055 * pow(max(color, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, color));
-                // Half a step of a colour to and fro: the sky has no bands.
-                gl_FragColor = vec4(color + (hash(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
+                // Half a step of a colour to and fro: the sky has no bands. Where there is nothing it is clear.
+                gl_FragColor = vec4(color + (hash(gl_FragCoord.xy) - 0.5) / 255.0, 1.0) * textureLod(sum, vAt, 0.0).a;
             }`,
     });
 
@@ -186,6 +188,7 @@ export class Darkroom {
     constructor() {
         this.#renderer = new WebGLRenderer({
             canvas: this.canvas,
+            alpha: true,
             powerPreference: 'low-power',
             // The picture is read when the chip is done with it, not before the page draws the next time.
             preserveDrawingBuffer: true,
@@ -330,7 +333,7 @@ export class Darkroom {
         setSky(this.#sky, light, cutout.width / cutout.height);
     }
 
-    #take(pass: number, passes: number, { light: { sun, dome }, eye, cutout, pixels }: Exposure): void {
+    #take(pass: number, passes: number, { light: { sun, dome }, eye, cutout, pixels, isAlone }: Exposure): void {
         const from = new Vector3(...sun.from).normalize();
         const way = spread(pass, 2) * Math.PI * 2;
         const off = Math.sqrt(spread(pass, 3)) * sun.wide;
@@ -351,7 +354,13 @@ export class Darkroom {
             ((spread(pass, 0) - 0.5) * 1.1 * cutout.width) / pixels.width,
             ((spread(pass, 1) - 0.5) * 1.1 * cutout.height) / pixels.height,
         ]);
-        this.#over(this.#copy, this.#pass);
+        if (isAlone) {
+            this.#renderer.setRenderTarget(this.#pass);
+            this.#renderer.setClearColor(0, 0);
+            this.#renderer.clearColor();
+        } else {
+            this.#over(this.#copy, this.#pass);
+        }
         this.#renderer.clearDepth();
         this.#renderer.render(this.#space, this.#camera);
 

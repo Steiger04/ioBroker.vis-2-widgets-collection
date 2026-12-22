@@ -77,7 +77,11 @@ export function studioStandIn(from: StudioCase = 'finished', memory = browserMem
                 return now;
             }
             made.push(order);
-            return Promise.resolve(held).then(() => ({ image: new Blob([`picture ${made.length}`]) }));
+            const moves = order.scene.places.some(({ mower }) => mower === 'mowing');
+            return Promise.resolve(held).then(() => ({
+                image: new Blob([`picture ${made.length}`]),
+                ...(moves ? { apart: new Blob(['what moves']) } : {}),
+            }));
         },
         rest: () => void rests++,
         close: () => void rests++,
