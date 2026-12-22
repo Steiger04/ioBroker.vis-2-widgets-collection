@@ -4,7 +4,7 @@
 
 ## Description
 
-The widget shows your house as a drawing: where light is on, the window glows, an open window stands open, and the front door wears its lock. Above it is the sky of the hour, with season and weather. Counters say how many windows are open, how many lamps are on and whether the door is locked. With a tap you switch a room, lock the door or switch everything off.
+The widget shows your house as a picture: where light is on, the window glows, an open window stands open, and the front door wears its lock. Above it is the sky of the hour, with season and weather. Counters say how many windows are open, how many lamps are on and whether the door is locked. With a tap you switch a room, lock the door or switch everything off.
 
 No substitute for smoke detectors or an alarm, see [What you need to know](En-House-Widgets.md#what-you-need-to-know).
 
@@ -19,8 +19,8 @@ No substitute for smoke detectors or an alarm, see [What you need to know](En-Ho
 ## Display
 
 - **Head:** the name and a line with what is open. It says "Everything closed, everything off" only if every device has reported something readable. If a lamp with "Stays on" is on, it says "Everything closed, 1 light stays on".
-- **Drawing:** house, bungalow or flat, as chosen under [Set up house](En-House-Setup.md#building). A room that reports nothing readable is drawn as unknown and never as dark.
-- **Outside:** terrace, balcony and garden are only in the picture if a room of your list has this place, see [Places outside](En-House-Setup.md#places-outside). In the garden beside the house you see running water and a robot mower; its ride is only a drawing.
+- **Picture:** house, bungalow or flat, as chosen under [Set up house](En-House-Setup.md#building). A room that reports nothing readable is shown as unknown and never as dark. Whether the picture is in 3D or drawn depends on the device and on the switch, see [3D pictures](En-House-Setup.md#3d-pictures).
+- **Outside:** terrace, balcony and garden are only in the picture if a room of your list has this place, see [Places outside](En-House-Setup.md#places-outside). In the garden beside the house you see running water and a robot mower; its ride does not show where it really is.
 - **Water:** if it runs too long or a valve does not answer, the head says so. It does not say "Everything closed, everything off" then.
 - **Counters:** windows, doors and light. A tap on a counter makes the rooms it speaks of stand out; a second tap takes it back.
 - **Smoke:** if a smoke detector reports smoke, this comes before everything else, with the room and the emergency number.
@@ -36,8 +36,8 @@ No substitute for smoke detectors or an alarm, see [What you need to know](En-Ho
 
 | Stage  | Content                                                                        |
 | ------ | ------------------------------------------------------------------------------ |
-| Full   | head, drawing, counters and "All off"                                          |
-| Simple | name and state over the drawing, without counters and "All off"                |
+| Full   | head, picture, counters and "All off"                                          |
+| Simple | name and state over the picture, without counters and "All off"                |
 | Tile   | below about 290 × 330 px: one value and one line; a tap opens the whole widget |
 
 What tile and mini dialog have in common is described under [Size and mini dialog](En-House-Setup.md#size-and-mini-dialog).
@@ -57,7 +57,7 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 
 - **The sky is no weather report:** without a data point for the weather it is always clear.
 - **Narrow widgets** shorten the counters to one word. With a single front door it says "locked" or "unlocked".
-- **Rooms without a place** are not in the drawing, but still count.
+- **Rooms without a place** are not in the picture, but still count.
 - **Small pictures** show the house only, without terrace and garden.
 
 ## Related pages

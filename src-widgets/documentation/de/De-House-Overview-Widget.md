@@ -4,7 +4,7 @@
 
 ## Beschreibung
 
-Das Widget zeigt dein Haus als Zeichnung: Wo Licht brennt, leuchtet das Fenster, ein offenes Fenster steht offen, und die Haustür trägt ihr Schloss. Darüber steht der Himmel der Stunde, dazu Jahreszeit und Wetter. Zähler sagen, wie viele Fenster offen und wie viele Lampen an sind und ob abgeschlossen ist. Mit einem Tipp schaltest du einen Raum, schließt ab oder schaltest alles aus.
+Das Widget zeigt dein Haus als Bild: Wo Licht brennt, leuchtet das Fenster, ein offenes Fenster steht offen, und die Haustür trägt ihr Schloss. Darüber steht der Himmel der Stunde, dazu Jahreszeit und Wetter. Zähler sagen, wie viele Fenster offen und wie viele Lampen an sind und ob abgeschlossen ist. Mit einem Tipp schaltest du einen Raum, schließt ab oder schaltest alles aus.
 
 Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Widgets.md#was-du-wissen-musst).
 
@@ -19,8 +19,8 @@ Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Wi
 ## Anzeige
 
 - **Kopf:** die Bezeichnung und eine Zeile mit dem, was offen ist. „Alles zu, alles aus“ steht dort nur, wenn jedes Gerät etwas Lesbares gemeldet hat. Brennt eine Lampe mit „Bleibt an“, steht dort „Alles zu, 1 Licht bleibt an“.
-- **Zeichnung:** Haus, Bungalow oder Wohnung, wie unter [Haus einrichten](De-House-Setup.md#gebäude) gewählt. Ein Raum, von dem nichts Lesbares kommt, ist als unbekannt gezeichnet und nie als dunkel.
-- **Draußen:** Terrasse, Balkon und Garten stehen nur im Bild, wenn ein Raum deiner Liste diesen Platz hat, siehe [Plätze draußen](De-House-Setup.md#plätze-draußen). Im Garten am Haus siehst du laufendes Wasser und einen Mäher; seine Fahrt ist nur Zeichnung.
+- **Bild:** Haus, Bungalow oder Wohnung, wie unter [Haus einrichten](De-House-Setup.md#gebäude) gewählt. Ein Raum, von dem nichts Lesbares kommt, ist als unbekannt gezeigt und nie als dunkel. Ob das Bild in 3D oder gezeichnet ist, hängt vom Gerät und vom Schalter ab, siehe [Bilder in 3D](De-House-Setup.md#bilder-in-3d).
+- **Draußen:** Terrasse, Balkon und Garten stehen nur im Bild, wenn ein Raum deiner Liste diesen Platz hat, siehe [Plätze draußen](De-House-Setup.md#plätze-draußen). Im Garten am Haus siehst du laufendes Wasser und einen Mäher; seine Fahrt zeigt nicht, wo er wirklich ist.
 - **Wasser:** Läuft es zu lange oder antwortet ein Ventil nicht, steht das im Kopf. „Alles zu, alles aus“ steht dann nicht da.
 - **Zähler:** Fenster, Türen und Licht. Ein Tipp auf einen Zähler hebt die Räume hervor, um die es geht; ein zweiter Tipp nimmt es zurück.
 - **Rauch:** Meldet ein Rauchmelder Rauch, steht das vor allem anderen, mit dem Raum und der Notrufnummer.
@@ -36,8 +36,8 @@ Kein Ersatz für Rauchmelder oder Alarm, siehe [Was du wissen musst](De-House-Wi
 
 | Stufe   | Inhalt                                                                             |
 | ------- | ---------------------------------------------------------------------------------- |
-| Voll    | Kopf, Zeichnung, Zähler und „Alles aus“                                            |
-| Einfach | Bezeichnung und Zustand über der Zeichnung, ohne Zähler und „Alles aus“            |
+| Voll    | Kopf, Bild, Zähler und „Alles aus“                                                 |
+| Einfach | Bezeichnung und Zustand über dem Bild, ohne Zähler und „Alles aus“                 |
 | Kachel  | unter etwa 290 × 330 px: ein Wert und eine Zeile; ein Tipp öffnet das ganze Widget |
 
 Was Kachel und Mini-Dialog gemeinsam haben, steht unter [Größe und Mini-Dialog](De-House-Setup.md#größe-und-mini-dialog).
@@ -57,7 +57,7 @@ Der KI-Assistent von vis-2 findet das Widget im Set `vis-2-widgets-collection-ho
 
 - **Der Himmel ist kein Wetterbericht:** Ohne Wetter-Datenpunkt ist es immer klar.
 - **Schmale Widgets** kürzen die Zähler auf ein Wort. Bei einer einzigen Haustür steht dort „verriegelt“ oder „entriegelt“.
-- **Räume ohne Platz** stehen nicht in der Zeichnung, zählen aber mit.
+- **Räume ohne Platz** stehen nicht im Bild, zählen aber mit.
 - **Kleine Bilder** zeigen nur das Haus, ohne Terrasse und Garten.
 
 ## Verwandte Seiten

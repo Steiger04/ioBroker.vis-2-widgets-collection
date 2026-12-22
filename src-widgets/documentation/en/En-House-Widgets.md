@@ -8,7 +8,7 @@ Seven widgets for the whole house: what is open, on or not locked, where a smoke
 
 | Widget                                        | What for                                                                  | Start size |
 | --------------------------------------------- | ------------------------------------------------------------------------- | ---------- |
-| [House](En-House-Overview-Widget.md)          | the whole house as a drawing, with counters and "All off"                 | 656 × 576  |
+| [House](En-House-Overview-Widget.md)          | the whole house as a picture, with counters and "All off"                 | 656 × 576  |
 | [Room](En-House-Room-Widget.md)               | one room as its window, with temperature and one switch for all its lamps | 360 × 384  |
 | [Front door](En-House-Front-Door-Widget.md)   | on the way out: can I go, and what is left to do?                         | 456 × 592  |
 | [Good night](En-House-Good-Night-Widget.md)   | before sleep: a moon that gets fuller the less is open                    | 432 × 576  |
@@ -48,6 +48,7 @@ Something is only switched when somebody taps. What applies to all of them is de
 ## Common rules
 
 - **Size:** every widget arranges itself by its area; small, it becomes a tile, see [Size and mini dialog](En-House-Setup.md#size-and-mini-dialog).
+- **3D pictures:** House, Room, Front door, Good night and Garden show their picture in 3D if the device can manage it, otherwise drawn. Why that is so and how you turn it off is described under [3D pictures](En-House-Setup.md#3d-pictures).
 - **Colours and font** come from the [Theme Studio](En-Theme-Studio.md).
 - **Frame:** the house widgets use the collection's [widget frame](En-Home.md#widget-frame), see [Frame and hidden fields](En-House-Setup.md#frame-and-hidden-fields).
 

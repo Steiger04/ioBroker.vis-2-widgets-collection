@@ -4,7 +4,7 @@
 
 ## Beschreibung
 
-Das Widget zeigt deinen Garten als Zeichnung: Beete mit ihrer Bodenfeuchte, laufendes Wasser, Mähroboter, Regentonnen und das Licht draußen. Mit einem Tipp gießt du ein Beet, stoppst das Wasser, schickst den Mäher los oder zurück und schaltest das Licht.
+Das Widget zeigt deinen Garten als Bild: Beete mit ihrer Bodenfeuchte, laufendes Wasser, Mähroboter, Regentonnen und das Licht draußen. Mit einem Tipp gießt du ein Beet, stoppst das Wasser, schickst den Mäher los oder zurück und schaltest das Licht.
 
 **Es ist kein Zeitschalter.** Das Widget gießt und mäht nur, wenn du tippst. Zeitpläne richtest du am Gerät oder in seinem Adapter ein.
 
@@ -21,9 +21,10 @@ Das Widget zeigt deinen Garten als Zeichnung: Beete mit ihrer Bodenfeuchte, lauf
 - **Kopf:** die Bezeichnung und eine Zeile mit dem, was gerade wichtig ist. Ein Ventil, das nicht antwortet, und Wasser, das zu lange läuft, stehen vor allem anderen aus dem Garten.
 - **Beete:** Das Bild zeigt drei zugleich, dringende zuerst; mit den Pfeilen blätterst du weiter. Ein Beet gilt als trocken, wenn seine Feuchte unter deiner Grenze liegt. Meldet ein Fühler in nasser Erde etwas mehr als 100 %, steht 100 % da; über 150 % gilt er als nicht lesbar.
 - **Zähler:** Boden, Wasser und Mäher. Ein Tipp auf einen Zähler wechselt, was die Schilder im Bild sagen.
-- **Mäher:** was er meldet, und sein Akku. **Seine Fahrt im Bild ist nur Zeichnung.** Sie zeigt, dass er mäht, aber nicht, wo er ist. Im Bild ist Platz für drei.
+- **Mäher:** was er meldet, und sein Akku. **Seine Fahrt im Bild ist nicht echt.** Sie zeigt, dass er mäht, aber nicht, wo er ist. Im Bild ist Platz für drei.
 - **Regentonne:** ihr Füllstand in Prozent. Ein niedriger Stand ist keine Warnung. Im Bild ist Platz für drei.
 - **Terrasse, Balkon und Gartenlicht** stehen nur im Bild, wenn ein Raum deiner Liste diesen Platz hat, siehe [Plätze draußen](De-House-Setup.md#plätze-draußen).
+- **Bild:** Es ist in 3D oder gezeichnet, je nach Gerät und Schalter, siehe [Bilder in 3D](De-House-Setup.md#bilder-in-3d).
 - **Himmel:** Er folgt der Uhrzeit, dem Standort und dem Wetter, siehe [Jahreszeit und Wetter](De-House-Setup.md#jahreszeit-und-wetter).
 
 ### Was das Widget über das Wasser sagt
@@ -124,8 +125,8 @@ Nicht vorgesehen sind Teichpumpen, Gartensteckdosen und Futterautomaten (`pondpu
 
 | Stufe   | Inhalt                                                                             |
 | ------- | ---------------------------------------------------------------------------------- |
-| Voll    | Kopf, Zeichnung, Zähler und Knopf                                                  |
-| Einfach | Bezeichnung und Zustand über der Zeichnung, ohne Zähler und Knopf                  |
+| Voll    | Kopf, Bild, Zähler und Knopf                                                       |
+| Einfach | Bezeichnung und Zustand über dem Bild, ohne Zähler und Knopf                       |
 | Kachel  | unter etwa 310 × 310 px: ein Wert und eine Zeile; ein Tipp öffnet das ganze Widget |
 
 In kleinen Größen sagt das Widget weniger Worte, aber nie weniger Warnung: Aus „Ventil unklar“ wird „Ventil ?“.

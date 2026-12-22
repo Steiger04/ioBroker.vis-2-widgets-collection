@@ -4,7 +4,7 @@
 
 ## Description
 
-The widget shows your garden as a drawing: beds with the moisture of their soil, running water, robot mowers, rain barrels and the light outside. With a tap you water a bed, stop the water, send the mower off or back and switch the light.
+The widget shows your garden as a picture: beds with the moisture of their soil, running water, robot mowers, rain barrels and the light outside. With a tap you water a bed, stop the water, send the mower off or back and switch the light.
 
 **It is no timer.** The widget waters and mows only when you tap. Schedules are set up at the device or in its adapter.
 
@@ -21,9 +21,10 @@ The widget shows your garden as a drawing: beds with the moisture of their soil,
 - **Head:** the name and a line with what matters right now. A valve that does not answer and water that runs too long come before everything else from the garden.
 - **Beds:** the picture shows three at a time, urgent ones first; the arrows take you to the others. A bed counts as dry if its moisture is below your limit. If a sensor in wet soil reports a little more than 100 %, it says 100 %; above 150 % it counts as not readable.
 - **Counters:** soil, water and mower. A tap on a counter changes what the labels in the picture say.
-- **Mower:** what it reports, and its battery. **Its ride in the picture is only a drawing.** It shows that the mower is mowing, but not where it is. The picture has room for three.
+- **Mower:** what it reports, and its battery. **Its ride in the picture is not real.** It shows that the mower is mowing, but not where it is. The picture has room for three.
 - **Rain barrel:** its level in percent. A low level is no warning. The picture has room for three.
 - **Terrace, balcony and garden light** are only in the picture if a room of your list has this place, see [Places outside](En-House-Setup.md#places-outside).
+- **Picture:** it is in 3D or drawn, depending on the device and the switch, see [3D pictures](En-House-Setup.md#3d-pictures).
 - **Sky:** it follows the time, the location and the weather, see [Season and weather](En-House-Setup.md#season-and-weather).
 
 ### What the widget says about the water
@@ -124,8 +125,8 @@ Pond pumps, garden sockets and automatic feeders are not covered (`pondpump`, `o
 
 | Stage  | Content                                                                        |
 | ------ | ------------------------------------------------------------------------------ |
-| Full   | head, drawing, counters and button                                             |
-| Simple | name and state over the drawing, without counters and button                   |
+| Full   | head, picture, counters and button                                             |
+| Simple | name and state over the picture, without counters and button                   |
 | Tile   | below about 310 × 310 px: one value and one line; a tap opens the whole widget |
 
 In small sizes the widget says fewer words, but never less of a warning: "Valve unclear" becomes "Valve ?".

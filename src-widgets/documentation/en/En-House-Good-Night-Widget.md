@@ -35,6 +35,8 @@ If a smoke detector reports smoke, the room and the emergency number take the pl
 
 Water in the garden counts as well: if a valve does not answer, it says **Not certain**. If the water runs too long, it never says **Sleep well**. The name of the bed is shown with it.
 
+Whether the picture is in 3D or drawn depends on the device and on the switch, see [3D pictures](En-House-Setup.md#3d-pictures).
+
 ## Operating
 
 A tap on the moon or on the button switches off the lamps one after the other and then locks the front door. The button then offers **Undo**: it brings back the lamps and never unlocks the door. The widget cannot close windows, it names their rooms. It does not stop the water of a bed either. Single rooms cannot be tapped here.
