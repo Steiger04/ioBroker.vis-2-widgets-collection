@@ -2866,5 +2866,14 @@
     "house_lampe_an": "%s : allumé",
     "house_rest_ist_aus": "Le reste est éteint",
     "house_spur_nicht_gezeigt": "Non affiché : %s",
-    "editor_draft_restored": "Vos modifications non enregistrées ont été restaurées. La fenêtre a été fermée avant que vous ne les appliquiez ou les abandonniez."
+    "editor_draft_restored": "Vos modifications non enregistrées ont été restaurées. La fenêtre a été fermée avant que vous ne les appliquiez ou les abandonniez.",
+    "house_setup_pictures": "Images en 3D",
+    "house_setup_pictures_note": "Les widgets de la maison montrent alors votre maison comme une maquette sous une lumière réelle. Vous voyez la même chose que sur les images dessinées. Cela vaut pour tous les widgets de la maison sur tous les appareils. Un appareil qui ne parvient pas à afficher les images en 3D montre les images dessinées.",
+    "house_setup_pictures_no_webgl": "Cet appareil montre les images dessinées : son navigateur ne peut pas afficher d'images en 3D. Un navigateur plus récent peut aider.",
+    "house_setup_pictures_no_gpu": "Cet appareil montre les images dessinées : son navigateur n'utilise pas la puce graphique. L'accélération matérielle est peut-être désactivée dans les paramètres du navigateur. Activez-la, redémarrez le navigateur et choisissez ici « Réessayer ».",
+    "house_setup_pictures_too_slow": "Cet appareil montre les images dessinées : il a mis trop de temps à créer les images en 3D. Il était peut-être simplement occupé. Réessayez plus tard.",
+    "house_setup_pictures_lost": "Cet appareil montre les images dessinées : le navigateur a interrompu plusieurs fois l'affichage en 3D. Réessayez ou redémarrez le navigateur.",
+    "house_setup_pictures_not_loaded": "Cet appareil montre les images dessinées : l'affichage en 3D n'a pas pu être chargé. Réessayez, ou appliquez vos modifications et rechargez la page.",
+    "house_setup_pictures_failed": "Cet appareil montre les images dessinées : une image en 3D n'a pas pu être créée. Réessayez.",
+    "house_setup_pictures_retry": "Réessayer"
 }
