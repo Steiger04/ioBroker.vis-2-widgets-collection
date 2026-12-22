@@ -9,14 +9,17 @@
  * house; a room without one has the window of a living room. A terrace, a balcony and a garden are seen from outside
  * (`OutdoorView`). Read aloud it is one picture, in the words of the drawn house (`roomTexts`); of a place outside it
  * says which it is. Nothing in it is tapped: the light has its switch beside it.
+ *
+ * Over it lies the gerechnetes Bild, where there is one (`RenderedRoom`).
  */
 import { Box } from '@mui/material';
 import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import type { DeviceList, HouseRoom } from '@/widgets/families/house/shared/deviceList';
-import Outdoors from '@/widgets/families/house/shared/drawing/Outdoors';
+import { UnderTheSky, useLightOutside } from '@/widgets/families/house/shared/drawing/Outdoors';
 import { useDrawnOutside } from '@/widgets/families/house/shared/drawing/outside';
+import { describeOutside } from '@/widgets/families/house/shared/drawing/pictureDescription';
 import {
     isOutdoors,
     placeOf,
@@ -27,6 +30,7 @@ import {
 import RoomWindow from '@/widgets/families/house/shared/drawing/RoomWindow';
 import Wall from '@/widgets/families/house/shared/drawing/Wall';
 import { outsideText } from '@/widgets/families/house/shared/outsideTexts';
+import { DRAWN_ROOM_VIEW, ROOM_WINDOW } from '@/widgets/families/house/shared/rendering/roomInSpace';
 import type { RoomGarden } from '@/widgets/families/house/shared/roomGarden';
 import type { RoomSituation } from '@/widgets/families/house/shared/roomSituations';
 import { roomText } from '@/widgets/families/house/shared/roomTexts';
@@ -34,12 +38,10 @@ import { placeName } from '@/widgets/families/house/shared/setup/placeNames';
 
 import FlowerBox from './FlowerBox';
 import { nearViewOf } from './OutdoorView';
+import RenderedRoom from './RenderedRoom';
 
 /** The window, whatever its room has in the drawn house. */
-const WINDOW: Omit<WindowShape, 'interior'> = { x: 0, y: 0, width: 92, height: 64, panes: 2, make: 'pane' };
-
-/** The part of the drawing that is always seen, around the window. */
-const VIEW = { x: -46, y: -24, width: 184, height: 112 } as const;
+const WINDOW: Omit<WindowShape, 'interior'> = { x: 0, y: 0, ...ROOM_WINDOW, panes: 2, make: 'pane' };
 
 /** The interiors behind a wall of wood, as in the gable of the drawn house. */
 const IN_WOOD: ReadonlySet<Interior> = new Set<Interior>(['study', 'children', 'bath']);
@@ -58,13 +60,18 @@ export interface RoomPictureProps {
     readonly garden?: RoomGarden;
     /** Whether what its devices say is of now. */
     readonly current: boolean;
+    /** Whether its devices have not all answered yet. */
+    readonly loading: boolean;
 }
 
 /** Fills the drawing with the same scale as every other layer. */
 const LAYER = {
     style: { position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' },
 } as const;
-const WINDOW_LAYER = { viewBox: `${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`, ...LAYER } as const;
+const WINDOW_LAYER = {
+    viewBox: `${DRAWN_ROOM_VIEW.x} ${DRAWN_ROOM_VIEW.y} ${DRAWN_ROOM_VIEW.width} ${DRAWN_ROOM_VIEW.height}`,
+    ...LAYER,
+} as const;
 
 /** Props of {@link Facade}. */
 interface FacadeProps extends Pick<RoomPictureProps, 'state'> {
@@ -149,25 +156,49 @@ function Outside({ place, area, says, garden, state }: OutsideProps): ReactEleme
  * @param props.state - What its devices say.
  * @param props.garden - Its garden devices.
  * @param props.current - Whether what its devices say is of now.
+ * @param props.loading - Whether its devices have not all answered yet.
  * @returns The picture.
  */
-export default function RoomPicture({ room, building, state, garden, current }: RoomPictureProps): ReactElement {
+export default function RoomPicture({
+    room,
+    building,
+    state,
+    garden,
+    current,
+    loading,
+}: RoomPictureProps): ReactElement {
     const { socket, lang } = useContext(CollectionContext);
+    const lightOutside = useLightOutside(socket);
     const place = placeOf(room, building);
     const opening = place?.opening;
     const outdoors = !!opening && isOutdoors(opening);
     const says = roomText(room.name, state, lang, outdoors, garden);
-    const picture = outdoors ? (
-        <Outside {...{ place: place.id, area: opening, says, garden, state }} />
-    ) : (
-        <Facade {...{ says, state, interior: interiorOf(opening) }} />
-    );
+    const outside = describeOutside(lightOutside);
+    const interior = outdoors ? undefined : interiorOf(opening);
     return (
-        <Outdoors
-            connection={socket}
+        <UnderTheSky
+            light={lightOutside}
             sky={outdoors && nearViewOf(opening).sky}
         >
-            <Box sx={{ position: 'absolute', inset: 0, filter: current ? 'none' : 'grayscale(0.9)' }}>{picture}</Box>
-        </Outdoors>
+            <Box sx={{ position: 'absolute', inset: 0, filter: current ? 'none' : 'grayscale(0.9)' }}>
+                {outdoors ? (
+                    <Outside {...{ place: place.id, area: opening, says, garden, state }} />
+                ) : (
+                    <Facade {...{ says, state, interior: interiorOf(opening) }} />
+                )}
+                {interior ? (
+                    <RenderedRoom
+                        // The picture of a room is never seen under the name of another.
+                        key={room.id}
+                        // Before every device has answered a picture would be made in vain.
+                        description={
+                            loading ? undefined : { interior, light: state.light, window: state.window, outside }
+                        }
+                        smoke={state.smoke === 'smoke'}
+                        unsure={!!(state.unreadable || state.unconfirmed)}
+                    />
+                ) : null}
+            </Box>
+        </UnderTheSky>
     );
 }

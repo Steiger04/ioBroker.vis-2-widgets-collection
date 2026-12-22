@@ -11,6 +11,7 @@
 import { act } from 'react';
 import { vi } from 'vitest';
 
+import type { BuiltScene, HouseScene } from '@/widgets/families/house/shared/rendering/renderable';
 import { DeviceFindings } from '@/widgets/families/house/shared/rendering/studio/deviceFindings';
 import { EFFORTS } from '@/widgets/families/house/shared/rendering/studio/effort';
 import type { PictureOrder, Refusal, Workshop } from '@/widgets/families/house/shared/rendering/studio/pictureOrder';
@@ -20,15 +21,18 @@ import type { MeasuredSize } from './collectionScene';
 /** What becomes of a picture: it is finished, or why there is none. */
 export type StudioCase = 'finished' | Refusal;
 
-/** The Studio of a test. */
-export interface StudioStandIn {
+/** A picture that was made of a scene. */
+export type Made<Scene extends BuiltScene> = PictureOrder & { readonly scene: Scene };
+
+/** The Studio of a test; its pictures are of the house where nothing else is said. */
+export interface StudioStandIn<Scene extends BuiltScene = HouseScene> {
     readonly studio: Studio;
     /** What each picture was allowed to cost, as its number in `EFFORTS`; those that were too slow as well. */
     readonly efforts: readonly number[];
     /** How often the workshop gave the graphics chip back, all of it or for a while. */
     readonly rests: () => number;
     /** The pictures the workshop was given to make; one that is known already is not made anew. */
-    readonly made: readonly PictureOrder[];
+    readonly made: readonly Made<Scene>[];
     /** How often the workshop was loaded. */
     readonly loads: () => number;
     /** The pictures take their time from now on: none is finished before the returned function is called. */
@@ -59,8 +63,11 @@ export function browserMemory(): Storage {
  * @param memory - What the browser keeps.
  * @returns The Studio.
  */
-export function studioStandIn(from: StudioCase = 'finished', memory = browserMemory()): StudioStandIn {
-    const made: PictureOrder[] = [];
+export function studioStandIn<Scene extends BuiltScene = HouseScene>(
+    from: StudioCase = 'finished',
+    memory = browserMemory(),
+): StudioStandIn<Scene> {
+    const made: Made<Scene>[] = [];
     const efforts: number[] = [];
     let rests = 0;
     let now = from;
@@ -76,8 +83,9 @@ export function studioStandIn(from: StudioCase = 'finished', memory = browserMem
             if (now === 'tooSlow' || now === 'contextLost') {
                 return now;
             }
-            made.push(order);
-            const moves = order.scene.places.some(({ mower }) => mower === 'mowing');
+            made.push(order as Made<Scene>);
+            const { scene } = order;
+            const moves = scene.kind === 'house' && scene.places.some(({ mower }) => mower === 'mowing');
             return Promise.resolve(held).then(() => ({
                 image: new Blob([`picture ${made.length}`]),
                 ...(moves ? { apart: new Blob(['what moves']) } : {}),

@@ -9,6 +9,8 @@
  * one. Pure.
  */
 import type { HouseDescription, OutsideDescription, PlaceDescription } from '../drawing/pictureDescription';
+import type { RoomWindowScene } from './roomScene';
+import { seenOutside } from './seenOutside';
 
 /** The house from the front. */
 export interface HouseScene {
@@ -21,14 +23,7 @@ export interface HouseScene {
 }
 
 /** What the workshop can build. */
-export type BuiltScene = HouseScene;
-
-/** The steps the sun moves in: it climbs one in ten minutes at the most, so no more pictures come of it. */
-const SUN_STEP = 2.5;
-
-/** The light outside, as finely as it makes another picture. */
-const seenOutside = ({ sun, ...outside }: OutsideDescription): OutsideDescription =>
-    sun === undefined ? outside : { ...outside, sun: Math.round(sun / SUN_STEP) * SUN_STEP };
+export type BuiltScene = HouseScene | RoomWindowScene;
 
 /**
  * The scene of the house.

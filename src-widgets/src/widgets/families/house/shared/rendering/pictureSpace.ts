@@ -20,6 +20,14 @@ export interface Eye {
     readonly away: number;
 }
 
+/**
+ * The part of a picture that is always seen, and where it stands in a box of another shape: by itself in the middle, on
+ * the lower edge.
+ */
+export interface View extends Rect {
+    readonly keeps?: 'xMinYMax' | 'xMidYMax' | 'xMidYMid';
+}
+
 /** The size of a box in px. */
 export interface BoxSize {
     readonly width: number;
@@ -54,16 +62,22 @@ export function seenAt(eye: Eye, at: Rect, depth: number): Rect {
 const unitIn = (view: Rect, box: BoxSize): number => Math.min(box.width / view.width, box.height / view.height);
 
 /**
- * The part of the plane a box shows: the view as large as it fits, standing on the lower edge, and what is around it
- * to every edge. The same rule as the stage of a drawing has (`DrawingStage`).
+ * The part of the plane a box shows: the view as large as it fits, where it keeps to, and what is around it to every edge.
+ * The same rule as the stage of a drawing has (`DrawingStage`) and the `preserveAspectRatio` of an `svg`.
  *
  * @param view - What is always seen.
  * @param box - The size of the box.
  * @returns The part.
  */
-export function cutoutOf(view: Rect, box: BoxSize): Rect {
+export function cutoutOf(view: View, box: BoxSize): Rect {
     const unit = unitIn(view, box);
     const width = box.width / unit;
     const height = box.height / unit;
-    return { x: view.x + (view.width - width) / 2, y: view.y + view.height - height, width, height };
+    const { keeps } = view;
+    return {
+        x: keeps === 'xMinYMax' ? view.x : view.x + (view.width - width) / 2,
+        y: view.y + (view.height - height) * (keeps === 'xMidYMid' ? 0.5 : 1),
+        width,
+        height,
+    };
 }

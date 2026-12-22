@@ -107,6 +107,7 @@ const windowOf = (house: House, { room, state, garden }: RoomView): ReactElement
             state={state}
             garden={garden}
             current={house.situation.current}
+            loading={house.situation.loading}
         />
     ) : undefined;
 

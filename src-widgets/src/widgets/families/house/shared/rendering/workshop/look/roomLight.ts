@@ -25,15 +25,16 @@ export type RoomLight = (color: string | Tone, factor?: number) => Shading;
  * @param reach - How far its light carries: about the size of the room.
  * @param outside - What falls in from outside.
  * @param front - The depth the room begins at.
+ * @param into - How far into a dark room the light from outside carries.
  * @returns It.
  */
 export const roomLight =
-    (isLit: boolean, lamp: Three, reach: number, outside: Pick<Glass, 'indoors' | 'dim'>, front = 0): RoomLight =>
+    (isLit: boolean, lamp: Three, reach: number, outside: Pick<Glass, 'indoors' | 'dim'>, front = 0, into = 26): RoomLight =>
     (color, factor = 1) => {
         const tone = typeof color === 'string' ? toneOf(color) : color;
         if (!isLit) {
             const dim = times(lit(tone, toneOf(outside.indoors)), outside.dim);
-            return at => times(dim, (0.05 + 0.3 * Math.exp((at.z - front) / 26)) * factor);
+            return at => times(dim, (0.05 + 0.3 * Math.exp((at.z - front) / into)) * factor);
         }
         return (at, facing) => {
             const way = [lamp[0] - at.x, lamp[1] - at.y, lamp[2] - at.z];

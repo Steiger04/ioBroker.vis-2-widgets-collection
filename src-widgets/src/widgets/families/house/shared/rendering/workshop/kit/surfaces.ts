@@ -15,6 +15,8 @@ const GRAIN = {
     plaster: 'speckle(at * 0.55) * 0.5 + speckle(at * 0.16) * 0.9',
     // Long along the board.
     wood: 'speckle(at * vec3(0.9, 0.045, 0.9)) * 0.9 + speckle(at * vec3(2.2, 0.09, 2.2)) * 0.4',
+    // The same along a board that lies.
+    boards: 'speckle(at * vec3(0.03, 0.7, 0.7)) * 0.9 + speckle(at * vec3(0.07, 1.8, 1.8)) * 0.4',
     // Swathes, too large for a blade.
     lawn: 'speckle(at * 0.021) * 1.2 + speckle(at * 0.3) * 0.4',
     // Drifts, and crystals here and there.
@@ -54,6 +56,7 @@ const MAKERS = {
     matte: () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.86 }),
     plaster: () => grained('plaster', 0.07, 0.92),
     wood: () => grained('wood', 0.3, 0.72),
+    boards: () => grained('boards', 0.1, 0.62),
     lawn: () => grained('lawn', 0.22, 0.95),
     snow: () => grained('snow', 0.06, 0.8),
     tile: () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.58 }),
@@ -111,9 +114,10 @@ export class Surfaces {
      *
      * @param lamps - The lamps that are on.
      * @param power - How bright they are.
+     * @param scale - How many units of the scene are one of the lamps.
      */
-    lampsOn(lamps: readonly Lamp[], power: number): void {
-        setLamps(this.#lamps, lamps, power);
+    lampsOn(lamps: readonly Lamp[], power: number, scale = 1): void {
+        setLamps(this.#lamps, lamps, power, scale);
     }
 
     /** Gives back what they hold of the graphics chip. They stay as they are and can be used again. */

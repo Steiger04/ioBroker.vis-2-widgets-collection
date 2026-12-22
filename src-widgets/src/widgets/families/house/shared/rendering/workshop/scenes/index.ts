@@ -5,11 +5,8 @@
  */
 import type { BuiltScene } from '../../renderable';
 import { houseScene } from './house';
+import { roomWindowScene } from './roomWindow';
 import type { Scene } from './scene';
-
-const SCENES: { readonly [Kind in BuiltScene['kind']]: (scene: Extract<BuiltScene, { kind: Kind }>) => Scene } = {
-    house: houseScene,
-};
 
 /**
  * The scene of a picture.
@@ -17,4 +14,11 @@ const SCENES: { readonly [Kind in BuiltScene['kind']]: (scene: Extract<BuiltScen
  * @param scene - What is to be seen.
  * @returns The scene.
  */
-export const sceneOf = (scene: BuiltScene): Scene => SCENES[scene.kind](scene);
+export function sceneOf(scene: BuiltScene): Scene {
+    switch (scene.kind) {
+        case 'house':
+            return houseScene(scene);
+        case 'roomWindow':
+            return roomWindowScene(scene);
+    }
+}

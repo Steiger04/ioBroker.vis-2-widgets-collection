@@ -8,6 +8,7 @@
  */
 import type { DeviceStateOf } from '../../../deviceList';
 import type { WindowShape } from '../../../drawing/places';
+import type { Tone } from '../kit/heap';
 import type { Kit, Three } from '../kit/Kit';
 import { layer, outlineOf, strip, type Opening, type Outline } from '../kit/outlines';
 import { slab } from '../kit/shapes';
@@ -72,7 +73,7 @@ export interface Sash {
 export function putFrame(
     kit: Kit,
     { left, right, bottom, top }: Opening,
-    { wide, thick, depth, color }: { wide: number; thick: number; depth: number; color: string },
+    { wide, thick, depth, color }: { wide: number; thick: number; depth: number; color: string | Tone },
 ): void {
     const [width, height] = [right - left, top - bottom];
     const how = { of: 'satin', soft: 0.7 } as const;

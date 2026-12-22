@@ -35,7 +35,7 @@ import { isTooSmallFor } from '../drawing/houseAlone';
 import type { Rect } from '../drawing/places';
 import { useRendersPictures } from '../House';
 import { lyingIn } from './lyingIn';
-import { cutoutOf, type BoxSize } from './pictureSpace';
+import { cutoutOf, type BoxSize, type View } from './pictureSpace';
 import type { BuiltScene } from './renderable';
 import type { PictureOrder } from './studio/pictureOrder';
 import { StudioContext } from './studio/StudioContext';
@@ -158,9 +158,9 @@ export interface RenderedPictureProps<Scene extends BuiltScene> {
     /** What is to be seen; none where the picture stays drawn. */
     readonly scene: Scene | undefined;
     /** The part of the picture that is always seen. */
-    readonly view: Rect;
+    readonly view: View;
     /** What a box shows instead that is too small for that view; none where every box shows the same. */
-    readonly small?: { readonly scene: Scene | undefined; readonly view: Rect };
+    readonly small?: { readonly scene: Scene | undefined; readonly view: View };
     /** What moves over the picture. */
     readonly over?: (below: PictureBelow<Scene>) => ReactNode;
     /** What is known already and not yet in the picture that is seen: drawn over it until the next one is there. */

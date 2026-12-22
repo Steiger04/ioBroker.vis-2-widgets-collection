@@ -577,9 +577,12 @@ export async function mountInHouse(
  *
  * @param type - The class of its widget type.
  * @param scene - What it is rendered from; by default the invented house, everything closed and off.
- * @returns The widget.
+ * @returns The widget, and what gives it other data as the editor does.
  */
-export async function mountHouseWidget(type: HouseWidgetType, scene: HouseScene = {}): Promise<MountedHouseWidget> {
+export async function mountHouseWidget(
+    type: HouseWidgetType,
+    scene: HouseScene = {},
+): Promise<MountedHouseWidget & { readonly setData: (data: Record<string, unknown>) => Promise<void> }> {
     const { data = {}, style = {}, box = { width: 872, height: 512 }, lang = 'en' } = scene;
     const { studio = studioStandIn('noWebGl').studio } = scene;
     const server = serverOf(scene);
@@ -590,23 +593,26 @@ export async function mountHouseWidget(type: HouseWidgetType, scene: HouseScene 
     const widget = new (type as unknown as WidgetClass)({
         context: { socket: server.connection, themeType: 'light', lang, theme: Theme('light') },
     });
-    widget.state = { rxData: data, rxStyle: style, values: {}, editMode: false };
-    act(() =>
-        root.render(
-            <ThemeProvider theme={PAGE_THEME}>
-                <StudioContext.Provider value={studio}>
-                    <InjectedContentBoxContext.Provider value={box}>
-                        {widget.renderWidgetBody({
-                            id: 'w000001',
-                            widget: { data, style },
-                            style: {},
-                            refService: { current: null },
-                        })}
-                    </InjectedContentBoxContext.Provider>
-                </StudioContext.Provider>
-            </ThemeProvider>,
-        ),
-    );
-    await settled();
-    return { container, server, unmount: () => act(() => root.unmount()) };
+    const setData = async (now: Record<string, unknown>): Promise<void> => {
+        widget.state = { rxData: now, rxStyle: style, values: {}, editMode: false };
+        act(() =>
+            root.render(
+                <ThemeProvider theme={PAGE_THEME}>
+                    <StudioContext.Provider value={studio}>
+                        <InjectedContentBoxContext.Provider value={box}>
+                            {widget.renderWidgetBody({
+                                id: 'w000001',
+                                widget: { data: now, style },
+                                style: {},
+                                refService: { current: null },
+                            })}
+                        </InjectedContentBoxContext.Provider>
+                    </StudioContext.Provider>
+                </ThemeProvider>,
+            ),
+        );
+        await settled();
+    };
+    await setData(data);
+    return { container, server, setData, unmount: () => act(() => root.unmount()) };
 }

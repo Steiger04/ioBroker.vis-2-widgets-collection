@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_HOUSE, mountHouseWidget, settled, type MountedHouseWidget } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import { mockReducedMotion } from '@/testing/reducedMotion';
-import { pictureBox, picturesLoaded, studioStandIn } from '@/testing/studioStandIn';
+import { pictureBox, picturesLoaded, studioStandIn, type StudioStandIn } from '@/testing/studioStandIn';
 import type { DeviceList } from '@/widgets/families/house/shared/deviceList';
 
 import HouseOverviewCollectionWidget from './HouseOverviewCollectionWidget';
@@ -78,7 +78,7 @@ async function show(
     box = WIDE,
 ): Promise<
     MountedHouseWidget & {
-        readonly studio: ReturnType<typeof studioStandIn>;
+        readonly studio: StudioStandIn;
         readonly all: (selector: string) => Element[];
     }
 > {
