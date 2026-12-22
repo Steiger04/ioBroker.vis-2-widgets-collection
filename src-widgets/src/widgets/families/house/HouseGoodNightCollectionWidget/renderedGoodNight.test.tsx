@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_HOUSE, mountHouseWidget, settled, type HouseScene, type HouseServer } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import { pictureBox, picturesLoaded, studioStandIn, type StudioStandIn } from '@/testing/studioStandIn';
-import type { DeviceList } from '@/widgets/families/house/shared/deviceList';
+import { HOUSE_STATE_ID, type DeviceList } from '@/widgets/families/house/shared/deviceList';
 
 import HouseGoodNightCollectionWidget from './HouseGoodNightCollectionWidget';
 
@@ -135,6 +135,12 @@ describe('the moon', () => {
             'rendered',
         );
         expect(studio.loads()).toBe(0);
+    });
+
+    it('is the drawn one until the house was read: it says whether pictures are rendered', async () => {
+        const { container } = await show({ box: EINFACH, before: server => server.silence(HOUSE_STATE_ID) });
+
+        expect(container.querySelector('[data-house-moon-seen]')?.getAttribute('data-house-moon-seen')).toBe('drawn');
     });
 
     it('is the drawn one where it stands alone and the pictures of the house stay drawn', async () => {

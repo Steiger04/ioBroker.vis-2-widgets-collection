@@ -21,7 +21,7 @@ import {
 } from '../../gardenInSpace';
 import type { BedsScene, PlaceInScene } from '../../gardenScene';
 import { DRIVING_APART, drivingSheet, type Foot } from '../../outdoorsInSpace';
-import { colorsOf } from '../look/colors';
+import { colorsOf, treeLookOf } from '../look/colors';
 import type { Bulb, Lamp, WindowLamp } from '../look/lampLight';
 import { glassOf, lightOf } from '../look/light';
 import { BALCONY_LIGHTS, balconyFloorPart, balconyHooksPart, railingPart, swagsAbove } from '../parts/balconyFloor';
@@ -133,8 +133,7 @@ const underBed = (x: number): Taken[number] => {
 export function gardenScene({ building, outside, places, beds, mowers, barrels }: BedsScene): Scene {
     const { season, snow, phase } = outside;
     const colors = colorsOf(outside);
-    const { frame, wood, base, roof, groundFar, groundNear, hillFar, hillNear, trunk } = colors;
-    const { leaf, leafDark, leafLight } = colors;
+    const { frame, wood, base, roof, groundFar, groundNear, hillFar, hillNear, trunk, leafLight } = colors;
     const glass = glassOf(outside);
     const rests = season === 'winter';
     const lawn = { groundFar, groundNear, rests, ...(rests || snow ? {} : { mown: true as const }) };
@@ -168,12 +167,7 @@ export function gardenScene({ building, outside, places, beds, mowers, barrels }
         : [
               grounds,
               firsBehindPart(0, { trunk, snow }),
-              gardenTreesPart({
-                  trunk,
-                  snow,
-                  ...(rests ? {} : { leaves: [leafDark, leaf, leafLight] }),
-                  ...(season === 'spring' ? { blossoms: true } : {}),
-              }),
+              gardenTreesPart(treeLookOf(outside)),
               ...(snow
                   ? []
                   : [

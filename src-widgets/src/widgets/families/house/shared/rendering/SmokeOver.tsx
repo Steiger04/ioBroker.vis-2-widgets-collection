@@ -7,9 +7,8 @@
  * drawn picture has smoke of its own behind its frames, so this one comes and goes with the rendered picture; between the
  * two the smoke is never gone.
  */
-import type { CSSProperties, ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
-import { useReducedMotion } from '@/widgets/families/shared/motion';
 import DrawingStage from '../drawing/DrawingStage';
 import { beside, smallSx } from '../drawing/houseAlone';
 import { OutdoorSmoke } from '../drawing/outdoorParts';
@@ -17,7 +16,7 @@ import { usePaint } from '../drawing/paints';
 import type { LaidOutPlace, PictureLayout } from '../drawing/pictureLayout';
 import type { Rect } from '../drawing/places';
 import { smokeIn } from './outdoorsInSpace';
-import { BLENDING } from './RenderedPicture';
+import useBlendedWith from './useBlendedWith';
 
 /** The red behind a window, a little of what is there still to be seen: whether it is open, the bars between its panes. */
 const FIRE = { fill: '#ff3322', fillOpacity: 0.88 } as const;
@@ -79,13 +78,7 @@ export interface SmokeLayerProps {
  * @returns The layer.
  */
 export function SmokeLayer({ view, sx, shown, children }: SmokeLayerProps): ReactElement {
-    const still = useReducedMotion();
-    const blend: CSSProperties = {
-        opacity: shown ? 1 : 0,
-        // Hidden it does not pulse either.
-        visibility: shown ? 'visible' : 'hidden',
-        transition: still ? 'none' : `opacity ${BLENDING}ms ease, visibility ${BLENDING}ms`,
-    };
+    const blended = useBlendedWith(shown);
     return (
         <DrawingStage
             view={view}
@@ -95,7 +88,7 @@ export function SmokeLayer({ view, sx, shown, children }: SmokeLayerProps): Reac
                 aria-hidden
                 data-house-over=""
                 viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
-                style={{ pointerEvents: 'none', ...blend }}
+                style={{ pointerEvents: 'none', ...blended }}
             >
                 {children}
             </svg>

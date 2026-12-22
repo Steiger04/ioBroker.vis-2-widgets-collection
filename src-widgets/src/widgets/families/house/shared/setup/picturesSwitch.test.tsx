@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { speak } from '@/testing/hostLanguage';
 import { DEMO_HOUSE, mountHouseWidget, settled } from '@/testing/houseScene';
 import { button, dialog, open, press, pressable, storedIn, turn } from '@/testing/houseSetupScene';
-import { pictureBox, picturesLoaded, studioStandIn, type StudioCase } from '@/testing/studioStandIn';
+import { browserMemory, pictureBox, picturesLoaded, studioStandIn, type StudioCase } from '@/testing/studioStandIn';
 import HouseOverviewCollectionWidget from '@/widgets/families/house/HouseOverviewCollectionWidget/HouseOverviewCollectionWidget';
 import type { DeviceList } from '../deviceList';
 
@@ -21,6 +21,8 @@ const PLACED: DeviceList = {
     })),
 };
 const OFF: DeviceList = { ...PLACED, renderedPictures: false };
+/** A house nobody has given a device yet. */
+const EMPTY: DeviceList = { ...DEMO_HOUSE, rooms: [], devices: [] };
 const SWITCH = '3D pictures';
 
 beforeEach(() => {
@@ -178,6 +180,36 @@ describe('a device that renders none', () => {
             });
         },
     );
+
+    it.each(['noWebGl', 'noGpu'] as const)(
+        'says so (%s) as well where the preview has no picture yet, without loading what makes them',
+        async refusal => {
+            const { studio, loads } = studioStandIn(refusal);
+            await openCard({ list: EMPTY, studio });
+            await vi.waitFor(() => expect(reason()).toContain(REASONS[refusal]));
+            expect(preview().querySelector('.house-rendered')).toBeNull();
+            expect(loads()).toBe(0);
+        },
+    );
+
+    it('says it again where it is tried again and there is still no picture in the preview', async () => {
+        const { studio, turn: becomes } = studioStandIn('noGpu');
+        await openCard({ list: EMPTY, studio });
+        await vi.waitFor(() => expect(reason()).toContain(REASONS.noGpu));
+        await press(RETRY);
+        await vi.waitFor(() => expect(reason()).toContain(REASONS.noGpu));
+        becomes('finished');
+        await press(RETRY);
+        await settled();
+        expect(reason()).toBe('');
+    });
+
+    it('is not even looked at while the pictures are off', async () => {
+        const memory = browserMemory();
+        await openCard({ list: { ...EMPTY, renderedPictures: false }, studio: studioStandIn('noGpu', memory).studio });
+        await settled();
+        expect(memory.length).toBe(0);
+    });
 
     it('has nothing to say of it while the pictures are off', async () => {
         const { studio } = studioStandIn('noGpu');

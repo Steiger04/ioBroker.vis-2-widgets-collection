@@ -15,13 +15,13 @@ import type { Light } from '../look/light';
  * so a lamp that is turned on builds one window anew and not the house.
  */
 export interface Part {
-    /** Which part it is and everything it is built from. */
+    /** Its kind, then everything it is built from. */
     readonly key: string;
     /** Builds it, laid down after every step. */
     readonly build: (kit: Kit) => Steps<void>;
     /** Where it stands and how many times as large, where it is built around 0/0/0 in measures of its own. */
     readonly stands?: { readonly at: Three; readonly size: number };
-    /** Whether it stands mirrored: its left on the right side of the scene, at the same distance from 0. */
+    /** Whether it is built mirrored: left and right change sides about the 0 it is built around, wherever that stands. */
     readonly isMirrored?: true;
 }
 
@@ -74,7 +74,7 @@ export const placed = (part: Part, { at, size }: NonNullable<Part['stands']>): P
 });
 
 /**
- * A part that stands mirrored, about the 0 it is built around.
+ * A part built mirrored, about the 0 it is built around.
  *
  * @param part - The part.
  * @returns It.

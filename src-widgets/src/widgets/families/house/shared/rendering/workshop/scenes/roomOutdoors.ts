@@ -13,7 +13,7 @@ import type { OutsideDescription } from '../../../drawing/pictureDescription';
 import { NEAR_PLACES } from '../../roomInSpace';
 import type { RoomOutdoorsScene } from '../../roomScene';
 import type { Eye } from '../../pictureSpace';
-import { colorsOf } from '../look/colors';
+import { colorsOf, treeLookOf } from '../look/colors';
 import type { Lamp } from '../look/lampLight';
 import { glassOf, lightOf } from '../look/light';
 import { BALCONY_DOOR, balconyDoorPart, balconyPart } from '../parts/balcony';
@@ -23,15 +23,14 @@ import { flatRoofPart, flatsWallsPart, INSIDE_FLAT, neighboursPart } from '../pa
 import { groundPart, lawnPart, shrubsPart, treesPart, type Grounds, type Taken } from '../parts/land';
 import { seasonPart } from '../parts/season';
 import { windowPart } from '../parts/window';
-import { balconyWith, gardenWith, inPlan, NEEDLES, terraceWith, type Outdoors } from './house';
-import type { Part, Scene } from './scene';
+import { balconyWith, gardenWith, inPlan, terraceWith, type Outdoors } from './house';
+import { mirrored, type Part, type Scene } from './scene';
 
 /** Further away than anything is seen. */
 const NOWHERE = -5000;
 
 /** The land of a place that has neither a path nor a drive to it. */
 const OPEN_LAND: Grounds = {
-    door: NOWHERE,
     footprint: [],
     // From near the crowns of the trees and the sky are to be seen, as the drawing has them.
     growth: 0.66,
@@ -50,22 +49,11 @@ function landAround(
     isSeen: Readonly<Record<'lawn', boolean>>,
 ): Part[] {
     const { season, snow } = outside;
-    const { leaf, leafDark, leafLight, trunk, groundFar, groundNear, hillFar, hillNear } = colorsOf(outside);
+    const { groundFar, groundNear, hillFar, hillNear } = colorsOf(outside);
     const lawn = { groundFar, groundNear, rests: season === 'winter' };
     return [
         groundPart(eye, grounds, snow, { ...lawn, hillFar, hillNear }, snow ? floor : []),
-        treesPart(
-            eye,
-            grounds.growth,
-            {
-                trunk,
-                snow,
-                ...(season === 'winter' ? {} : { leaves: [leafDark, leaf, leafLight] }),
-                ...(season === 'spring' ? { blossoms: true } : {}),
-            },
-            NEEDLES,
-            taken,
-        ),
+        treesPart(eye, grounds.growth, treeLookOf(outside), taken),
         ...(snow || !isSeen.lawn ? [] : [lawnPart(grounds, lawn, taken)]),
         ...(grounds.shrubs.length ? [shrubsPart(grounds.shrubs, snow, taken)] : []),
         ...(season && isSeen.lawn ? [seasonPart(eye, grounds, { season, snow }, taken, 'beside')] : []),
@@ -78,9 +66,9 @@ const mirroredTaken = (taken: Taken): Taken => taken.map(([left, right, back, fr
 const mirroredLamp = (lamp: Lamp): Lamp =>
     'at' in lamp ? { ...lamp, at: [-lamp.at[0], lamp.at[1], lamp.at[2]] } : lamp;
 
-function mirrored({ parts, lamps, taken, floor }: Outdoors): Outdoors {
+function mirroredOutdoors({ parts, lamps, taken, floor }: Outdoors): Outdoors {
     return {
-        parts: parts.map(part => ({ ...part, key: `mirrored ${part.key}`, isMirrored: true })),
+        parts: parts.map(mirrored),
         lamps: lamps.map(mirroredLamp),
         taken: mirroredTaken(taken),
         ...(floor ? { floor: mirroredTaken(floor) } : {}),
@@ -102,7 +90,9 @@ const PLACES: Readonly<Record<RoomOutdoorsScene['place'], Around>> = {
         const { wood, base, frame } = colorsOf(outside);
         const corner = area.x;
         // At the house it lies to the left of its wall; here the wall is to the left of it.
-        const terrace = mirrored(terraceWith({ left: -corner - area.width, wall: -corner }, state, outside, frame));
+        const terrace = mirroredOutdoors(
+            terraceWith({ left: -corner - area.width, wall: -corner }, state, outside, frame),
+        );
         const grounds: Grounds = { ...OPEN_LAND, footprint: [[NOWHERE, corner, 8]] };
         const isClosed = (state.window ?? 'closed') === 'closed';
         return {

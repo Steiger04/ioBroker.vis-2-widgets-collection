@@ -18,6 +18,7 @@
  */
 import { Box } from '@mui/material';
 import {
+    useCallback,
     useContext,
     useEffect,
     useMemo,
@@ -34,9 +35,11 @@ import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { isTooSmallFor } from '../drawing/houseAlone';
 import type { Rect } from '../drawing/places';
 import { useRendersPictures } from '../House';
+import BlobImage from './BlobImage';
 import { lyingIn } from './lyingIn';
 import { cutoutOf, type BoxSize, type View } from './pictureSpace';
 import type { BuiltScene } from './renderable';
+import { LATE_AFTER, PAUSE } from './studio/effort';
 import type { PictureOrder } from './studio/pictureOrder';
 import { StudioContext } from './studio/StudioContext';
 import useIsSeen from './useIsSeen';
@@ -45,13 +48,10 @@ import useIsSeen from './useIsSeen';
 export const BLENDING = 600;
 
 /** When a picture that is not true any more gives way to the drawn one, and how long that takes (ms): a second in all. */
-const LATE = { after: 800, blending: 200 } as const;
+const LATE = { after: LATE_AFTER, blending: 200 } as const;
 
 /** How long a size has to stay before a picture is made for it (ms). */
 const SETTLING = 200;
-
-/** How long nothing may change before the next picture is asked for (ms). */
-const PAUSE = 120;
 
 /** The most pixels a picture is made with: so many for a unit of the page, and so many in all. */
 const MOST_PIXELS = { ratio: 2, all: 4_000_000 } as const;
@@ -101,6 +101,12 @@ function useSettledSize(element: HTMLElement | null): { readonly now?: BoxSize; 
     return { now: width && height ? { width, height } : settled, settled };
 }
 
+/** Blends in or out, in so many ms; at once in none. */
+const fading = (visible: boolean, time: number): CSSProperties => ({
+    opacity: visible ? 1 : 0,
+    transition: time ? `opacity ${time / 1000}s ease` : 'none',
+});
+
 /** A finished picture as it lies over the others. */
 interface Layer<Scene> {
     /** One picture can lie there twice: a lamp turned on and off again. */
@@ -115,32 +121,28 @@ interface Layer<Scene> {
     readonly loaded: boolean;
 }
 
-/** Props of {@link LayerImage}. */
-interface LayerImageProps {
-    readonly image: Blob;
-    readonly style: CSSProperties;
-    readonly onLoad: () => void;
-    readonly onError: () => void;
+/** Props of {@link LayerOver}. */
+interface LayerOverProps {
+    readonly id: number;
+    readonly loaded: boolean;
+    /** How long it takes to blend in (ms). */
+    readonly blending: number;
+    /** Told once it has blended in, so nothing below it is seen any more. */
+    readonly onCovers: (id: number) => void;
+    readonly children: ReactNode;
 }
 
-/** The picture itself. Its address in the page is given back with it. */
-function LayerImage({ image, style, onLoad, onError }: LayerImageProps): ReactElement {
-    const element = useRef<HTMLImageElement>(null);
+/** A finished picture, with what goes with it, over those before it. */
+function LayerOver({ id, loaded, blending, onCovers, children }: LayerOverProps): ReactElement {
+    // Each has a time of its own: where pictures come faster than they blend in those below still go one by one.
     useEffect(() => {
-        const address = URL.createObjectURL(image);
-        element.current?.setAttribute('src', address);
-        return () => URL.revokeObjectURL(address);
-    }, [image]);
-    return (
-        <img
-            ref={element}
-            alt=""
-            draggable={false}
-            onLoad={onLoad}
-            onError={onError}
-            style={style}
-        />
-    );
+        if (!loaded) {
+            return undefined;
+        }
+        const timer = setTimeout(() => onCovers(id), blending);
+        return () => clearTimeout(timer);
+    }, [id, loaded, blending, onCovers]);
+    return <div style={{ position: 'absolute', inset: 0, ...fading(loaded, blending) }}>{children}</div>;
 }
 
 /** What lies over a finished picture and goes with it. */
@@ -219,6 +221,14 @@ export default function RenderedPicture<Scene extends BuiltScene>({
     }, [paused, view, size]);
 
     const [layers, setLayers] = useState<readonly Layer<Scene>[]>([]);
+    const seen = layers.filter(({ loaded }) => loaded).pop();
+    const isBehind = !!seen && JSON.stringify(seen.scene) !== truth;
+    // For whoever asks for a picture: it is no reason to ask.
+    const isChange = useRef(false);
+    useEffect(() => {
+        isChange.current = isBehind;
+    }, [isBehind]);
+
     /** The order the Studio has no picture for, and how many times it was told to try again before. */
     const [refused, setRefused] = useState<{ readonly order: string; readonly tries: number }>();
     const isRefused = !!wanted && refused?.order === wanted;
@@ -230,7 +240,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
         }
         const given = new AbortController();
         const order = JSON.parse(wanted) as PictureOrder & { readonly scene: Scene };
-        void studio.picture(order, given.signal).then(answer => {
+        void studio.picture(order, given.signal, isChange.current).then(answer => {
             if (!answer || given.signal.aborted) {
                 return;
             }
@@ -251,44 +261,60 @@ export default function RenderedPicture<Scene extends BuiltScene>({
         return () => given.abort();
     }, [studio, wanted, isMissing, isSeen, tries]);
 
-    const seen = layers.filter(({ loaded }) => loaded).pop();
-    const isBehind = !!seen && JSON.stringify(seen.scene) !== truth;
     /** What the picture that is seen has to catch up with; the same for all that is not drawn over it either. */
     const behind = isBehind ? (isTrueWithAhead?.(seen.scene) && truth) || 'more' : undefined;
-    const [isLate, setIsLate] = useState(false);
-    if (isLate && !behind) {
-        setIsLate(false);
+    /** The last picture that did not catch up in time: it and those below go before another one is seen. */
+    const [late, setLate] = useState<number>();
+    if (late !== undefined && late === seen?.id && !behind) {
+        // It is true again.
+        setLate(undefined);
     }
+    // One that comes meanwhile and is not true either gets no time of its own.
+    const seenNow = useRef(seen?.id);
+    useEffect(() => {
+        seenNow.current = seen?.id;
+    }, [seen?.id]);
     useEffect(() => {
         if (!behind) {
             return undefined;
         }
-        const timer = setTimeout(() => setIsLate(true), LATE.after);
+        const timer = setTimeout(() => setLate(seenNow.current), LATE.after);
         return () => clearTimeout(timer);
     }, [behind]);
+    const isLate = late !== undefined;
+    /** With it goes one that has come since and is not true either. */
+    const going = isLate && behind ? seen?.id : late;
+    useEffect(() => {
+        if (going === undefined) {
+            return undefined;
+        }
+        const timer = setTimeout(() => {
+            setLayers(before => before.filter(({ id }) => id > going));
+            setLate(undefined);
+        }, blending && LATE.blending);
+        return () => clearTimeout(timer);
+    }, [going, blending]);
 
     const isDrawn = !wanted || isRefused || isLate;
     const shown = isDrawn ? undefined : seen?.scene;
     useEffect(() => onShown(shown), [onShown, shown]);
 
-    // What is covered goes once it is: all of it by the drawn picture, else what lies below the one that is seen.
-    const covering = isDrawn ? layers.length > 0 : seen && layers[0] !== seen;
+    // What is covered goes once it is: what lies below a picture, and all of it by the drawn one.
+    const onCovers = useCallback(
+        (id: number) =>
+            setLayers(before => (before.some(one => one.id < id) ? before.filter(one => one.id >= id) : before)),
+        [],
+    );
+    const isCovered = isDrawn && !isLate && layers.length > 0;
     useEffect(() => {
-        if (!covering) {
+        if (!isCovered) {
             return undefined;
         }
-        const timer = setTimeout(
-            () => setLayers(before => (isDrawn || !seen ? [] : before.slice(before.indexOf(seen)))),
-            blending,
-        );
+        const timer = setTimeout(() => setLayers([]), blending);
         return () => clearTimeout(timer);
-    }, [covering, isDrawn, seen, blending]);
+    }, [isCovered, blending]);
 
     const box = now && cutoutOf(view, now);
-    const fade = (visible: boolean, time = blending): object => ({
-        opacity: visible ? 1 : 0,
-        transition: blending ? `opacity ${time / 1000}s ease` : 'none',
-    });
     return (
         <Box
             ref={setElement}
@@ -296,17 +322,17 @@ export default function RenderedPicture<Scene extends BuiltScene>({
             className="house-rendered"
             data-house-shown={shown ? '' : undefined}
             sx={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}
-            style={fade(!isDrawn, isLate ? LATE.blending : blending)}
+            style={fading(!isDrawn, blending && isLate ? LATE.blending : blending)}
         >
             {box
                 ? layers.map(({ id, order, image, apart, scene: shows, cutout, loaded }) => {
                       const at = lyingIn(box, cutout);
                       return (
-                          <div
+                          <LayerOver
                               key={id}
-                              style={{ position: 'absolute', inset: 0, ...fade(loaded) }}
+                              {...{ id, loaded, blending, onCovers }}
                           >
-                              <LayerImage
+                              <BlobImage
                                   image={image}
                                   style={at}
                                   onLoad={() =>
@@ -326,7 +352,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
                                       {ahead(shows)}
                                   </svg>
                               ) : null}
-                          </div>
+                          </LayerOver>
                       );
                   })
                 : null}

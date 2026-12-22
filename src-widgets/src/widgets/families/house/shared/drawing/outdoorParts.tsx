@@ -16,6 +16,7 @@ import LyingSnow from './LyingSnow';
 import type { MowerLook } from './Mower';
 import { usePaint } from './paints';
 import { path, spot } from './pathText';
+import type { SmokeCloud } from './places';
 import type { RoomLook } from './RoomWindow';
 
 /** What a place outside shows. */
@@ -199,26 +200,17 @@ export function DoorLeaf({ window: leaf, x, y, width: w, height: h }: DoorLeafPr
     );
 }
 
-/** Props of {@link OutdoorSmoke}. */
-export interface OutdoorSmokeProps {
-    /** Its middle. */
-    readonly x: number;
-    readonly y: number;
-    readonly rx: number;
-    readonly ry: number;
-}
-
 /**
  * Smoke in the open: the red of every alarm of the drawing.
  *
- * @param props - Component props, see {@link OutdoorSmokeProps}.
+ * @param props - Component props, see {@link SmokeCloud}.
  * @param props.x - Its middle.
  * @param props.y - Its middle.
  * @param props.rx - Half its width.
  * @param props.ry - Half its height.
  * @returns The smoke.
  */
-export function OutdoorSmoke({ x, y, rx, ry }: OutdoorSmokeProps): ReactElement {
+export function OutdoorSmoke({ x, y, rx, ry }: SmokeCloud): ReactElement {
     const at = { cx: x, cy: y, rx, ry, fill: usePaint()('alarm') };
     return (
         <>

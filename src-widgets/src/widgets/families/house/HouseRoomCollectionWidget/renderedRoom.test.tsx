@@ -203,13 +203,28 @@ describe('what lies over the picture of a room', () => {
         expect(studio.made[0].scene).not.toHaveProperty('window');
     });
 
+    const isGrey = (one: Element | null): boolean =>
+        !!one && (getComputedStyle(one).filter.startsWith('gray') || isGrey(one.parentElement));
+
     it('is grey without a connection', async () => {
         const { server, container, count } = await show('galley');
+        expect(isGrey(container.querySelector(RENDERED))).toBe(false);
         await server.disconnect();
         await settled();
         expect(count(RENDERED)).toBe(1);
-        const grey = container.querySelector(RENDERED)?.parentElement as HTMLElement;
-        expect(getComputedStyle(grey).filter).toBe('grayscale(0.9)');
+        expect(isGrey(container.querySelector(RENDERED))).toBe(true);
+    });
+
+    it.each([
+        ['behind a window', PLACED],
+        ['in the open', outside('terrace')],
+    ])('is smoke that stays red without a connection: what is known of it holds, %s', async (_, list) => {
+        const { server, container } = await show('galley', { list, values: { 'demo.0.detector': true } });
+        await server.disconnect();
+        await settled();
+        expect(isGrey(container.querySelector(RENDERED))).toBe(true);
+        expect(container.querySelector('[data-house-over] [data-house-smoke]')).not.toBeNull();
+        expect(isGrey(container.querySelector('[data-house-smoke]'))).toBe(false);
     });
 });
 

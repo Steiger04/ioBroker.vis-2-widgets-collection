@@ -12,14 +12,13 @@ import { useMemo, type ReactElement, type ReactNode } from 'react';
 import { usePaint } from '../drawing/paints';
 import type { HouseDescription, PlaceDescription } from '../drawing/pictureDescription';
 import type { PictureLayout } from '../drawing/pictureLayout';
+import { GLASS_AHEAD } from './glassAhead';
 import { HOUSE_EYE } from './houseInSpace';
 import MovingGarden from './MovingGarden';
 import { houseSceneOf, type HouseScene } from './renderable';
 import RenderedPicture from './RenderedPicture';
 import useBegan from './useBegan';
-
-/** How a window looks whose lamp has just been turned, over the picture that does not know it yet. */
-const AHEAD = { on: { fill: '#ffc873', opacity: 0.62 }, off: { fill: '#2c4258', opacity: 0.62 } } as const;
+import useSameScene from './useSameScene';
 
 const isLit = ({ light }: PlaceDescription): boolean => light === 'on';
 
@@ -28,7 +27,7 @@ const withoutLamps = (scene: HouseScene): string =>
     JSON.stringify(scene, (key, value: unknown) => (key === 'light' ? undefined : value));
 
 /** The scene without what lies beside the house. */
-const aloneIn = ({ places, ...scene }: HouseScene, layout: PictureLayout): HouseScene => ({
+const withoutBeside = ({ places, ...scene }: HouseScene, layout: PictureLayout): HouseScene => ({
     ...scene,
     places: places.filter(({ id }) => !layout.places.get(id)?.alone),
 });
@@ -56,12 +55,10 @@ export interface RenderedHouseProps {
  * @returns The picture; empty where there is none.
  */
 export default function RenderedHouse({ description, layout, sky, onShown }: RenderedHouseProps): ReactElement {
-    // The description is made anew with everything that changes in the house; the scene only where it is another one.
-    const text = JSON.stringify(description && houseSceneOf(description));
-    const scene = useMemo(() => (text ? (JSON.parse(text) as HouseScene) : undefined), [text]);
+    const scene = useSameScene(description && houseSceneOf(description));
     const { view, house } = layout;
     const small = useMemo(
-        () => house && { scene: scene && aloneIn(scene, layout), view: house },
+        () => house && { scene: scene && withoutBeside(scene, layout), view: house },
         [scene, layout, house],
     );
     const paint = usePaint();
@@ -93,7 +90,7 @@ export default function RenderedHouse({ description, layout, sky, onShown }: Ren
                         y={gate.y}
                         width={gate.width}
                         height={gate.height}
-                        {...AHEAD[now]}
+                        {...GLASS_AHEAD[now]}
                     />
                 );
             });

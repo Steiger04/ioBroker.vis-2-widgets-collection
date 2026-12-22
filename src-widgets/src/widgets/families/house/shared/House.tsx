@@ -69,13 +69,14 @@ export const useHouse = (): House => useContext(HouseContext);
 export const isDrawn = ({ kind }: House): boolean => kind === 'list' || kind === 'missing';
 
 /**
- * Whether the pictures around the calling part may be rendered (ADR-0148): unless the house says that they stay drawn.
+ * Whether the pictures around the calling part may be rendered (ADR-0148): not while the house says that they stay drawn,
+ * nor before it was read, as it may.
  *
  * @returns Whether they may.
  */
 export function useRendersPictures(): boolean {
     const house = useHouse();
-    return house.kind !== 'list' || house.list.renderedPictures !== false;
+    return house.kind === 'list' ? house.list.renderedPictures !== false : house.kind === 'missing';
 }
 
 const NO_BEDS: readonly BedSituation[] = [];

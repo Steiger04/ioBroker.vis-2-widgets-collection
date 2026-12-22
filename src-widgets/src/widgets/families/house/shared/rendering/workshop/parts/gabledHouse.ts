@@ -8,10 +8,11 @@ import type { Kit } from '../kit/Kit';
 import { around, openingOf, strip, trimmed, type Outline } from '../kit/outlines';
 import { slab } from '../kit/shapes';
 import { blanket, SNOW } from '../kit/snow';
-import { times, toneOf } from '../kit/tones';
+import { times } from '../kit/tones';
 import type { Colors } from '../look/colors';
 import { partOf } from '../scenes/scene';
 import { putChimney } from './chimney';
+import { putTiledSlope, TILED } from './tiledSlope';
 
 /** The body: its walls, its eaves and its ridge. */
 const BODY = { left: -230, right: 170, middle: -30, eaves: 276, ridge: 412, deep: 350, base: 40, gable: 264 } as const;
@@ -21,8 +22,8 @@ export const INSIDE_HOUSE = { left: BODY.left + 14, right: BODY.right - 14 } as 
 const RISE = (BODY.ridge - BODY.eaves) / (BODY.right - BODY.middle);
 const SLOPE = Math.atan(RISE);
 
-/** The roof: how far it reaches out over the walls, how thick it is, and how much lighter than drawn: it lies in the sun. */
-const ROOF = { beyond: 44, front: 34, back: 18, thick: 9, light: 1.35 } as const;
+/** The roof: how far it reaches out over the walls at the sides, and from where to where it lies. */
+const ROOF = { beyond: 44, front: 34, back: -18 - BODY.deep } as const;
 
 /** How high the gable is over a point of the front. */
 const gableAt = (x: number): number => BODY.ridge - Math.abs(x - BODY.middle) * RISE;
@@ -87,68 +88,25 @@ export const wallsPart = partOf(
 export const roofPart = partOf(
     'roof',
     function* putRoof(kit: Kit, snow: boolean, colors: Pick<Colors, 'roof' | 'wood' | 'brick' | 'base'>) {
-        const { middle, right, deep, ridge } = BODY;
-        const run = right - middle + ROOF.beyond;
-        const length = run / Math.cos(SLOPE);
-        const whole = deep + ROOF.front + ROOF.back;
-        const centre = (ROOF.front - ROOF.back - deep) / 2;
-        const lift = 4;
-        for (const side of [-1, 1]) {
-            /** A point on a slope: how far down it, and how far above it. */
-            const on = (down: number, above: number): readonly [number, number] => [
-                middle + side * (down * Math.cos(SLOPE) + above * Math.sin(SLOPE)),
-                ridge + lift - down * Math.sin(SLOPE) + above * Math.cos(SLOPE),
-            ];
-            const turn = [0, 0, -side * SLOPE] as const;
-            const [x, y] = on(length / 2, 0);
-            kit.box([length, ROOF.thick, whole - 2], [x, y, centre], colors.wood, { of: 'wood', soft: 0, turn });
-            const [rows, columns] = [16, 18];
-            const [down, across] = [length / rows, whole / columns];
-            for (let row = 0; row < rows; row++) {
-                const [tx, ty] = on((row + 0.5) * down, ROOF.thick / 2 + 2.6);
-                for (let column = 0; column < columns; column++) {
-                    kit.box(
-                        [down * 1.22, 3.4, across - 1],
-                        [tx, ty, ROOF.front - (column + 0.5) * across],
-                        times(kit.varied(colors.roof, 0.13), ROOF.light),
-                        { of: 'tile', soft: 1.3, turn: [0, 0, -side * (SLOPE - 0.07)] },
-                    );
-                }
-            }
-            yield;
-            // The board along the slope, as dark as the roof.
-            const [bx, by] = on(length / 2 + 1, 1);
-            kit.box([length + 6, 17, 4], [bx, by, ROOF.front + 1], times(toneOf(colors.roof), ROOF.light), {
-                of: 'satin',
-                soft: 1.2,
-                turn,
-            });
-            const [gx, gy] = on(length + 5, -3);
-            kit.rod([5.4, 5.4], whole, [gx, gy, centre], '#8d959e', {
-                of: 'metal',
-                sides: 14,
-                turn: [Math.PI / 2, 0, 0],
-            });
-            if (snow) {
-                const [sx, sy] = on(length / 2 + 4, ROOF.thick / 2 + 3);
-                kit.put(blanket([length + 20, whole + 20, 15], 9, side + 2), [sx, sy, centre], SNOW, {
-                    of: 'snow',
-                    turn,
-                });
-                yield;
-            }
+        const { middle, right, ridge } = BODY;
+        const { front, back } = ROOF;
+        const whole = front - back;
+        const length = (right - middle + ROOF.beyond) / Math.cos(SLOPE);
+        for (const side of [-1, 1] as const) {
+            const tiled = { ridge: [middle, ridge + 4], side, slope: SLOPE, length, front, back, rows: 16 } as const;
+            yield* putTiledSlope(kit, tiled, snow, colors);
         }
         if (snow) {
             // Over the ridge.
-            kit.put(blanket([70, whole + 15, 15], 3, 5), [middle, ridge + 7, centre], SNOW, { of: 'snow' });
+            kit.put(blanket([70, whole + 15, 15], 3, 5), [middle, ridge + 7, (front + back) / 2], SNOW, { of: 'snow' });
         } else {
             for (let tile = 0; tile < 15; tile++) {
                 const along = whole / 15;
                 kit.rod(
                     [8, 8.6],
                     along - 0.8,
-                    [middle, ridge + 13, ROOF.front - (tile + 0.5) * along],
-                    times(kit.varied(colors.roof, 0.1), ROOF.light),
+                    [middle, ridge + 13, front - (tile + 0.5) * along],
+                    times(kit.varied(colors.roof, 0.1), TILED.light),
                     {
                         of: 'tile',
                         turn: [Math.PI / 2, 0, 0],

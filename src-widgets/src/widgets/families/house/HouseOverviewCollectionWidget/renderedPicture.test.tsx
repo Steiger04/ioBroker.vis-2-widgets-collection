@@ -232,6 +232,27 @@ describe('a new picture', () => {
         expect(container.querySelectorAll('[data-house-ahead]')).toHaveLength(0);
     });
 
+    it('lets go of those it covers also where others keep coming: a picture takes much memory', async () => {
+        pictureBox(WIDE);
+        const { studio, made } = studioStandIn();
+        const { container, server } = await show({ studio });
+        picturesLoaded(container);
+        const most: number[] = [];
+        for (let change = 0; change < 12; change++) {
+            await server.report('demo.0.reading', change % 2 ? 0 : 40);
+            await server.report('demo.0.porthole', change % 3);
+            await pass(250);
+            picturesLoaded(container);
+            most.push(pictures(container).length);
+        }
+        expect(made.length).toBeGreaterThan(5);
+        // As many as can come while one blends in.
+        expect(Math.max(...most)).toBeLessThanOrEqual(4);
+        expect(isRendered(container)).toBe(true);
+        await pass(600);
+        expect(pictures(container)).toHaveLength(1);
+    });
+
     it('that fails brings the drawn one back: an old picture would not tell the truth', async () => {
         pictureBox(WIDE);
         const { studio, turn } = studioStandIn();
@@ -269,6 +290,102 @@ describe('a new picture', () => {
         picturesLoaded(container);
         expect(isRendered(container)).toBe(true);
         expect(pictures(container).map(opacityOf)).toEqual([1]);
+    });
+
+    it('that arrives just as the old one goes is not thrown away with it', async () => {
+        pictureBox(WIDE);
+        const { studio, hold } = studioStandIn();
+        const { container, server } = await show({ studio });
+        picturesLoaded(container);
+        const release = hold();
+        await server.report('demo.0.porthole', 2);
+        await pass(1000);
+        expect(isRendered(container)).toBe(false);
+
+        // It is there, and the browser takes its time to read it.
+        release();
+        await settled();
+        const [next] = pictures(container).slice(-1);
+        await pass(2000);
+        expect(pictures(container)).toEqual([next]);
+        picturesLoaded(container);
+        expect(isRendered(container)).toBe(true);
+    });
+
+    it('that comes while the old one goes is never seen over it, but over the drawn one', async () => {
+        pictureBox(WIDE);
+        const { studio, hold } = studioStandIn();
+        const { container, server } = await show({ studio });
+        picturesLoaded(container);
+        const [old] = pictures(container);
+        const release = hold();
+        await server.report('demo.0.porthole', 2);
+        await pass(800);
+        expect(opacityOf(old)).toBe(0);
+
+        release();
+        await settled();
+        picturesLoaded(container);
+        expect(opacityOf(old)).toBe(0);
+        expect(isRendered(container)).toBe(false);
+
+        await pass(200);
+        expect(pictures(container)).not.toContain(old);
+        expect(pictures(container).map(opacityOf)).toEqual([1]);
+        expect(isRendered(container)).toBe(true);
+    });
+
+    it('is not needed where all is as before by then: the old one is true again', async () => {
+        pictureBox(WIDE);
+        const { studio, hold } = studioStandIn();
+        const { container, server } = await show({ studio });
+        picturesLoaded(container);
+        const [old] = pictures(container);
+        hold();
+        await server.report('demo.0.porthole', 2);
+        await pass(850);
+        expect(isRendered(container)).toBe(false);
+        await server.report('demo.0.porthole', 0);
+        expect(isRendered(container)).toBe(true);
+        await pass(1000);
+        expect(pictures(container)).toEqual([old]);
+        expect(isRendered(container)).toBe(true);
+    });
+
+    it('that is out of date itself when it comes gets no second of its own', async () => {
+        pictureBox(WIDE);
+        const { studio, hold } = studioStandIn();
+        const { container, server } = await show({ studio });
+        picturesLoaded(container);
+        await server.report('demo.0.porthole', 2);
+        await pass(150);
+        const release = hold();
+        await server.report('demo.0.porthole', 1);
+        await pass(500);
+        picturesLoaded(container);
+        expect(isRendered(container)).toBe(true);
+        await pass(300);
+        expect(isRendered(container)).toBe(false);
+        release();
+    });
+
+    it('that comes too late and out of date is not seen at all', async () => {
+        pictureBox(WIDE);
+        const { studio, hold } = studioStandIn();
+        const { container, server } = await show({ studio });
+        picturesLoaded(container);
+        const release = hold();
+        await server.report('demo.0.porthole', 2);
+        await pass(800);
+        await server.report('demo.0.porthole', 1);
+        release();
+        await settled();
+        hold();
+        picturesLoaded(container);
+        for (let time = 0; time < 1000; time += 50) {
+            expect(isRendered(container)).toBe(false);
+            await pass(50);
+        }
     });
 
     it('has a second from the last lamp: those before are seen already', async () => {
@@ -715,6 +832,29 @@ describe('several widgets on a page', () => {
 });
 
 describe('a device that is too slow', () => {
+    it('does not go to and fro between the pictures: after a few it stays with the drawn ones and says why', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+        pictureBox(WIDE);
+        const { studio, takes } = studioStandIn();
+        takes(2500);
+        const { container, server } = await show({ studio });
+        const seen: string[] = [];
+        for (let change = 0; change < 8; change++) {
+            await server.report('demo.0.porthole', change % 3);
+            await server.report('demo.0.lantern', change % 2 === 0);
+            for (let time = 0; time < 5000; time += 100) {
+                await pass(100);
+                picturesLoaded(container);
+                const now = isRendered(container) ? '3D' : 'drawn';
+                if (seen[seen.length - 1] !== now) {
+                    seen.push(now);
+                }
+            }
+        }
+        expect(seen).toEqual(['drawn', '3D', 'drawn', '3D', 'drawn']);
+        expect(studio.refusal()).toBe('tooSlow');
+    });
+
     it('is not tried anew when the page is loaded again, but when somebody wants it to', async () => {
         const memory = browserMemory();
         pictureBox(WIDE);

@@ -19,7 +19,7 @@ import { Surfaces } from './kit/surfaces';
 import { sceneOf } from './scenes';
 import type { Part } from './scenes/scene';
 
-/** A start for the scattered numbers of a part that only its key decides. */
+/** A start for the scattered numbers of a part: its kind alone decides (`partOf`), not what it is built from or where it stands. */
 const startOf = (key: string): number =>
     [...key.split(' ', 1)[0]].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 2147483000, 7) + 1;
 
@@ -126,6 +126,8 @@ export function openWorkshop(): Workshop {
             if (!apart) {
                 return image.then((one): FinishedPicture => ({ image: one }));
             }
+            // Whoever waits for both hears of it below, but only once the second one is made.
+            image.catch(() => undefined);
             yield;
             const own = { cutout: apart.cutout, pixels: pixelsOf(apart.cutout, { cutout, pixels }) };
             const second = yield* darkroom.expose({ built: moving, light, eye, ...own, isAlone: true }, effort);

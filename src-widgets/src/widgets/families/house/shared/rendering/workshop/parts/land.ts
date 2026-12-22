@@ -17,6 +17,9 @@ import { putTree, type TreeLook } from '../kit/trees';
 import type { Colors } from '../look/colors';
 import { partOf } from '../scenes/scene';
 
+/** The needles of the firs: warmer than those of the drawing, which stand against the sky alone. */
+export const NEEDLES = ['#4a7c4c', '#598c56', '#6b9d60', '#416f45'] as const;
+
 /** What a lawn is coloured by. */
 interface LawnColors extends Pick<Colors, 'groundFar' | 'groundNear'> {
     /** Whether it rests: it is pale, and hoar frost lies on some of its blades. */
@@ -271,7 +274,7 @@ function treeAt(eye: Eye, [seenX, whole, depth, further]: (typeof TREES)[number]
 /** Trees and firs. */
 export const treesPart = partOf(
     'trees',
-    function* putTrees(kit: Kit, eye: Eye, growth: number, look: TreeLook, needles: readonly string[], taken: Taken) {
+    function* putTrees(kit: Kit, eye: Eye, growth: number, look: TreeLook, taken: Taken) {
         for (const tree of TREES) {
             const [x, height, depth] = treeAt(eye, tree, growth, taken);
             putTree(kit, [x, groundAt(x, depth), depth], height, look);
@@ -280,7 +283,7 @@ export const treesPart = partOf(
         const all: Iterable<Leaf>[] = [];
         for (const [seenX, seenHeight, depth] of FIRS) {
             const { x, height } = behind(eye, seenX, depth, seenHeight * growth);
-            all.push(putFir(kit, [x, groundAt(x, depth) - 4, depth], height, needles, look.trunk, look.snow));
+            all.push(putFir(kit, [x, groundAt(x, depth) - 4, depth], height, NEEDLES, look.trunk, look.snow));
             yield;
         }
         kit.leaves('leaf', together(all));

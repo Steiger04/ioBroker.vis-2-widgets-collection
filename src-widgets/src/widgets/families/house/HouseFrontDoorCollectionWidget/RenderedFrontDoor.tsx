@@ -6,7 +6,7 @@
  * What changes is seen at once, over the picture that does not know it yet: the gleam of a lock that was opened, the lamp
  * on the wall and the window beside the door. A lock that was locked waits for its picture: until then it gleams.
  */
-import { useMemo, type ReactElement, type ReactNode } from 'react';
+import { type ReactElement, type ReactNode } from 'react';
 
 import { usePaint } from '@/widgets/families/house/shared/drawing/paints';
 import { FRONT_DOOR_VIEW, NEARER } from '@/widgets/families/house/shared/rendering/frontDoorInSpace';
@@ -15,15 +15,14 @@ import {
     type FrontDoorDescription,
     type FrontDoorScene,
 } from '@/widgets/families/house/shared/rendering/frontDoorScene';
+import { GLASS_AHEAD } from '@/widgets/families/house/shared/rendering/glassAhead';
 import RenderedPicture from '@/widgets/families/house/shared/rendering/RenderedPicture';
+import useSameScene from '@/widgets/families/house/shared/rendering/useSameScene';
 
 /** Where the lock, the glass of the window and the lamp are seen, in units of the drawing. */
 export const LOCK_SEEN = { x: 23, y: -69 } as const;
 const GLASS = { x: -104, y: -150, width: 34, height: 114 } as const;
 const LAMP = { x: 62, y: -120, near: 14, far: 58 } as const;
-
-/** How a window looks whose light has just been turned. */
-const GLASS_NOW = { on: { fill: '#ffc873', opacity: 0.62 }, off: { fill: '#2c4258', opacity: 0.62 } } as const;
 
 /** What of a scene is not seen ahead of its picture. */
 const rest = ({ outside, doorUnlocked }: FrontDoorScene, now: FrontDoorScene): string =>
@@ -46,8 +45,7 @@ export interface RenderedFrontDoorProps {
  * @returns The picture; empty where there is none.
  */
 export default function RenderedFrontDoor({ description, onShown }: RenderedFrontDoorProps): ReactElement {
-    const text = JSON.stringify(description && frontDoorSceneOf(description));
-    const scene = useMemo(() => (text ? (JSON.parse(text) as FrontDoorScene) : undefined), [text]);
+    const scene = useSameScene(description && frontDoorSceneOf(description));
     const paint = usePaint();
     const ahead = (shown: FrontDoorScene): ReactNode => {
         if (!scene) {
@@ -60,7 +58,7 @@ export default function RenderedFrontDoor({ description, onShown }: RenderedFron
                     <rect
                         data-house-ahead={light ? 'light' : 'dark'}
                         {...GLASS}
-                        {...GLASS_NOW[light ? 'on' : 'off']}
+                        {...GLASS_AHEAD[light ? 'on' : 'off']}
                     />
                 )}
                 {lamp === shown.lamp ? null : (
