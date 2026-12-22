@@ -6,26 +6,34 @@
  * Fills the positioned element around it: the door as large as it fits, the wall and the ground to every edge. The
  * window beside the door is bright as long as a lamp burns anywhere in the house; the lamp on the wall is lit for who
  * may go, in the dark. Nothing in it is tapped: the door has its button below, in words.
+ *
+ * Over it lies the gerechnetes Bild, where there is one (ADR-0148). That looks like a photograph of the door, so a lock of
+ * which nobody knows gets a question mark there: people would take it for a locked one.
  */
 import { Box } from '@mui/material';
-import { useContext, type ReactElement } from 'react';
+import { useContext, useState, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import BesideDoor from '@/widgets/families/house/shared/drawing/BesideDoor';
 import { IN_THE_DARK, ink } from '@/widgets/families/house/shared/drawing/dayPhase';
 import FrontDoor from '@/widgets/families/house/shared/drawing/FrontDoor';
-import Outdoors from '@/widgets/families/house/shared/drawing/Outdoors';
+import { UnderTheSky, useLightOutside } from '@/widgets/families/house/shared/drawing/Outdoors';
 import { useDrawnOutside } from '@/widgets/families/house/shared/drawing/outside';
 import { usePaint } from '@/widgets/families/house/shared/drawing/paints';
+import { describeOutside } from '@/widgets/families/house/shared/drawing/pictureDescription';
+import QuestionMark from '@/widgets/families/house/shared/drawing/QuestionMark';
 import Wall from '@/widgets/families/house/shared/drawing/Wall';
 import type { House } from '@/widgets/families/house/shared/House';
 import { outsideText } from '@/widgets/families/house/shared/outsideTexts';
+import { DRAWN_FRONT_DOOR } from '@/widgets/families/house/shared/rendering/frontDoorInSpace';
+import type { FrontDoorScene } from '@/widgets/families/house/shared/rendering/frontDoorScene';
 import { doorSituation, type DoorSituation } from '@/widgets/families/house/shared/roomSituations';
 import { doorText } from '@/widgets/families/house/shared/roomTexts';
+import RenderedFrontDoor, { LOCK_SEEN } from './RenderedFrontDoor';
 
 /** Every layer at the same scale: the door with its window and its lamp is always seen, its sill near the lower edge. */
 const LAYER = {
-    viewBox: '-128 -190 236 234',
+    viewBox: `${DRAWN_FRONT_DOOR.x} ${DRAWN_FRONT_DOOR.y} ${DRAWN_FRONT_DOOR.width} ${DRAWN_FRONT_DOOR.height}`,
     preserveAspectRatio: 'xMidYMax meet',
     style: { position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' },
 } as const;
@@ -176,6 +184,25 @@ function Entry({ door, light, lamp }: Shown): ReactElement {
     );
 }
 
+/** The question mark on a lock of which nobody knows. */
+const UnsureLock = (): ReactElement => (
+    <svg
+        aria-hidden
+        data-house-unsure=""
+        {...LAYER}
+    >
+        <g transform={`translate(${LOCK_SEEN.x} ${LOCK_SEEN.y}) scale(1.45)`}>
+            <circle
+                r={9.5}
+                fill="#14243f"
+                stroke="#ffffff"
+                strokeWidth={1.2}
+            />
+            <QuestionMark />
+        </g>
+    </svg>
+);
+
 /**
  * The picture of the front door.
  *
@@ -185,15 +212,33 @@ function Entry({ door, light, lamp }: Shown): ReactElement {
  */
 export default function FrontDoorPicture({ house }: { house: House }): ReactElement {
     const { socket } = useContext(CollectionContext);
-    const current = house.kind === 'list' && house.situation.current;
+    const light = useLightOutside(socket);
+    const [rendered, setRendered] = useState<FrontDoorScene>();
+    const situation = house.kind === 'list' ? house.situation : undefined;
+    const shown = shownOf(house);
+    const { door } = shown;
     return (
-        <Outdoors
-            connection={socket}
+        <UnderTheSky
+            light={light}
             sky={false}
         >
-            <Box sx={{ position: 'absolute', inset: 0, filter: current ? 'none' : 'grayscale(0.9)' }}>
-                <Entry {...shownOf(house)} />
+            <Box
+                sx={{
+                    position: 'absolute',
+                    inset: 0,
+                    filter: situation?.current ? 'none' : 'grayscale(0.9)',
+                }}
+            >
+                <Entry {...shown} />
+                <RenderedFrontDoor
+                    // Before every device has answered a picture would be made in vain.
+                    description={
+                        situation && !situation.loading ? { ...shown, outside: describeOutside(light) } : undefined
+                    }
+                    onShown={setRendered}
+                />
+                {rendered && door && door !== 'locked' && door !== 'unlocked' ? <UnsureLock /> : null}
             </Box>
-        </Outdoors>
+        </UnderTheSky>
     );
 }

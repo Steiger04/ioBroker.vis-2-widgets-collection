@@ -37,6 +37,8 @@ export interface Scene {
     readonly light: Light;
     /** The lamps that are on, as far as their light falls out of the house. */
     readonly lamps: readonly Lamp[];
+    /** How many units of the scene are one of its lamps, where it is built larger than the drawing. */
+    readonly lampScale?: number;
     readonly parts: readonly Part[];
     readonly apart?: Apart;
 }

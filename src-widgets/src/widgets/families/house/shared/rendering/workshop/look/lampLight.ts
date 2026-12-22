@@ -33,6 +33,8 @@ export interface Bulb {
     readonly power: number;
     /** The height its cap ends its light at; none where it has no cap. */
     readonly below?: number;
+    /** How many times as far its light goes as that of a small one. */
+    readonly reach?: number;
 }
 
 /** A lamp that is on. */
@@ -52,6 +54,8 @@ const COLOR = toneOf('#ffb851');
 export interface LampUniforms {
     readonly lampCount: { value: number };
     readonly lampPower: { value: number };
+    /** How many units of the scene are one of the measures here. */
+    readonly lampScale: { value: number };
     readonly lampOpening: { readonly value: readonly Vector4[] };
     /** Where the lamp is, and the depth of the opening. */
     readonly lampFrom: { readonly value: readonly Vector4[] };
@@ -59,7 +63,8 @@ export interface LampUniforms {
     readonly bulbCount: { value: number };
     /** Where the bulb is, and how bright. */
     readonly bulbAt: { readonly value: readonly Vector4[] };
-    readonly bulbCap: { readonly value: number[] };
+    /** Its cap, and how far its light goes. */
+    readonly bulbCap: { readonly value: readonly Vector2[] };
 }
 
 /**
@@ -70,12 +75,13 @@ export interface LampUniforms {
 export const makeLampUniforms = (): LampUniforms => ({
     lampCount: { value: 0 },
     lampPower: { value: 0 },
+    lampScale: { value: 1 },
     lampOpening: { value: Array.from({ length: MOST }, () => new Vector4()) },
     lampFrom: { value: Array.from({ length: MOST }, () => new Vector4()) },
     lampPanes: { value: Array.from({ length: MOST }, () => new Vector2()) },
     bulbCount: { value: 0 },
     bulbAt: { value: Array.from({ length: MOST_BULBS }, () => new Vector4()) },
-    bulbCap: { value: new Array<number>(MOST_BULBS).fill(NO_CAP) },
+    bulbCap: { value: Array.from({ length: MOST_BULBS }, () => new Vector2(NO_CAP, 1)) },
 });
 
 /**
@@ -84,16 +90,18 @@ export const makeLampUniforms = (): LampUniforms => ({
  * @param uniforms - The values the surfaces read.
  * @param lamps - The lamps that are on.
  * @param power - How bright they are against the light outside.
+ * @param scale - How many units of the scene are one of the lamps.
  */
-export function setLamps(uniforms: LampUniforms, lamps: readonly Lamp[], power: number): void {
+export function setLamps(uniforms: LampUniforms, lamps: readonly Lamp[], power: number, scale: number): void {
     const windows = lamps.filter(lamp => 'opening' in lamp).slice(0, MOST);
     const bulbs = lamps.filter(lamp => 'at' in lamp).slice(0, MOST_BULBS);
     uniforms.lampPower.value = power;
+    uniforms.lampScale.value = scale;
     uniforms.lampCount.value = windows.length;
     uniforms.bulbCount.value = bulbs.length;
-    bulbs.forEach(({ at, power: own, below = NO_CAP }, index) => {
+    bulbs.forEach(({ at, power: own, below = NO_CAP, reach = 1 }, index) => {
         uniforms.bulbAt.value[index].set(...at, own);
-        uniforms.bulbCap.value[index] = below;
+        uniforms.bulbCap.value[index].set(below, reach);
     });
     windows.forEach(({ opening: { left, right, bottom, top }, depth, from, panes }, index) => {
         uniforms.lampOpening.value[index].set(left, right, bottom, top);
@@ -103,10 +111,11 @@ export function setLamps(uniforms: LampUniforms, lamps: readonly Lamp[], power: 
 }
 
 const LAMP_LIGHT = `
-uniform int lampCount; uniform float lampPower;
-uniform int bulbCount; uniform vec4 bulbAt[${MOST_BULBS}]; uniform float bulbCap[${MOST_BULBS}];
+uniform int lampCount; uniform float lampPower, lampScale;
+uniform int bulbCount; uniform vec4 bulbAt[${MOST_BULBS}]; uniform vec2 bulbCap[${MOST_BULBS}];
 uniform vec4 lampOpening[${MOST}]; uniform vec4 lampFrom[${MOST}]; uniform vec2 lampPanes[${MOST}];
 vec3 lampLight(vec3 at, vec3 facing, vec3 surface) {
+    at /= lampScale;
     float sum = 0.0;
     for (int i = 0; i < ${MOST}; i++) {
         if (i >= lampCount) break;
@@ -140,8 +149,9 @@ vec3 lampLight(vec3 at, vec3 facing, vec3 surface) {
         float far = length(way);
         // Softer than from a point: a wall right beside a bulb would have a hard spot.
         float turned = max(dot(facing, way) / far * 0.85 + 0.15, 0.0);
+        far /= bulbCap[i].y;
         near += bulbAt[i].w * turned * 420.0 / (420.0 + far * far) * smoothstep(260.0, 90.0, far)
-            * (1.0 - smoothstep(bulbCap[i] - 10.0, bulbCap[i] + 4.0, at.y));
+            * (1.0 - smoothstep(bulbCap[i].x - 10.0, bulbCap[i].x + 4.0, at.y));
     }
     return vec3(${COLOR.map(part => part?.toFixed(4)).join(', ')}) * lampPower * (surface * sum + mix(surface, vec3(dot(surface, vec3(0.2126, 0.7152, 0.0722))), 0.5) * near);
 }`;
