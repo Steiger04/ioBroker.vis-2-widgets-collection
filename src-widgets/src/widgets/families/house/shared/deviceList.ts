@@ -236,6 +236,11 @@ export interface DeviceList {
     readonly weather: HouseWeather;
     /** Whether the water of the garden is turned off for the winter; only the user says so. */
     readonly winterBreak?: true;
+    /**
+     * Whether the pictures of the house are to stay drawn (ADR-0148). Only that is stored: a version that does not know
+     * it reads the list whole and leaves it out when storing, so the pictures are rendered again.
+     */
+    readonly renderedPictures?: false;
 }
 
 /** What the stored value reads as. */
@@ -402,6 +407,7 @@ export function readDeviceList(stored: unknown): DeviceListReading {
             devices: devices.entries,
             weather: readWeather(parsed.weather),
             ...(parsed.winterBreak === true ? { winterBreak: true as const } : {}),
+            ...(parsed.renderedPictures === false ? { renderedPictures: false as const } : {}),
         },
         newer: version > DEVICE_LIST_VERSION,
         dropped: rooms.dropped + devices.dropped,

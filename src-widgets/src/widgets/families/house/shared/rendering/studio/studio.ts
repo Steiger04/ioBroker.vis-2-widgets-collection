@@ -11,6 +11,9 @@
  * it has found out about the device it remembers (`deviceFindings`) and asks again only when that has run out, or when
  * somebody wants it to ({@link Studio.tryAgain}).
  *
+ * Before it says that a device is too slow for all of them it waits a moment and tries the least once more: a page that is
+ * just being opened keeps the device busy.
+ *
  * After a while without work it gives the graphics chip back. The finished pictures do not need it.
  */
 import type { DeviceFindings } from './deviceFindings';
@@ -59,6 +62,9 @@ const KEPT = 6;
 /** How long there has to be nothing to do before the graphics chip is given back (ms). */
 export const IDLE = 60_000;
 
+/** How long it lets a device that seems too slow come to rest before it tries once more (ms). */
+const REST = 1500;
+
 /**
  * Opens a Studio.
  *
@@ -101,6 +107,7 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
     }
 
     async function make(order: PictureOrder, signal: AbortSignal): Promise<StudioAnswer | undefined> {
+        let isSecondLook = false;
         for (let failures = 0; failures < 2;) {
             const effort = EFFORTS[findings.effort] as Effort | undefined;
             if (!effort) {
@@ -120,6 +127,11 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
                 workshop ??= open();
                 const made = await inSlices(workshop.make(order, effort), signal);
                 if (made === 'tooSlow') {
+                    if (effort === EFFORTS[EFFORTS.length - 1] && !isSecondLook) {
+                        isSecondLook = true;
+                        await new Promise(resolve => setTimeout(resolve, REST));
+                        continue;
+                    }
                     telling(() => findings.tooSlow(EFFORTS.indexOf(effort) + 1));
                     continue;
                 }

@@ -509,12 +509,13 @@ function serverOf({ list = DEMO_HOUSE, values, before, location }: HouseScene): 
  * Renders a field of the attribute panel as vis-2 does: its function called, nothing of a widget around it.
  *
  * @param field - The field.
- * @param scene - The ioBroker it is rendered over, the size of a widget it shows, and the theme of the editor.
+ * @param scene - The ioBroker it is rendered over, the size of a widget it shows, the theme of the editor
+ * and the Studio of the page.
  * @returns The field.
  */
 export async function mountHouseField(
     field: RxWidgetInfoAttributesField,
-    scene: Pick<HouseScene, 'list' | 'values' | 'before' | 'box' | 'location'> & {
+    scene: Pick<HouseScene, 'list' | 'values' | 'before' | 'box' | 'location' | 'studio'> & {
         readonly themeType?: 'light' | 'dark';
     } = {},
 ): Promise<MountedHouseWidget> {
@@ -526,11 +527,14 @@ export async function mountHouseField(
         component: (field: unknown, data: unknown, onDataChange: () => void, props: unknown) => ReactElement;
     };
     const context = { socket: server.connection, theme: Theme(scene.themeType ?? 'light') };
+    const { studio = studioStandIn('noWebGl').studio } = scene;
     act(() =>
         root.render(
-            <InjectedContentBoxContext.Provider value={scene.box ?? { width: 872, height: 512 }}>
-                {component(field, {}, () => undefined, { context })}
-            </InjectedContentBoxContext.Provider>,
+            <StudioContext.Provider value={studio}>
+                <InjectedContentBoxContext.Provider value={scene.box ?? { width: 872, height: 512 }}>
+                    {component(field, {}, () => undefined, { context })}
+                </InjectedContentBoxContext.Provider>
+            </StudioContext.Provider>,
         ),
     );
     await settled();

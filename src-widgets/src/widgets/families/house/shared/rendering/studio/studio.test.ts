@@ -199,6 +199,17 @@ describe('a picture that fails', () => {
 });
 
 describe('a slow device', () => {
+    /** Asks for a picture and lets the moment pass in which the device may come to rest. */
+    const patiently = async (studio: Studio): Promise<StudioAnswer | undefined> => {
+        let answer: { of: StudioAnswer | undefined } | undefined;
+        void studio.picture(order(1), never).then(of => (answer = { of }));
+        for (let time = 0; !answer && time < 5000; time += 100) {
+            await new Promise(resolve => setImmediate(resolve));
+            await vi.advanceTimersByTimeAsync(100);
+        }
+        return answer?.of;
+    };
+
     it('gets a picture that costs less, and the next ones at once', async () => {
         const efforts: number[] = [];
         const { workshop } = fakeWorkshop(1, effort => {
@@ -217,8 +228,9 @@ describe('a slow device', () => {
         const findings = (): DeviceFindings => new DeviceFindings(() => memory);
         const { book, workshop } = fakeWorkshop(1, () => 'tooSlow');
         const studio = studioWith(workshop, { findings: findings() });
-        expect(await studio.picture(order(1), never)).toEqual({ refused: 'tooSlow' });
-        expect(book.filter(entry => entry === 'begin 1')).toHaveLength(EFFORTS.length);
+        expect(await patiently(studio)).toEqual({ refused: 'tooSlow' });
+        // The least once more: the page may just have been busy.
+        expect(book.filter(entry => entry === 'begin 1')).toHaveLength(EFFORTS.length + 1);
         // It holds nothing of the graphics chip any more.
         expect(book.pop()).toBe('close');
 
@@ -229,13 +241,26 @@ describe('a slow device', () => {
         expect(load).not.toHaveBeenCalled();
     });
 
+    it('is none that was only busy while the page was being opened: nobody hears of it', async () => {
+        const memory = browserMemory();
+        let isBusy = true;
+        const { workshop } = fakeWorkshop(1, () => (isBusy ? 'tooSlow' : undefined));
+        const studio = studioWith(workshop, { findings: new DeviceFindings(() => memory) });
+        const heard = vi.fn();
+        studio.subscribe(heard);
+        setTimeout(() => (isBusy = false), 1000);
+        expect(await shown(await patiently(studio))).toBe('1');
+        expect(heard).not.toHaveBeenCalled();
+        expect(new DeviceFindings(() => memory).refusal).toBeUndefined();
+    });
+
     it('tries again when it is told to, and tells everybody who listens', async () => {
         let isSlow = true;
         const { workshop } = fakeWorkshop(1, () => (isSlow ? 'tooSlow' : undefined));
         const studio = studioWith(workshop);
         const heard: (Refusal | undefined)[] = [];
         const end = studio.subscribe(() => heard.push(studio.refusal()));
-        await studio.picture(order(1), never);
+        await patiently(studio);
         expect(heard).toEqual(['tooSlow']);
 
         isSlow = false;
