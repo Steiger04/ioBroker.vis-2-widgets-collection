@@ -286,17 +286,37 @@ export default function RenderedPicture<Scene extends BuiltScene>({
     const isBehind = !!seen && JSON.stringify(seen.scene) !== truth;
     /** What the picture that is seen has to catch up with; the same for all that is not drawn over it either. */
     const behind = isBehind ? (isTrueWithAhead?.(seen.scene) && truth) || 'more' : undefined;
-    const [isLate, setIsLate] = useState(false);
-    if (isLate && !behind) {
-        setIsLate(false);
+    /** The last picture that did not catch up in time: it and those below go before another one is seen. */
+    const [late, setLate] = useState<number>();
+    if (late !== undefined && late === seen?.id && !behind) {
+        // It is true again.
+        setLate(undefined);
     }
+    // One that comes meanwhile and is not true either gets no time of its own.
+    const seenNow = useRef(seen?.id);
+    useEffect(() => {
+        seenNow.current = seen?.id;
+    }, [seen?.id]);
     useEffect(() => {
         if (!behind) {
             return undefined;
         }
-        const timer = setTimeout(() => setIsLate(true), LATE.after);
+        const timer = setTimeout(() => setLate(seenNow.current), LATE.after);
         return () => clearTimeout(timer);
     }, [behind]);
+    const isLate = late !== undefined;
+    /** With it goes one that has come since and is not true either. */
+    const going = isLate && behind ? seen?.id : late;
+    useEffect(() => {
+        if (going === undefined) {
+            return undefined;
+        }
+        const timer = setTimeout(() => {
+            setLayers(before => before.filter(({ id }) => id > going));
+            setLate(undefined);
+        }, blending && LATE.blending);
+        return () => clearTimeout(timer);
+    }, [going, blending]);
 
     const isDrawn = !wanted || isRefused || isLate;
     const shown = isDrawn ? undefined : seen?.scene;
@@ -308,7 +328,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
             setLayers(before => (before.some(one => one.id < id) ? before.filter(one => one.id >= id) : before)),
         [],
     );
-    const isCovered = isDrawn && layers.length > 0;
+    const isCovered = isDrawn && !isLate && layers.length > 0;
     useEffect(() => {
         if (!isCovered) {
             return undefined;
