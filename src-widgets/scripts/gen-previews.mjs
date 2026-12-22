@@ -126,7 +126,8 @@ async function renderScene(page, slug) {
         throw new Error(`Scene "${slug}" errored:\n  ${errors.join('\n  ')}`);
     }
 
-    const buf = await page.locator('#scene').screenshot({ type: 'png', omitBackground: false });
+    // Movements are shown at their end: a mower that drives would stand elsewhere in every run.
+    const buf = await page.locator('#scene').screenshot({ type: 'png', omitBackground: false, animations: 'disabled' });
     page.off('pageerror', onErr);
 
     for (const p of outputPaths(slug)) {
