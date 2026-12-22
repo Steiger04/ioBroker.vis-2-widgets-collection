@@ -17,6 +17,7 @@ import {
     type StudioCase,
 } from '@/testing/studioStandIn';
 import type { DeviceList } from '@/widgets/families/house/shared/deviceList';
+import type { PlaceDescription } from '@/widgets/families/house/shared/drawing/pictureDescription';
 
 import HouseOverviewCollectionWidget from './HouseOverviewCollectionWidget';
 
@@ -58,6 +59,11 @@ const pictures = (container: HTMLElement): HTMLImageElement[] => [...container.q
 /** How much of a picture is seen: its own part and that of all of them. */
 const opacityOf = (image: HTMLElement): number =>
     Number(image.parentElement!.style.opacity) * Number(image.closest<HTMLElement>('.house-rendered')!.style.opacity);
+/** Where smoke lies over the gerechnetes Bild. */
+const smokeOver = (container: HTMLElement): (string | null)[] =>
+    [...container.querySelectorAll<SVGElement>('[data-house-smoke]')]
+        .filter(one => one.closest<HTMLElement>('[data-house-over]')!.style.opacity === '1')
+        .map(one => one.getAttribute('data-house-smoke'));
 const place = (container: HTMLElement, id: string): SVGElement =>
     container.querySelector(`[data-house-place="${id}"]`)!;
 /** What is read aloud, in its order. */
@@ -126,11 +132,10 @@ describe('the gerechnetes Bild', () => {
         expect(isRendered(container)).toBe(false);
     });
 
-    it('is not asked for where the drawing shows more than it can: another Bauform, an open window', async () => {
+    it('is not asked for where the drawing shows more than it can: another Bauform', async () => {
         pictureBox(WIDE);
         const { studio, loads } = studioStandIn();
         await show({ studio, list: { ...PLACED, building: 'bungalow' } });
-        await show({ studio, values: { 'demo.0.porthole': 2 } });
         expect(loads()).toBe(0);
     });
 });
@@ -150,7 +155,7 @@ describe('a new picture', () => {
         expect(made).toHaveLength(1);
 
         await server.report('demo.0.lantern', true);
-        await settled();
+        await pass(200);
         expect(made).toHaveLength(2);
         expect(made[1].scene.places).toContainEqual({ id: 'lowerLeft', light: 'on' });
     });
@@ -165,6 +170,7 @@ describe('a new picture', () => {
         const release = hold();
         act(() => void place(container, 'lowerLeft').dispatchEvent(new MouseEvent('click', { bubbles: true })));
         await settled();
+        await pass(200);
         expect(server.writes).toEqual([{ id: 'demo.0.lantern', value: true }]);
         expect(pictures(container)).toEqual([old]);
         expect(isRendered(container)).toBe(true);
@@ -190,7 +196,7 @@ describe('a new picture', () => {
         picturesLoaded(container);
         turn('failed');
         await server.report('demo.0.lantern', true);
-        await settled();
+        await pass(200);
         expect(isRendered(container)).toBe(false);
         expect(pictures(container).map(opacityOf)).toEqual([0]);
         await pass(600);
@@ -205,7 +211,7 @@ describe('a new picture', () => {
         const all = container.querySelector<HTMLElement>('.house-rendered')!;
 
         const release = hold();
-        await server.report('demo.0.lantern', true);
+        await server.report('demo.0.porthole', 2);
         await pass(700);
         expect(isRendered(container)).toBe(true);
         // Further changes do not make the old picture any younger.
@@ -222,6 +228,21 @@ describe('a new picture', () => {
         expect(pictures(container).map(opacityOf)).toEqual([1]);
     });
 
+    it('has a second from the last lamp: those before are seen already', async () => {
+        pictureBox(WIDE);
+        const { studio, hold } = studioStandIn();
+        const { container, server } = await show({ studio });
+        picturesLoaded(container);
+        hold();
+        await server.report('demo.0.lantern', true);
+        await pass(700);
+        await server.report('demo.0.reading', 40);
+        await pass(700);
+        expect(isRendered(container)).toBe(true);
+        await pass(100);
+        expect(isRendered(container)).toBe(false);
+    });
+
     it('does not have to be there in a second where only the size is another one', async () => {
         const resize = pictureBox(WIDE);
         const { studio, hold } = studioStandIn();
@@ -234,15 +255,177 @@ describe('a new picture', () => {
         expect(isRendered(container)).toBe(true);
     });
 
-    it('gives way to the drawn one while there is smoke', async () => {
+    it('gives way to the drawn one where only that can show the house', async () => {
         pictureBox(WIDE);
         const { container, server } = await show({ studio: studioStandIn().studio });
         picturesLoaded(container);
-        await server.report('demo.0.detector', true);
+        await server.store({ ...PLACED, building: 'bungalow' });
         expect(isRendered(container)).toBe(false);
-        await server.report('demo.0.detector', false);
-        await settled();
+        await pass(600);
+        expect(pictures(container)).toEqual([]);
+        expect(drawn(container)).not.toBeNull();
+    });
+});
+
+describe('smoke', () => {
+    const SMOKE = { 'demo.0.detector': true };
+
+    it('lies over the picture at once, and no other picture is made for it', async () => {
+        pictureBox(WIDE);
+        const { studio, made } = studioStandIn();
+        const { container, server } = await show({ studio });
+        picturesLoaded(container);
+        expect(smokeOver(container)).toEqual([]);
+
+        await server.report('demo.0.detector', true);
+        expect(smokeOver(container)).toEqual(['lowerLeft']);
         expect(isRendered(container)).toBe(true);
+        await pass(2000);
+        expect(made).toHaveLength(1);
+
+        await server.report('demo.0.detector', false);
+        expect(smokeOver(container)).toEqual([]);
+    });
+
+    it('is seen while the first picture is being made, in the drawn one, and after that over it', async () => {
+        pictureBox(WIDE);
+        const { studio, hold } = studioStandIn();
+        const release = hold();
+        const { container } = await show({ studio, values: SMOKE });
+        expect(container.querySelector('[data-house-drawn="lowerLeft"] .house-pulse')).not.toBeNull();
+        expect(smokeOver(container)).toEqual([]);
+
+        release();
+        await settled();
+        picturesLoaded(container);
+        expect(isRendered(container)).toBe(true);
+        expect(smokeOver(container)).toEqual(['lowerLeft']);
+    });
+
+    it('does not wait for the picture that is being made', async () => {
+        pictureBox(WIDE);
+        const { studio, hold } = studioStandIn();
+        const { container, server } = await show({ studio });
+        picturesLoaded(container);
+        hold();
+        await server.report('demo.0.porthole', 2);
+        await pass(500);
+        await server.report('demo.0.detector', true);
+        expect(smokeOver(container)).toEqual(['lowerLeft']);
+    });
+
+    it('goes over into the drawn one with the picture: it is never gone in between', async () => {
+        pictureBox(WIDE);
+        const { container, server } = await show({ studio: studioStandIn().studio, values: SMOKE });
+        picturesLoaded(container);
+        await server.store({
+            ...PLACED,
+            building: 'bungalow',
+            rooms: [{ ...PLACED.rooms[0], places: { bungalow: 'left' } }],
+        });
+        expect(isRendered(container)).toBe(false);
+        expect(container.querySelector('[data-house-drawn="left"] .house-pulse')).not.toBeNull();
+    });
+
+    it('stays, and stays red, where there is no connection any more and all else is grey', async () => {
+        pictureBox(WIDE);
+        const { container, server } = await show({ studio: studioStandIn().studio, values: SMOKE });
+        picturesLoaded(container);
+        await server.disconnect();
+        await pass(500);
+        picturesLoaded(container);
+        expect(smokeOver(container)).toEqual(['lowerLeft']);
+        const isGrey = (one: Element | null): boolean =>
+            !!one && (getComputedStyle(one).filter.startsWith('gray') || isGrey(one.parentElement));
+        expect(isGrey(container.querySelector('.house-rendered'))).toBe(true);
+        expect(isGrey(container.querySelector('[data-house-smoke]'))).toBe(false);
+    });
+
+    it('is one of the gate where it is in the garage, not of the wall around it', async () => {
+        pictureBox(WIDE);
+        const { container } = await show({
+            studio: studioStandIn().studio,
+            list: { ...PLACED, rooms: [{ id: 'galley', name: 'Galley', places: { house: 'garage' } }] },
+            values: SMOKE,
+        });
+        picturesLoaded(container);
+        const red = container.querySelector('[data-house-smoke="garage"] rect[fill]')!;
+        // The gate is 98 of 130 units wide, and seen a little smaller as it stands back.
+        expect(Number(red.getAttribute('width'))).toBeGreaterThan(90);
+        expect(Number(red.getAttribute('width'))).toBeLessThan(98);
+    });
+});
+
+describe('many reports', () => {
+    /** A house with a lamp and a window in every room. */
+    const ROOMS = [
+        'attic',
+        'upperLeft',
+        'upperMiddle',
+        'upperRight',
+        'lowerLeft',
+        'besideDoor',
+        'lowerRight',
+        'cellar',
+    ];
+    const MANY: DeviceList = {
+        ...DEMO_HOUSE,
+        rooms: ROOMS.map(id => ({ id, name: id, places: { house: id } })),
+        devices: ROOMS.map(id => ({
+            id: `lamp-${id}`,
+            room: id,
+            name: 'Lamp',
+            kind: 'light',
+            oid: `demo.0.${id}`,
+            mapping: { on: [true], off: [false] },
+        })),
+    };
+    const ALL_ON = Object.fromEntries(ROOMS.map(id => [`demo.0.${id}`, true]));
+
+    it('of lamps that go off one after the other make one picture, and that shows them all off', async () => {
+        pictureBox(WIDE);
+        const { studio, made } = studioStandIn();
+        const { container, server } = await show({ studio, list: MANY, values: ALL_ON });
+        picturesLoaded(container);
+        expect(made).toHaveLength(1);
+
+        for (const [index, id] of ROOMS.entries()) {
+            await server.report(`demo.0.${id}`, false);
+            await pass(80);
+            // What is known already is seen meanwhile.
+            expect(container.querySelectorAll('[data-house-ahead="off"]')).toHaveLength(index + 1);
+        }
+        await pass(200);
+        expect(made).toHaveLength(2);
+        expect(made[1].scene.places.filter(({ light }) => light)).toEqual([]);
+        picturesLoaded(container);
+        await pass(600);
+        expect(container.querySelectorAll('[data-house-ahead]')).toHaveLength(0);
+        expect(readAloud(container).filter(text => text?.includes('light on'))).toEqual([]);
+    });
+
+    it('do not hold up a single change: its picture is there well within a second', async () => {
+        pictureBox(WIDE);
+        const { studio, made } = studioStandIn();
+        const { container, server } = await show({ studio, list: MANY, values: ALL_ON });
+        picturesLoaded(container);
+        await server.report('demo.0.attic', false);
+        await pass(200);
+        expect(made).toHaveLength(2);
+    });
+
+    it('that nothing is known of any more, without a connection, make one dark picture', async () => {
+        pictureBox(WIDE);
+        const { studio, made } = studioStandIn();
+        const { container, server } = await show({ studio, list: MANY, values: ALL_ON });
+        picturesLoaded(container);
+        await server.disconnect();
+        await pass(1000);
+        expect(made).toHaveLength(2);
+        expect(made[1].scene.places).toEqual(expect.arrayContaining(ROOMS.map(id => ({ id }))));
+        picturesLoaded(container);
+        const picture = container.querySelector('.house-rendered')!;
+        expect(getComputedStyle(picture.parentElement!).filter).toBe('grayscale(0.9)');
     });
 });
 
@@ -288,10 +471,19 @@ describe('the size of the picture', () => {
         expect(cutout.width / cutout.height).toBeCloseTo(600 / 420, 5);
     });
 
-    it('is not worth a picture where it is a tile, or nothing', async () => {
-        pictureBox({ width: 200, height: 160 });
+    it.each([
+        ['a widget of 440 × 300', { width: 408, height: 150 }],
+        ['a widget of 360 × 460', { width: 328, height: 238 }],
+        ['less still', { width: 200, height: 160 }],
+    ])('does not have to be large enough for the names: %s', async (_, size) => {
+        pictureBox(size);
+        const { container } = await show({ studio: studioStandIn().studio });
+        picturesLoaded(container);
+        expect(isRendered(container)).toBe(true);
+    });
+
+    it('has to be one', async () => {
         const { studio, loads } = studioStandIn();
-        await show({ studio });
         pictureBox({ width: 0, height: 0 });
         await show({ studio });
         expect(loads()).toBe(0);
@@ -304,16 +496,77 @@ describe('the size of the picture', () => {
         expect(drawn(container)).not.toBeNull();
         expect(loads()).toBe(0);
     });
+});
 
-    it('goes back to the drawn one where the box becomes a tile', async () => {
-        const resize = pictureBox(WIDE);
-        const { container } = await show({ studio: studioStandIn().studio });
+describe('the picture and the texts beside it', () => {
+    /** What a room says of its lamp and its window, in words, by what the picture shows. */
+    const inWords = ({ light, window }: PlaceDescription): string[] => [
+        ...(light === 'on' ? ['light on'] : []),
+        ...(window ? [`window ${window}`] : []),
+    ];
+    const SAID = /light on|window (?:open|tilted)/g;
+
+    it.each<[string, HouseScene['values'], Record<string, Omit<PlaceDescription, 'id'>>, boolean?]>([
+        ['everything closed and off', {}, {}],
+        ['a lamp', { 'demo.0.lantern': true }, { lowerLeft: { light: 'on' } }],
+        ['an open window', { 'demo.0.porthole': 2 }, { lowerLeft: { window: 'open' } }],
+        [
+            'a tilted window with light behind it',
+            { 'demo.0.porthole': 1, 'demo.0.lantern': true },
+            { lowerLeft: { light: 'on', window: 'tilted' } },
+        ],
+        [
+            'two rooms',
+            { 'demo.0.skylight': true, 'demo.0.reading': 40, 'demo.0.porthole': 2 },
+            { attic: { light: 'on', window: 'open' }, lowerLeft: { window: 'open' } },
+        ],
+        ['a window nobody can read', { 'demo.0.porthole': 9, 'demo.0.lantern': true }, { lowerLeft: { light: 'on' } }],
+        [
+            'a lamp nobody can read',
+            { 'demo.0.lantern': undefined, 'demo.0.porthole': 1 },
+            { lowerLeft: { window: 'tilted' } },
+        ],
+        ['an open lock', { 'demo.0.lock': 'UNLOCKED' }, {}, true],
+        ['a lock nobody can read', { 'demo.0.lock': undefined }, {}],
+        ['smoke', { 'demo.0.detector': true, 'demo.0.lantern': true }, { lowerLeft: { light: 'on' } }],
+    ])('say the same: %s', async (_, values, shows, unlocked = false) => {
+        pictureBox(WIDE);
+        const { studio, made } = studioStandIn();
+        const { container } = await show({ studio, values });
+        expect(made).toHaveLength(1);
+        const { scene } = made[0];
+        const shown = Object.fromEntries(
+            scene.places.filter(one => one.light ?? one.window).map(({ id, ...what }) => [id, what]),
+        );
+        expect(shown).toEqual(shows);
+        expect(!!scene.doorUnlocked).toBe(unlocked);
+
         picturesLoaded(container);
-        resize({ width: 200, height: 160 });
-        await pass(200);
-        await pass(600);
-        expect(pictures(container)).toEqual([]);
-        expect(drawn(container)).not.toBeNull();
+        for (const { id, ...what } of scene.places) {
+            const says = place(container, id).getAttribute('aria-label') ?? '';
+            expect(says.match(SAID) ?? []).toEqual(inWords({ id, ...what }));
+        }
+        const counted = (kind: string): string | null | undefined =>
+            container.querySelector(`[data-house-counter="${kind}"]`)?.textContent;
+        expect(container.querySelector('[data-house-door]')?.getAttribute('aria-label')?.includes('unlocked')).toBe(
+            unlocked,
+        );
+        const windows = Object.values(shows).filter(({ window }) => window).length;
+        const lights = Object.values(shows).filter(({ light }) => light).length;
+        expect(counted('window')).toMatch(windows ? new RegExp(`${windows} open`) : /^(?!.*\d open)/);
+        expect(counted('light')).toMatch(lights ? new RegExp(`${lights} on`) : /^(?!.*\d on)/);
+    });
+
+    it('mark what is not readable in the rendered picture too: dark, closed and „?“', async () => {
+        pictureBox(WIDE);
+        const { container } = await show({
+            studio: studioStandIn().studio,
+            values: { 'demo.0.porthole': 9, 'demo.0.lantern': undefined, 'demo.0.lock': undefined },
+        });
+        picturesLoaded(container);
+        expect(isRendered(container)).toBe(true);
+        const names = [...container.querySelectorAll('[data-house-label="quiet"]')].map(one => one.textContent);
+        expect(names).toEqual(['Library', 'Galley?', 'Porch?', 'Front door?']);
     });
 });
 

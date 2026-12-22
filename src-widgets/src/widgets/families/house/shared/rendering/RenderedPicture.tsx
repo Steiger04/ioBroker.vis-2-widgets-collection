@@ -6,9 +6,10 @@
  * Fills the positioned element around it, over the drawn picture, which stays where it is: until the first picture is
  * finished, and wherever there is none, it is what is seen. A picture stays until the next one covers it.
  *
- * It asks anew only when what is to be seen changes, or the size, once that has settled. In a box that is too small for
- * the names of the rooms the picture is drawn: at that size there is nothing to be gained. Where it can not be seen it
- * asks for nothing, and keeps the picture it has for when it can.
+ * It asks anew only when what is to be seen changes and has stopped changing for a moment, so „Alles aus“ makes one picture
+ * and not one for each lamp; and when the size changes, once that has settled. No box is too small for it: a page with
+ * widgets of several sizes would show two kinds of pictures else. Where it can not be seen it asks for nothing, and keeps
+ * the picture it has for when it can.
  *
  * A picture that shows something else than what is does not stay for longer than a second: when the next one is not there
  * by then, the drawn one comes back until it is.
@@ -28,22 +29,24 @@ import {
 
 import useElementDimensions from '@/core/util/useElementDimensions';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
-import { LEAST_UNIT_WITH_NAMES } from '../drawing/pictureLayout';
 import type { Rect } from '../drawing/places';
-import { cutoutOf, unitIn, type BoxSize } from './pictureSpace';
+import { cutoutOf, type BoxSize } from './pictureSpace';
 import type { BuiltScene } from './renderable';
 import type { PictureOrder } from './studio/pictureOrder';
 import { StudioContext } from './studio/StudioContext';
 import useIsSeen from './useIsSeen';
 
 /** How long a picture takes to blend in (ms), as everything in the drawing does. */
-const BLENDING = 600;
+export const BLENDING = 600;
 
 /** When a picture that is not true any more gives way to the drawn one, and how long that takes (ms): a second in all. */
 const LATE = { after: 800, blending: 200 } as const;
 
 /** How long a size has to stay before a picture is made for it (ms). */
 const SETTLING = 200;
+
+/** How long nothing may change before the next picture is asked for (ms). */
+const PAUSE = 120;
 
 /** The most pixels a picture is made with: so many for a unit of the page, and so many in all. */
 const MOST_PIXELS = { ratio: 2, all: 4_000_000 } as const;
@@ -52,6 +55,22 @@ const MOST_PIXELS = { ratio: 2, all: 4_000_000 } as const;
 function pixelsFor({ width, height }: BoxSize, ratio: number): BoxSize {
     const scale = Math.min(ratio, MOST_PIXELS.ratio, Math.sqrt(MOST_PIXELS.all / (width * height)));
     return { width: Math.round(width * scale), height: Math.round(height * scale) };
+}
+
+/**
+ * What is to be seen, as text, once it has stopped changing. The first one is there at once, and so is that there is
+ * none: the picture must not show then what is no longer so.
+ */
+function usePaused(text: string | undefined): string | undefined {
+    const [paused, setPaused] = useState(text);
+    if (paused !== text && (!paused || !text)) {
+        setPaused(text);
+    }
+    useEffect(() => {
+        const timer = setTimeout(() => setPaused(text), PAUSE);
+        return () => clearTimeout(timer);
+    }, [text]);
+    return text && paused;
 }
 
 /**
@@ -138,6 +157,8 @@ export interface RenderedPictureProps<Scene extends BuiltScene> {
     readonly view: Rect;
     /** What is known already and not yet in the picture that is seen: drawn over it until the next one is there. */
     readonly ahead?: (shown: Scene) => ReactNode;
+    /** Whether a picture shows all there is with what is drawn over it: then each change of that gives it another second. */
+    readonly isTrueWithAhead?: (shown: Scene) => boolean;
     /** Told what the picture that is seen shows; nothing while that is the drawn one. */
     readonly onShown: (shown: Scene | undefined) => void;
 }
@@ -149,6 +170,7 @@ export interface RenderedPictureProps<Scene extends BuiltScene> {
  * @param props.scene - What is to be seen.
  * @param props.view - The part that is always seen.
  * @param props.ahead - What is drawn over a picture that is not up to date.
+ * @param props.isTrueWithAhead - Whether that is all it lacks.
  * @param props.onShown - Told what is seen.
  * @returns The picture; empty where there is none.
  */
@@ -156,6 +178,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
     scene,
     view,
     ahead,
+    isTrueWithAhead,
     onShown,
 }: RenderedPictureProps<Scene>): ReactElement {
     const studio = useContext(StudioContext);
@@ -166,13 +189,16 @@ export default function RenderedPicture<Scene extends BuiltScene>({
     const tries = useSyncExternalStore(studio.subscribe, studio.tries);
 
     // As text, so only what makes another picture makes another order.
+    const truth = useMemo(() => JSON.stringify(scene) as string | undefined, [scene]);
+    const paused = usePaused(truth);
     const wanted = useMemo(() => {
-        if (!scene || !size || unitIn(view, size) < LEAST_UNIT_WITH_NAMES) {
+        if (!paused || !size) {
             return undefined;
         }
         const cutout = cutoutOf(view, size);
-        return JSON.stringify({ scene, cutout, pixels: pixelsFor(size, window.devicePixelRatio || 1) });
-    }, [scene, view, size]);
+        const pixels = pixelsFor(size, window.devicePixelRatio || 1);
+        return JSON.stringify({ scene: JSON.parse(paused) as Scene, cutout, pixels });
+    }, [paused, view, size]);
 
     const [layers, setLayers] = useState<readonly Layer<Scene>[]>([]);
     /** The order the Studio has no picture for, and how many times it was told to try again before. */
@@ -208,18 +234,20 @@ export default function RenderedPicture<Scene extends BuiltScene>({
     }, [studio, wanted, isMissing, isSeen, tries]);
 
     const seen = layers.filter(({ loaded }) => loaded).pop();
-    const isBehind = !!seen && JSON.stringify(seen.scene) !== JSON.stringify(scene);
+    const isBehind = !!seen && JSON.stringify(seen.scene) !== truth;
+    /** What the picture that is seen has to catch up with; the same for all that is not drawn over it either. */
+    const behind = isBehind ? (isTrueWithAhead?.(seen.scene) && truth) || 'more' : undefined;
     const [isLate, setIsLate] = useState(false);
+    if (isLate && !behind) {
+        setIsLate(false);
+    }
     useEffect(() => {
-        if (!isBehind) {
+        if (!behind) {
             return undefined;
         }
         const timer = setTimeout(() => setIsLate(true), LATE.after);
-        return () => {
-            clearTimeout(timer);
-            setIsLate(false);
-        };
-    }, [isBehind]);
+        return () => clearTimeout(timer);
+    }, [behind]);
 
     const isDrawn = !wanted || isRefused || isLate;
     const shown = isDrawn ? undefined : seen?.scene;

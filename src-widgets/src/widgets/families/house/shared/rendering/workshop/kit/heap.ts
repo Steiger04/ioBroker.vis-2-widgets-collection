@@ -25,12 +25,15 @@ export type Shading = (at: Vector3, facing: Vector3) => Tone;
 const point = new Vector3();
 const facing = new Vector3();
 const turned = new Matrix3();
+const swungFacing = new Matrix3();
 
 /** A shape as it is put: where it stands and its colour, or that of each corner. */
 export interface Piece {
     readonly shape: Shape;
     readonly matrix: Matrix4;
     readonly tone: Tone | Shading;
+    /** Where it goes once it has its colour: with the leaf it is a part of. */
+    readonly swung?: Matrix4;
 }
 
 /** How many corners are written in one step. */
@@ -48,8 +51,11 @@ export function* heaped(pieces: readonly Piece[]): Steps<BufferGeometry> {
     const normals = new Float32Array(count * 3);
     const tones = new Float32Array(count * 4);
     let corner = 0;
-    for (const { shape, matrix, tone } of pieces) {
+    for (const { shape, matrix, tone, swung } of pieces) {
         turned.getNormalMatrix(matrix);
+        if (swung) {
+            swungFacing.getNormalMatrix(swung);
+        }
         const corners = shape.positions.length / 3;
         for (let index = 0; index < corners; index++) {
             point.fromArray(shape.positions, index * 3).applyMatrix4(matrix);
@@ -58,6 +64,10 @@ export function* heaped(pieces: readonly Piece[]): Steps<BufferGeometry> {
                 .applyMatrix3(turned)
                 .normalize();
             const color = typeof tone === 'function' ? tone(point, facing) : tone;
+            if (swung) {
+                point.applyMatrix4(swung);
+                facing.applyMatrix3(swungFacing).normalize();
+            }
             const at = corner * 3;
             positions[at] = point.x;
             positions[at + 1] = point.y;
@@ -74,6 +84,9 @@ export function* heaped(pieces: readonly Piece[]): Steps<BufferGeometry> {
                 yield;
                 // Others may have reckoned with it meanwhile.
                 turned.getNormalMatrix(matrix);
+                if (swung) {
+                    swungFacing.getNormalMatrix(swung);
+                }
             }
         }
     }

@@ -12,6 +12,7 @@ import {
     BUILDING_PLANS,
     doorAreaOf,
     drawnPlan,
+    gateIn,
     isOutdoors,
     type BuildingPlan,
     type LabelSlot,
@@ -23,6 +24,8 @@ export interface ShownPlace {
     readonly id: string;
     /** Its opening, or the ground it takes outside. */
     readonly at: Rect;
+    /** The gate in it, for the garage: what its lamp and smoke light up is that, not the wall around it. */
+    readonly gate?: Rect;
     /** Where the name of its room stands. */
     readonly label: LabelSlot;
     /**
@@ -162,7 +165,8 @@ const shownBy = (plan: BuildingPlan): ShownPlaces => ({
     doorLabel: plan.doorLabel,
     places: plan.places.flatMap(({ id, opening, label, beside }) => {
         const at = opening === 'gate' ? plan.garage : opening;
-        return at ? [{ id, at, label, ...(beside ? { alone: beside.label } : {}) }] : [];
+        const gate = opening === 'gate' && at ? { gate: gateIn(at) } : {};
+        return at ? [{ id, at, ...gate, label, ...(beside ? { alone: beside.label } : {}) }] : [];
     }),
 });
 

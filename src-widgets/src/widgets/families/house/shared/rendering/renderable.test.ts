@@ -29,11 +29,26 @@ describe('what can be rendered', () => {
         expect(lit?.places).toContainEqual({ id: 'lowerLeft', light: 'on' });
     });
 
+    it.each<PlaceDescription>([
+        { id: 'lowerLeft', window: 'open' },
+        { id: 'lowerLeft', window: 'tilted' },
+        { id: 'lowerLeft', light: 'on', window: 'open' },
+        { id: 'garage', light: 'on', window: 'tilted' },
+        { id: 'besideDoor', window: 'open' },
+        { id: 'cellar', window: 'tilted' },
+    ])('is a window and the gate, however open they are: %o', place => {
+        expect(houseSceneOf(houseWith({ place }))?.places).toContainEqual(place);
+    });
+
+    it('is the lock of the front door', () => {
+        expect(houseSceneOf(houseWith({ doorUnlocked: true }))?.doorUnlocked).toBe(true);
+        expect(houseSceneOf(houseWith())).not.toHaveProperty('doorUnlocked');
+    });
+
     // Whatever a scene can not say would be missing from the picture, so the drawn one stays.
     it.each<[string, Parameters<typeof houseWith>[0]]>([
         ['another Bauform', { building: 'bungalow' }],
         ['the small house at night', { small: true }],
-        ['an unlocked door', { doorUnlocked: true }],
         ['the evening', { outside: { phase: 'evening' } }],
         ['the night', { outside: { phase: 'night' } }],
         ['the autumn', { outside: { season: 'autumn' } }],
@@ -41,8 +56,6 @@ describe('what can be rendered', () => {
         ['Christmas', { outside: { christmas: true } }],
         ['clouds', { outside: { clouds: 'some' } }],
         ['snow', { outside: { snow: true } }],
-        ['an open window', { place: { id: 'lowerLeft', window: 'open' } }],
-        ['a tilted window', { place: { id: 'lowerLeft', window: 'tilted' } }],
         ['the terrace', { place: { id: 'terrace' } }],
         ['the garden', { place: { id: 'garden' } }],
     ])('is not yet %s', (_, change) => {

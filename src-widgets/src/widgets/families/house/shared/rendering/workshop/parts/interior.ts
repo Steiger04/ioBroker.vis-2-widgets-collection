@@ -180,6 +180,42 @@ const FURNISH: Readonly<Record<Interior, (room: Furnishing, isLit: boolean) => v
     },
 };
 
+/** A room as a box: from where to where it reaches, its front and how far back it goes. */
+export interface Shell extends Opening {
+    readonly front: number;
+    readonly deep: number;
+}
+
+/**
+ * Puts the walls, the floor and the ceiling of a room.
+ *
+ * @param kit - The kit.
+ * @param room - How large it is.
+ * @param light - Its light.
+ * @param colors - The colours of its walls and its floor.
+ * @param colors.wall - Of the walls.
+ * @param colors.floor - Of the floor.
+ */
+export function putShell(
+    kit: Kit,
+    room: Shell,
+    light: RoomLight,
+    { wall, floor }: { readonly wall: string; readonly floor: string },
+): void {
+    const { left, right, bottom, top, front, deep } = room;
+    const [width, height] = [right - left, top - bottom];
+    const [x, y, z] = [(left + right) / 2, (bottom + top) / 2, front - deep / 2];
+    const shell = { of: 'shining' } as const;
+    const half = Math.PI / 2;
+    kit.put(shape('sheet', width, height, 12, 8), [x, y, front - deep], light(wall), shell);
+    const side = shape('sheet', deep, height, 8, 8);
+    kit.put(side, [left, y, z], light(wall, 0.92), { ...shell, turn: [0, half, 0] });
+    kit.put(side, [right, y, z], light(wall, 0.92), { ...shell, turn: [0, -half, 0] });
+    const flat = shape('sheet', width, deep, 12, 8);
+    kit.put(flat, [x, bottom, z], light(floor), { ...shell, turn: [-half, 0, 0] });
+    kit.put(flat, [x, top, z], light('#f3e8d6', 0.8), { ...shell, turn: [half, 0, 0] });
+}
+
 /**
  * Puts a room behind its window.
  *
@@ -200,27 +236,15 @@ export function putInterior(
 ): void {
     const { left, right, bottom, top } = window;
     const [width, height] = [right - left, top - bottom];
+    const deep = DEEP + front;
+    const light = roomLight(isLit, [left + width * 0.5, top - 8, front - deep * 0.45], Math.max(46, width * 0.62));
     const room = {
         left: Math.max(walls.left, left - BEYOND.left),
         right: Math.min(walls.right, right + BEYOND.right),
         bottom: bottom - BEYOND.below,
         top: top + BEYOND.above,
     };
-    const size = [room.right - room.left, room.top - room.bottom] as const;
-    const middle = [(room.left + room.right) / 2, (room.bottom + room.top) / 2] as const;
-    const deep = DEEP + front;
-    const back = front - deep;
-    const light = roomLight(isLit, [left + width * 0.5, top - 8, front - deep * 0.45], Math.max(46, width * 0.62));
-    const { wall, floor } = LOOKS[interior];
-    const shell = { of: 'shining' } as const;
-    const half = Math.PI / 2;
-    kit.put(shape('sheet', size[0], size[1], 12, 8), [middle[0], middle[1], back], light(wall), shell);
-    const side = shape('sheet', deep, size[1], 8, 8);
-    kit.put(side, [room.left, middle[1], front - deep / 2], light(wall, 0.92), { ...shell, turn: [0, half, 0] });
-    kit.put(side, [room.right, middle[1], front - deep / 2], light(wall, 0.92), { ...shell, turn: [0, -half, 0] });
-    const flat = shape('sheet', size[0], deep, 12, 8);
-    kit.put(flat, [middle[0], room.bottom, front - deep / 2], light(floor), { ...shell, turn: [-half, 0, 0] });
-    kit.put(flat, [middle[0], room.top, front - deep / 2], light('#f3e8d6', 0.8), { ...shell, turn: [half, 0, 0] });
+    putShell(kit, { ...room, front, deep }, light, LOOKS[interior]);
     const at: Place = (across, up, away = 60) => [left + across * width, bottom + up * height, -away];
     FURNISH[interior]({ kit, at, light, width, height }, isLit);
 }

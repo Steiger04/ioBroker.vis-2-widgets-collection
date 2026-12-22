@@ -42,9 +42,16 @@ export function renderedHouseLayout(building: Building, isThere: (place: string)
     const { layout: drawn } = drawnHouse(building, false, isThere);
     let layout = known.get(drawn);
     if (!layout) {
-        const places = [...drawn.places.values()].map(({ id, at, label, alone }) => {
-            const seen = seenAt(HOUSE_EYE, at, DEPTHS[id] ?? 0);
-            return { id, at: seen, label: movedWith(label, at, seen), ...(alone ? { alone } : {}) };
+        const places = [...drawn.places.values()].map(({ id, at, gate, label, alone }) => {
+            const depth = DEPTHS[id] ?? 0;
+            const seen = seenAt(HOUSE_EYE, at, depth);
+            return {
+                id,
+                at: seen,
+                ...(gate ? { gate: seenAt(HOUSE_EYE, gate, depth) } : {}),
+                label: movedWith(label, at, seen),
+                ...(alone ? { alone } : {}),
+            };
         });
         layout = layoutOf({ ...drawn, places });
         known.set(drawn, layout);

@@ -114,6 +114,29 @@ export function doorAreaOf({ door }: Pick<BuildingPlan, 'door'>): Rect {
     return { x: x - size.width / 2, y: y - size.height, ...size };
 }
 
+/** The gate in the front of a garage: the wall beside it and above it, its rows, and the panes in the upper one. */
+export const GATE = { jamb: 16, lintel: 28, rows: 4, panes: 4 } as const;
+
+/** How far the gate is pushed up, in shares of its height. */
+export const GATE_RAISED = { closed: 0, tilted: 0.3, open: 0.8 } as const;
+
+/**
+ * Where the gate of a garage is.
+ *
+ * @param garage - The front of the garage.
+ * @param garage.x - Its left edge.
+ * @param garage.y - Its upper edge.
+ * @param garage.width - Its width.
+ * @param garage.height - Its height.
+ * @returns The opening the gate closes.
+ */
+export const gateIn = ({ x, y, width, height }: Rect): Rect => ({
+    x: x + GATE.jamb,
+    y: y + GATE.lintel,
+    width: width - 2 * GATE.jamb,
+    height: height - GATE.lintel,
+});
+
 const win = (
     interior: Interior,
     [x, y, width, height]: readonly [number, number, number, number],

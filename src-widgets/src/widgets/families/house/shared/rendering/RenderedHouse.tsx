@@ -17,6 +17,10 @@ const AHEAD = { on: { fill: '#ffc873', opacity: 0.62 }, off: { fill: '#2c4258', 
 
 const isLit = ({ light }: PlaceDescription): boolean => light === 'on';
 
+/** A scene as text, without its lamps: these are seen ahead. */
+const withoutLamps = (scene: HouseScene): string =>
+    JSON.stringify(scene, (key, value: unknown) => (key === 'light' ? undefined : value));
+
 /** Props of {@link RenderedHouse}. */
 export interface RenderedHouseProps {
     /** What is to be seen; none where only the drawn picture shows it. */
@@ -46,15 +50,15 @@ export default function RenderedHouse({ description, layout, onShown }: Rendered
             return scene?.places
                 .filter(place => isLit(place) !== lit.has(place.id))
                 .map(place => {
-                    const at = layout.places.get(place.id)?.at;
-                    return at ? (
+                    const { at, gate = at } = layout.places.get(place.id) ?? {};
+                    return gate ? (
                         <rect
                             key={place.id}
                             data-house-ahead={isLit(place) ? 'on' : 'off'}
-                            x={at.x}
-                            y={at.y}
-                            width={at.width}
-                            height={at.height}
+                            x={gate.x}
+                            y={gate.y}
+                            width={gate.width}
+                            height={gate.height}
                             {...AHEAD[isLit(place) ? 'on' : 'off']}
                         />
                     ) : null;
@@ -62,11 +66,13 @@ export default function RenderedHouse({ description, layout, onShown }: Rendered
         },
         [scene, layout],
     );
+    const isTrueWithAhead = (shown: HouseScene): boolean => !!scene && withoutLamps(shown) === withoutLamps(scene);
     return (
         <RenderedPicture
             scene={scene}
             view={layout.view}
             ahead={ahead}
+            isTrueWithAhead={isTrueWithAhead}
             onShown={onShown}
         />
     );
