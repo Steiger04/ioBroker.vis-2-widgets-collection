@@ -13,8 +13,10 @@ import { usePaint } from '@/widgets/families/house/shared/drawing/paints';
 import { path } from '@/widgets/families/house/shared/drawing/pathText';
 import TapTarget, { type Tap } from '@/widgets/families/house/shared/drawing/TapTarget';
 
-/** The radius of the moon and of the light around it, before it is scaled. */
-const RADIUS = 62;
+/** The radius of the moon before it is scaled. */
+export const MOON_RADIUS = 62;
+
+/** The radius of the light around it. */
 const HALO = 112;
 
 /** How far around the moon a tap counts. */
@@ -28,10 +30,15 @@ const CRATERS = [
     [26, -26, 6],
 ] as const;
 
-/** The lit part of a share: its right half and what the shadow leaves of the left one. */
-function litPart(share: number): string {
-    const bulge = RADIUS * Math.abs(1 - 2 * share);
-    return path`M0 ${-RADIUS}A${RADIUS} ${RADIUS} 0 0 1 0 ${RADIUS}A${bulge} ${RADIUS} 0 0 ${share > 0.5 ? 1 : 0} 0 ${-RADIUS}`;
+/**
+ * The lit part of the moon: its right half and what the shadow leaves of the left one.
+ *
+ * @param share - How much of it is lit.
+ * @returns It, as a path around the middle of the moon.
+ */
+export function litPart(share: number): string {
+    const bulge = MOON_RADIUS * Math.abs(1 - 2 * share);
+    return path`M0 ${-MOON_RADIUS}A${MOON_RADIUS} ${MOON_RADIUS} 0 0 1 0 ${MOON_RADIUS}A${bulge} ${MOON_RADIUS} 0 0 ${share > 0.5 ? 1 : 0} 0 ${-MOON_RADIUS}`;
 }
 
 /** Where the middle of the moon stands, and its radius, in units of the drawing around it. */
@@ -41,8 +48,17 @@ export interface MoonPlace {
     readonly radius: number;
 }
 
-/** How the moon is moved and scaled to its place. */
-const standing = ({ x, y, radius }: MoonPlace): string => `translate(${x} ${y}) scale(${radius / RADIUS})`;
+/**
+ * How the moon is moved and scaled to its place.
+ *
+ * @param place - Its place.
+ * @param place.x - Where its middle is.
+ * @param place.y - Where its middle is.
+ * @param place.radius - Its radius there.
+ * @returns The transform.
+ */
+export const moonStands = ({ x, y, radius }: MoonPlace): string =>
+    `translate(${x} ${y}) scale(${radius / MOON_RADIUS})`;
 
 /** Props of {@link Moon}. */
 export interface MoonProps {
@@ -64,8 +80,9 @@ export function Moon({ share, at }: MoonProps): ReactElement {
     return (
         <g
             aria-hidden
+            data-house-moon-seen="drawn"
             pointerEvents="none"
-            transform={standing(at)}
+            transform={moonStands(at)}
         >
             <circle
                 r={HALO}
@@ -73,7 +90,7 @@ export function Moon({ share, at }: MoonProps): ReactElement {
                 opacity={0.4 + 0.6 * share}
             />
             <circle
-                r={RADIUS}
+                r={MOON_RADIUS}
                 fill="#29507f"
             />
             {share > 0 ? (
@@ -117,7 +134,7 @@ export interface MoonTapProps extends MoonProps {
  */
 export function MoonTap({ share, says, tap, at }: MoonTapProps): ReactElement {
     return (
-        <g transform={standing(at)}>
+        <g transform={moonStands(at)}>
             <TapTarget
                 says={says}
                 tap={tap}

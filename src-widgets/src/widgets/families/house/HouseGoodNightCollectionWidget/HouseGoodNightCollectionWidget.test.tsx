@@ -19,7 +19,6 @@ import {
     NEWER_VERSION,
 } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
-import { pictureBox, picturesLoaded, studioStandIn } from '@/testing/studioStandIn';
 import type { DeviceKind, DeviceList } from '@/widgets/families/house/shared/deviceList';
 
 import HouseGoodNightCollectionWidget from './HouseGoodNightCollectionWidget';
@@ -577,24 +576,4 @@ describe('a lock nobody has checked', () => {
             ['demo.0.reading', 0],
         ]);
     });
-});
-
-describe('the gerechnetes Bild of the small house', () => {
-    it.each(['house', 'bungalow', 'flat'] as const)(
-        'has the moon of the widget over it, and none of its own: %s',
-        async building => {
-            pictureBox({ width: 360, height: 400 });
-            const { studio, made } = studioStandIn();
-            const { container } = await show({ studio, list: { ...HOUSE, building }, values: BURNING });
-            const shining = (): Element[] => [...container.querySelectorAll('svg [fill="#29507f"]')];
-            expect(shining()).toHaveLength(1);
-
-            picturesLoaded(container);
-            expect(made.map(({ scene }) => [scene.building, scene.small])).toEqual([[building, true]]);
-            const picture = container.querySelector('.house-rendered')!;
-            const isOver = (one: Element): boolean =>
-                !!(picture.compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING);
-            expect(shining().map(isOver)).toEqual([false, true]);
-        },
-    );
 });

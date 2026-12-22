@@ -209,8 +209,8 @@ const DoorTap = memo(function DoorTap({ area, says, does, held, onTap }: DoorTap
 
 /** What hangs in the sky above the small house, by the part of the drawing that is seen. */
 export interface InTheSky {
-    /** What is to be seen of it, behind the house. */
-    readonly seen: (view: Rect) => ReactNode;
+    /** What is to be seen of it, behind the drawn house; and over a gerechnetes Bild, which has its place free. */
+    readonly seen: (view: Rect, isRendered: boolean) => ReactNode;
     /** What is heard and tapped of it. */
     readonly tapped: (view: Rect) => ReactNode;
 }
@@ -320,7 +320,7 @@ export default function HousePicture({
                 viewBox={viewBox}
                 style={{ pointerEvents: 'none' }}
             >
-                {atNight.seen(view)}
+                {atNight.seen(view, false)}
             </svg>
         </DrawingStage>
     ) : null;
@@ -395,10 +395,9 @@ export default function HousePicture({
                     // Before every device has answered a picture would be made in vain.
                     description={onlyDrawn || situation?.loading ? undefined : description}
                     layout={renderedLayout}
+                    sky={atNight?.seen(renderedLayout.view, true)}
                     onShown={setShown}
                 />
-                {/* The rendered picture has a sky of its own, which covers what hangs behind the drawn house. */}
-                {isRendered ? inTheSky : null}
             </Box>
             {/* What is known of smoke holds without a connection too, so it stays red over the grey picture. */}
             {onlyDrawn ? null : (

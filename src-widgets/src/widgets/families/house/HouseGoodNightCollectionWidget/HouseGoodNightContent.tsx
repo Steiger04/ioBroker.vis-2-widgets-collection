@@ -28,7 +28,7 @@ import HousePicture from '@/widgets/families/house/shared/drawing/HousePicture';
 import Outdoors from '@/widgets/families/house/shared/drawing/Outdoors';
 import type { Rect } from '@/widgets/families/house/shared/drawing/places';
 import { TAP_FOCUS_SX, type Tap } from '@/widgets/families/house/shared/drawing/TapTarget';
-import { isDrawn, useHouse, type House } from '@/widgets/families/house/shared/House';
+import { isDrawn, useHouse, useRendersPictures, type House } from '@/widgets/families/house/shared/House';
 import { houseBrief } from '@/widgets/families/house/shared/houseBrief';
 import { OnlyShown, useHouseOperation, type HouseAction } from '@/widgets/families/house/shared/HouseOperation';
 import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/HouseSizeStages';
@@ -37,6 +37,7 @@ import { mainAction } from '@/widgets/families/house/shared/mainAction';
 import MainActionButton from '@/widgets/families/house/shared/MainActionButton';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
 import PicturePlace from '@/widgets/families/house/shared/PicturePlace';
+import { useStudioRefusal } from '@/widgets/families/house/shared/rendering/studio/StudioContext';
 import { atMostLines, ONE_LINE } from '@/widgets/families/house/shared/textLines';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
@@ -56,6 +57,7 @@ import {
     type GoodNightPartSizes,
 } from './houseGoodNightPlan';
 import { Moon, MoonTap, type MoonPlace, type MoonTapProps } from './Moon';
+import PaintedMoon from './PaintedMoon';
 
 /** Two lines that end with an ellipsis. */
 const TWO_LINES = { ...atMostLines(2), overflowWrap: 'anywhere' } as const;
@@ -114,12 +116,15 @@ function SmallHouse({ house, moon }: { house: House; moon: MoonLook }): ReactEle
         <HousePicture
             {...(house.kind === 'list' ? { list: house.list, situation: house.situation } : { list: NOT_SET_UP })}
             atNight={{
-                seen: view => (
-                    <Moon
-                        share={moon.share}
-                        at={aboveHouse(view)}
-                    />
-                ),
+                seen: (view, isRendered) => {
+                    const Seen = isRendered ? PaintedMoon : Moon;
+                    return (
+                        <Seen
+                            share={moon.share}
+                            at={aboveHouse(view)}
+                        />
+                    );
+                },
                 tapped: view => (
                     <MoonTap
                         {...moon}
@@ -140,6 +145,18 @@ interface SimpleProps {
     /** Who did not react. */
     readonly silent: string | undefined;
     readonly parts: GoodNightPartSizes;
+}
+
+/** The moon that stands alone: as the one over the pictures, unless they stay drawn on this page. */
+function SeenAlone({ share }: { share: number }): ReactElement {
+    const { refusal } = useStudioRefusal();
+    const Seen = useRendersPictures() && !refusal ? PaintedMoon : Moon;
+    return (
+        <Seen
+            share={share}
+            at={ALONE.at}
+        />
+    );
 }
 
 /** Einfach. */
@@ -206,10 +223,7 @@ function Simple({ name, view: { message, words }, moon, silent, parts }: SimpleP
                             viewBox={ALONE.viewBox}
                             sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', ...TAP_FOCUS_SX }}
                         >
-                            <Moon
-                                share={moon.share}
-                                at={ALONE.at}
-                            />
+                            <SeenAlone share={moon.share} />
                             <MoonTap
                                 {...moon}
                                 at={ALONE.at}

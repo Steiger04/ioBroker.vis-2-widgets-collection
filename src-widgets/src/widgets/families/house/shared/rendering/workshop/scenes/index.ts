@@ -4,6 +4,7 @@
  * @module widgets/families/house/shared/rendering/workshop/scenes
  */
 import type { BuiltScene } from '../../renderable';
+import { frontDoorScene } from './frontDoor';
 import { houseScene } from './house';
 import { roomOutdoorsScene } from './roomOutdoors';
 import { roomWindowScene } from './roomWindow';
@@ -23,5 +24,7 @@ export function sceneOf(scene: BuiltScene): Scene {
             return roomWindowScene(scene);
         case 'roomOutdoors':
             return roomOutdoorsScene(scene);
+        case 'frontDoor':
+            return frontDoorScene(scene);
     }
 }

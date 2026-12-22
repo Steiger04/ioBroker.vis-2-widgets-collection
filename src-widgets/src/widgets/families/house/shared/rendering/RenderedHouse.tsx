@@ -39,6 +39,8 @@ export interface RenderedHouseProps {
     readonly description: HouseDescription | undefined;
     /** Where the rendered picture shows its places. */
     readonly layout: PictureLayout;
+    /** What hangs in the sky over the picture, where the page has its place (`HouseScene.small`). */
+    readonly sky?: ReactNode;
     /** Told what the picture that is seen shows; nothing while that is the drawn one. */
     readonly onShown: (shown: HouseScene | undefined) => void;
 }
@@ -49,10 +51,11 @@ export interface RenderedHouseProps {
  * @param props - Component props, see {@link RenderedHouseProps}.
  * @param props.description - What is to be seen.
  * @param props.layout - Where the picture shows its places.
+ * @param props.sky - What hangs in the sky over it.
  * @param props.onShown - Told what is seen.
  * @returns The picture; empty where there is none.
  */
-export default function RenderedHouse({ description, layout, onShown }: RenderedHouseProps): ReactElement {
+export default function RenderedHouse({ description, layout, sky, onShown }: RenderedHouseProps): ReactElement {
     // The description is made anew with everything that changes in the house; the scene only where it is another one.
     const text = JSON.stringify(description && houseSceneOf(description));
     const scene = useMemo(() => (text ? (JSON.parse(text) as HouseScene) : undefined), [text]);
@@ -108,17 +111,30 @@ export default function RenderedHouse({ description, layout, onShown }: Rendered
             over={({ scene: shown, cutout, apart }) => {
                 const shows = shown.places.find(({ id }) => id === 'garden');
                 const area = layout.places.get('garden')?.at;
-                return shows && area ? (
-                    <MovingGarden
-                        eye={HOUSE_EYE}
-                        area={area}
-                        shows={shows}
-                        phase={shown.outside.phase}
-                        mower={apart}
-                        cutout={cutout}
-                        began={began}
-                    />
-                ) : null;
+                return (
+                    <>
+                        {sky ? (
+                            <svg
+                                viewBox={`${cutout.x} ${cutout.y} ${cutout.width} ${cutout.height}`}
+                                preserveAspectRatio="none"
+                                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+                            >
+                                {sky}
+                            </svg>
+                        ) : null}
+                        {shows && area ? (
+                            <MovingGarden
+                                eye={HOUSE_EYE}
+                                area={area}
+                                shows={shows}
+                                phase={shown.outside.phase}
+                                mower={apart}
+                                cutout={cutout}
+                                began={began}
+                            />
+                        ) : null}
+                    </>
+                );
             }}
             ahead={ahead}
             isTrueWithAhead={isTrueWithAhead}

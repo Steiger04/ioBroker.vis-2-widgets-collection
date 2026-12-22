@@ -290,7 +290,9 @@ export const curtainPart = partOf(
                     { of: 'shining' },
                 );
             } else {
-                kit.put(curtain(LEFT + 1, LEFT + 25, BOTTOM + 3, FRAME.sash + 3, BLOWN), [0, 0, 0], linen, { of: 'leaf' });
+                kit.put(curtain(LEFT + 1, LEFT + 25, BOTTOM + 3, FRAME.sash + 3, BLOWN), [0, 0, 0], linen, {
+                    of: 'leaf',
+                });
             }
         });
         yield;
