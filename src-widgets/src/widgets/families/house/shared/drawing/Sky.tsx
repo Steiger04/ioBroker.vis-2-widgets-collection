@@ -11,9 +11,8 @@
 import { Box } from '@mui/material';
 import { memo, type ReactElement } from 'react';
 
-import { HORIZON } from '@/widgets/families/shared/sun';
 import { ink, type DayPhase } from './dayPhase';
-import { cloudsOf, seenSun, useDrawnOutside } from './outside';
+import { cloudsOf, seenSun, sunTop, useDrawnOutside } from './outside';
 import { usePaint } from './paints';
 import { scattered, tenth } from './pathText';
 
@@ -32,24 +31,6 @@ const STARS: readonly (readonly [number, number, number, number])[] = (() => {
         tenth(0.3 + next() * 0.7),
     ]);
 })();
-
-/** The height of the sun in degrees and where its middle stands from the top, in percent, between them in line. */
-const CLIMB = [
-    [HORIZON, 78],
-    [6, 46],
-    [60, 18],
-] as const;
-
-/** Where the middle of the sun stands from the top, in percent. */
-function sunTop(height: number): number {
-    const to = CLIMB.findIndex(([step]) => height < step);
-    if (to < 1) {
-        return CLIMB[CLIMB.length - 1][1];
-    }
-    const [fromHeight, fromTop] = CLIMB[to - 1];
-    const [toHeight, toTop] = CLIMB[to];
-    return Math.round(fromTop + ((height - fromHeight) / (toHeight - fromHeight)) * (toTop - fromTop));
-}
 
 /** The moon among the stars. */
 const NightSky = memo(function NightSky({ moon }: { moon: boolean }): ReactElement {

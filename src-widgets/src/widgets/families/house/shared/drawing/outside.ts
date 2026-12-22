@@ -77,3 +77,26 @@ export interface LightOutside {
  */
 export const seenSun = ({ sun, outside }: Pick<LightOutside, 'sun' | 'outside'>): number | undefined =>
     sun !== undefined && sun > HORIZON && !isOvercast(outside) ? sun : undefined;
+
+/** The height of the sun in degrees and where its middle stands from the top, in percent, between them in line. */
+const CLIMB = [
+    [HORIZON, 78],
+    [6, 46],
+    [60, 18],
+] as const;
+
+/**
+ * Where the middle of the sun is seen in a picture.
+ *
+ * @param height - Its height in degrees.
+ * @returns How far from the top, in percent.
+ */
+export function sunTop(height: number): number {
+    const to = CLIMB.findIndex(([step]) => height < step);
+    if (to < 1) {
+        return CLIMB[CLIMB.length - 1][1];
+    }
+    const [fromHeight, fromTop] = CLIMB[to - 1];
+    const [toHeight, toTop] = CLIMB[to];
+    return Math.round(fromTop + ((height - fromHeight) / (toHeight - fromHeight)) * (toTop - fromTop));
+}

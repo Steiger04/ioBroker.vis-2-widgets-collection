@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+
+import type { HouseDescription, OutsideDescription, PlaceDescription } from '../drawing/pictureDescription';
+import { houseSceneOf } from './renderable';
+
+/** A house on a clear summer day, everything closed and dark, but for what is said. */
+const houseWith = (
+    change: Omit<Partial<HouseDescription>, 'outside' | 'places'> & {
+        outside?: Partial<OutsideDescription>;
+        place?: PlaceDescription;
+    } = {},
+): HouseDescription => {
+    const { outside, place, ...house } = change;
+    return {
+        building: 'house',
+        small: false,
+        doorUnlocked: false,
+        ...house,
+        outside: { phase: 'day', sun: 30, season: 'summer', christmas: false, clouds: 'none', snow: false, ...outside },
+        places: [{ id: 'attic' }, place ?? { id: 'lowerLeft' }],
+    };
+};
+
+describe('what can be rendered', () => {
+    it('is the house by day, its lamps on or off', () => {
+        expect(houseSceneOf(houseWith())).toBeDefined();
+        expect(houseSceneOf(houseWith({ outside: { season: undefined, sun: undefined } }))).toBeDefined();
+        const lit = houseSceneOf(houseWith({ place: { id: 'lowerLeft', light: 'on' } }));
+        expect(lit?.places).toContainEqual({ id: 'lowerLeft', light: 'on' });
+    });
+
+    // Whatever a scene can not say would be missing from the picture, so the drawn one stays.
+    it.each<[string, Parameters<typeof houseWith>[0]]>([
+        ['another Bauform', { building: 'bungalow' }],
+        ['the small house at night', { small: true }],
+        ['an unlocked door', { doorUnlocked: true }],
+        ['the evening', { outside: { phase: 'evening' } }],
+        ['the night', { outside: { phase: 'night' } }],
+        ['the autumn', { outside: { season: 'autumn' } }],
+        ['the winter', { outside: { season: 'winter' } }],
+        ['Christmas', { outside: { christmas: true } }],
+        ['clouds', { outside: { clouds: 'some' } }],
+        ['snow', { outside: { snow: true } }],
+        ['an open window', { place: { id: 'lowerLeft', window: 'open' } }],
+        ['a tilted window', { place: { id: 'lowerLeft', window: 'tilted' } }],
+        ['the terrace', { place: { id: 'terrace' } }],
+        ['the garden', { place: { id: 'garden' } }],
+    ])('is not yet %s', (_, change) => {
+        expect(houseSceneOf(houseWith(change))).toBeUndefined();
+    });
+
+    it('is a new picture every ten minutes at the most as the sun moves', () => {
+        // The sun climbs 15° in an hour where it climbs fastest; the description follows it by half a degree.
+        const scenes = Array.from({ length: 31 }, (_, half) =>
+            JSON.stringify(houseSceneOf(houseWith({ outside: { sun: 20 + half / 2 } }))),
+        );
+        expect(new Set(scenes).size).toBeLessThanOrEqual(7);
+    });
+});
