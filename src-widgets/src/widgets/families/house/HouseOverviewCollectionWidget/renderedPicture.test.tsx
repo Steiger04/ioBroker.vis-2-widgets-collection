@@ -216,11 +216,22 @@ describe('the size of the picture', () => {
         expect(phone.made[0].pixels).toEqual({ width: 1552, height: 788 });
     });
 
-    it('is asked for anew once it has settled', async () => {
+    it('fills its box to the pixel, or it would be blurred', async () => {
+        pictureBox({ width: 763, height: 330 });
+        const { container } = await show({ studio: studioStandIn().studio });
+        const { left, top, width, height } = pictures(container)[0].style;
+        expect({ left, top, width, height }).toEqual({ left: '0%', top: '0%', width: '100%', height: '100%' });
+    });
+
+    it('is asked for anew once it has settled; until then the old one keeps the house where it is', async () => {
         const resize = pictureBox(WIDE);
         const { studio, made } = studioStandIn();
         const { container } = await show({ studio });
         picturesLoaded(container);
+        // Half as wide, as high: the house stays as large, and half of what is beside it is cut off.
+        resize({ width: 500, height: 394 });
+        expect(parseFloat(pictures(container)[0].style.width)).toBeCloseTo((776 / 500) * 100, 3);
+        expect(parseFloat(pictures(container)[0].style.height)).toBeCloseTo(100, 3);
         for (const width of [700, 640, 600]) {
             resize({ width, height: 420 });
             await pass(100);

@@ -10,11 +10,19 @@
  * the names of the rooms the picture is drawn: at that size there is nothing to be gained.
  */
 import { Box } from '@mui/material';
-import { useContext, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import {
+    useContext,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type CSSProperties,
+    type ReactElement,
+    type ReactNode,
+} from 'react';
 
 import useElementDimensions from '@/core/util/useElementDimensions';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
-import DrawingStage, { units } from '../drawing/DrawingStage';
 import { LEAST_UNIT_WITH_NAMES } from '../drawing/pictureLayout';
 import type { Rect } from '../drawing/places';
 import { cutoutOf, unitIn, type BoxSize } from './pictureSpace';
@@ -37,8 +45,8 @@ function pixelsFor({ width, height }: BoxSize, ratio: number): BoxSize {
     return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }
 
-/** The size of an element, once it has settled; the first one at once. */
-function useSettledSize(element: HTMLElement | null): BoxSize | undefined {
+/** The size of an element, and the one that has settled; the first one has at once. */
+function useSettledSize(element: HTMLElement | null): { readonly now?: BoxSize; readonly settled?: BoxSize } {
     const { width, height } = useElementDimensions(element);
     const [settled, setSettled] = useState<BoxSize>();
     if (!settled && width && height) {
@@ -54,8 +62,20 @@ function useSettledSize(element: HTMLElement | null): BoxSize | undefined {
         );
         return () => clearTimeout(timer);
     }, [width, height]);
-    return settled;
+    return { now: width && height ? { width, height } : undefined, settled };
 }
+
+/**
+ * Where a picture lies in the box that shows a part of its plane: in shares, so one that was made for the box fills it to
+ * the pixel, and one of another size keeps the house where it is.
+ */
+const lyingIn = (box: Rect, { x, y, width, height }: Rect): CSSProperties => ({
+    position: 'absolute',
+    left: `${((x - box.x) / box.width) * 100}%`,
+    top: `${((y - box.y) / box.height) * 100}%`,
+    width: `${(width / box.width) * 100}%`,
+    height: `${(height / box.height) * 100}%`,
+});
 
 /** A finished picture as it lies over the others. */
 interface Layer<Scene> {
@@ -73,14 +93,13 @@ interface Layer<Scene> {
 /** Props of {@link LayerImage}. */
 interface LayerImageProps {
     readonly image: Blob;
-    /** Where it lies in the view. */
-    readonly at: Rect;
+    readonly style: CSSProperties;
     readonly onLoad: () => void;
     readonly onError: () => void;
 }
 
 /** The picture itself. Its address in the page is given back with it. */
-function LayerImage({ image, at, onLoad, onError }: LayerImageProps): ReactElement {
+function LayerImage({ image, style, onLoad, onError }: LayerImageProps): ReactElement {
     const element = useRef<HTMLImageElement>(null);
     useEffect(() => {
         const address = URL.createObjectURL(image);
@@ -94,13 +113,7 @@ function LayerImage({ image, at, onLoad, onError }: LayerImageProps): ReactEleme
             draggable={false}
             onLoad={onLoad}
             onError={onError}
-            style={{
-                position: 'absolute',
-                left: units(at.x),
-                top: units(at.y),
-                width: units(at.width),
-                height: units(at.height),
-            }}
+            style={style}
         />
     );
 }
@@ -136,7 +149,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
     const studio = useContext(StudioContext);
     const blending = useReducedMotion() ? 0 : BLENDING;
     const [element, setElement] = useState<HTMLElement | null>(null);
-    const size = useSettledSize(element);
+    const { now, settled: size } = useSettledSize(element);
 
     // As text, so only what makes another picture makes another order.
     const wanted = useMemo(() => {
@@ -195,6 +208,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
         return () => clearTimeout(timer);
     }, [covering, isDrawn, seen, blending]);
 
+    const box = now && cutoutOf(view, now);
     const fade = (visible: boolean): object => ({
         opacity: visible ? 1 : 0,
         transition: blending ? `opacity ${blending / 1000}s ease` : 'none',
@@ -208,35 +222,37 @@ export default function RenderedPicture<Scene extends BuiltScene>({
             sx={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}
             style={fade(!isDrawn)}
         >
-            {layers.length ? (
-                <DrawingStage view={view}>
-                    {layers.map(({ id, order, image, scene: shows, cutout, loaded }) => (
-                        <div
-                            key={id}
-                            style={{ position: 'absolute', inset: 0, ...fade(loaded) }}
-                        >
-                            <LayerImage
-                                image={image}
-                                at={{ ...cutout, x: cutout.x - view.x, y: cutout.y - view.y }}
-                                onLoad={() =>
-                                    setLayers(before =>
-                                        before.map(layer => (layer.id === id ? { ...layer, loaded: true } : layer)),
-                                    )
-                                }
-                                onError={() => setRefused(order)}
-                            />
-                            {ahead ? (
-                                <svg
-                                    viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
-                                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
-                                >
-                                    {ahead(shows)}
-                                </svg>
-                            ) : null}
-                        </div>
-                    ))}
-                </DrawingStage>
-            ) : null}
+            {box
+                ? layers.map(({ id, order, image, scene: shows, cutout, loaded }) => {
+                      const at = lyingIn(box, cutout);
+                      return (
+                          <div
+                              key={id}
+                              style={{ position: 'absolute', inset: 0, ...fade(loaded) }}
+                          >
+                              <LayerImage
+                                  image={image}
+                                  style={at}
+                                  onLoad={() =>
+                                      setLayers(before =>
+                                          before.map(layer => (layer.id === id ? { ...layer, loaded: true } : layer)),
+                                      )
+                                  }
+                                  onError={() => setRefused(order)}
+                              />
+                              {ahead ? (
+                                  <svg
+                                      viewBox={`${cutout.x} ${cutout.y} ${cutout.width} ${cutout.height}`}
+                                      preserveAspectRatio="none"
+                                      style={at}
+                                  >
+                                      {ahead(shows)}
+                                  </svg>
+                              ) : null}
+                          </div>
+                      );
+                  })
+                : null}
         </Box>
     );
 }
