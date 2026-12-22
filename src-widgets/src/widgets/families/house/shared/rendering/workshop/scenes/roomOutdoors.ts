@@ -24,7 +24,7 @@ import { groundPart, lawnPart, shrubsPart, treesPart, type Grounds, type Taken }
 import { seasonPart } from '../parts/season';
 import { windowPart } from '../parts/window';
 import { balconyWith, gardenWith, inPlan, NEEDLES, terraceWith, type Outdoors } from './house';
-import type { Part, Scene } from './scene';
+import { mirrored, type Part, type Scene } from './scene';
 
 /** Further away than anything is seen. */
 const NOWHERE = -5000;
@@ -78,9 +78,9 @@ const mirroredTaken = (taken: Taken): Taken => taken.map(([left, right, back, fr
 const mirroredLamp = (lamp: Lamp): Lamp =>
     'at' in lamp ? { ...lamp, at: [-lamp.at[0], lamp.at[1], lamp.at[2]] } : lamp;
 
-function mirrored({ parts, lamps, taken, floor }: Outdoors): Outdoors {
+function mirroredOutdoors({ parts, lamps, taken, floor }: Outdoors): Outdoors {
     return {
-        parts: parts.map(part => ({ ...part, key: `mirrored ${part.key}`, isMirrored: true })),
+        parts: parts.map(mirrored),
         lamps: lamps.map(mirroredLamp),
         taken: mirroredTaken(taken),
         ...(floor ? { floor: mirroredTaken(floor) } : {}),
@@ -102,7 +102,9 @@ const PLACES: Readonly<Record<RoomOutdoorsScene['place'], Around>> = {
         const { wood, base, frame } = colorsOf(outside);
         const corner = area.x;
         // At the house it lies to the left of its wall; here the wall is to the left of it.
-        const terrace = mirrored(terraceWith({ left: -corner - area.width, wall: -corner }, state, outside, frame));
+        const terrace = mirroredOutdoors(
+            terraceWith({ left: -corner - area.width, wall: -corner }, state, outside, frame),
+        );
         const grounds: Grounds = { ...OPEN_LAND, footprint: [[NOWHERE, corner, 8]] };
         const isClosed = (state.window ?? 'closed') === 'closed';
         return {
