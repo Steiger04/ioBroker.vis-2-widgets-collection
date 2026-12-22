@@ -9,7 +9,7 @@ import type { BarrelView } from './barrelView';
 import { drawnBarrels } from './GardenBarrels';
 import { drawnMowers } from './GardenMowers';
 import { bedPlate } from './GardenPicture';
-import { NARROW_GARDEN_VIEW } from './gardenScenes';
+import { NARROW_GARDEN_VIEW } from '@/widgets/families/house/shared/drawing/gardenPlan';
 import type { MowerView } from './mowerView';
 import { keptApart, type PlateSpot } from './plateSpots';
 

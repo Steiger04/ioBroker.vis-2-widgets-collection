@@ -159,8 +159,11 @@ export interface RenderedPictureProps<Scene extends BuiltScene> {
     readonly scene: Scene | undefined;
     /** The part of the picture that is always seen. */
     readonly view: View;
-    /** What a box shows instead that is too small for that view; none where every box shows the same. */
-    readonly small?: { readonly scene: Scene | undefined; readonly view: View };
+    /**
+     * What a box shows instead that is too small for that view, or no wider than so many pixels; none where every box
+     * shows the same.
+     */
+    readonly small?: { readonly scene: Scene | undefined; readonly view: View; readonly upTo?: number };
     /** What moves over the picture. */
     readonly over?: (below: PictureBelow<Scene>) => ReactNode;
     /** What is known already and not yet in the picture that is seen: drawn over it until the next one is there. */
@@ -198,7 +201,8 @@ export default function RenderedPicture<Scene extends BuiltScene>({
     const [element, setElement] = useState<HTMLElement | null>(null);
     const { now, settled: size } = useSettledSize(element);
     const isSeen = useIsSeen(element);
-    const { scene, view } = small && size && isTooSmallFor(wide, size) ? small : { scene: whole, view: wide };
+    const isSmall = !!size && (small?.upTo === undefined ? isTooSmallFor(wide, size) : size.width <= small.upTo);
+    const { scene, view } = small && isSmall ? small : { scene: whole, view: wide };
     const tries = useSyncExternalStore(studio.subscribe, studio.tries);
 
     // As text, so only what makes another picture makes another order.

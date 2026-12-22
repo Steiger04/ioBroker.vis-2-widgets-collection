@@ -109,13 +109,7 @@ describe('a mower in the garden', () => {
         const pictures = new Set<string>();
         for (const value of [...Object.values(VALUES), NOT_ASSIGNED]) {
             const { container } = await show(garden([[mower('dolly', WITHOUT_BATTERY), value]]));
-            const picture = drawn(container)[0].closest('svg')!.cloneNode(true) as Element;
-            // What it is called is no part of the picture.
-            picture.querySelectorAll('[data-garden-mower]').forEach(one => {
-                one.removeAttribute('aria-label');
-                one.removeAttribute('data-garden-mower');
-            });
-            pictures.add(picture.innerHTML);
+            pictures.add(container.querySelector('[data-garden-ground]')!.closest('svg')!.innerHTML);
         }
         expect(pictures.size).toBe(Object.keys(VALUES).length + 1);
     });

@@ -5,6 +5,7 @@
  */
 import type { BuiltScene } from '../../renderable';
 import { frontDoorScene } from './frontDoor';
+import { gardenScene } from './garden';
 import { houseScene } from './house';
 import { roomOutdoorsScene } from './roomOutdoors';
 import { roomWindowScene } from './roomWindow';
@@ -26,5 +27,7 @@ export function sceneOf(scene: BuiltScene): Scene {
             return roomOutdoorsScene(scene);
         case 'frontDoor':
             return frontDoorScene(scene);
+        case 'garden':
+            return gardenScene(scene);
     }
 }

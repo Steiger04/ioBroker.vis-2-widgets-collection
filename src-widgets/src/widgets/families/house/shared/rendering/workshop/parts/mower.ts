@@ -10,8 +10,9 @@ import type { MowerLook } from '../../../drawing/Mower';
 import type { Foot } from '../../outdoorsInSpace';
 import { putGlow } from '../kit/glow';
 import type { Kit, Leaf, Three } from '../kit/Kit';
+import type { Shape } from '../kit/heap';
 import { shape } from '../kit/shapes';
-import { blanket, SNOW } from '../kit/snow';
+import { blanket, net, SNOW } from '../kit/snow';
 import { times, toneOf } from '../kit/tones';
 import { putLine } from '../kit/ways';
 import { partOf } from '../scenes/scene';
@@ -51,21 +52,56 @@ function putWheel(kit: Kit, [x, y, z]: Three, radius: number, thick: number): vo
     kit.ball(radius * 0.2, [x, y, z + front * (thick / 2 + 0.4)], '#5d6875', { of: 'satin', sides: 8 });
 }
 
+/** How high its hood is along it: up from the back, then long and low to the nose. */
+const HOOD = [
+    [-27, 13],
+    [-20, 19.5],
+    [-9, 21.4],
+    [3, 19.6],
+    [14, 15],
+    [23, 11.2],
+] as const;
+
+function hoodAt(x: number): number {
+    const next = HOOD.findIndex(([at]) => at >= x);
+    if (next <= 0) {
+        return HOOD[next < 0 ? HOOD.length - 1 : 0][1];
+    }
+    const [[from, low], [to, high]] = [HOOD[next - 1], HOOD[next]];
+    const share = (x - from) / (to - from);
+    return low + (high - low) * share * share * (3 - 2 * share);
+}
+
+/** A shell of its hood: flat above, round at all its edges, a little higher and narrower than the one below it. */
+function hood(from: number, to: number, half: number, foot: number, lift: number): Shape {
+    const [middle, reach] = [(from + to) / 2, (to - from) / 2];
+    const lines = (count: number): number[] =>
+        Array.from({ length: count }, (_, index) => (index / (count - 1)) * 2 - 1);
+    /** A number from -1 to 1 along an edge that is as round as this. */
+    const rounded = (at: number, by: number): [far: number, high: number] => {
+        const way = (at * Math.PI) / 2;
+        return [Math.sign(at) * Math.abs(Math.sin(way)) ** by, Math.abs(Math.cos(way)) ** by];
+    };
+    return net(lines(27), lines(23), (along, across) => {
+        const [out, up] = rounded(along, 0.45);
+        const [side, over] = rounded(across, 0.42);
+        const x = middle + out * reach;
+        return [x, foot + (hoodAt(x) + lift - foot) * over * up, -side * -half * (0.82 + 0.18 * up)];
+    });
+}
+
 /** Puts the mower itself, its wheels at 0/0/0; its light is on the side that is near. */
 function putBody(kit: Kit, look: MowerLook, near = 1): void {
-    const [hood, stripe] = HOODS[look === 'off' || look === 'unknown' ? look : 'on'];
+    const [shell, panel] = HOODS[look === 'off' || look === 'unknown' ? look : 'on'];
     const satin = { of: 'satin', sides: 26 } as const;
     kit.box([49, 6.5, 29], [0, 7.6, 0], '#39424f', { of: 'satin', soft: 3 });
-    // The hood: long and round, lower towards the nose.
-    kit.ball(1, [-3.5, 9.4, 0], hood, { ...satin, stretch: [23, 10.6, 16.4] });
-    kit.ball(1, [9, 8.6, 0], hood, { ...satin, stretch: [17, 7.8, 15.2] });
-    // The stripe runs across it, so it is seen from both sides.
-    kit.ball(1, [2.6, 9.4, 0], stripe, { ...satin, stretch: [8.4, 11, 17] });
     // A dark seam all around, and the bumper.
-    kit.box([46, 1.6, 33], [0, 8.9, 0], '#2a323d', { of: 'satin', soft: 0.7 });
-    kit.ball(1, [21.5, 7.2, 0], '#39424f', { ...satin, stretch: [5.6, 3.8, 13.5] });
+    kit.put(hood(-28, 25.5, 17, 6, -8.4), [0, 0, 0], '#2a323d', satin);
+    kit.put(hood(-26.5, 23.5, 15.8, 7, 0), [0, 0, 0], shell, satin);
+    kit.put(hood(-19, 13, 10.4, 9, 1.5), [0, 0, 0], panel, satin);
+    kit.ball(1, [22, 7.4, 0], '#39424f', { ...satin, stretch: [6, 3.6, 14.5] });
     // The knob to stop it.
-    kit.rod([3, 3.4], 2.4, [-11, 19.6, 0], look === 'off' ? '#7b5550' : '#d9402f', { of: 'satin', sides: 16 });
+    kit.rod([3.4, 3.8], 3.4, [-13, 22.6, 0], look === 'off' ? '#7b5550' : '#d9402f', { of: 'satin', sides: 16 });
     for (const side of [-1, 1]) {
         putWheel(kit, [-13.5, 7.6, side * 15.4], 7.6, 5);
         putWheel(kit, [16.5, 4.6, side * 12.4], 4.6, 3.6);
@@ -107,15 +143,22 @@ function putPause(kit: Kit): void {
     });
 }
 
-function putQuestion(kit: Kit): void {
-    putSign(kit, '#14181e', ([x, y, z]) => {
-        const bow = Array.from({ length: 11 }, (_, index): Three => {
-            const way = Math.PI * (1 - (index / 10) * 1.45);
-            return [x + Math.cos(way) * 3.6, y + 2.9 + Math.sin(way) * 3.6, z];
-        });
-        putLine(kit, [...bow, [x, y - 1.4, z], [x, y - 2.8, z]], 1.05, '#ffffff', { of: 'shining', sides: 8 });
-        kit.ball(1.45, [x, y - 6.2, z], '#ffffff', { of: 'shining', sides: 10 });
+/**
+ * Puts the question mark of what nobody knows, a little before its disc.
+ *
+ * @param kit - The kit.
+ * @param at - Its middle.
+ * @param at.0 - How far to the right.
+ * @param at.1 - How high.
+ * @param at.2 - Its depth.
+ */
+export function putQuestionMark(kit: Kit, [x, y, z]: Three): void {
+    const bow = Array.from({ length: 11 }, (_, index): Three => {
+        const way = Math.PI * (1 - (index / 10) * 1.45);
+        return [x + Math.cos(way) * 3.6, y + 2.9 + Math.sin(way) * 3.6, z];
     });
+    putLine(kit, [...bow, [x, y - 1.4, z], [x, y - 2.8, z]], 1.05, '#ffffff', { of: 'shining', sides: 8 });
+    kit.ball(1.45, [x, y - 6.2, z], '#ffffff', { of: 'shining', sides: 10 });
 }
 
 /** Puts one that can not go on: tilted before what it ran into, in a red that does not pulse. */
@@ -131,8 +174,9 @@ function putStuck(kit: Kit): void {
             { of: 'plaster', sides: 8, stretch: [1.2, 0.8, 1] },
         );
     }
-    putGlow(kit, [0, 14, 20], 62, ALARM, 0.85);
-    putGlow(kit, [0, 1.5, 8], 66, ALARM, 0.6, true);
+    // Around it and under it: it stays as white as it is.
+    putGlow(kit, [2, 17, -17], 66, ALARM, 1);
+    putGlow(kit, [2, 1.5, 9], 70, ALARM, 0.75, true);
 }
 
 /** How high its wheels stand: on the grass, and on the snow. */
@@ -152,7 +196,7 @@ export const mowerPart = partOf(
             if (look === 'paused') {
                 putPause(kit);
             } else if (look === 'unknown') {
-                putQuestion(kit);
+                putSign(kit, '#14181e', at => putQuestionMark(kit, at));
             }
         });
         yield;

@@ -6,7 +6,7 @@
 import type { Rect } from '../../../drawing/places';
 import type { Eye } from '../../pictureSpace';
 import type { Steps } from '../../studio/pictureOrder';
-import type { Kit } from '../kit/Kit';
+import type { Kit, Three } from '../kit/Kit';
 import type { Lamp } from '../look/lampLight';
 import type { Light } from '../look/light';
 
@@ -19,6 +19,8 @@ export interface Part {
     readonly key: string;
     /** Builds it, laid down after every step. */
     readonly build: (kit: Kit) => Steps<void>;
+    /** Where it stands and how many times as large, where it is built around 0/0/0 in measures of its own. */
+    readonly stands?: { readonly at: Three; readonly size: number };
     /** Whether it stands mirrored: its left on the right side of the scene, at the same distance from 0. */
     readonly isMirrored?: true;
 }
@@ -55,3 +57,26 @@ export interface Scene {
 export const partOf =
     <From extends readonly unknown[]>(kind: string, build: (kit: Kit, ...from: From) => Steps<void>) =>
     (...from: From): Part => ({ key: `${kind} ${JSON.stringify(from)}`, build: kit => build(kit, ...from) });
+
+/**
+ * A part that is built around 0/0/0, somewhere else.
+ *
+ * @param part - The part.
+ * @param stands - Where it stands, and how many times as large.
+ * @param stands.at - Its foot.
+ * @param stands.size - Its size.
+ * @returns It there.
+ */
+export const placed = (part: Part, { at, size }: NonNullable<Part['stands']>): Part => ({
+    ...part,
+    key: `${part.key} at ${JSON.stringify([at, size])}`,
+    stands: { at, size },
+});
+
+/**
+ * A part that stands mirrored, about the 0 it is built around.
+ *
+ * @param part - The part.
+ * @returns It.
+ */
+export const mirrored = (part: Part): Part => ({ ...part, key: `${part.key} mirrored`, isMirrored: true });

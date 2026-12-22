@@ -11,6 +11,7 @@ import type { ReactElement } from 'react';
 
 import type { WaterStatus } from '../waterStatus';
 import { tinted } from './dayPhase';
+import { PATH_LIGHT_SIZE } from './gardenPlan';
 import LyingSnow from './LyingSnow';
 import type { MowerLook } from './Mower';
 import { usePaint } from './paints';
@@ -98,9 +99,6 @@ export function Garland({ cord, bulbs, size, lit }: GarlandProps): ReactElement 
     );
 }
 
-/** How large a light of the path is drawn. */
-const PATH_LIGHT = 1.15;
-
 /** Props of {@link PathLights}. */
 export interface PathLightsProps {
     /** Where the foot of each stands. */
@@ -124,7 +122,7 @@ export function PathLights({ feet, lit }: PathLightsProps): ReactElement {
             {feet.map(([x, y]) => (
                 <g
                     key={x}
-                    transform={`translate(${x} ${y}) scale(${PATH_LIGHT})`}
+                    transform={`translate(${x} ${y}) scale(${PATH_LIGHT_SIZE})`}
                 >
                     <g {...shining}>
                         <ellipse

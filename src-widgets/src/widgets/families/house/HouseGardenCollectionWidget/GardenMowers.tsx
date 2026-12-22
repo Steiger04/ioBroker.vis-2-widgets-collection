@@ -9,12 +9,15 @@
  * There is room for {@link MOWERS_AT_ONCE}; of more the ones that are stuck are drawn first, and the counter speaks of
  * all. A mower keeps its part of the lawn whatever it does.
  */
-import type { ReactElement } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
 
+import { MOWER_SIZE, type Spot } from '@/widgets/families/house/shared/drawing/gardenPlan';
 import Mower, { MowerStation, type MowerLook } from '@/widgets/families/house/shared/drawing/Mower';
 import TapTarget, { type Tap } from '@/widgets/families/house/shared/drawing/TapTarget';
 import { path } from '@/widgets/families/house/shared/drawing/pathText';
 import type { GardenDeed } from '@/widgets/families/house/shared/gardenActions';
+import type { MowerInScene } from '@/widgets/families/house/shared/rendering/gardenScene';
+import useBegan from '@/widgets/families/house/shared/rendering/useBegan';
 import { useStrayTaps } from '@/widgets/families/house/shared/useStrayTaps';
 
 import type { MowerView } from './mowerView';
@@ -23,17 +26,15 @@ import type { PlateSpot } from './plateSpots';
 /** How many mowers the picture has room for. */
 const MOWERS_AT_ONCE = 3;
 
-type Point = readonly [x: number, y: number];
-
 /** The part of the lawn a mower has: its station, the middle of its way, and how far it goes to each side. */
 interface Lawn {
-    readonly station: Point;
-    readonly middle: Point;
+    readonly station: Spot;
+    readonly middle: Spot;
     readonly reach: number;
 }
 
 /** The first one has its station before the shed, as the only one has. */
-const FIRST: Point = [300, -44];
+const FIRST: Spot = [300, -44];
 
 /** The parts of the lawn by how many mowers there are. */
 const LAWNS: readonly (readonly Lawn[])[] = [
@@ -49,9 +50,6 @@ const LAWNS: readonly (readonly Lawn[])[] = [
         { station: [112, -54], middle: [92, -26], reach: 25 },
     ],
 ];
-
-/** How large mower and station are drawn. */
-const SIZE = 1.15;
 
 /** How far to the left of its station a mower waits that idles. */
 const BESIDE = 64;
@@ -69,9 +67,9 @@ const PLATE = { above: 64, aboveStation: 81, width: 240, toEdge: 0.25 } as const
 export interface DrawnMower {
     readonly mower: MowerView;
     readonly look: MowerLook;
-    readonly station: Point;
+    readonly station: Spot;
     /** Where it stands. */
-    readonly at: Point;
+    readonly at: Spot;
     /** How far it goes to each side while it mows. */
     readonly reach: number;
     /** Where its plate stands. */
@@ -79,7 +77,7 @@ export interface DrawnMower {
 }
 
 /** Where a mower stands on its part of the lawn. */
-function placeOf(look: MowerLook, { station: [x, y], middle }: Lawn): Point {
+function placeOf(look: MowerLook, { station: [x, y], middle }: Lawn): Spot {
     switch (look) {
         case 'docked':
             return [x, y];
@@ -91,6 +89,14 @@ function placeOf(look: MowerLook, { station: [x, y], middle }: Lawn): Point {
             return middle;
     }
 }
+
+/** Where the plate of a mower stands. */
+const plateOf = (look: MowerLook, at: Spot, station: Spot): PlateSpot => ({
+    x: at[0],
+    y: at[1] - (look === 'docked' ? PLATE.aboveStation : PLATE.above),
+    width: PLATE.width,
+    left: look === 'docked' && station[0] === FIRST[0] ? 1 - PLATE.toEdge : 0.5,
+});
 
 /**
  * The mowers the picture shows, each with its place.
@@ -106,30 +112,38 @@ export function drawnMowers(mowers: readonly MowerView[]): readonly DrawnMower[]
         .filter(mower => shown.includes(mower))
         .map((mower, index): DrawnMower => {
             const lawn = LAWNS[shown.length][index];
+            const { station, reach } = lawn;
             const look = mower.state ?? 'unknown';
             const at = placeOf(look, lawn);
-            const atEdge = look === 'docked' && index === 0;
-            return {
-                mower,
-                look,
-                station: lawn.station,
-                at,
-                reach: lawn.reach,
-                plate: {
-                    x: at[0],
-                    y: at[1] - (look === 'docked' ? PLATE.aboveStation : PLATE.above),
-                    width: PLATE.width,
-                    left: atEdge ? 1 - PLATE.toEdge : 0.5,
-                },
-            };
+            return { mower, look, station, at, reach, plate: plateOf(look, at, station) };
         });
 }
+
+/**
+ * The mowers as a gerechnetes Bild has them: what is said of one stands where it is seen there.
+ *
+ * @param mowers - The mowers, in the order of the list.
+ * @param seen - Those of the picture.
+ * @returns Those of the picture that are still there.
+ */
+export const mowersSeen = (mowers: readonly MowerView[], seen: readonly MowerInScene[]): readonly DrawnMower[] =>
+    seen.flatMap(({ id, look, at, station, reach = 0 }) => {
+        const mower = mowers.find(one => one.id === id);
+        return mower ? [{ mower, look, station, at, reach, plate: plateOf(look, at, station) }] : [];
+    });
 
 /** How far from its station a mower has to be for the way between them to be seen. */
 const WAY_AHEAD = 100;
 
-/** The way home of one that returns: behind it, and before it where there is room. */
-const WayHome = ({ from: [x, y], to }: { from: Point; to: Point }): ReactElement => (
+/**
+ * The way home of one that returns: behind it, and before it where there is room.
+ *
+ * @param props - Component props.
+ * @param props.from - Where it is.
+ * @param props.to - Its station.
+ * @returns The way.
+ */
+export const WayHome = ({ from: [x, y], to }: { from: Spot; to: Spot }): ReactElement => (
     <path
         className="house-mower-way"
         d={
@@ -150,52 +164,25 @@ export interface MowerTap extends Tap {
     readonly does: GardenDeed | undefined;
 }
 
-/**
- * A mower with its tap. What the tap does changes as the mower reports, so one that was meant to send it off never sends
- * it back ({@link useStrayTaps}).
- */
-function TappedMower({ mower, look, tap }: Pick<DrawnMower, 'mower' | 'look'> & { tap?: MowerTap }): ReactElement {
-    const strayTaps = useStrayTaps(tap?.does);
-    return (
-        <g {...strayTaps}>
-            <TapTarget
-                says={mower.says}
-                tap={tap}
-                area={AREA}
-                marks={{ 'data-garden-mower': look }}
-            >
-                <g transform={`scale(${SIZE})`}>
-                    <g className={look === 'mowing' ? 'house-mower-turn' : undefined}>
-                        <Mower look={look} />
-                    </g>
-                </g>
-            </TapTarget>
-        </g>
-    );
-}
-
 /** Props of {@link GardenMowers}. */
 export interface GardenMowersProps {
     readonly mowers: readonly DrawnMower[];
-    /** What a tap on a mower does; none where there is nothing to do. */
-    readonly tapOn: (mower: MowerView) => MowerTap | undefined;
 }
 
 /**
- * The mowers with their stations.
+ * The drawn mowers with their stations.
  *
  * @param props - Component props, see {@link GardenMowersProps}.
  * @param props.mowers - The mowers.
- * @param props.tapOn - What a tap on one does.
  * @returns The mowers.
  */
-export default function GardenMowers({ mowers, tapOn }: GardenMowersProps): ReactElement {
+export default function GardenMowers({ mowers }: GardenMowersProps): ReactElement {
     return (
         <>
             {mowers.map(({ mower: { id }, station: [x, y] }) => (
                 <g
                     key={id}
-                    transform={`translate(${x} ${y}) scale(${SIZE})`}
+                    transform={`translate(${x} ${y}) scale(${MOWER_SIZE})`}
                 >
                     <MowerStation />
                 </g>
@@ -211,13 +198,13 @@ export default function GardenMowers({ mowers, tapOn }: GardenMowersProps): Reac
                     <g transform={`translate(${at[0]} ${at[1]})`}>
                         <g
                             className={look === 'mowing' ? 'house-mower-drive' : undefined}
-                            style={{ '--house-reach': `${reach}px` } as React.CSSProperties}
+                            style={{ '--house-reach': `${reach}px` } as CSSProperties}
                         >
-                            <TappedMower
-                                mower={mower}
-                                look={look}
-                                tap={tapOn(mower)}
-                            />
+                            <g transform={`scale(${MOWER_SIZE})`}>
+                                <g className={look === 'mowing' ? 'house-mower-turn' : undefined}>
+                                    <Mower look={look} />
+                                </g>
+                            </g>
                         </g>
                     </g>
                 </g>
@@ -225,3 +212,70 @@ export default function GardenMowers({ mowers, tapOn }: GardenMowersProps): Reac
         </>
     );
 }
+
+/** Props of {@link MowerTaps}. */
+export interface MowerTapsProps extends GardenMowersProps {
+    /** What a tap on a mower does; none where there is nothing to do. */
+    readonly tapOn: (mower: MowerView) => MowerTap | undefined;
+    /** When each that mows began to, by the clock of the page. */
+    readonly began: ReadonlyMap<string, number>;
+}
+
+/**
+ * What is heard and tapped of a mower, wherever it drives. What the tap does changes as the mower reports, so one that was
+ * meant to send it off never sends it back ({@link useStrayTaps}).
+ */
+function MowerTapArea({
+    drawn: { mower, look, at, reach },
+    tap,
+    began,
+}: {
+    drawn: DrawnMower;
+    tap: MowerTap | undefined;
+    began: number | undefined;
+}): ReactElement {
+    const strayTaps = useStrayTaps(tap?.does);
+    const mows = look === 'mowing';
+    // It may only be driven here a moment after it began: with the picture that shows it so.
+    const drivenSince = useBegan(mows);
+    const animationDelay = mows && began !== undefined ? `${(began - drivenSince) / 1000}s` : undefined;
+    return (
+        <g transform={`translate(${at[0]} ${at[1]})`}>
+            <g
+                className={mows ? 'house-mower-drive' : undefined}
+                style={{ '--house-reach': `${reach}px`, animationDelay } as CSSProperties}
+            >
+                <g {...strayTaps}>
+                    <TapTarget
+                        says={mower.says}
+                        tap={tap}
+                        area={AREA}
+                        marks={{ 'data-garden-mower': look }}
+                    />
+                </g>
+            </g>
+        </g>
+    );
+}
+
+/**
+ * What is heard and tapped of the mowers.
+ *
+ * @param props - Component props, see {@link MowerTapsProps}.
+ * @param props.mowers - The mowers.
+ * @param props.tapOn - What a tap on one does.
+ * @param props.began - When each began to mow.
+ * @returns Their areas.
+ */
+export const MowerTaps = ({ mowers, tapOn, began }: MowerTapsProps): ReactElement => (
+    <>
+        {mowers.map(drawn => (
+            <MowerTapArea
+                key={drawn.mower.id}
+                drawn={drawn}
+                tap={tapOn(drawn.mower)}
+                began={began.get(drawn.mower.id)}
+            />
+        ))}
+    </>
+);

@@ -42,6 +42,16 @@ const SPRAY = { reach: 68, high: 32, head: 30 } as const;
 export const standingAt = (eye: Eye, x: number, depth: number): number =>
     eye.x + ((x - eye.x) * (eye.away - depth)) / eye.away;
 
+/** The water of a sprinkler: where its foot is, the height of its head, and how far and how high its water goes. */
+export interface Spray {
+    readonly at: Foot;
+    readonly head: number;
+    readonly reach: number;
+    readonly high: number;
+    /** How high what it falls on is; the ground where nothing is said. */
+    readonly ground?: number;
+}
+
 /** Where the things of a garden stand. */
 export interface GardenGround {
     /** The bed: the middle of its foot, and its size. */
@@ -52,8 +62,7 @@ export interface GardenGround {
     readonly station: Foot;
     /** The middle of the way of the mower, and how far it goes to each side. */
     readonly lawn: { readonly at: Foot; readonly reach: number };
-    /** The foot of the sprinkler, the height of its head, and how far and how high its water goes. */
-    readonly sprinkler: { readonly at: Foot; readonly head: number; readonly reach: number; readonly high: number };
+    readonly sprinkler: Spray;
 }
 
 /**
@@ -93,6 +102,20 @@ export const TERRACE = { front: 40, back: -140, floor: 7, beam: 120 } as const;
 /** The picture of a driving mower: how wide the piece of the plane is that shows it, and how high above and below. */
 const DRIVING = { width: 112, above: 38, below: 14 } as const;
 
+/**
+ * What of its depth shows a mower that drives.
+ *
+ * @param x - Where it is.
+ * @param size - How large it is built.
+ * @returns It, as an upright rectangle there.
+ */
+export const drivingRect = (x: number, size = 1): Rect => ({
+    x: x - (DRIVING.width * size) / 2,
+    y: -DRIVING.above * size,
+    width: DRIVING.width * size,
+    height: (DRIVING.above + DRIVING.below) * size,
+});
+
 /** How the page moves the picture of a driving mower. */
 export interface DrivingWay {
     /** The mower, facing right, where the plane shows it in the middle of its way. */
@@ -111,9 +134,7 @@ export interface DrivingWay {
  */
 export function drivingWay(eye: Eye, { lawn }: GardenGround): DrivingWay {
     const { at, reach } = lawn;
-    const { width, above, below } = DRIVING;
-    const foot = { x: at[0] - width / 2, y: -above, width, height: above + below };
-    return { at: seenAt(eye, foot, at[1]), reach: (reach * eye.away) / (eye.away - at[1]) };
+    return { at: seenAt(eye, drivingRect(at[0]), at[1]), reach: (reach * eye.away) / (eye.away - at[1]) };
 }
 
 /**

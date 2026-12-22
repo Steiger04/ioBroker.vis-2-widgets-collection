@@ -108,10 +108,10 @@ export function gardenWith(
     const isDriving = mower === 'mowing';
     return {
         parts: [
-            raisedBedPart(bed, season, snow),
+            raisedBedPart(bed, { season, snow, plant: 0, dry: false, grown: 1 }),
             ...(light ? [pathLightsPart(lights, isLit, snow, 1)] : []),
             ...(window ? [gardenGatePart(gate, window, snow)] : []),
-            ...(water ? [sprinklerPart(sprinkler)] : []),
+            ...(water ? [sprinklerPart(sprinkler, true)] : []),
             ...(mower ? [stationPart(station, snow)] : []),
             ...(mower && mower !== 'mowing' ? [mowerPart(mowerStands(ground, mower), mower, snow)] : []),
         ],
@@ -242,7 +242,9 @@ export function houseScene({ building, small, outside, doorUnlocked, places }: H
                 NEEDLES,
                 taken,
             ),
-            ...(snow ? [] : [pathPart({ door: grounds.door, drive: grounds.drive }), lawnPart(grounds, lawn, taken)]),
+            ...(snow
+                ? []
+                : [pathPart({ door: grounds.door ?? 0, drive: grounds.drive }), lawnPart(grounds, lawn, taken)]),
             shrubsPart(grounds.shrubs, snow, taken),
             ...body({ plan, openings: inWall, outside, glass, colors }),
             ...(garage ? [garagePart(garage, GARAGE_DEPTH, snow, { wallGarage, roof, frame, base })] : []),

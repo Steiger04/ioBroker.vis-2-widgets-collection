@@ -21,7 +21,16 @@ import { partOf } from '../scenes/scene';
 interface LawnColors extends Pick<Colors, 'groundFar' | 'groundNear'> {
     /** Whether it rests: it is pale, and hoar frost lies on some of its blades. */
     readonly rests: boolean;
+    /** Whether the stripes of a mower are on it. */
+    readonly mown?: true;
 }
+
+/** How wide a stripe is that a mower leaves, and how much lighter every other one is. */
+const STRIPE = { wide: 74, lighter: 0.15 } as const;
+
+/** Whether an x of a mown lawn is in a lighter stripe: there the blades lie away from the eye. */
+const isLighter = (x: number): boolean => Math.floor(x / STRIPE.wide) % 2 !== 0;
+const mownAt = (x: number): number => (isLighter(x) ? 1 + STRIPE.lighter : 1);
 
 /** The colour of a growing lawn against that of the drawing: the blue of the sky lies on it, so it is made warmer. */
 const GROWING = { ground: [1.08, 0.92, 0.66], blade: [1.16, 1.02, 0.74] } as const;
@@ -48,8 +57,8 @@ export function groundAt(x: number, z: number): number {
 
 /** What stands on the land, and what leads to it: the land of each Bauform. */
 export interface Grounds {
-    /** The middle of the front door, where the path leads. */
-    readonly door: number;
+    /** The middle of the front door, where the path leads; none where there is no path. */
+    readonly door?: number;
     /** The drive to the garage. */
     readonly drive?: { readonly left: number; readonly right: number };
     /** What the building takes: from where to where, and how far to the front. */
@@ -66,8 +75,11 @@ export interface Grounds {
     readonly snowman: Readonly<Record<'beside' | 'before', readonly [x: number, z: number, size: number]>>;
 }
 
+/** What of them its surface is made by. */
+type Surface = Pick<Grounds, 'door' | 'drive' | 'footprint' | 'hills'>;
+
 /** The middle of the path to the front door. */
-const pathAt = ({ door }: Pick<Grounds, 'door'>, z: number): number => door - Math.max(0, z - 60) ** 1.35 * 0.05;
+const pathAt = (door: number, z: number): number => door - Math.max(0, z - 60) ** 1.35 * 0.05;
 
 const between = (from: number, to: number, at: number): number => {
     const share = Math.min(1, Math.max(0, (at - from) / (to - from)));
@@ -97,14 +109,14 @@ export const isTaken = (taken: Taken, x: number, z: number): boolean =>
  * @param taken - Where a floor lies over the ground.
  * @returns Its height.
  */
-export function snowAt(grounds: Grounds, x: number, z: number, taken: Taken = []): number {
+export function snowAt(grounds: Omit<Surface, 'footprint'>, x: number, z: number, taken: Taken = []): number {
     if (isTaken(taken, x, z)) {
         // Under a floor, which has snow of its own.
         return groundAt(x, z) + 1;
     }
     const drift = 1.6 * Math.sin(x * 0.021 + z * 0.013) + 1.1 * Math.sin(x * 0.047 - z * 0.036 + 1.4);
-    const path = z > 40 ? 1 - between(24, 46, Math.abs(x - pathAt(grounds, z))) : 0;
-    const { drive: driven } = grounds;
+    const { door, drive: driven } = grounds;
+    const path = z > 40 && door !== undefined ? 1 - between(24, 46, Math.abs(x - pathAt(door, z))) : 0;
     const drive = driven && z > -290 ? 1 - between(48, 64, Math.abs(x - (driven.left + driven.right) / 2)) : 0;
     if (drive && z < -40) {
         // None blows into the garage.
@@ -127,7 +139,7 @@ const linesFrom = (stops: readonly (readonly [from: number, step: number])[], to
     return [...lines, to];
 };
 
-function putSnow(kit: Kit, grounds: Grounds, floors: Taken): void {
+function putSnow(kit: Kit, grounds: Surface, floors: Taken): void {
     const across = linesFrom(
         [
             [-3200, 120],
@@ -169,15 +181,22 @@ function putGrass(kit: Kit, colors: LawnColors): void {
         }
         return { positions, normals: positions.map((_, index) => (index % 3 === 1 ? 1 : 0)) };
     });
-    kit.put(
-        land,
-        [0, 0, 0],
-        lit(
-            mixed(toneOf(colors.groundNear), toneOf(colors.groundFar), 0.35),
-            (colors.rests ? RESTING : GROWING).ground,
-        ),
-        { of: 'lawn' },
+    const green = lit(
+        mixed(toneOf(colors.groundNear), toneOf(colors.groundFar), 0.35),
+        (colors.rests ? RESTING : GROWING).ground,
     );
+    kit.put(land, [0, 0, 0], green, { of: 'lawn' });
+    for (let x = -20 * STRIPE.wide; colors.mown && x < 1500; x += STRIPE.wide) {
+        if (isLighter(x)) {
+            const along = Array.from({ length: 24 }, (_, index) => -980 + index * 62);
+            const stripe = net([x, x + STRIPE.wide / 2, x + STRIPE.wide], along, (at, z) => [
+                at,
+                groundAt(at, z) + 0.5,
+                z,
+            ]);
+            kit.put(stripe, [0, 0, 0], times(green, 1 + STRIPE.lighter), { of: 'lawn' });
+        }
+    }
 }
 
 /** The ground itself, green or under snow, and the hills in the distance. */
@@ -186,7 +205,7 @@ export const groundPart = partOf(
     function* putGround(
         kit: Kit,
         eye: Eye,
-        grounds: Grounds,
+        grounds: Surface,
         snow: boolean,
         colors: LawnColors & Pick<Colors, 'hillFar' | 'hillNear'>,
         floors: Taken,
@@ -283,17 +302,23 @@ export const treeFeet = (eye: Eye, { growth }: Grounds, taken: Taken): readonly 
  * @param z - Where.
  * @returns Whether it is.
  */
-export const isPaved = (grounds: Grounds, x: number, z: number): boolean =>
+export const isPaved = (grounds: Surface, x: number, z: number): boolean =>
     grounds.footprint.some(([left, right, front]) => x > left && x < right && z < front) ||
     (!!grounds.drive && x > grounds.drive.left && x < grounds.drive.right && z < 700) ||
-    (Math.abs(x - pathAt(grounds, z)) < 40 && z > 40);
+    (grounds.door !== undefined && Math.abs(x - pathAt(grounds.door, z)) < 40 && z > 40);
 
 /**
  * The blades of the lawn: denser towards the eye, where a blade is seen.
  *
  * @yields {Leaf} One after the other.
  */
-function* bladesOf(kit: Kit, grounds: Grounds, greens: readonly Tone[], taken: Taken): Iterable<Leaf> {
+function* bladesOf(
+    kit: Kit,
+    grounds: Surface,
+    greens: readonly Tone[],
+    taken: Taken,
+    lightness: (x: number) => number,
+): Iterable<Leaf> {
     for (let blades = 0; blades < 52000;) {
         const x = kit.between(-1250, 1400);
         const z = 520 - kit.random() ** 1.5 * 1050;
@@ -303,36 +328,38 @@ function* bladesOf(kit: Kit, grounds: Grounds, greens: readonly Tone[], taken: T
                 at: [x, groundAt(x, z), z],
                 facing: [0, 1, 0],
                 size: kit.between(3.4, 7),
-                tone: times(kit.one(greens), kit.between(0.92, 1.08)),
+                tone: times(kit.one(greens), kit.between(0.92, 1.08) * lightness(x)),
             };
         }
     }
 }
 
 /** The path and the drive. */
-export const pathPart = partOf('path', function* putPath(kit: Kit, grounds: Pick<Grounds, 'door' | 'drive'>) {
-    const stone = { of: 'plaster', soft: 2.2 } as const;
-    for (let z = 74; z < 620; z += 31) {
-        for (const side of [-1, 1]) {
-            kit.box(
-                [36, 5, 27],
-                [pathAt(grounds, z) + side * 19 + kit.between(-2, 2), 1.4, z + kit.between(-2, 2)],
-                kit.varied('#cbc2b2', 0.07),
-                { ...stone, turn: [0, kit.between(-0.05, 0.05), 0] },
-            );
+export const pathPart = partOf(
+    'path',
+    function* putPath(kit: Kit, { door, drive }: Pick<Grounds, 'drive'> & { readonly door: number }) {
+        const stone = { of: 'plaster', soft: 2.2 } as const;
+        for (let z = 74; z < 620; z += 31) {
+            for (const side of [-1, 1]) {
+                kit.box(
+                    [36, 5, 27],
+                    [pathAt(door, z) + side * 19 + kit.between(-2, 2), 1.4, z + kit.between(-2, 2)],
+                    kit.varied('#cbc2b2', 0.07),
+                    { ...stone, turn: [0, kit.between(-0.05, 0.05), 0] },
+                );
+            }
         }
-    }
-    yield;
-    const { drive } = grounds;
-    for (let z = -20; drive && z < 620; z += 29) {
-        for (let column = 0; column < 4; column++) {
-            kit.box([24.6, 5, 27.6], [drive.left + 14 + column * 25.4, 1, z], kit.varied('#b7b3ac', 0.05), stone);
+        yield;
+        for (let z = -20; drive && z < 620; z += 29) {
+            for (let column = 0; column < 4; column++) {
+                kit.box([24.6, 5, 27.6], [drive.left + 14 + column * 25.4, 1, z], kit.varied('#b7b3ac', 0.05), stone);
+            }
         }
-    }
-});
+    },
+);
 
 /** The blades of the lawn. */
-export const lawnPart = partOf('lawn', function* putLawn(kit: Kit, grounds: Grounds, colors: LawnColors, taken: Taken) {
+export const lawnPart = partOf('lawn', function* putLawn(kit: Kit, grounds: Surface, colors: LawnColors, taken: Taken) {
     const greens = [0, 0.3, 0.6].map(share =>
         lit(
             mixed(toneOf(colors.groundNear), toneOf(colors.groundFar), share),
@@ -343,7 +370,7 @@ export const lawnPart = partOf('lawn', function* putLawn(kit: Kit, grounds: Grou
         greens.push(mixed(greens[1], FROST, 0.3), mixed(greens[2], FROST, 0.55));
     }
     yield;
-    kit.leaves('blade', bladesOf(kit, grounds, greens, taken));
+    kit.leaves('blade', bladesOf(kit, grounds, greens, taken, colors.mown ? mownAt : () => 1));
 });
 
 /** Box: it is green the whole year. */

@@ -82,14 +82,16 @@ export function openWorkshop(): Workshop {
 
     function* buildOne(parts: readonly Part[], detail: number, next: Map<string, Group>): Steps<Group> {
         const scene = new Group();
-        for (const { key: name, build: buildPart, isMirrored } of parts) {
+        for (const { key: name, build: buildPart, stands, isMirrored } of parts) {
             const key = `${name} ${detail}`;
             let part = kept.get(key);
             if (!part) {
                 const kit = new Kit(surfaces, startOf(name), detail);
                 yield* buildPart(kit);
                 part = yield* kit.finish();
-                part.scale.x = isMirrored ? -1 : 1;
+                const { at = [0, 0, 0], size = 1 } = stands ?? {};
+                part.position.set(at[0], at[1], at[2]);
+                part.scale.set(isMirrored ? -size : size, size, size);
                 // Kept at once: a picture that is given up leaves what it has built to the next one.
                 kept.set(key, part);
                 yield;
