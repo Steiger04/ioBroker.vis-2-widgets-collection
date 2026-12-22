@@ -10,7 +10,7 @@ import HouseGoodNightCollection from '@/widgets/families/house/HouseGoodNightCol
 import HouseGoodNightCollectionWidget from '@/widgets/families/house/HouseGoodNightCollectionWidget/HouseGoodNightCollectionWidget';
 import { HOUSE_GOOD_NIGHT_START } from '@/widgets/families/house/HouseGoodNightCollectionWidget/houseGoodNightPlan';
 import { PREVIEW_FRAME, previewSizeOf } from '../heatingFixtures';
-import { HOUSE_NOW, houseSocket } from '../houseFixtures';
+import { HOUSE_NOW, houseSocket, useFinishedPicture } from '../houseFixtures';
 
 import type { PreviewScene } from '../types';
 
@@ -23,6 +23,7 @@ const houseGoodNightScene: PreviewScene = {
     widgetClass: HouseGoodNightCollectionWidget,
     size: { width: Number(asked.get('width')) || start.width, height: Number(asked.get('height')) || start.height },
     now: HOUSE_NOW,
+    useCompletion: useFinishedPicture,
     context: {
         widget: { data: { ...PREVIEW_FRAME, ansicht: asked.get('view') ?? 'voll' }, style: {} },
         values: {},

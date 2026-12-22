@@ -10,7 +10,7 @@ import HouseFrontDoorCollection from '@/widgets/families/house/HouseFrontDoorCol
 import HouseFrontDoorCollectionWidget from '@/widgets/families/house/HouseFrontDoorCollectionWidget/HouseFrontDoorCollectionWidget';
 import { HOUSE_FRONT_DOOR_START } from '@/widgets/families/house/HouseFrontDoorCollectionWidget/frontDoorPlan';
 import { PREVIEW_FRAME, previewSizeOf } from '../heatingFixtures';
-import { HOUSE_NOW, houseSocket } from '../houseFixtures';
+import { HOUSE_NOW, houseSocket, useFinishedPicture } from '../houseFixtures';
 
 import type { PreviewScene } from '../types';
 
@@ -23,6 +23,7 @@ const houseFrontDoorScene: PreviewScene = {
     widgetClass: HouseFrontDoorCollectionWidget,
     size: { width: Number(asked.get('width')) || start.width, height: Number(asked.get('height')) || start.height },
     now: HOUSE_NOW,
+    useCompletion: useFinishedPicture,
     context: {
         widget: { data: { ...PREVIEW_FRAME, ansicht: asked.get('view') ?? 'voll' }, style: {} },
         values: {},

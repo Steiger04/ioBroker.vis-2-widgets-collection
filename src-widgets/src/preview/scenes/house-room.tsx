@@ -10,7 +10,7 @@ import HouseRoomCollection from '@/widgets/families/house/HouseRoomCollectionWid
 import HouseRoomCollectionWidget from '@/widgets/families/house/HouseRoomCollectionWidget/HouseRoomCollectionWidget';
 import { ROOM_START } from '@/widgets/families/house/HouseRoomCollectionWidget/roomPlan';
 import { PREVIEW_FRAME, previewSizeOf } from '../heatingFixtures';
-import { HOUSE_NOW, houseSocket } from '../houseFixtures';
+import { HOUSE_NOW, houseSocket, useFinishedPicture } from '../houseFixtures';
 
 import type { PreviewScene } from '../types';
 
@@ -23,6 +23,7 @@ const houseRoomScene: PreviewScene = {
     widgetClass: HouseRoomCollectionWidget,
     size: { width: Number(asked.get('width')) || start.width, height: Number(asked.get('height')) || start.height },
     now: HOUSE_NOW,
+    useCompletion: useFinishedPicture,
     context: {
         widget: {
             data: { ...PREVIEW_FRAME, ansicht: asked.get('view') ?? 'voll', raum: asked.get('room') ?? 'bedroom' },

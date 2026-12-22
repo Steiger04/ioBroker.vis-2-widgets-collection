@@ -19,9 +19,12 @@
  * saying so, running for longer than the bed is to have, closed, not readable, told to close without an answer, and none. `mowers=mowing:63,docked` the mowers by their
  * state, which may be one that is not assigned, and their battery in percent; they go where they are sent unless
  * `mute=mower`. `barrels=72,x,-` the rain barrels by their level in percent: not readable, and without a data point.
- * `winter=yes` the winter break. The scene of the garden has its places outside, three beds with valves, a mower and a
- * rain barrel unless told otherwise. The devices do what they are told.
+ * `winter=yes` the winter break. `pictures=drawn` the drawn pictures instead of those in 3D. The scene of the garden has
+ * its places outside, three beds with valves, a mower and a rain barrel unless told otherwise. The devices do what they
+ * are told.
  */
+import { useEffect, useState } from 'react';
+
 import {
     DEVICE_LIST_VERSION,
     HOUSE_STATE_ID,
@@ -30,6 +33,9 @@ import {
     type HouseRoom,
 } from '@/widgets/families/house/shared/deviceList';
 import type { BarrelDevice, BedDevice, MowerDevice } from '@/widgets/families/house/shared/gardenDevices';
+import type { Refusal } from '@/widgets/families/house/shared/rendering/studio/pictureOrder';
+import { useStudioRefusal } from '@/widgets/families/house/shared/rendering/studio/StudioContext';
+import type { Completion } from './types';
 
 /** The clock of the scenes by the season and the light outside: the evening lies half an hour before sunset in Berlin. */
 const TIMES = {
@@ -83,6 +89,9 @@ const room = (id: string, name: string, ...[house, bungalow, flat]: (string | un
 
 /** Whether the garden is what the scene is about. */
 const isGarden = asked.get('scene') === 'house-garden';
+
+/** Whether the pictures are the drawn ones. */
+const isDrawn = asked.get('pictures') === 'drawn';
 
 /** The rooms outside the walls. */
 const outdoors = (asked.get('outdoors') ?? (isGarden ? 'terrace,garden' : '')).split(',');
@@ -249,6 +258,7 @@ const LIST: DeviceList = {
     rooms: ROOMS,
     devices: [...DEVICES, ...BEDS, ...MOWERS, ...BARRELS],
     ...(asked.get('winter') === 'yes' ? { winterBreak: true as const } : {}),
+    ...(isDrawn ? { renderedPictures: false as const } : {}),
     weather: {
         condition: {
             oid: 'demo.0.weather',
@@ -522,3 +532,44 @@ export const houseSocket = (): Record<string, unknown> => ({
     },
     getSystemConfig: () => Promise.resolve({ common: asked.get('location') === 'none' ? {} : BERLIN, native: {} }),
 });
+
+/** Why there is no picture in 3D, for whoever makes the images. */
+const PROBLEMS: Readonly<Record<Refusal, string>> = {
+    noWebGl: 'this browser has no WebGL 2',
+    noGpu: 'this browser has no graphics chip to work with (it would reckon in the processor)',
+    tooSlow: 'this device took too long; run it again while nothing else keeps it busy',
+    contextLost: 'the browser took the graphics away several times',
+    notLoaded: 'the part that makes the pictures could not be loaded',
+    failed: 'the picture could not be made',
+};
+
+/** How long no picture may come or go before the one that is seen is the last (ms): the devices report one by one. */
+const QUIET = 1_500;
+
+/**
+ * Whether the picture in 3D of a scene is finished (`PreviewScene.useCompletion`).
+ *
+ * @returns Complete once it is seen and stays; the problem where there will be none.
+ */
+export function useFinishedPicture(): Completion {
+    const { refusal } = useStudioRefusal();
+    const [isQuiet, setIsQuiet] = useState(isDrawn);
+    useEffect(() => {
+        if (isDrawn) {
+            return undefined;
+        }
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const look = (): void => {
+            clearTimeout(timer);
+            timer = setTimeout(() => setIsQuiet(!!document.querySelector('[data-house-shown]')), QUIET);
+        };
+        const observer = new MutationObserver(look);
+        observer.observe(document.body, { subtree: true, childList: true, attributeFilter: ['data-house-shown'] });
+        look();
+        return () => {
+            observer.disconnect();
+            clearTimeout(timer);
+        };
+    }, []);
+    return { isComplete: isQuiet, problem: refusal && `no picture in 3D, because ${PROBLEMS[refusal]}` };
+}
