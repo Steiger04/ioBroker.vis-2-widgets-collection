@@ -7,8 +7,10 @@
  * It is one for each room (`key`): the picture of a room must not be seen under the name of another, not even for as long
  * as the next one takes. A lamp that changes is seen at once, over the picture that does not know it yet.
  */
+import { Box } from '@mui/material';
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
+import { filterOf } from '@/widgets/families/house/shared/drawing/DrawingStage';
 import { OutdoorSmoke } from '@/widgets/families/house/shared/drawing/outdoorParts';
 import { usePaint } from '@/widgets/families/house/shared/drawing/paints';
 import type { Rect } from '@/widgets/families/house/shared/drawing/places';
@@ -95,6 +97,8 @@ export interface RenderedRoomProps {
     readonly smoke: boolean;
     /** Whether something of it is not readable. */
     readonly unsure: boolean;
+    /** Whether what its devices say is of now. */
+    readonly current: boolean;
 }
 
 /**
@@ -104,9 +108,10 @@ export interface RenderedRoomProps {
  * @param props.scene - What is to be seen.
  * @param props.smoke - Whether there is smoke.
  * @param props.unsure - Whether something of it is not readable.
+ * @param props.current - Whether what its devices say is of now.
  * @returns The picture; empty where there is none.
  */
-export default function RenderedRoom({ scene: seen, smoke, unsure }: RenderedRoomProps): ReactElement {
+export default function RenderedRoom({ scene: seen, smoke, unsure, current }: RenderedRoomProps): ReactElement {
     // It is made anew with everything that changes in the house; here it is another one only where it shows something else.
     const text = seen && JSON.stringify(seen);
     const scene = useMemo(() => (text ? (JSON.parse(text) as RoomScene) : undefined), [text]);
@@ -125,26 +130,29 @@ export default function RenderedRoom({ scene: seen, smoke, unsure }: RenderedRoo
         ) : null;
     return (
         <>
-            <RenderedPicture
-                scene={scene}
-                view={view}
-                over={({ scene: below, cutout, apart }) =>
-                    below.kind === 'roomOutdoors' && below.place === 'bed' ? (
-                        <MovingGarden
-                            eye={eye}
-                            area={area}
-                            shows={below}
-                            phase={below.outside.phase}
-                            mower={apart}
-                            cutout={cutout}
-                            began={began}
-                        />
-                    ) : null
-                }
-                ahead={ahead}
-                isTrueWithAhead={before => !!scene && withoutLamp(before) === withoutLamp(scene)}
-                onShown={setShown}
-            />
+            <Box sx={{ position: 'absolute', inset: 0, filter: filterOf(current) }}>
+                <RenderedPicture
+                    scene={scene}
+                    view={view}
+                    over={({ scene: below, cutout, apart }) =>
+                        below.kind === 'roomOutdoors' && below.place === 'bed' ? (
+                            <MovingGarden
+                                eye={eye}
+                                area={area}
+                                shows={below}
+                                phase={below.outside.phase}
+                                mower={apart}
+                                cutout={cutout}
+                                began={began}
+                            />
+                        ) : null
+                    }
+                    ahead={ahead}
+                    isTrueWithAhead={before => !!scene && withoutLamp(before) === withoutLamp(scene)}
+                    onShown={setShown}
+                />
+            </Box>
+            {/* What is known of smoke holds without a connection too, so it stays red over the grey picture. */}
             <svg
                 aria-hidden
                 data-house-over=""

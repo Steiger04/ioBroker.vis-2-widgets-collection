@@ -17,6 +17,7 @@ import { useContext, type ReactElement } from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import type { DeviceList, HouseRoom } from '@/widgets/families/house/shared/deviceList';
+import { filterOf } from '@/widgets/families/house/shared/drawing/DrawingStage';
 import { UnderTheSky, useLightOutside } from '@/widgets/families/house/shared/drawing/Outdoors';
 import { useDrawnOutside } from '@/widgets/families/house/shared/drawing/outside';
 import { describeOutside, describePlace } from '@/widgets/families/house/shared/drawing/pictureDescription';
@@ -180,21 +181,22 @@ export default function RoomPicture({
             light={lightOutside}
             sky={outdoors && nearViewOf(opening).sky}
         >
-            <Box sx={{ position: 'absolute', inset: 0, filter: current ? 'none' : 'grayscale(0.9)' }}>
+            <Box sx={{ position: 'absolute', inset: 0, filter: filterOf(current) }}>
                 {outdoors ? (
                     <Outside {...{ place: place.id, area: opening, says, garden, state }} />
                 ) : (
                     <Facade {...{ says, state, interior: interiorOf(opening) }} />
                 )}
-                <RenderedRoom
-                    // The picture of a room is never seen under the name of another, nor after it has moved.
-                    key={`${room.id} ${building} ${place?.id}`}
-                    // Before every device has answered a picture would be made in vain.
-                    scene={loading ? undefined : scene}
-                    smoke={state.smoke === 'smoke'}
-                    unsure={!!(state.unreadable || state.unconfirmed)}
-                />
             </Box>
+            <RenderedRoom
+                // The picture of a room is never seen under the name of another, nor after it has moved.
+                key={`${room.id} ${building} ${place?.id}`}
+                // Before every device has answered a picture would be made in vain.
+                scene={loading ? undefined : scene}
+                smoke={state.smoke === 'smoke'}
+                unsure={!!(state.unreadable || state.unconfirmed)}
+                current={current}
+            />
         </UnderTheSky>
     );
 }
