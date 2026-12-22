@@ -101,10 +101,14 @@ export class Chip {
         const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         gl.flush();
         if (fence) {
-            while (!gl.isContextLost() && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) {
-                yield aMoment();
+            // The picture may be given up while it waits.
+            try {
+                while (!gl.isContextLost() && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) {
+                    yield aMoment();
+                }
+            } finally {
+                gl.deleteSync(fence);
             }
-            gl.deleteSync(fence);
         }
     }
 
