@@ -26,14 +26,9 @@ export type BuiltScene = HouseScene;
 /** The steps the sun moves in: it climbs one in ten minutes at the most, so no more pictures come of it. */
 const SUN_STEP = 2.5;
 
-/** The light a scene can be in so far: by day, green, clear and without snow. */
-function buildableOutside(outside: OutsideDescription): OutsideDescription | undefined {
-    const { phase, sun, season, christmas, clouds, snow } = outside;
-    if (phase !== 'day' || (season && season !== 'summer') || christmas || clouds !== 'none' || snow) {
-        return undefined;
-    }
-    return sun === undefined ? outside : { ...outside, sun: Math.round(sun / SUN_STEP) * SUN_STEP };
-}
+/** The light outside, as finely as it makes another picture. */
+const seenOutside = ({ sun, ...outside }: OutsideDescription): OutsideDescription =>
+    sun === undefined ? outside : { ...outside, sun: Math.round(sun / SUN_STEP) * SUN_STEP };
 
 /** Whether a place is shown so far: every room behind its window and the garage, whatever they report. */
 const isBuildable = ({ id }: PlaceDescription): boolean => id !== 'terrace' && id !== 'garden';
@@ -46,8 +41,13 @@ const isBuildable = ({ id }: PlaceDescription): boolean => id !== 'terrace' && i
  */
 export function houseSceneOf(description: HouseDescription): HouseScene | undefined {
     const { building, small, doorUnlocked, places } = description;
-    const outside = buildableOutside(description.outside);
-    return building === 'house' && !small && outside && places.every(isBuildable)
-        ? { kind: 'house', building, outside, ...(doorUnlocked ? { doorUnlocked } : {}), places }
+    return building === 'house' && !small && places.every(isBuildable)
+        ? {
+              kind: 'house',
+              building,
+              outside: seenOutside(description.outside),
+              ...(doorUnlocked ? { doorUnlocked } : {}),
+              places,
+          }
         : undefined;
 }

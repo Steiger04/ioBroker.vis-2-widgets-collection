@@ -11,13 +11,11 @@ import type { WindowShape } from '../../../drawing/places';
 import type { Kit, Three } from '../kit/Kit';
 import { layer, outlineOf, strip, type Opening, type Outline } from '../kit/outlines';
 import { slab } from '../kit/shapes';
-import { mixed, toneOf } from '../kit/tones';
+import { mixed, times, toneOf } from '../kit/tones';
+import type { Glass } from '../look/light';
 
 /** How open a window is. */
 export type Openness = DeviceStateOf<'window'>;
-
-/** What the glass throws back of the sky. */
-const SKY = { above: toneOf('#a9cde8'), below: toneOf('#5f8aac') } as const;
 
 /** How solid the sky stands in the glass: before a dark room, before a lit one, there also tilted, and before the wall. */
 const MIRRORS = { dark: 0.5, lit: 0.05, tilted: 0.24, wall: 0.62 } as const;
@@ -51,6 +49,7 @@ export interface Sash {
     readonly window: Opening;
     readonly isLit: boolean;
     readonly color: string;
+    readonly glass: Glass;
     /** How much wall there is to its left and to its right before the next opening. */
     readonly beside: Readonly<Record<'left' | 'right', number>>;
 }
@@ -92,16 +91,18 @@ export function putFrame(
  * @param pane - Where it is.
  * @param depth - Its depth.
  * @param before - What it stands before.
+ * @param glass - What it shows of the light outside.
  */
-export function putPane(kit: Kit, pane: Opening, depth: number, before: Before): void {
+export function putPane(kit: Kit, pane: Opening, depth: number, before: Before, glass: Glass): void {
     const { left, right, bottom, top } = pane;
     const [width, height] = [right - left, top - bottom];
+    const [above, below, bright] = [glass.above, glass.below, glass.band].map(toneOf);
     kit.put(
         slab(outlineOf(pane), 0.1),
         [0, 0, depth],
         at => {
             const up = (at.y - bottom) / height;
-            const [red, green, blue] = mixed(SKY.below, SKY.above, up);
+            const [red, green, blue] = mixed(below, above, up);
             return [red, green, blue, MIRRORS[before] * (0.7 + 0.5 * up)];
         },
         { of: 'pane' },
@@ -113,11 +114,13 @@ export function putPane(kit: Kit, pane: Opening, depth: number, before: Before):
         [left, top - height * 0.7],
     ];
     const seen = strip(layer(band, bottom, top), left, right);
-    kit.put(slab(seen, 0.1), [0, 0, depth + 0.4], [0.86, 0.95, 1, before === 'lit' ? 0.1 : 0.3], { of: 'pane' });
+    kit.put(slab(seen, 0.1), [0, 0, depth + 0.4], [bright[0], bright[1], bright[2], before === 'lit' ? 0.1 : 0.3], {
+        of: 'pane',
+    });
 }
 
 /** Puts a sash with all its panes, as it is while it is closed. */
-function putWhole(kit: Kit, { shape, window, color }: Sash, depth: number, before: Before): void {
+function putWhole(kit: Kit, { shape, window, color, glass }: Sash, depth: number, before: Before): void {
     const { left, right, bottom, top } = window;
     const [width, height] = [right - left, top - bottom];
     putFrame(kit, window, { wide: BARS.wide, thick: BARS.thick, depth, color });
@@ -129,11 +132,11 @@ function putWhole(kit: Kit, { shape, window, color }: Sash, depth: number, befor
     if (shape.make === 'pane') {
         kit.box([width, BARS.across, 3], [(left + right) / 2, top - height * 0.32, depth], color, bar);
     }
-    putPane(kit, window, depth - 0.6, before);
+    putPane(kit, window, depth - 0.6, before, glass);
 }
 
 /** The curtain the air takes out of an open window: how it hangs from its rail and blows over the sill. */
-function putCurtain(kit: Kit, { left, right, bottom, top }: Opening, depth: number): void {
+function putCurtain(kit: Kit, { window: { left, right, bottom, top }, isLit, glass }: Sash, depth: number): void {
     const [width, height] = [right - left, top - bottom];
     const wide = Math.min(26, width * 0.34);
     const [across, down] = [10, 10];
@@ -146,14 +149,17 @@ function putCurtain(kit: Kit, { left, right, bottom, top }: Opening, depth: numb
             depth + fold + 24 * v ** 1.6 * (0.55 + 0.45 * u),
         ];
     };
-    const cloth = '#f7faff';
+    // In the dark the lamp of the room shines through it.
+    const glows = isLit && glass.dim < 1;
+    const cloth = glows ? times(toneOf('#ffdca8'), 0.95) : '#f7faff';
+    const of = glows ? 'shining' : 'leaf';
     for (let i = 0; i < across; i++) {
         for (let j = 0; j < down; j++) {
-            kit.panel([at(i, j), at(i, j + 1), at(i + 1, j)], cloth);
-            kit.panel([at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)], cloth);
+            kit.panel([at(i, j), at(i, j + 1), at(i + 1, j)], cloth, of);
+            kit.panel([at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)], cloth, of);
         }
     }
-    kit.box([width, 1.4, 1.4], [(left + right) / 2, top - 2, depth], cloth, { of: 'satin', soft: 0.4 });
+    kit.box([width, 1.4, 1.4], [(left + right) / 2, top - 2, depth], '#f7faff', { of: 'satin', soft: 0.4 });
 }
 
 /** Puts the leaves of an open window. */
@@ -198,7 +204,7 @@ function putOpen(kit: Kit, sash: Sash, depth: number, front: number): void {
         const between = { ...sash, shape: { ...shape, panes: shape.panes - 2 }, window: fixed };
         putWhole(kit, between, depth, sash.isLit ? 'lit' : 'dark');
     }
-    putCurtain(kit, window, depth);
+    putCurtain(kit, sash, depth);
 }
 
 /** Puts a sash that is tilted, and the gap above it. */

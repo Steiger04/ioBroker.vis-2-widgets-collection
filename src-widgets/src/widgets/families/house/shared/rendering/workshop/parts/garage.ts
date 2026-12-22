@@ -9,7 +9,10 @@ import type { Kit } from '../kit/Kit';
 import { openingOf, outlineOf, type Opening } from '../kit/outlines';
 import { shape } from '../kit/shapes';
 import { times, toneOf } from '../kit/tones';
+import { blanket, SNOW } from '../kit/snow';
 import type { Colors } from '../look/colors';
+import type { Lamp } from '../look/lampLight';
+import type { Glass } from '../look/light';
 import { roomLight, type RoomLight } from '../look/roomLight';
 import { partOf } from '../scenes/scene';
 import { putShell } from './interior';
@@ -22,7 +25,7 @@ const DEEP = 250;
 const GATE_BACK = -7;
 
 /** How far the room behind the gate reaches: beyond the gate to each side, and back. */
-const ROOM = { beside: 12, above: 6, deep: 190 } as const;
+const ROOM = { beside: 6, above: 6, deep: 190 } as const;
 
 /** The panes in the upper row of a gate, where that is. */
 function panesOf({ left, right }: Opening, top: number, row: number): Opening[] {
@@ -40,6 +43,7 @@ export const garagePart = partOf(
         kit: Kit,
         at: Rect,
         depth: number,
+        snow: boolean,
         colors: Pick<Colors, 'wallGarage' | 'roof' | 'frame' | 'base'>,
     ) {
         const whole = openingOf(at);
@@ -54,6 +58,14 @@ export const garagePart = partOf(
             of: 'satin',
             soft: 1.6,
         });
+        if (snow) {
+            kit.put(
+                blanket([right - left + 24, DEEP + 26, 14], 5, 1.7),
+                [middle + 3, top + 9.4, depth - DEEP / 2 + 4],
+                SNOW,
+                { of: 'snow' },
+            );
+        }
         // The rim of the opening.
         const rim = { of: 'satin', soft: 0.6 } as const;
         for (const x of [gate.left - 1.5, gate.right + 1.5]) {
@@ -80,7 +92,7 @@ function putCar(kit: Kit, { left, right }: Opening, back: number, light: RoomLig
     kit.box([wide + 2, 6, 4], [middle, 11, back + 1], light('#3a3f48', bright), { of: 'shining', soft: 1.6 });
     kit.box([20, 6, 1], [middle, 18, back + 0.6], light('#e4e2da', bright), { of: 'shining', soft: 0.3 });
     for (const side of [-1, 1]) {
-        kit.box([11, 6, 1.6], [middle + side * (wide / 2 - 7), 24, back + 0.4], '#ff6a4c', {
+        kit.box([11, 6, 1.6], [middle + side * (wide / 2 - 7), 24, back + 0.4], light('#e0503a', bright), {
             of: 'shining',
             soft: 0.8,
         });
@@ -89,15 +101,36 @@ function putCar(kit: Kit, { left, right }: Opening, back: number, light: RoomLig
 }
 
 /** What is to be seen under a gate that is not closed. */
-function putGarageRoom(kit: Kit, gate: Opening, front: number, isLit: boolean): void {
+function putGarageRoom(kit: Kit, gate: Opening, front: number, isLit: boolean, glass: Glass): void {
     const { left, right, bottom, top } = gate;
     const middle = (left + right) / 2;
-    const light = roomLight(isLit, [middle, top - 4, front - 40], 74, front);
+    const light = roomLight(isLit, [middle, top - 4, front - 40], 74, glass, front);
     const { beside, above, deep } = ROOM;
-    const shell = { left: left - beside, right: right + beside, bottom, top: top + above, front, deep };
+    // Its floor is a step above the ground, or grass and snow would be seen on it.
+    const shell = { left: left - beside, right: right + beside, bottom: bottom + 1.2, top: top + above, front, deep };
     putShell(kit, shell, light, { wall: '#d9cdb8', floor: '#8f8a80' });
     // In the dark it is lighter than it would be: that there is a car is how an open garage is told.
-    putCar(kit, gate, front - 26, light, isLit ? 0.9 : 5);
+    putCar(kit, gate, front - 26, light, isLit ? 0.9 : 10 / glass.dim ** 0.9);
+}
+
+/**
+ * The lamp of the garage, as its light falls out: through the panes, or under the gate.
+ *
+ * @param garage - The front of the garage.
+ * @param depth - Its depth.
+ * @param open - How open the gate is.
+ * @returns It.
+ */
+export function lampInGarage(garage: Rect, depth: number, open: WindowState['open']): Lamp {
+    const { left, right, bottom, top } = openingOf(gateIn(garage));
+    const high = top - bottom;
+    const opening = { left: left + 7, right: right - 7, bottom: top - high / GATE.rows + 6, top: top - 4 };
+    return {
+        opening: open === 'closed' ? opening : { left, right, bottom, top: bottom + high * GATE_RAISED[open] },
+        depth: depth + GATE_BACK,
+        from: [(left + right) / 2, top + 20, depth - 80],
+        panes: open === 'closed' ? GATE.panes : 1,
+    };
 }
 
 /** The gate, its light, and how far it is pushed up. */
@@ -108,6 +141,7 @@ export const gatePart = partOf(
         garage: Rect,
         depth: number,
         { isLit, open }: WindowState,
+        glass: Glass,
         colors: Pick<Colors, 'gate' | 'roof'>,
     ) {
         const gate = openingOf(gateIn(garage));
@@ -119,7 +153,7 @@ export const gatePart = partOf(
         const upper = top + raised;
         const panes = raised ? [] : panesOf(gate, top, row);
         if (raised) {
-            putGarageRoom(kit, gate, front - 6, isLit);
+            putGarageRoom(kit, gate, front - 6, isLit, glass);
             yield;
         }
         for (let index = 0; index < GATE.rows; index++) {
@@ -151,7 +185,7 @@ export const gatePart = partOf(
         for (const pane of panes) {
             const [wide, high] = [pane.right - pane.left, pane.top - pane.bottom];
             const [x, y] = [(pane.left + pane.right) / 2, (pane.top + pane.bottom) / 2];
-            const [warm, dark] = [toneOf('#ffc268'), toneOf('#33475c')];
+            const [warm, dark] = [toneOf('#ffc268'), times(toneOf('#33475c'), glass.dim)];
             kit.put(
                 shape('sheet', wide, high, 6, 4),
                 [x, y, front - 4],
@@ -161,7 +195,7 @@ export const gatePart = partOf(
                 },
                 { of: 'shining' },
             );
-            putPane(kit, pane, front - 2, isLit ? 'lit' : 'dark');
+            putPane(kit, pane, front - 2, isLit ? 'lit' : 'dark', glass);
         }
     },
 );

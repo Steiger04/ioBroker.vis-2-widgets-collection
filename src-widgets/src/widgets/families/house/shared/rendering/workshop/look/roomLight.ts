@@ -9,10 +9,10 @@
 import type { Shading, Tone } from '../kit/heap';
 import type { Three } from '../kit/Kit';
 import { lit, mixed, times, toneOf } from '../kit/tones';
+import type { Glass } from './light';
 
 /** The light of a lamp: bright where it hangs, amber where little of it comes. */
 const LAMP = { near: toneOf('#ffe9bf'), far: toneOf('#ffbe72') } as const;
-const DUSK = toneOf('#8fb2d6');
 
 /** Lights whatever stands in a room, by its own colour. */
 export type RoomLight = (color: string | Tone, factor?: number) => Shading;
@@ -23,15 +23,16 @@ export type RoomLight = (color: string | Tone, factor?: number) => Shading;
  * @param isLit - Whether its lamp is on.
  * @param lamp - Where the lamp hangs.
  * @param reach - How far its light carries: about the size of the room.
- * @param front - The depth the room begins at, where the light of the day falls in.
+ * @param outside - What falls in from outside.
+ * @param front - The depth the room begins at.
  * @returns It.
  */
 export const roomLight =
-    (isLit: boolean, lamp: Three, reach: number, front = 0): RoomLight =>
+    (isLit: boolean, lamp: Three, reach: number, outside: Pick<Glass, 'indoors' | 'dim'>, front = 0): RoomLight =>
     (color, factor = 1) => {
         const tone = typeof color === 'string' ? toneOf(color) : color;
         if (!isLit) {
-            const dim = lit(tone, DUSK);
+            const dim = times(lit(tone, toneOf(outside.indoors)), outside.dim);
             return at => times(dim, (0.05 + 0.3 * Math.exp((at.z - front) / 26)) * factor);
         }
         return (at, facing) => {

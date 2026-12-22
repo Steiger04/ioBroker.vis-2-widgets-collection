@@ -44,6 +44,7 @@ import { Pace } from '../studio/pace';
 import type { Setback, Steps } from '../studio/pictureOrder';
 import { Chip } from './chip';
 import type { Light } from './look/light';
+import { makeSky, setSky } from './sky';
 
 /** A scene that is built, and what of it is to be seen. */
 export interface Exposure {
@@ -65,32 +66,6 @@ const SCREEN = 'varying vec2 vAt; void main() { vAt = uv; gl_Position = vec4(pos
 /** Draws over everything there is, whatever stands before it. */
 const flat = { vertexShader: SCREEN, depthTest: false, depthWrite: false } as const;
 
-const makeSky = (): ShaderMaterial =>
-    new ShaderMaterial({
-        ...flat,
-        uniforms: {
-            top: { value: new Color() },
-            middle: { value: new Color() },
-            low: { value: new Color() },
-            sunColor: { value: new Color() },
-            // Where it is, from the lower left corner, in heights of the picture; its size, 0 for none.
-            sun: { value: new Vector3() },
-            aspect: { value: 1 },
-        },
-        fragmentShader: `
-            uniform vec3 top, middle, low, sunColor, sun; uniform float aspect; varying vec2 vAt;
-            void main() {
-                vec3 sky = mix(low, middle, smoothstep(0.16, 0.62, vAt.y));
-                sky = mix(sky, top, smoothstep(0.5, 1.08, vAt.y));
-                float far = distance(vec2(vAt.x * aspect, vAt.y), sun.xy);
-                if (sun.z > 0.0) {
-                    sky += sunColor * (exp(-far * far * 46.0) * 0.32 + exp(-far * 5.0) * 0.14);
-                    sky = mix(sky, sunColor * 2.6, smoothstep(sun.z, sun.z * 0.93, far));
-                }
-                gl_FragColor = vec4(sky, 1.0);
-            }`,
-    });
-
 const makeSum = (): ShaderMaterial =>
     new ShaderMaterial({
         ...flat,
@@ -105,6 +80,15 @@ const makeSum = (): ShaderMaterial =>
         blendDst: OneFactor,
         blendSrcAlpha: OneFactor,
         blendDstAlpha: OneFactor,
+    });
+
+const makeCopy = (): ShaderMaterial =>
+    new ShaderMaterial({
+        ...flat,
+        uniforms: { picture: { value: null } },
+        fragmentShader: `
+            uniform sampler2D picture; varying vec2 vAt;
+            void main() { gl_FragColor = texture2D(picture, vAt); }`,
     });
 
 /** From light to colours: exposed, rounded off where it is brightest (Khronos PBR Neutral), as a screen shows it. */
@@ -174,13 +158,18 @@ export class Darkroom {
 
     readonly #sheet: Mesh;
 
-    readonly #sky = makeSky();
+    readonly #sky = makeSky(SCREEN);
+
+    readonly #copy = makeCopy();
 
     readonly #sum = makeSum();
 
     readonly #print = makePrint();
 
     readonly #pass = new WebGLRenderTarget(1, 1, { type: HalfFloatType });
+
+    /** The sky, painted once for all passes. */
+    readonly #backdrop = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
 
     readonly #mean = new WebGLRenderTarget(1, 1, {
         type: HalfFloatType,
@@ -209,6 +198,7 @@ export class Darkroom {
         this.#sun = this.#shadowing();
         this.#dome = this.#shadowing();
         this.#space.add(this.#bounce);
+        this.#copy.uniforms.picture.value = this.#backdrop.texture;
         const geometry = new BufferGeometry();
         geometry.setAttribute('position', new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
         geometry.setAttribute('uv', new Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
@@ -231,12 +221,15 @@ export class Darkroom {
         const pixels = within(exposure.pixels, most);
         this.#renderer.setSize(pixels.width, pixels.height, false);
         this.#pass.setSize(pixels.width, pixels.height);
+        this.#backdrop.setSize(pixels.width, pixels.height);
         this.#mean.setSize(pixels.width, pixels.height);
         [this.#sun, this.#dome].forEach((one, index) => one.shadow.mapSize.set(shadows[index], shadows[index]));
         this.#setLight(exposure);
         this.#space.add(built);
         try {
             yield* this.#prepare(built);
+            this.#over(this.#sky, this.#backdrop);
+            yield;
             const pace = new Pace();
             for (let pass = 0; pass < passes;) {
                 const begun = performance.now();
@@ -271,8 +264,8 @@ export class Darkroom {
     /** Gives back what it holds of the graphics chip. */
     dispose(): void {
         [this.#sun, this.#dome].forEach(light => light.dispose());
-        [this.#sky, this.#sum, this.#print].forEach(material => material.dispose());
-        [this.#pass, this.#mean].forEach(target => target.dispose());
+        [this.#sky, this.#copy, this.#sum, this.#print].forEach(material => material.dispose());
+        [this.#pass, this.#backdrop, this.#mean].forEach(target => target.dispose());
         this.#sheet.geometry.dispose();
         this.#chip.dispose();
         this.#renderer.dispose();
@@ -301,7 +294,8 @@ export class Darkroom {
         if (!this.#isPrepared) {
             this.#isPrepared = true;
             for (const [material, target] of [
-                [this.#sky, this.#pass],
+                [this.#sky, this.#backdrop],
+                [this.#copy, this.#pass],
                 [this.#sum, this.#mean],
                 [this.#print, undefined],
             ] as const) {
@@ -314,7 +308,8 @@ export class Darkroom {
         yield* this.#chip.send(built, stage);
     }
 
-    #setLight({ light: { sun, dome, bounce, sky, haze }, eye, cutout }: Exposure): void {
+    #setLight({ light, eye, cutout }: Exposure): void {
+        const { sun, dome, bounce, haze } = light;
         this.#sun.color.set(sun.color);
         this.#sun.intensity = sun.power;
         this.#dome.intensity = dome.power;
@@ -332,19 +327,7 @@ export class Darkroom {
             light.shadow.camera.updateProjectionMatrix();
         }
 
-        const aspect = cutout.width / cutout.height;
-        const { uniforms } = this.#sky;
-        (uniforms.top.value as Color).set(sky.top);
-        (uniforms.middle.value as Color).set(sky.middle);
-        (uniforms.low.value as Color).set(sky.low);
-        (uniforms.sunColor.value as Color).set(sun.color);
-        uniforms.aspect.value = aspect;
-        // Where the drawing has it: near the left edge.
-        (uniforms.sun.value as Vector3).set(
-            0.07 * aspect + 0.17,
-            1 - (sky.sunFromTop ?? 0),
-            sky.sunFromTop === undefined ? 0 : 0.05,
-        );
+        setSky(this.#sky, light, cutout.width / cutout.height);
     }
 
     #take(pass: number, passes: number, { light: { sun, dome }, eye, cutout, pixels }: Exposure): void {
@@ -368,7 +351,7 @@ export class Darkroom {
             ((spread(pass, 0) - 0.5) * 1.1 * cutout.width) / pixels.width,
             ((spread(pass, 1) - 0.5) * 1.1 * cutout.height) / pixels.height,
         ]);
-        this.#over(this.#sky, this.#pass);
+        this.#over(this.#copy, this.#pass);
         this.#renderer.clearDepth();
         this.#renderer.render(this.#space, this.#camera);
 

@@ -87,7 +87,8 @@ export function openWorkshop(): Workshop {
 
     return {
         *make({ scene, cutout, pixels }, effort) {
-            const { parts, light, eye } = sceneOf(scene);
+            const { parts, light, eye, lamps } = sceneOf(scene);
+            surfaces.lampsOn(lamps, light.lamps);
             const built = yield* build(parts, effort.detail);
             darkroom ??= new Darkroom();
             yield;

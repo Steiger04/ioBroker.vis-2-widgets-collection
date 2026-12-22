@@ -19,6 +19,25 @@ export interface Shape {
     readonly normals: Float32Array;
 }
 
+/**
+ * A shape that is worked out when it is first looked at: then parts may put as many as they like in one step, and working
+ * them out is cut into steps with the heap.
+ *
+ * @param make - Works it out.
+ * @returns The shape.
+ */
+export function later(make: () => Shape): Shape {
+    let made: Shape | undefined;
+    return {
+        get positions() {
+            return (made ??= make()).positions;
+        },
+        get normals() {
+            return (made ??= make()).normals;
+        },
+    };
+}
+
 /** The colour of a corner by where it stands and faces. */
 export type Shading = (at: Vector3, facing: Vector3) => Tone;
 
@@ -46,21 +65,26 @@ const CORNERS_AT_ONCE = 1500;
  * @returns Its geometry.
  */
 export function* heaped(pieces: readonly Piece[]): Steps<BufferGeometry> {
-    const count = pieces.reduce((sum, { shape }) => sum + shape.positions.length / 3, 0);
+    let count = 0;
+    for (const { shape } of pieces) {
+        count += shape.positions.length / 3;
+        yield;
+    }
     const positions = new Float32Array(count * 3);
     const normals = new Float32Array(count * 3);
     const tones = new Float32Array(count * 4);
     let corner = 0;
     for (const { shape, matrix, tone, swung } of pieces) {
+        const { positions: from, normals: faces } = shape;
         turned.getNormalMatrix(matrix);
         if (swung) {
             swungFacing.getNormalMatrix(swung);
         }
-        const corners = shape.positions.length / 3;
+        const corners = from.length / 3;
         for (let index = 0; index < corners; index++) {
-            point.fromArray(shape.positions, index * 3).applyMatrix4(matrix);
+            point.fromArray(from, index * 3).applyMatrix4(matrix);
             facing
-                .fromArray(shape.normals, index * 3)
+                .fromArray(faces, index * 3)
                 .applyMatrix3(turned)
                 .normalize();
             const color = typeof tone === 'function' ? tone(point, facing) : tone;

@@ -10,13 +10,14 @@ import { BUILDING_PLANS, doorAreaOf, drawnPlan, isOutdoors } from '../../../draw
 import { GARAGE_DEPTH, HOUSE_EYE } from '../../houseInSpace';
 import type { HouseScene } from '../../renderable';
 import { colorsOf } from '../look/colors';
-import { lightOf } from '../look/light';
+import type { Lamp } from '../look/lampLight';
+import { glassOf, lightOf } from '../look/light';
 import { frontDoorPart, lockGleamPart } from '../parts/frontDoor';
-import { garagePart, gatePart } from '../parts/garage';
+import { garagePart, gatePart, lampInGarage } from '../parts/garage';
 import { freeBeside, roofPart, wallsAround, wallsPart } from '../parts/gabledHouse';
-import { groundPart, lawnPart, treesPart } from '../parts/land';
-import { summerPart } from '../parts/summer';
-import { windowPart, type WindowState } from '../parts/window';
+import { groundPart, lawnPart, pathPart, shrubsPart, treesPart } from '../parts/land';
+import { besideDoorPart, seasonPart } from '../parts/season';
+import { lampBehind, windowPart, type WindowState } from '../parts/window';
 import type { Part, Scene } from './scene';
 
 /** The needles of the firs: warmer than those of the drawing, which stand against the sky alone. */
@@ -36,7 +37,9 @@ const BASE = 4;
  * @returns The scene.
  */
 export function houseScene({ building, outside, doorUnlocked, places }: HouseScene): Scene {
-    const colors = colorsOf(outside.season);
+    const { season, snow, christmas, clouds } = outside;
+    const colors = colorsOf(outside);
+    const glass = glassOf(outside);
     const plan = drawnPlan(building, () => false);
     const { garage, door } = plan;
     const reported = new Map(
@@ -46,39 +49,66 @@ export function houseScene({ building, outside, doorUnlocked, places }: HouseSce
     const openings = plan.places.flatMap(({ opening }) => (opening === 'gate' || isOutdoors(opening) ? [] : [opening]));
     const inWall = [...openings, doorAreaOf(BUILDING_PLANS[building])];
     const { wall, wood, base, roof, brick, frame, gate, wallGarage } = colors;
+    const { leaf, leafDark, leafLight, trunk, groundFar, groundNear, hillFar, hillNear } = colors;
+    const { door: leafOfDoor, wreath, berry } = colors;
+    const lawn = { groundFar, groundNear, rests: season === 'winter' };
+    const lamps: Lamp[] = [];
     const windows = plan.places.flatMap(({ id, opening }): Part[] => {
-        if (opening === 'gate') {
-            return garage ? [gatePart(garage, GARAGE_DEPTH, stateOf(id), { gate, roof })] : [];
+        if (isOutdoors(opening)) {
+            return [];
         }
-        return isOutdoors(opening)
-            ? []
-            : [
-                  windowPart(
-                      opening,
-                      stateOf(id),
-                      opening.make === 'low' ? BASE : 0,
-                      wallsAround(opening, openings),
-                      freeBeside(opening, inWall),
-                      { frame },
-                  ),
-              ];
+        const state = stateOf(id);
+        if (opening === 'gate') {
+            if (garage && state.isLit) {
+                lamps.push(lampInGarage(garage, GARAGE_DEPTH, state.open));
+            }
+            return garage ? [gatePart(garage, GARAGE_DEPTH, state, glass, { gate, roof })] : [];
+        }
+        const depth = opening.make === 'low' ? BASE : 0;
+        if (state.isLit) {
+            lamps.push(lampBehind(opening, depth));
+        }
+        return [
+            windowPart(
+                opening,
+                state,
+                depth,
+                wallsAround(opening, openings),
+                freeBeside(opening, inWall),
+                { glass, snow, christmas: christmas && opening.interior === 'living' },
+                { frame },
+            ),
+        ];
     });
     const frontDoor = (at: Parameters<typeof frontDoorPart>[0]): Part[] => [
-        frontDoorPart(at, colors),
+        frontDoorPart(at, snow, { door: leafOfDoor, frame, base, wreath, berry }),
         ...(doorUnlocked ? [lockGleamPart(at)] : []),
     ];
     return {
         eye: HOUSE_EYE,
         light: lightOf(outside),
+        lamps,
         parts: [
-            groundPart(HOUSE_EYE, colors),
-            treesPart(HOUSE_EYE, colors, NEEDLES),
-            lawnPart(colors),
+            groundPart(HOUSE_EYE, snow, { ...lawn, hillFar, hillNear }),
+            treesPart(
+                HOUSE_EYE,
+                {
+                    trunk,
+                    snow,
+                    ...(season === 'winter' ? {} : { leaves: [leafDark, leaf, leafLight] }),
+                    ...(season === 'spring' ? { blossoms: true } : {}),
+                },
+                NEEDLES,
+            ),
+            ...(snow ? [] : [pathPart(), lawnPart(lawn)]),
+            shrubsPart(snow),
             wallsPart(inWall, { wall, wood, base }),
-            roofPart({ roof, wood, brick, base }),
-            ...(garage ? [garagePart(garage, GARAGE_DEPTH, { wallGarage, roof, frame, base })] : []),
+            roofPart(snow, { roof, wood, brick, base }),
+            ...(garage ? [garagePart(garage, GARAGE_DEPTH, snow, { wallGarage, roof, frame, base })] : []),
             ...(door.height === 'entrance' ? [] : frontDoor({ ...door, height: door.height })),
-            ...(outside.season === 'summer' ? [summerPart(plan.besideDoor)] : []),
+            ...(season
+                ? [besideDoorPart(season, snow, plan.besideDoor), seasonPart(HOUSE_EYE, { season, snow, clouds })]
+                : []),
             ...windows,
         ],
     };

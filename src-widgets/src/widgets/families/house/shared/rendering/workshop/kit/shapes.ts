@@ -5,7 +5,7 @@
  */
 import { CylinderGeometry, SphereGeometry, TorusGeometry, type BufferGeometry } from 'three';
 
-import type { Shape } from './heap';
+import { later, type Shape } from './heap';
 import type { Outline } from './outlines';
 
 type Vector = readonly [number, number, number];
@@ -139,6 +139,10 @@ function sheet(width: number, height: number, across: number, down: number): Sha
  * @returns The shape.
  */
 export function slab(outline: Outline, depth: number): Shape {
+    return later(() => slabOf(outline, depth));
+}
+
+function slabOf(outline: Outline, depth: number): Shape {
     const triangles = new Triangles();
     const front: Vector = [0, 0, 1];
     const back: Vector = [0, 0, -1];
@@ -199,7 +203,7 @@ export function shape<Name extends keyof Measures>(name: Name, ...measures: Meas
     const key = `${name} ${measures.join(' ')}`;
     let found = made.get(key);
     if (!found) {
-        found = MAKERS[name](...measures);
+        found = later(() => MAKERS[name](...measures));
         made.set(key, found);
     }
     return found;
