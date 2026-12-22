@@ -8,7 +8,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_HOUSE, mountHouseWidget, settled, type HouseScene, type MountedHouseWidget } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
 import { mockReducedMotion } from '@/testing/reducedMotion';
-import { pictureBox, picturesLoaded, studioStandIn, type StudioCase } from '@/testing/studioStandIn';
+import {
+    browserMemory,
+    pictureBox,
+    pictureSeen,
+    picturesLoaded,
+    studioStandIn,
+    type StudioCase,
+} from '@/testing/studioStandIn';
 import type { DeviceList } from '@/widgets/families/house/shared/deviceList';
 
 import HouseOverviewCollectionWidget from './HouseOverviewCollectionWidget';
@@ -94,7 +101,7 @@ describe('the gerechnetes Bild', () => {
         expect(names(container)).toContain('Galley');
     });
 
-    it.each<StudioCase>(['noWebGl', 'noGpu', 'notLoaded', 'failed'])(
+    it.each<StudioCase>(['noWebGl', 'noGpu', 'tooSlow', 'contextLost', 'notLoaded', 'failed'])(
         'where there is none (%s) the drawn one stays, without a word',
         async refusal => {
             const errors = vi.spyOn(console, 'error');
@@ -190,6 +197,43 @@ describe('a new picture', () => {
         expect(pictures(container)).toEqual([]);
     });
 
+    it('that takes longer than a second: the drawn one comes back until it is there', async () => {
+        pictureBox(WIDE);
+        const { studio, hold } = studioStandIn();
+        const { container, server } = await show({ studio });
+        picturesLoaded(container);
+        const all = container.querySelector<HTMLElement>('.house-rendered')!;
+
+        const release = hold();
+        await server.report('demo.0.lantern', true);
+        await pass(700);
+        expect(isRendered(container)).toBe(true);
+        // Further changes do not make the old picture any younger.
+        await server.report('demo.0.reading', 40);
+        await pass(100);
+        expect(isRendered(container)).toBe(false);
+        expect(all.style.opacity).toBe('0');
+        expect(all.style.transition).toBe('opacity 0.2s ease');
+
+        release();
+        await pass(1000);
+        picturesLoaded(container);
+        expect(isRendered(container)).toBe(true);
+        expect(pictures(container).map(opacityOf)).toEqual([1]);
+    });
+
+    it('does not have to be there in a second where only the size is another one', async () => {
+        const resize = pictureBox(WIDE);
+        const { studio, hold } = studioStandIn();
+        const { container } = await show({ studio });
+        picturesLoaded(container);
+        hold();
+        resize({ width: 700, height: 394 });
+        await pass(200);
+        await pass(3000);
+        expect(isRendered(container)).toBe(true);
+    });
+
     it('gives way to the drawn one while there is smoke', async () => {
         pictureBox(WIDE);
         const { container, server } = await show({ studio: studioStandIn().studio });
@@ -270,5 +314,98 @@ describe('the size of the picture', () => {
         await pass(600);
         expect(pictures(container)).toEqual([]);
         expect(drawn(container)).not.toBeNull();
+    });
+});
+
+describe('a widget that can not be seen', () => {
+    it('asks for nothing until it can', async () => {
+        pictureBox(WIDE, false);
+        const { studio, loads, made } = studioStandIn();
+        const { container } = await show({ studio });
+        await pass(2000);
+        expect(loads()).toBe(0);
+        pictureSeen(true);
+        await settled();
+        expect(made).toHaveLength(1);
+        picturesLoaded(container);
+        expect(isRendered(container)).toBe(true);
+    });
+
+    it('asks for nothing while the page is in the background', async () => {
+        const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+        pictureBox(WIDE);
+        const { studio, made } = studioStandIn();
+        await show({ studio });
+        expect(made).toHaveLength(0);
+        hidden.mockReturnValue(false);
+        act(() => void document.dispatchEvent(new Event('visibilitychange')));
+        await settled();
+        expect(made).toHaveLength(1);
+    });
+
+    it('keeps its picture for when its view is opened again, where nothing has changed', async () => {
+        const resize = pictureBox(WIDE);
+        const { studio, made } = studioStandIn();
+        const { container } = await show({ studio });
+        picturesLoaded(container);
+        const [picture] = pictures(container);
+        resize({ width: 0, height: 0 });
+        pictureSeen(false);
+        await pass(5000);
+        resize(WIDE);
+        pictureSeen(true);
+        await pass(200);
+        expect(pictures(container)).toEqual([picture]);
+        expect(isRendered(container)).toBe(true);
+        expect(made).toHaveLength(1);
+    });
+
+    it('does not show an old picture when its view is opened again', async () => {
+        pictureBox(WIDE);
+        const { studio, made } = studioStandIn();
+        const { container, server } = await show({ studio });
+        picturesLoaded(container);
+        pictureSeen(false);
+        await server.report('demo.0.lantern', true);
+        await pass(1000);
+        expect(made).toHaveLength(1);
+        expect(isRendered(container)).toBe(false);
+        pictureSeen(true);
+        await settled();
+        expect(made).toHaveLength(2);
+    });
+});
+
+describe('several widgets on a page', () => {
+    it('share one workshop, and the picture where it is the same', async () => {
+        const { studio, loads, made } = studioStandIn();
+        for (const width of [776, 776, 700, 650, 600, 550]) {
+            pictureBox({ width, height: 394 });
+            const { container } = await show({ studio });
+            picturesLoaded(container);
+            expect(isRendered(container)).toBe(true);
+        }
+        expect(loads()).toBe(1);
+        expect(made).toHaveLength(5);
+    });
+});
+
+describe('a device that is too slow', () => {
+    it('is not tried anew when the page is loaded again, but when somebody wants it to', async () => {
+        const memory = browserMemory();
+        pictureBox(WIDE);
+        await show({ studio: studioStandIn('tooSlow', memory).studio });
+
+        const { studio, loads, made } = studioStandIn('finished', memory);
+        const { container, server } = await show({ studio });
+        await server.report('demo.0.lantern', true);
+        expect(loads()).toBe(0);
+        expect(isRendered(container)).toBe(false);
+
+        act(() => studio.tryAgain());
+        await settled();
+        expect(made).toHaveLength(1);
+        picturesLoaded(container);
+        expect(isRendered(container)).toBe(true);
     });
 });

@@ -7,7 +7,11 @@
  * finished, and wherever there is none, it is what is seen. A picture stays until the next one covers it.
  *
  * It asks anew only when what is to be seen changes, or the size, once that has settled. In a box that is too small for
- * the names of the rooms the picture is drawn: at that size there is nothing to be gained.
+ * the names of the rooms the picture is drawn: at that size there is nothing to be gained. Where it can not be seen it
+ * asks for nothing, and keeps the picture it has for when it can.
+ *
+ * A picture that shows something else than what is does not stay for longer than a second: when the next one is not there
+ * by then, the drawn one comes back until it is.
  */
 import { Box } from '@mui/material';
 import {
@@ -16,6 +20,7 @@ import {
     useMemo,
     useRef,
     useState,
+    useSyncExternalStore,
     type CSSProperties,
     type ReactElement,
     type ReactNode,
@@ -29,9 +34,13 @@ import { cutoutOf, unitIn, type BoxSize } from './pictureSpace';
 import type { BuiltScene } from './renderable';
 import type { PictureOrder } from './studio/pictureOrder';
 import { StudioContext } from './studio/StudioContext';
+import useIsSeen from './useIsSeen';
 
 /** How long a picture takes to blend in (ms), as everything in the drawing does. */
 const BLENDING = 600;
+
+/** When a picture that is not true any more gives way to the drawn one, and how long that takes (ms): a second in all. */
+const LATE = { after: 800, blending: 200 } as const;
 
 /** How long a size has to stay before a picture is made for it (ms). */
 const SETTLING = 200;
@@ -45,7 +54,10 @@ function pixelsFor({ width, height }: BoxSize, ratio: number): BoxSize {
     return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }
 
-/** The size of an element, and the one that has settled; the first one has at once. */
+/**
+ * The size of an element, and the one that has settled; the first one has at once. In a view that is not open an element
+ * has none: then it is the last one.
+ */
 function useSettledSize(element: HTMLElement | null): { readonly now?: BoxSize; readonly settled?: BoxSize } {
     const { width, height } = useElementDimensions(element);
     const [settled, setSettled] = useState<BoxSize>();
@@ -53,7 +65,7 @@ function useSettledSize(element: HTMLElement | null): { readonly now?: BoxSize; 
         setSettled({ width, height });
     }
     useEffect(() => {
-        if (width === undefined || height === undefined) {
+        if (!width || !height) {
             return undefined;
         }
         const timer = setTimeout(
@@ -62,7 +74,7 @@ function useSettledSize(element: HTMLElement | null): { readonly now?: BoxSize; 
         );
         return () => clearTimeout(timer);
     }, [width, height]);
-    return { now: width && height ? { width, height } : undefined, settled };
+    return { now: width && height ? { width, height } : settled, settled };
 }
 
 /**
@@ -150,6 +162,8 @@ export default function RenderedPicture<Scene extends BuiltScene>({
     const blending = useReducedMotion() ? 0 : BLENDING;
     const [element, setElement] = useState<HTMLElement | null>(null);
     const { now, settled: size } = useSettledSize(element);
+    const isSeen = useIsSeen(element);
+    const tries = useSyncExternalStore(studio.subscribe, studio.tries);
 
     // As text, so only what makes another picture makes another order.
     const wanted = useMemo(() => {
@@ -161,10 +175,13 @@ export default function RenderedPicture<Scene extends BuiltScene>({
     }, [scene, view, size]);
 
     const [layers, setLayers] = useState<readonly Layer<Scene>[]>([]);
-    /** The order the Studio has no picture for. */
-    const [refused, setRefused] = useState<string>();
+    /** The order the Studio has no picture for, and how many times it was told to try again before. */
+    const [refused, setRefused] = useState<{ readonly order: string; readonly tries: number }>();
+    const isRefused = !!wanted && refused?.order === wanted;
+    const isMissing =
+        !!wanted && layers[layers.length - 1]?.order !== wanted && !(isRefused && refused?.tries === tries);
     useEffect(() => {
-        if (!wanted) {
+        if (!wanted || !isMissing || !isSeen) {
             return undefined;
         }
         const given = new AbortController();
@@ -174,7 +191,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
                 return;
             }
             if ('refused' in answer) {
-                setRefused(wanted);
+                setRefused({ order: wanted, tries });
                 return;
             }
             const { image } = answer.picture;
@@ -188,10 +205,23 @@ export default function RenderedPicture<Scene extends BuiltScene>({
             });
         });
         return () => given.abort();
-    }, [studio, wanted]);
+    }, [studio, wanted, isMissing, isSeen, tries]);
 
-    const isDrawn = !wanted || refused === wanted;
     const seen = layers.filter(({ loaded }) => loaded).pop();
+    const isBehind = !!seen && JSON.stringify(seen.scene) !== JSON.stringify(scene);
+    const [isLate, setIsLate] = useState(false);
+    useEffect(() => {
+        if (!isBehind) {
+            return undefined;
+        }
+        const timer = setTimeout(() => setIsLate(true), LATE.after);
+        return () => {
+            clearTimeout(timer);
+            setIsLate(false);
+        };
+    }, [isBehind]);
+
+    const isDrawn = !wanted || isRefused || isLate;
     const shown = isDrawn ? undefined : seen?.scene;
     useEffect(() => onShown(shown), [onShown, shown]);
 
@@ -209,9 +239,9 @@ export default function RenderedPicture<Scene extends BuiltScene>({
     }, [covering, isDrawn, seen, blending]);
 
     const box = now && cutoutOf(view, now);
-    const fade = (visible: boolean): object => ({
+    const fade = (visible: boolean, time = blending): object => ({
         opacity: visible ? 1 : 0,
-        transition: blending ? `opacity ${blending / 1000}s ease` : 'none',
+        transition: blending ? `opacity ${time / 1000}s ease` : 'none',
     });
     return (
         <Box
@@ -220,7 +250,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
             className="house-rendered"
             data-house-shown={shown ? '' : undefined}
             sx={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}
-            style={fade(!isDrawn)}
+            style={fade(!isDrawn, isLate ? LATE.blending : blending)}
         >
             {box
                 ? layers.map(({ id, order, image, scene: shows, cutout, loaded }) => {
@@ -238,7 +268,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
                                           before.map(layer => (layer.id === id ? { ...layer, loaded: true } : layer)),
                                       )
                                   }
-                                  onError={() => setRefused(order)}
+                                  onError={() => setRefused({ order, tries })}
                               />
                               {ahead ? (
                                   <svg
