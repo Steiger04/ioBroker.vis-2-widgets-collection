@@ -719,6 +719,7 @@ describe('a device that is too slow', () => {
         const memory = browserMemory();
         pictureBox(WIDE);
         await show({ studio: studioStandIn('tooSlow', memory).studio });
+        await pass(2000);
 
         const { studio, loads, made } = studioStandIn('finished', memory);
         const { container, server } = await show({ studio });
