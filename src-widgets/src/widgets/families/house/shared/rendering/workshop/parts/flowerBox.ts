@@ -27,7 +27,11 @@ const SOIL = BOX.top - 1.6;
 
 const GREENS = ['#4f8f3f', '#5c9a45', '#427a35', '#6fae55'] as const;
 
-/** A flower of five petals that looks towards the eye; its petals are the leaves of the kit. */
+/**
+ * A flower that looks towards the eye; its petals are the leaves of the kit.
+ *
+ * @yields {Leaf} One after the other.
+ */
 function* blossom(kit: Kit, at: Three, size: number, color: string): Iterable<Leaf> {
     const [x, y, z] = at;
     for (let petal = 0; petal < 9; petal++) {
@@ -89,7 +93,11 @@ const PLANTS: Readonly<Record<Exclude<Season, 'winter'>, (kit: Kit) => Iterable<
         ),
 };
 
-/** A tuft of heather: stems that part, green below and in flower above. */
+/**
+ * A tuft of heather: stems that part, green below and in flower above.
+ *
+ * @yields {Leaf} One after the other.
+ */
 function* heather(kit: Kit, [x, y, z]: Three, color: string): Iterable<Leaf> {
     const green = toneOf('#59713f');
     for (let stem = 0; stem < 15; stem++) {

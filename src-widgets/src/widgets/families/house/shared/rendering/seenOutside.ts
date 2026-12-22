@@ -12,6 +12,7 @@ const SUN_STEP = 2.5;
  * The light outside, its sun in steps.
  *
  * @param outside - What it is like outside.
+ * @param outside.sun - The height of the sun.
  * @returns It.
  */
 export const seenOutside = ({ sun, ...outside }: OutsideDescription): OutsideDescription =>

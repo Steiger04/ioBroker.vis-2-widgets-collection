@@ -19,7 +19,7 @@ import { CollectionContext } from '@/core/state/CollectionContext';
 import type { DeviceList, HouseRoom } from '@/widgets/families/house/shared/deviceList';
 import { UnderTheSky, useLightOutside } from '@/widgets/families/house/shared/drawing/Outdoors';
 import { useDrawnOutside } from '@/widgets/families/house/shared/drawing/outside';
-import { describeOutside } from '@/widgets/families/house/shared/drawing/pictureDescription';
+import { describeOutside, describePlace } from '@/widgets/families/house/shared/drawing/pictureDescription';
 import {
     isOutdoors,
     placeOf,
@@ -30,7 +30,8 @@ import {
 import RoomWindow from '@/widgets/families/house/shared/drawing/RoomWindow';
 import Wall from '@/widgets/families/house/shared/drawing/Wall';
 import { outsideText } from '@/widgets/families/house/shared/outsideTexts';
-import { DRAWN_ROOM_VIEW, ROOM_WINDOW } from '@/widgets/families/house/shared/rendering/roomInSpace';
+import { DRAWN_ROOM_VIEW, IN_WOOD, ROOM_WINDOW } from '@/widgets/families/house/shared/rendering/roomInSpace';
+import { roomOutdoorsSceneOf, roomWindowSceneOf } from '@/widgets/families/house/shared/rendering/roomScene';
 import type { RoomGarden } from '@/widgets/families/house/shared/roomGarden';
 import type { RoomSituation } from '@/widgets/families/house/shared/roomSituations';
 import { roomText } from '@/widgets/families/house/shared/roomTexts';
@@ -42,9 +43,6 @@ import RenderedRoom from './RenderedRoom';
 
 /** The window, whatever its room has in the drawn house. */
 const WINDOW: Omit<WindowShape, 'interior'> = { x: 0, y: 0, ...ROOM_WINDOW, panes: 2, make: 'pane' };
-
-/** The interiors behind a wall of wood, as in the gable of the drawn house. */
-const IN_WOOD: ReadonlySet<Interior> = new Set<Interior>(['study', 'children', 'bath']);
 
 /** What is seen behind a window: that of the place, behind the gate of the garage its shelves. */
 const interiorOf = (opening: WindowShape | 'gate' | undefined): Interior =>
@@ -174,7 +172,9 @@ export default function RoomPicture({
     const outdoors = !!opening && isOutdoors(opening);
     const says = roomText(room.name, state, lang, outdoors, garden);
     const outside = describeOutside(lightOutside);
-    const interior = outdoors ? undefined : interiorOf(opening);
+    const scene = outdoors
+        ? roomOutdoorsSceneOf({ place: opening.make, state: describePlace({ place, room, state, garden }), outside })
+        : roomWindowSceneOf({ interior: interiorOf(opening), light: state.light, window: state.window, outside });
     return (
         <UnderTheSky
             light={lightOutside}
@@ -186,18 +186,14 @@ export default function RoomPicture({
                 ) : (
                     <Facade {...{ says, state, interior: interiorOf(opening) }} />
                 )}
-                {interior ? (
-                    <RenderedRoom
-                        // The picture of a room is never seen under the name of another, nor after it has moved.
-                        key={`${room.id} ${building} ${place?.id}`}
-                        // Before every device has answered a picture would be made in vain.
-                        description={
-                            loading ? undefined : { interior, light: state.light, window: state.window, outside }
-                        }
-                        smoke={state.smoke === 'smoke'}
-                        unsure={!!(state.unreadable || state.unconfirmed)}
-                    />
-                ) : null}
+                <RenderedRoom
+                    // The picture of a room is never seen under the name of another, nor after it has moved.
+                    key={`${room.id} ${building} ${place?.id}`}
+                    // Before every device has answered a picture would be made in vain.
+                    scene={loading ? undefined : scene}
+                    smoke={state.smoke === 'smoke'}
+                    unsure={!!(state.unreadable || state.unconfirmed)}
+                />
             </Box>
         </UnderTheSky>
     );

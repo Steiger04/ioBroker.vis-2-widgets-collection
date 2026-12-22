@@ -29,7 +29,14 @@ export type RoomLight = (color: string | Tone, factor?: number) => Shading;
  * @returns It.
  */
 export const roomLight =
-    (isLit: boolean, lamp: Three, reach: number, outside: Pick<Glass, 'indoors' | 'dim'>, front = 0, into = 26): RoomLight =>
+    (
+        isLit: boolean,
+        lamp: Three,
+        reach: number,
+        outside: Pick<Glass, 'indoors' | 'dim'>,
+        front = 0,
+        into = 26,
+    ): RoomLight =>
     (color, factor = 1) => {
         const tone = typeof color === 'string' ? toneOf(color) : color;
         if (!isLit) {

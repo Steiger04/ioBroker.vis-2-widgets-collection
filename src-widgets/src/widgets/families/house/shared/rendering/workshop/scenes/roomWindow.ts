@@ -4,8 +4,7 @@
  * @module widgets/families/house/shared/rendering/workshop/scenes/roomWindow
  */
 import type { DayPhase } from '../../../drawing/dayPhase';
-import type { Interior } from '../../../drawing/places';
-import { ROOM_EYE, ROOM_NEARER } from '../../roomInSpace';
+import { IN_WOOD, ROOM_EYE, ROOM_NEARER } from '../../roomInSpace';
 import type { RoomWindowScene } from '../../roomScene';
 import type { Tone } from '../kit/heap';
 import { lit, toneOf } from '../kit/tones';
@@ -15,9 +14,6 @@ import { flowerBoxPart } from '../parts/flowerBox';
 import { nearRoomPart } from '../parts/nearRoom';
 import { boardWallPart, curtainPart, nearFramePart, nearSashPart, NEAR_LAMP } from '../parts/nearWindow';
 import type { Scene } from './scene';
-
-/** The interiors behind a wall of wood, as in the gable of the drawn house. */
-const IN_WOOD: ReadonlySet<Interior> = new Set<Interior>(['study', 'children', 'bath']);
 
 /**
  * What the wall and the white of the frame throw back of the light, by the phase. From near there is nothing beside them

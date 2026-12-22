@@ -10,6 +10,7 @@ import type { OutsideDescription, PlaceDescription } from '../../../drawing/pict
 import { doorAreaOf, drawnPlan, isOutdoors, type OutdoorArea, type Rect } from '../../../drawing/places';
 import { GARAGE_DEPTH, HOUSE_EYE } from '../../houseInSpace';
 import { DRIVING_APART, drivingSheet, drivingWay, gardenGround, mowerStands, TERRACE } from '../../outdoorsInSpace';
+import type { Eye } from '../../pictureSpace';
 import type { HouseScene } from '../../renderable';
 import { colorsOf } from '../look/colors';
 import type { Lamp } from '../look/lampLight';
@@ -38,13 +39,13 @@ import { FORMS } from './buildings';
 import type { Apart, Part, Scene } from './scene';
 
 /** The needles of the firs: warmer than those of the drawing, which stand against the sky alone. */
-const NEEDLES = ['#4a7c4c', '#598c56', '#6b9d60', '#416f45'] as const;
+export const NEEDLES = ['#4a7c4c', '#598c56', '#6b9d60', '#416f45'] as const;
 
 /** How far the base stands before the wall; the window of the cellar is in it. */
 const BASE = 4;
 
 /** What stands on a piece of ground beside the house. */
-interface Outdoors {
+export interface Outdoors {
     readonly parts: readonly Part[];
     readonly lamps: readonly Lamp[];
     readonly taken: Taken;
@@ -62,7 +63,7 @@ const groundOf = ({ left, wall }: TerraceGround): Taken[number] => [
 ];
 
 /** The terrace. */
-function terraceWith(
+export function terraceWith(
     ground: TerraceGround,
     { light, window = 'closed' }: Omit<PlaceDescription, 'id'>,
     { season, snow, ...outside }: OutsideDescription,
@@ -83,7 +84,7 @@ function terraceWith(
 }
 
 /** What the room of a balcony brings onto it; the balcony itself belongs to the house. */
-function balconyWith({ light }: Omit<PlaceDescription, 'id'>, frame: string): Outdoors {
+export function balconyWith({ light }: Omit<PlaceDescription, 'id'>, frame: string): Outdoors {
     const isLit = light === 'on';
     return {
         parts: light ? [balconyPostsPart({ frame }), garlandPart(balconySwags, isLit, BALCONY_STRING)] : [],
@@ -93,13 +94,14 @@ function balconyWith({ light }: Omit<PlaceDescription, 'id'>, frame: string): Ou
 }
 
 /** The garden. */
-function gardenWith(
+export function gardenWith(
     area: OutdoorArea,
     { light, window, water, mower }: Omit<PlaceDescription, 'id'>,
     { season, snow }: OutsideDescription,
     green: string,
+    eye: Eye = HOUSE_EYE,
 ): Outdoors {
-    const ground = gardenGround(HOUSE_EYE, area);
+    const ground = gardenGround(eye, area);
     const { bed, lights, gate, sprinkler, station, lawn } = ground;
     const [x, z] = bed.at;
     const isLit = light === 'on';
@@ -125,7 +127,7 @@ function gardenWith(
             ? {
                   apart: {
                       parts: [drivingMowerPart(lawn.at, DRIVING_APART, green, snow)],
-                      cutout: drivingSheet(drivingWay(HOUSE_EYE, ground)),
+                      cutout: drivingSheet(drivingWay(eye, ground)),
                   },
               }
             : {}),
@@ -133,7 +135,7 @@ function gardenWith(
 }
 
 /** The door of the balcony in the plan, as it is in the wall. */
-const inPlan = ({ left, right, bottom, top }: typeof BALCONY_DOOR): Rect => ({
+export const inPlan = ({ left, right, bottom, top }: typeof BALCONY_DOOR): Rect => ({
     x: left,
     y: -top,
     width: right - left,

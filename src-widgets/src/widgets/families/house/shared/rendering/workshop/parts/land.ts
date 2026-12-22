@@ -56,6 +56,8 @@ export interface Grounds {
     readonly footprint: readonly (readonly [left: number, right: number, front: number])[];
     /** The two trees beside it and the firs behind it: how high they are against those of the house with the gable. */
     readonly growth: number;
+    /** How high the hills are against those behind the house; as high where nothing is said. */
+    readonly hills?: number;
     /** Low shrubs before its walls and at its corners: where each stands and how large it is. */
     readonly shrubs: readonly (readonly [x: number, radius: number, z: number])[];
     /** Where a parasol has its foot. */
@@ -202,7 +204,7 @@ export const groundPart = partOf(
         ] as const) {
             for (let x = -1900; x < 2400; x += length * 0.62) {
                 const seen = behind(eye, x + kit.between(-40, 40), depth, 1);
-                const back = high * kit.between(0.82, 1.24);
+                const back = high * (grounds.hills ?? 1) * kit.between(0.82, 1.24);
                 // Its ridge is seen at the height `back`.
                 const ridge = eye.up + (back - eye.up) * seen.height;
                 kit.ball(100, [seen.x, ridge - 420, depth], kit.varied(color, 0.03), {

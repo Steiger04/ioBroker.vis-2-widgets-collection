@@ -9,7 +9,7 @@ import { DEMO_HOUSE, mountHouseWidget, settled, type HouseScene } from '@/testin
 import { speak } from '@/testing/hostLanguage';
 import { pictureBox, picturesLoaded, studioStandIn, type StudioStandIn } from '@/testing/studioStandIn';
 import type { DeviceList } from '@/widgets/families/house/shared/deviceList';
-import type { RoomWindowScene } from '@/widgets/families/house/shared/rendering/roomScene';
+import type { RoomScene } from '@/widgets/families/house/shared/rendering/roomScene';
 
 import HouseRoomCollectionWidget from './HouseRoomCollectionWidget';
 
@@ -44,7 +44,7 @@ const pass = async (time: number): Promise<void> => {
 };
 
 interface Shown extends Awaited<ReturnType<typeof mountHouseWidget>> {
-    readonly studio: StudioStandIn<RoomWindowScene>;
+    readonly studio: StudioStandIn<RoomScene>;
     /** How many elements there are. */
     readonly count: (selector: string) => number;
     /** Waits for the next picture and lets it blend in. */
@@ -54,7 +54,7 @@ interface Shown extends Awaited<ReturnType<typeof mountHouseWidget>> {
 /** Mounts it with a picture that is there. */
 async function show(raum: string, scene: HouseScene = {}): Promise<Shown> {
     pictureBox(PICTURE);
-    const studio = studioStandIn<RoomWindowScene>();
+    const studio = studioStandIn<RoomScene>();
     const mounted = await mountHouseWidget(HouseRoomCollectionWidget, {
         list: PLACED,
         box: VOLL,
@@ -77,7 +77,7 @@ async function show(raum: string, scene: HouseScene = {}): Promise<Shown> {
 }
 
 const RENDERED = '[data-house-shown]';
-const lastOf = ({ studio: { made } }: Shown): RoomWindowScene => made[made.length - 1].scene;
+const lastOf = ({ studio: { made } }: Shown): RoomScene => made[made.length - 1].scene;
 
 describe('the gerechnetes Bild of a room', () => {
     it('shows what is behind its window, its light and how open it is', async () => {
@@ -87,7 +87,7 @@ describe('the gerechnetes Bild of a room', () => {
         expect(lastOf(shown)).toMatchObject({
             kind: 'roomWindow',
             interior: 'kitchen',
-            light: true,
+            light: 'on',
             window: 'tilted',
         });
     });
@@ -97,8 +97,8 @@ describe('the gerechnetes Bild of a room', () => {
             list: { ...PLACED, rooms: [{ id: 'galley', name: 'Galley', places: { house: 'garage' } }] },
         });
         expect(inGarage.count('[data-house-window="laundry"]')).toBe(1);
-        expect(lastOf(inGarage).interior).toBe('laundry');
-        expect(lastOf(await show('porch')).interior).toBe('living');
+        expect(lastOf(inGarage)).toMatchObject({ kind: 'roomWindow', interior: 'laundry' });
+        expect(lastOf(await show('porch'))).toMatchObject({ kind: 'roomWindow', interior: 'living' });
     });
 
     it('is not made before every device has answered', async () => {
@@ -111,6 +111,64 @@ describe('the gerechnetes Bild of a room', () => {
         const shown = await show('galley', { list: { ...PLACED, renderedPictures: false } });
         expect(shown.studio.loads()).toBe(0);
         expect(shown.count('.house-rendered img')).toBe(0);
+    });
+});
+
+/** The house with its galley outside the walls. */
+const outside = (place: string, building: DeviceList['building'] = 'house'): DeviceList => ({
+    ...PLACED,
+    building,
+    rooms: [{ id: 'galley', name: 'Galley', places: { [building]: place } }],
+});
+
+describe('the gerechnetes Bild of a room outside the walls', () => {
+    it.each([
+        ['terrace', 'house', 'pergola'],
+        ['garden', 'bungalow', 'bed'],
+        ['balcony', 'flat', 'balcony'],
+    ] as const)('shows its place, its lamp and its door: the %s', async (place, building, make) => {
+        const shown = await show('galley', {
+            list: outside(place, building),
+            values: { 'demo.0.lantern': true, 'demo.0.porthole': 2 },
+        });
+        expect(shown.count(RENDERED)).toBe(1);
+        expect(lastOf(shown)).toMatchObject({ kind: 'roomOutdoors', place: make, light: 'on', window: 'open' });
+    });
+
+    it('has smoke above it and its lamp ahead of the next picture', async () => {
+        const { server, studio, count } = await show('galley', { list: outside('terrace') });
+        await server.report('demo.0.detector', true);
+        await server.report('demo.0.lantern', true);
+        await settled();
+        expect(count('[data-house-over] [data-house-smoke]')).toBe(1);
+        expect(count('[data-house-ahead="on"]')).toBe(1);
+        expect(studio.made).toHaveLength(1);
+    });
+
+    it('lets the mower drive over the picture of the garden', async () => {
+        const list = outside('garden');
+        const shown = await show('galley', {
+            list: {
+                ...list,
+                devices: [
+                    ...list.devices,
+                    {
+                        id: 'mower',
+                        room: 'galley',
+                        name: 'Mower',
+                        kind: 'mower',
+                        state: { oid: 'demo.0.mower', mapping: { mowing: [1], docked: [2] } },
+                    },
+                ],
+            },
+            values: { 'demo.0.mower': 1 },
+        });
+        expect(shown.count('[data-house-moving="mower"] img')).toBe(1);
+
+        await shown.server.report('demo.0.mower', 2);
+        await shown.developed();
+        expect(shown.count('[data-house-moving]')).toBe(0);
+        expect(lastOf(shown)).toMatchObject({ mower: 'docked' });
     });
 });
 
@@ -169,6 +227,19 @@ describe('another room', () => {
         release();
         await developed();
         expect(count(RENDERED)).toBe(1);
-        expect(studio.made.map(({ scene }) => scene.interior)).toEqual(['kitchen', 'study']);
+        expect(studio.made.map(({ scene }) => scene)).toMatchObject([{ interior: 'kitchen' }, { interior: 'study' }]);
+    });
+
+    it('nor is the place it has left, once it has moved', async () => {
+        const { server, studio, count, developed } = await show('galley');
+        const release = studio.hold();
+
+        await server.store({ ...PLACED, rooms: [{ id: 'galley', name: 'Galley', places: { house: 'terrace' } }] });
+        await settled();
+        expect(count('.house-rendered img')).toBe(0);
+
+        release();
+        await developed();
+        expect(studio.made.map(({ scene }) => scene.kind)).toEqual(['roomWindow', 'roomOutdoors']);
     });
 });

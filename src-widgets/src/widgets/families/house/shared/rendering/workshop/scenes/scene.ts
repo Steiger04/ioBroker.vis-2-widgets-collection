@@ -19,6 +19,8 @@ export interface Part {
     readonly key: string;
     /** Builds it, laid down after every step. */
     readonly build: (kit: Kit) => Steps<void>;
+    /** Whether it stands mirrored: its left on the right side of the scene, at the same distance from 0. */
+    readonly isMirrored?: true;
 }
 
 /**

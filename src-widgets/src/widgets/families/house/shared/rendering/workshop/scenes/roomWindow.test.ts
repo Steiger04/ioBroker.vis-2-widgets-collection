@@ -15,11 +15,13 @@ describe('the window of a room from near', () => {
     it('has light falling out of it only while a lamp is reported on', () => {
         expect(behind().lamps).toEqual([]);
         expect(behind({ window: 'open' }).lamps).toEqual([]);
-        expect(behind({ light: true }).lamps).toHaveLength(1);
+        expect(behind({ light: 'on' }).lamps).toHaveLength(1);
     });
 
     it('is another one closed, tilted and open', () => {
-        const all = [behind(), behind({ window: 'tilted' }), behind({ window: 'open' })].map(scene => `${keysIn(scene)}`);
+        const all = [behind(), behind({ window: 'tilted' }), behind({ window: 'open' })].map(
+            scene => `${keysIn(scene)}`,
+        );
         expect(new Set(all).size).toBe(3);
     });
 

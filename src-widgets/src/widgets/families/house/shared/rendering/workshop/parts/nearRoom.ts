@@ -69,7 +69,12 @@ class Furnisher {
     ) {}
 
     /** A box; one that is large keeps the light from the wall and the floor beside it. */
-    box(size: Three, at: Three, color: string | Tone, { factor = 1, soft = 0.9, ...how }: Put & { factor?: number } = {}): void {
+    box(
+        size: Three,
+        at: Three,
+        color: string | Tone,
+        { factor = 1, soft = 0.9, ...how }: Put & { factor?: number } = {},
+    ): void {
         this.kit.box(size, at, this.light(color, factor), { of: 'shining', soft, ...how });
         if (Math.max(...size) > 9) {
             this.#bulks.push([at, size]);
@@ -77,7 +82,13 @@ class Furnisher {
     }
 
     /** A rod, narrower or wider at its top. */
-    rod(radii: readonly [number, number], high: number, at: Three, color: string, how: Put & { factor?: number } = {}): void {
+    rod(
+        radii: readonly [number, number],
+        high: number,
+        at: Three,
+        color: string,
+        how: Put & { factor?: number } = {},
+    ): void {
         this.kit.rod(radii, high, at, this.light(color, how.factor), { of: 'shining', sides: 22, ...how });
     }
 
@@ -99,10 +110,15 @@ class Furnisher {
 
     /** A lamp that hangs from the ceiling. */
     pendant(x: number, y: number, z: number, color = '#b5542f', size = 1): void {
-        this.kit.box([0.5, ROOM.top - y - 4 * size, 0.5], [x, (ROOM.top + y + 4 * size) / 2, z], this.light('#4a3426', 0.6), {
-            of: 'shining',
-            soft: 0,
-        });
+        this.kit.box(
+            [0.5, ROOM.top - y - 4 * size, 0.5],
+            [x, (ROOM.top + y + 4 * size) / 2, z],
+            this.light('#4a3426', 0.6),
+            {
+                of: 'shining',
+                soft: 0,
+            },
+        );
         this.rod([1.5 * size, 1.9 * size], 2.4 * size, [x, y + 6.4 * size, z], '#4a3426');
         this.rod([2 * size, 8.4 * size], 5.6 * size, [x, y + 2.8 * size, z], color, { sides: 34, factor: 1.05 });
         this.kit.ball(3.1 * size, [x, y - 0.3 * size, z], this.burning([3.6, 2.9, 1.8]), { of: 'shining', sides: 20 });
@@ -114,7 +130,7 @@ class Furnisher {
         const [width, height] = [right - left, top - bottom];
         const [x, y, z] = [(left + right) / 2, (bottom + top) / 2, (FRONT + BACK) / 2];
         const shaded = (color: string, factor = 1): Paint => {
-            const plain = this.light(color, factor) as (...at: Parameters<ReturnType<RoomLight>>) => Tone;
+            const plain = this.light(color, factor);
             return (at, facing) => {
                 // The corners of the room are darker by themselves.
                 const corner = Math.min(at.x - left, right - at.x, at.y - bottom, top - at.y, at.z - BACK + 4);
@@ -128,7 +144,10 @@ class Furnisher {
         const side = shape('sheet', DEEP, height, 24, 22);
         this.kit.put(side, [left, y, z], shaded(wall, 0.9), { of, turn: [0, half, 0] });
         this.kit.put(side, [right, y, z], shaded(wall, 0.9), { of, turn: [0, -half, 0] });
-        this.kit.put(shape('sheet', width, DEEP, 12, 8), [x, top, z], shaded('#f3e8d6', 0.8), { of, turn: [half, 0, 0] });
+        this.kit.put(shape('sheet', width, DEEP, 12, 8), [x, top, z], shaded('#f3e8d6', 0.8), {
+            of,
+            turn: [half, 0, 0],
+        });
         // Boards from the window to the back wall, or tiles.
         const [boards, long] = tiles ? [12, 7] : [17, 1];
         const wide = width / boards;
@@ -142,10 +161,7 @@ class Furnisher {
                     shape('sheet', wide - 0.35, deep - 0.35, 3, tiles ? 3 : 24),
                     at,
                     (corner, facing) =>
-                        times(
-                            (plain as (...of: Parameters<ReturnType<RoomLight>>) => Tone)(corner, facing),
-                            leftBeside(this.#bulks, corner.x, corner.y, corner.z),
-                        ),
+                        times(plain(corner, facing), leftBeside(this.#bulks, corner.x, corner.y, corner.z)),
                     { of, turn: [-half, 0, 0] },
                 );
             }
@@ -160,13 +176,21 @@ class Furnisher {
     /** A picture on the back wall. */
     picture([x, y]: readonly [number, number], [width, height]: readonly [number, number]): void {
         this.box([width, height, 1.4], [x, y, BACK + 0.8], '#6d4526', { soft: 0.4 });
-        this.kit.box([width - 3, height - 3, 0.4], [x, y, BACK + 1.7], this.light('#f3ead6'), { of: 'shining', soft: 0 });
-        // Hills under an evening sky.
-        this.kit.box([width - 6, height - 6, 0.3], [x, y, BACK + 2], this.light('#d98a3c'), { of: 'shining', soft: 0 });
-        this.kit.box([width - 6, (height - 6) * 0.42, 0.3], [x, y - (height - 6) * 0.29, BACK + 2.2], this.light('#5d7f72'), {
+        this.kit.box([width - 3, height - 3, 0.4], [x, y, BACK + 1.7], this.light('#f3ead6'), {
             of: 'shining',
             soft: 0,
         });
+        // Hills under an evening sky.
+        this.kit.box([width - 6, height - 6, 0.3], [x, y, BACK + 2], this.light('#d98a3c'), { of: 'shining', soft: 0 });
+        this.kit.box(
+            [width - 6, (height - 6) * 0.42, 0.3],
+            [x, y - (height - 6) * 0.29, BACK + 2.2],
+            this.light('#5d7f72'),
+            {
+                of: 'shining',
+                soft: 0,
+            },
+        );
         this.kit.ball(1, [x + width * 0.14, y + height * 0.12, BACK + 2.2], this.light('#fbe7b4'), {
             of: 'shining',
             stretch: [2.6, 2.6, 0.2],
@@ -424,7 +448,11 @@ const FURNISH: Readonly<Record<Interior, (room: Furnisher, christmas: boolean) =
             '#c3cad1',
         );
         room.rod([15, 15], 1.2, [8, 40, BACK + 1.2], '#c9a05a', { sides: 48, turn: [Math.PI / 2, 0, 0] });
-        room.rod([13.6, 13.6], 0.6, [8, 40, BACK + 2], '#d5e6ea', { sides: 48, turn: [Math.PI / 2, 0, 0], factor: 1.15 });
+        room.rod([13.6, 13.6], 0.6, [8, 40, BACK + 2], '#d5e6ea', {
+            sides: 48,
+            turn: [Math.PI / 2, 0, 0],
+            factor: 1.15,
+        });
         room.rod([1.6, 1.8], 9, [-13, 15, BACK + 11], '#4f8f9a');
         room.rod([0.8, 0.8], 2.4, [-13, 20.6, BACK + 11], '#f0ece2');
         room.rod([2.2, 2.2], 6.4, [31, 13.4, BACK + 10], '#d9a13f');
@@ -596,9 +624,14 @@ const FURNISH: Readonly<Record<Interior, (room: Furnisher, christmas: boolean) =
             for (let book = 0; x < 11; book++) {
                 const wide = 2.4 + ((book * 5 + board) % 4) * 0.6;
                 const high = 10 + ((book * 7 + board * 3) % 5);
-                room.box([wide, high, 8], [x + wide / 2, y + 0.8 + high / 2, BACK + 5.6], spines[(book * 3 + board) % 8], {
-                    soft: 0.3,
-                });
+                room.box(
+                    [wide, high, 8],
+                    [x + wide / 2, y + 0.8 + high / 2, BACK + 5.6],
+                    spines[(book * 3 + board) % 8],
+                    {
+                        soft: 0.3,
+                    },
+                );
                 x += wide + 0.25;
             }
         }

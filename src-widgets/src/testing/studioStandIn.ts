@@ -85,7 +85,9 @@ export function studioStandIn<Scene extends BuiltScene = HouseScene>(
             }
             made.push(order as Made<Scene>);
             const { scene } = order;
-            const moves = scene.kind === 'house' && scene.places.some(({ mower }) => mower === 'mowing');
+            const moves = ('places' in scene ? scene.places : [scene]).some(
+                one => 'mower' in one && one.mower === 'mowing',
+            );
             return Promise.resolve(held).then(() => ({
                 image: new Blob([`picture ${made.length}`]),
                 ...(moves ? { apart: new Blob(['what moves']) } : {}),

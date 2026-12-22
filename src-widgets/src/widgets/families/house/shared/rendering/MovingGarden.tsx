@@ -72,7 +72,7 @@ export interface MovingGardenProps {
     /** The ground the garden takes in the drawing. */
     readonly area: Pick<Rect, 'x'>;
     /** What it shows in the picture below. */
-    readonly shows: PlaceDescription;
+    readonly shows: Omit<PlaceDescription, 'id'>;
     readonly phase: DayPhase;
     /** The mower; none where it does not mow. */
     readonly mower?: Blob;

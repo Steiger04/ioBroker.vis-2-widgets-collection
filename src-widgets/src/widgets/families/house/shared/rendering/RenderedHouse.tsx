@@ -7,7 +7,7 @@
  * place outside glows or darkens. Where the box is too small for what lies beside the house the picture is that of the
  * house alone, as in the drawing (`houseAlone`).
  */
-import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { useMemo, type ReactElement, type ReactNode } from 'react';
 
 import { usePaint } from '../drawing/paints';
 import type { HouseDescription, PlaceDescription } from '../drawing/pictureDescription';
@@ -16,6 +16,7 @@ import { HOUSE_EYE } from './houseInSpace';
 import MovingGarden from './MovingGarden';
 import { houseSceneOf, type HouseScene } from './renderable';
 import RenderedPicture from './RenderedPicture';
+import useBegan from './useBegan';
 
 /** How a window looks whose lamp has just been turned, over the picture that does not know it yet. */
 const AHEAD = { on: { fill: '#ffc873', opacity: 0.62 }, off: { fill: '#2c4258', opacity: 0.62 } } as const;
@@ -31,15 +32,6 @@ const aloneIn = ({ places, ...scene }: HouseScene, layout: PictureLayout): House
     ...scene,
     places: places.filter(({ id }) => !layout.places.get(id)?.alone),
 });
-
-/** Since when something is so, by the clock of the page; now, while it is not. */
-function useBegan(isSo: boolean): number {
-    const [began, setBegan] = useState(() => ({ isSo, at: Date.now() }));
-    if (began.isSo !== isSo) {
-        setBegan(() => ({ isSo, at: Date.now() }));
-    }
-    return began.at;
-}
 
 /** Props of {@link RenderedHouse}. */
 export interface RenderedHouseProps {

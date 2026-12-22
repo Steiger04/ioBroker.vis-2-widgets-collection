@@ -77,40 +77,49 @@ export const boardWallPart = partOf('boardWall', function* putBoardWall(kit: Kit
 });
 
 /** The frame around the window, its reveal and the sill before it. */
-export const nearFramePart = partOf(
-    'nearFrame',
-    function* putNearFrame(kit: Kit, snow: boolean, frame: string | Tone) {
-        const satin = { of: 'satin', soft: 0.7 } as const;
-        const outer = grownBy(NEAR_WINDOW, FRAME.wide);
-        const wide = outer.right - outer.left;
-        putNear(kit, () => {
-            putFrame(kit, outer, { wide: FRAME.wide, thick: 4, depth: FRAME.before - 2, color: frame });
-            // A rib on the frame, as a joiner would set it off.
-            putFrame(kit, grownBy(NEAR_WINDOW, 3.9), { wide: 1.1, thick: 1, depth: FRAME.before + 0.2, color: frame });
-            // The reveal back to the leaves, and the fixed frame these close against.
-            const deep = 13;
-            for (const [size, at] of [
-                [[1.4, TOP - BOTTOM, deep], [LEFT - 0.7, (TOP + BOTTOM) / 2, -deep / 2]],
-                [[1.4, TOP - BOTTOM, deep], [RIGHT + 0.7, (TOP + BOTTOM) / 2, -deep / 2]],
-                [[RIGHT - LEFT + 2, 1.4, deep], [MIDDLE, TOP + 0.7, -deep / 2]],
-                [[RIGHT - LEFT + 2, 1.4, deep], [MIDDLE, BOTTOM - 0.7, -deep / 2]],
-            ] as const) {
-                kit.box(size, at, frame, { of: 'satin', soft: 0.2 });
-            }
-            putFrame(kit, NEAR_WINDOW, { wide: 1.6, thick: 4, depth: FRAME.sash - 1.6, color: frame });
-            // The sill: a board that leans a little, its nose, and the strip below it.
-            kit.box([wide + 8, 2.6, 15], [MIDDLE, BOTTOM - 6.2, 5.6], frame, { ...satin, turn: [0.05, 0, 0] });
-            kit.box([wide + 4, 2.2, 4], [MIDDLE, BOTTOM - 8.4, 2.4], frame, satin);
-            if (snow) {
-                kit.put(blanket([wide + 7, 13.6, 5.4], 1.3, 4), [MIDDLE, BOTTOM - 5.3, 6], SNOW, { of: 'snow' });
-                kit.put(blanket([wide + 0.6, 5, 2.6], 0.6, 1.5), [MIDDLE, TOP + FRAME.wide - 0.3, 0.6], SNOW, {
-                    of: 'snow',
-                });
-            }
-        });
-        yield;
-    },
-);
+export const nearFramePart = partOf('nearFrame', function* putNearFrame(kit: Kit, snow: boolean, frame: string | Tone) {
+    const satin = { of: 'satin', soft: 0.7 } as const;
+    const outer = grownBy(NEAR_WINDOW, FRAME.wide);
+    const wide = outer.right - outer.left;
+    putNear(kit, () => {
+        putFrame(kit, outer, { wide: FRAME.wide, thick: 4, depth: FRAME.before - 2, color: frame });
+        // A rib on the frame, as a joiner would set it off.
+        putFrame(kit, grownBy(NEAR_WINDOW, 3.9), { wide: 1.1, thick: 1, depth: FRAME.before + 0.2, color: frame });
+        // The reveal back to the leaves, and the fixed frame these close against.
+        const deep = 13;
+        for (const [size, at] of [
+            [
+                [1.4, TOP - BOTTOM, deep],
+                [LEFT - 0.7, (TOP + BOTTOM) / 2, -deep / 2],
+            ],
+            [
+                [1.4, TOP - BOTTOM, deep],
+                [RIGHT + 0.7, (TOP + BOTTOM) / 2, -deep / 2],
+            ],
+            [
+                [RIGHT - LEFT + 2, 1.4, deep],
+                [MIDDLE, TOP + 0.7, -deep / 2],
+            ],
+            [
+                [RIGHT - LEFT + 2, 1.4, deep],
+                [MIDDLE, BOTTOM - 0.7, -deep / 2],
+            ],
+        ] as const) {
+            kit.box(size, at, frame, { of: 'satin', soft: 0.2 });
+        }
+        putFrame(kit, NEAR_WINDOW, { wide: 1.6, thick: 4, depth: FRAME.sash - 1.6, color: frame });
+        // The sill: a board that leans a little, its nose, and the strip below it.
+        kit.box([wide + 8, 2.6, 15], [MIDDLE, BOTTOM - 6.2, 5.6], frame, { ...satin, turn: [0.05, 0, 0] });
+        kit.box([wide + 4, 2.2, 4], [MIDDLE, BOTTOM - 8.4, 2.4], frame, satin);
+        if (snow) {
+            kit.put(blanket([wide + 7, 13.6, 5.4], 1.3, 4), [MIDDLE, BOTTOM - 5.3, 6], SNOW, { of: 'snow' });
+            kit.put(blanket([wide + 0.6, 5, 2.6], 0.6, 1.5), [MIDDLE, TOP + FRAME.wide - 0.3, 0.6], SNOW, {
+                of: 'snow',
+            });
+        }
+    });
+    yield;
+});
 
 /** What a leaf is made of: its bars, the bar across it, and the strip of rubber around its glass. */
 const LEAF = { wide: 3.1, thick: 4.6, cross: 2.2, rubber: '#5a6169' } as const;
@@ -177,54 +186,51 @@ const HINGE = 5;
 const GAP = { color: '#0e1a2c', high: 13 } as const;
 
 /** The window: closed, tilted, or its leaves swung out. */
-export const nearSashPart = partOf(
-    'nearSash',
-    function* putNearSash(kit: Kit, open: Openness, sash: NearSash) {
-        const { isLit, color } = sash;
-        const inner = grownBy(NEAR_WINDOW, -0.5);
-        const whole = (depth: number, before: Parameters<typeof putPane>[3]): void => {
-            const mullion = LEAF.wide - 1.2;
-            putLeaf(kit, { ...inner, right: MIDDLE }, depth, before, sash);
-            putLeaf(kit, { ...inner, left: MIDDLE }, depth, before, sash, MIDDLE + LEAF.wide / 2);
-            // The strip that covers where the leaves meet.
-            kit.box([mullion, inner.top - inner.bottom - 1, 1.2], [MIDDLE - 0.6, (TOP + BOTTOM) / 2, depth + 2.6], color, {
-                of: 'satin',
-                soft: 0.5,
-            });
-        };
-        putNear(kit, () => {
-            switch (open) {
-                case 'closed':
-                    whole(FRAME.sash, isLit ? 'lit' : 'dark');
-                    break;
-                case 'tilted':
-                    kit.box([RIGHT - LEFT, GAP.high, 1], [MIDDLE, TOP - GAP.high / 2, FRAME.sash - 1], GAP.color, {
-                        of: 'shining',
-                        soft: 0,
-                    });
-                    kit.hinged([MIDDLE, BOTTOM, HINGE], [SWUNG.tilted, 0, 0], () =>
-                        whole(HINGE, isLit ? 'tilted' : 'dark'),
-                    );
-                    // The stays that hold it.
-                    for (const x of [LEFT + 1.4, RIGHT - 1.4]) {
-                        const [y, out] = [TOP - 22, Math.sin(SWUNG.tilted) * (TOP - 22)];
-                        kit.box([0.8, 1.6, out + 9], [x, y, HINGE + out / 2 - 5], '#b9c1c9', { of: 'metal', soft: 0.3 });
-                    }
-                    break;
-                case 'open':
-                    kit.hinged([LEFT, BOTTOM, HINGE], [0, -SWUNG.left, 0], () =>
-                        putLeaf(kit, BOTH.left, HINGE, 'wall', sash),
-                    );
-                    kit.hinged([RIGHT, BOTTOM, HINGE], [0, SWUNG.right, 0], () =>
-                        putLeaf(kit, BOTH.right, HINGE, 'wall', sash),
-                    );
-                    putHinges(kit, LEFT, HINGE - 1);
-                    putHinges(kit, RIGHT, HINGE - 1);
-            }
+export const nearSashPart = partOf('nearSash', function* putNearSash(kit: Kit, open: Openness, sash: NearSash) {
+    const { isLit, color } = sash;
+    const inner = grownBy(NEAR_WINDOW, -0.5);
+    const whole = (depth: number, before: Parameters<typeof putPane>[3]): void => {
+        const mullion = LEAF.wide - 1.2;
+        putLeaf(kit, { ...inner, right: MIDDLE }, depth, before, sash);
+        putLeaf(kit, { ...inner, left: MIDDLE }, depth, before, sash, MIDDLE + LEAF.wide / 2);
+        // The strip that covers where the leaves meet.
+        kit.box([mullion, inner.top - inner.bottom - 1, 1.2], [MIDDLE - 0.6, (TOP + BOTTOM) / 2, depth + 2.6], color, {
+            of: 'satin',
+            soft: 0.5,
         });
-        yield;
-    },
-);
+    };
+    putNear(kit, () => {
+        switch (open) {
+            case 'closed':
+                whole(FRAME.sash, isLit ? 'lit' : 'dark');
+                break;
+            case 'tilted':
+                kit.box([RIGHT - LEFT, GAP.high, 1], [MIDDLE, TOP - GAP.high / 2, FRAME.sash - 1], GAP.color, {
+                    of: 'shining',
+                    soft: 0,
+                });
+                kit.hinged([MIDDLE, BOTTOM, HINGE], [SWUNG.tilted, 0, 0], () =>
+                    whole(HINGE, isLit ? 'tilted' : 'dark'),
+                );
+                // The stays that hold it.
+                for (const x of [LEFT + 1.4, RIGHT - 1.4]) {
+                    const [y, out] = [TOP - 22, Math.sin(SWUNG.tilted) * (TOP - 22)];
+                    kit.box([0.8, 1.6, out + 9], [x, y, HINGE + out / 2 - 5], '#b9c1c9', { of: 'metal', soft: 0.3 });
+                }
+                break;
+            case 'open':
+                kit.hinged([LEFT, BOTTOM, HINGE], [0, -SWUNG.left, 0], () =>
+                    putLeaf(kit, BOTH.left, HINGE, 'wall', sash),
+                );
+                kit.hinged([RIGHT, BOTTOM, HINGE], [0, SWUNG.right, 0], () =>
+                    putLeaf(kit, BOTH.right, HINGE, 'wall', sash),
+                );
+                putHinges(kit, LEFT, HINGE - 1);
+                putHinges(kit, RIGHT, HINGE - 1);
+        }
+    });
+    yield;
+});
 
 /** A curtain: from its rail to its hem, in folds; `blown` is how far the air takes it out of the window. */
 function curtain(from: number, to: number, hem: number, depth: number, blown: number): ReturnType<typeof net> {
@@ -244,36 +250,49 @@ function curtain(from: number, to: number, hem: number, depth: number, blown: nu
 }
 
 /** The curtains to both sides of the window; the air takes the left one out of an open one. */
-export const curtainPart = partOf('curtain', function* putCurtains(kit: Kit, isOpen: boolean, { isLit, glass }: NearSash) {
-    const depth = FRAME.sash - 6;
-    const linen = toneOf('#f6efe2');
-    const inRoom: Paint = isLit
-        ? (at, facing) => {
-              const across = Math.max(0, facing.z) * 0.55 + 0.45;
-              const up = (at.y - BOTTOM) / (TOP - BOTTOM);
-              return times(mixed(toneOf('#e9a85c'), toneOf('#ffe2b0'), 0.35 + 0.5 * up), across * (0.75 + 0.35 * up));
-          }
-        : (_, facing) => times(mixed(linen, toneOf(glass.indoors), 0.45), glass.dim * (0.12 + 0.34 * Math.max(0, facing.z)));
-    putNear(kit, () => {
-        kit.rod([0.7, 0.7], RIGHT - LEFT, [MIDDLE, TOP - 1.4, depth], inRoom, { of: 'shining', turn: [0, 0, Math.PI / 2] });
-        kit.put(curtain(RIGHT - 13, RIGHT + 1, BOTTOM - 6, depth, 0), [0, 0, 0], inRoom, { of: 'shining' });
-        if (!isOpen) {
-            kit.put(curtain(LEFT - 1, LEFT + 13, BOTTOM - 6, depth, 0), [0, 0, 0], inRoom, { of: 'shining' });
-        } else if (isLit && glass.dim < 1) {
-            // In the dark the lamp of the room shines through it.
-            kit.put(
-                curtain(LEFT + 1, LEFT + 25, BOTTOM + 3, FRAME.sash + 3, 30),
-                [0, 0, 0],
-                (at, facing) =>
-                    times(toneOf('#ffd9a0'), (0.5 + 0.5 * Math.max(0, facing.z)) * (0.75 + (0.35 * (at.y - BOTTOM)) / TOP)),
-                { of: 'shining' },
-            );
-        } else {
-            kit.put(curtain(LEFT + 1, LEFT + 25, BOTTOM + 3, FRAME.sash + 3, 30), [0, 0, 0], linen, { of: 'leaf' });
-        }
-    });
-    yield;
-});
+export const curtainPart = partOf(
+    'curtain',
+    function* putCurtains(kit: Kit, isOpen: boolean, { isLit, glass }: NearSash) {
+        const depth = FRAME.sash - 6;
+        const linen = toneOf('#f6efe2');
+        const inRoom: Paint = isLit
+            ? (at, facing) => {
+                  const across = Math.max(0, facing.z) * 0.55 + 0.45;
+                  const up = (at.y - BOTTOM) / (TOP - BOTTOM);
+                  return times(
+                      mixed(toneOf('#e9a85c'), toneOf('#ffe2b0'), 0.35 + 0.5 * up),
+                      across * (0.75 + 0.35 * up),
+                  );
+              }
+            : (_, facing) =>
+                  times(mixed(linen, toneOf(glass.indoors), 0.45), glass.dim * (0.12 + 0.34 * Math.max(0, facing.z)));
+        putNear(kit, () => {
+            kit.rod([0.7, 0.7], RIGHT - LEFT, [MIDDLE, TOP - 1.4, depth], inRoom, {
+                of: 'shining',
+                turn: [0, 0, Math.PI / 2],
+            });
+            kit.put(curtain(RIGHT - 13, RIGHT + 1, BOTTOM - 6, depth, 0), [0, 0, 0], inRoom, { of: 'shining' });
+            if (!isOpen) {
+                kit.put(curtain(LEFT - 1, LEFT + 13, BOTTOM - 6, depth, 0), [0, 0, 0], inRoom, { of: 'shining' });
+            } else if (isLit && glass.dim < 1) {
+                // In the dark the lamp of the room shines through it.
+                kit.put(
+                    curtain(LEFT + 1, LEFT + 25, BOTTOM + 3, FRAME.sash + 3, 30),
+                    [0, 0, 0],
+                    (at, facing) =>
+                        times(
+                            toneOf('#ffd9a0'),
+                            (0.5 + 0.5 * Math.max(0, facing.z)) * (0.75 + (0.35 * (at.y - BOTTOM)) / TOP),
+                        ),
+                    { of: 'shining' },
+                );
+            } else {
+                kit.put(curtain(LEFT + 1, LEFT + 25, BOTTOM + 3, FRAME.sash + 3, 30), [0, 0, 0], linen, { of: 'leaf' });
+            }
+        });
+        yield;
+    },
+);
 
 /** The lamp of the room, as far as it shines out of the window; in units of the drawing. */
 export const NEAR_LAMP: WindowLamp = {

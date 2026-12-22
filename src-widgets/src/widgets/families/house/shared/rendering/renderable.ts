@@ -10,7 +10,7 @@
  */
 import type { Building } from '../deviceList';
 import type { HouseDescription, OutsideDescription, PlaceDescription } from '../drawing/pictureDescription';
-import type { RoomWindowScene } from './roomScene';
+import type { RoomScene } from './roomScene';
 import { seenOutside } from './seenOutside';
 
 /** The house from the front. */
@@ -26,7 +26,7 @@ export interface HouseScene {
 }
 
 /** What the workshop can build. */
-export type BuiltScene = HouseScene | RoomWindowScene;
+export type BuiltScene = HouseScene | RoomScene;
 
 /**
  * The scene of the house.

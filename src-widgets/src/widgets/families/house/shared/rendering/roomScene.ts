@@ -5,8 +5,8 @@
  * @remarks
  * Its own part of what `renderable` decides for the house. Pure.
  */
-import type { OutsideDescription } from '../drawing/pictureDescription';
-import type { Interior } from '../drawing/places';
+import type { OutsideDescription, PlaceDescription } from '../drawing/pictureDescription';
+import type { Interior, OutdoorArea } from '../drawing/places';
 import type { RoomSituation } from '../roomSituations';
 import { seenOutside } from './seenOutside';
 
@@ -17,7 +17,7 @@ export interface RoomWindowScene {
     /** What is seen behind it. */
     readonly interior: Interior;
     /** Only while a lamp burns. */
-    readonly light?: true;
+    readonly light?: 'on';
     /** Only while it is reported open. */
     readonly window?: 'tilted' | 'open';
 }
@@ -53,6 +53,48 @@ export const roomWindowSceneOf = ({ interior, light, window, outside }: RoomWind
     kind: 'roomWindow',
     outside: onWall(outside, interior),
     interior,
-    ...(light === 'on' ? { light: true } : {}),
+    ...(light === 'on' ? { light } : {}),
     ...(window && window !== 'closed' ? { window } : {}),
 });
+
+/** What a place outside shows, whichever house it belongs to. */
+export type OutdoorState = Omit<PlaceDescription, 'id'>;
+
+/** A place outside from near. */
+export interface RoomOutdoorsScene extends OutdoorState {
+    readonly kind: 'roomOutdoors';
+    readonly place: OutdoorArea['make'];
+    readonly outside: OutsideDescription;
+}
+
+/** A room from near. */
+export type RoomScene = RoomWindowScene | RoomOutdoorsScene;
+
+/** What is known of a room outside the walls. */
+export interface RoomOutdoorsDescription {
+    readonly place: OutdoorArea['make'];
+    readonly state: OutdoorState;
+    readonly outside: OutsideDescription;
+}
+
+/**
+ * The scene of a room outside the walls.
+ *
+ * @param description - What is known of it.
+ * @param description.place - Which place it is.
+ * @param description.state - What it shows.
+ * @param description.outside - What it is like outside.
+ * @returns The scene.
+ */
+export function roomOutdoorsSceneOf({ place, state, outside }: RoomOutdoorsDescription): RoomOutdoorsScene {
+    const { light, window, water, mower } = state;
+    return {
+        kind: 'roomOutdoors',
+        place,
+        outside: seenOutside(outside),
+        ...(light ? { light } : {}),
+        ...(window ? { window } : {}),
+        ...(water ? { water } : {}),
+        ...(mower ? { mower } : {}),
+    };
+}
