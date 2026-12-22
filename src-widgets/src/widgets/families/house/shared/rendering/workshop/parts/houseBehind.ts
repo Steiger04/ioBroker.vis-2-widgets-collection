@@ -18,6 +18,7 @@ import type { Glass } from '../look/light';
 import { partOf } from '../scenes/scene';
 import { putInterior } from './interior';
 import { putFrame, putPane, type Openness } from './sash';
+import { putTiledSlope } from './tiledSlope';
 
 /** How far it reaches to the left and to the back, how high its eaves are and where its ridge is. */
 const BODY = { left: -1300, deep: 340, eaves: 288, ridge: -640, base: 27 } as const;
@@ -29,8 +30,8 @@ const FLATS = 1700;
 const SLOPE = Math.atan(0.52);
 const RIDGE = BODY.eaves - BODY.ridge * 0.52;
 
-/** How far the roof reaches out over the walls, and how thick it is. */
-const ROOF = { beyond: 34, front: 36, back: 18, thick: 9, light: 1.35 } as const;
+/** The roof: how far it reaches out over the wall at the side, and from where to where it lies. */
+const ROOF = { beyond: 34, front: 36, back: -18 - BODY.deep } as const;
 
 /** The door to the place before it, in its frame. */
 export const DOOR_BEHIND: Opening = { left: -134, right: -24, bottom: 10, top: 175 };
@@ -96,49 +97,26 @@ export const wallsBehindPart = partOf(
 /** The side of the roof that is seen, with its board and its gutter. */
 export const roofBehindPart = partOf(
     'roofBehind',
-    function* putRoof(kit: Kit, snow: boolean, { roof, wood }: Pick<Colors, 'roof' | 'wood'>) {
+    function* putRoof(kit: Kit, snow: boolean, colors: Pick<Colors, 'roof' | 'wood'>) {
         const length = (ROOF.beyond - BODY.ridge) / Math.cos(SLOPE);
-        const whole = BODY.deep + ROOF.front + ROOF.back;
-        const centre = (ROOF.front - ROOF.back - BODY.deep) / 2;
-        const on = (down: number, above: number): readonly [number, number] => [
-            BODY.ridge + down * Math.cos(SLOPE) + above * Math.sin(SLOPE),
-            RIDGE + 4 - down * Math.sin(SLOPE) + above * Math.cos(SLOPE),
-        ];
-        const turn = [0, 0, -SLOPE] as const;
-        const [x, y] = on(length / 2, 0);
-        kit.box([length, ROOF.thick, whole - 2], [x, y, centre], wood, { of: 'wood', soft: 0, turn });
-        const [rows, columns] = [32, 18];
-        const [down, across] = [length / rows, whole / columns];
-        for (let row = 0; row < rows; row++) {
-            const [tx, ty] = on((row + 0.5) * down, ROOF.thick / 2 + 2.6);
-            for (let column = 0; column < columns; column++) {
-                kit.box(
-                    [down * 1.22, 3.4, across - 1],
-                    [tx, ty, ROOF.front - (column + 0.5) * across],
-                    times(kit.varied(roof, 0.13), ROOF.light),
-                    { of: 'tile', soft: 1.3, turn: [0, 0, -SLOPE + 0.07] },
-                );
-            }
-            if (row % 8 === 7) {
-                yield;
-            }
-        }
-        const [bx, by] = on(length / 2 + 1, 1);
-        kit.box([length + 6, 17, 4], [bx, by, ROOF.front + 1], times(toneOf(roof), ROOF.light), {
-            of: 'satin',
-            soft: 1.2,
-            turn,
-        });
+        const [, gutter] = yield* putTiledSlope(
+            kit,
+            {
+                ridge: [BODY.ridge, RIDGE + 4],
+                side: 1,
+                slope: SLOPE,
+                length,
+                front: ROOF.front,
+                back: ROOF.back,
+                rows: 32,
+            },
+            snow,
+            colors,
+        );
         const metal = { of: 'metal', sides: 14 } as const;
-        const [gx, gy] = on(length + 5, -3);
-        kit.rod([5.4, 5.4], whole, [gx, gy, centre], '#8d959e', { ...metal, turn: [Math.PI / 2, 0, 0] });
         // The pipe that leads down from it.
-        kit.rod([3.4, 3.4], 40, [16, gy - 12, -1], '#8d959e', { ...metal, turn: [0, 0, -1.05] });
-        kit.rod([3.4, 3.4], gy - 22, [4.6, (gy - 22) / 2, 5], '#8d959e', metal);
-        if (snow) {
-            const [sx, sy] = on(length / 2 + 4, ROOF.thick / 2 + 3);
-            kit.put(blanket([length + 20, whole + 20, 15], 9, 3), [sx, sy, centre], SNOW, { of: 'snow', turn });
-        }
+        kit.rod([3.4, 3.4], 40, [16, gutter - 12, -1], '#8d959e', { ...metal, turn: [0, 0, -1.05] });
+        kit.rod([3.4, 3.4], gutter - 22, [4.6, (gutter - 22) / 2, 5], '#8d959e', metal);
         yield;
     },
 );
