@@ -111,9 +111,24 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
         }
     }
 
+    /** Gives back everything. Where that fails there is nothing more to be done with that workshop. */
     function close(): void {
-        workshop?.close();
+        const closing = workshop;
         workshop = undefined;
+        try {
+            closing?.close();
+        } catch {
+            // The next picture opens another one.
+        }
+    }
+
+    /** Gives back the graphics chip, and everything where that fails. */
+    function rest(): void {
+        try {
+            workshop?.rest();
+        } catch {
+            close();
+        }
     }
 
     async function make(order: PictureOrder, signal: AbortSignal): Promise<StudioAnswer | undefined> {
@@ -161,7 +176,7 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
                 continue;
             }
             // It takes hold of the graphics anew with the next picture; what it has built is still good.
-            workshop?.rest();
+            rest();
             if (failures === 2) {
                 telling(() => findings.contextLost());
                 return { refused: 'contextLost' };
@@ -212,13 +227,13 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
             });
         }
         clearTimeout(resting);
-        resting = workshop && setTimeout(() => workshop?.rest(), IDLE);
+        resting = workshop && setTimeout(rest, IDLE);
         return answered;
     }
 
     return {
         picture: (order, signal) => {
-            const next = queue.then(() => work(order, signal));
+            const next = queue.then(() => work(order, signal)).catch((): StudioAnswer => ({ refused: 'failed' }));
             queue = next;
             return next;
         },

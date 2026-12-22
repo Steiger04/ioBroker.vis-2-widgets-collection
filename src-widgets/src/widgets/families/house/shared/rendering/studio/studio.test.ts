@@ -213,6 +213,36 @@ describe('a picture that fails', () => {
     });
 });
 
+describe('a workshop that breaks as it gives things back', () => {
+    const broken = (): never => {
+        throw new Error('broken');
+    };
+
+    it.each<[string, Setback | 'broken', Partial<Workshop>, StudioAnswer]>([
+        ['the chip after a lost context', 'contextLost', { rest: broken }, { refused: 'contextLost' }],
+        ['everything after something broke', 'broken', { close: broken }, { refused: 'failed' }],
+    ])('does not hold up the next picture: %s', async (_, outcome, parts, answer) => {
+        const bad = fakeWorkshop(1, () => (outcome === 'broken' ? broken() : outcome));
+        const { workshop } = fakeWorkshop();
+        const open = vi.fn((): Workshop => ({ ...bad.workshop, ...parts }));
+        const studio = studioWith(workshop, { load: () => Promise.resolve(open) });
+        expect(await studio.picture(order(1), never)).toEqual(answer);
+        open.mockReturnValue(workshop);
+        studio.tryAgain();
+        expect(await shown(await studio.picture(order(2), never))).toBe('2');
+    });
+
+    it('is opened anew where that happened while there was nothing to do', async () => {
+        const { workshop } = fakeWorkshop();
+        const open = vi.fn(() => workshop).mockReturnValueOnce({ ...workshop, rest: broken });
+        const studio = studioWith(workshop, { load: () => Promise.resolve(open) });
+        await studio.picture(order(1), never);
+        vi.advanceTimersByTime(IDLE);
+        expect(await shown(await studio.picture(order(2), never))).toBe('2');
+        expect(open).toHaveBeenCalledTimes(2);
+    });
+});
+
 describe('a slow device', () => {
     /** Asks for a picture and lets the moment pass in which the device may come to rest. */
     const patiently = async (studio: Studio): Promise<StudioAnswer | undefined> => {
