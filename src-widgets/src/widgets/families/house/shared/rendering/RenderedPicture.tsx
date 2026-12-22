@@ -1,0 +1,242 @@
+/**
+ * A gerechnetes Bild over the gezeichnetes one (ADR-0148): asks the Studio for it and blends it in once it is there.
+ *
+ * @module widgets/families/house/shared/rendering/RenderedPicture
+ * @remarks
+ * Fills the positioned element around it, over the drawn picture, which stays where it is: until the first picture is
+ * finished, and wherever there is none, it is what is seen. A picture stays until the next one covers it.
+ *
+ * It asks anew only when what is to be seen changes, or the size, once that has settled. In a box that is too small for
+ * the names of the rooms the picture is drawn: at that size there is nothing to be gained.
+ */
+import { Box } from '@mui/material';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+
+import useElementDimensions from '@/core/util/useElementDimensions';
+import { useReducedMotion } from '@/widgets/families/shared/motion';
+import DrawingStage, { units } from '../drawing/DrawingStage';
+import { LEAST_UNIT_WITH_NAMES } from '../drawing/pictureLayout';
+import type { Rect } from '../drawing/places';
+import { cutoutOf, unitIn, type BoxSize } from './pictureSpace';
+import type { BuiltScene } from './renderable';
+import type { PictureOrder } from './studio/pictureOrder';
+import { StudioContext } from './studio/StudioContext';
+
+/** How long a picture takes to blend in (ms), as everything in the drawing does. */
+const BLENDING = 600;
+
+/** How long a size has to stay before a picture is made for it (ms). */
+const SETTLING = 200;
+
+/** The most pixels a picture is made with: so many for a unit of the page, and so many in all. */
+const MOST_PIXELS = { ratio: 2, all: 4_000_000 } as const;
+
+/** The size of a picture for a box in pixels of the device: sharp, but no larger than can be seen or paid for. */
+function pixelsFor({ width, height }: BoxSize, ratio: number): BoxSize {
+    const scale = Math.min(ratio, MOST_PIXELS.ratio, Math.sqrt(MOST_PIXELS.all / (width * height)));
+    return { width: Math.round(width * scale), height: Math.round(height * scale) };
+}
+
+/** The size of an element, once it has settled; the first one at once. */
+function useSettledSize(element: HTMLElement | null): BoxSize | undefined {
+    const { width, height } = useElementDimensions(element);
+    const [settled, setSettled] = useState<BoxSize>();
+    if (!settled && width && height) {
+        setSettled({ width, height });
+    }
+    useEffect(() => {
+        if (width === undefined || height === undefined) {
+            return undefined;
+        }
+        const timer = setTimeout(
+            () => setSettled(last => (last?.width === width && last.height === height ? last : { width, height })),
+            SETTLING,
+        );
+        return () => clearTimeout(timer);
+    }, [width, height]);
+    return settled;
+}
+
+/** A finished picture as it lies over the others. */
+interface Layer<Scene> {
+    /** One picture can lie there twice: a lamp turned on and off again. */
+    readonly id: number;
+    /** Its order, as text. */
+    readonly order: string;
+    readonly image: Blob;
+    readonly scene: Scene;
+    readonly cutout: Rect;
+    /** Whether it can be seen: the browser has it at hand. */
+    readonly loaded: boolean;
+}
+
+/** Props of {@link LayerImage}. */
+interface LayerImageProps {
+    readonly image: Blob;
+    /** Where it lies in the view. */
+    readonly at: Rect;
+    readonly onLoad: () => void;
+    readonly onError: () => void;
+}
+
+/** The picture itself. Its address in the page is given back with it. */
+function LayerImage({ image, at, onLoad, onError }: LayerImageProps): ReactElement {
+    const element = useRef<HTMLImageElement>(null);
+    useEffect(() => {
+        const address = URL.createObjectURL(image);
+        element.current?.setAttribute('src', address);
+        return () => URL.revokeObjectURL(address);
+    }, [image]);
+    return (
+        <img
+            ref={element}
+            alt=""
+            draggable={false}
+            onLoad={onLoad}
+            onError={onError}
+            style={{
+                position: 'absolute',
+                left: units(at.x),
+                top: units(at.y),
+                width: units(at.width),
+                height: units(at.height),
+            }}
+        />
+    );
+}
+
+/** Props of {@link RenderedPicture}. */
+export interface RenderedPictureProps<Scene extends BuiltScene> {
+    /** What is to be seen; none where the picture stays drawn. */
+    readonly scene: Scene | undefined;
+    /** The part of the picture that is always seen. */
+    readonly view: Rect;
+    /** What is known already and not yet in the picture that is seen: drawn over it until the next one is there. */
+    readonly ahead?: (shown: Scene) => ReactNode;
+    /** Told what the picture that is seen shows; nothing while that is the drawn one. */
+    readonly onShown: (shown: Scene | undefined) => void;
+}
+
+/**
+ * The picture.
+ *
+ * @param props - Component props, see {@link RenderedPictureProps}.
+ * @param props.scene - What is to be seen.
+ * @param props.view - The part that is always seen.
+ * @param props.ahead - What is drawn over a picture that is not up to date.
+ * @param props.onShown - Told what is seen.
+ * @returns The picture; empty where there is none.
+ */
+export default function RenderedPicture<Scene extends BuiltScene>({
+    scene,
+    view,
+    ahead,
+    onShown,
+}: RenderedPictureProps<Scene>): ReactElement {
+    const studio = useContext(StudioContext);
+    const blending = useReducedMotion() ? 0 : BLENDING;
+    const [element, setElement] = useState<HTMLElement | null>(null);
+    const size = useSettledSize(element);
+
+    // As text, so only what makes another picture makes another order.
+    const wanted = useMemo(() => {
+        if (!scene || !size || unitIn(view, size) < LEAST_UNIT_WITH_NAMES) {
+            return undefined;
+        }
+        const cutout = cutoutOf(view, size);
+        return JSON.stringify({ scene, cutout, pixels: pixelsFor(size, window.devicePixelRatio || 1) });
+    }, [scene, view, size]);
+
+    const [layers, setLayers] = useState<readonly Layer<Scene>[]>([]);
+    /** The order the Studio has no picture for. */
+    const [refused, setRefused] = useState<string>();
+    useEffect(() => {
+        if (!wanted) {
+            return undefined;
+        }
+        const given = new AbortController();
+        const order = JSON.parse(wanted) as PictureOrder & { readonly scene: Scene };
+        void studio.picture(order, given.signal).then(answer => {
+            if (!answer || given.signal.aborted) {
+                return;
+            }
+            if ('refused' in answer) {
+                setRefused(wanted);
+                return;
+            }
+            const { image } = answer.picture;
+            const { scene: shows, cutout } = order;
+            setRefused(undefined);
+            setLayers(before => {
+                const { id = 0, order: last } = before[before.length - 1] ?? {};
+                return last === wanted
+                    ? before
+                    : [...before, { id: id + 1, order: wanted, image, scene: shows, cutout, loaded: false }];
+            });
+        });
+        return () => given.abort();
+    }, [studio, wanted]);
+
+    const isDrawn = !wanted || refused === wanted;
+    const seen = layers.filter(({ loaded }) => loaded).pop();
+    const shown = isDrawn ? undefined : seen?.scene;
+    useEffect(() => onShown(shown), [onShown, shown]);
+
+    // What is covered goes once it is: all of it by the drawn picture, else what lies below the one that is seen.
+    const covering = isDrawn ? layers.length > 0 : seen && layers[0] !== seen;
+    useEffect(() => {
+        if (!covering) {
+            return undefined;
+        }
+        const timer = setTimeout(
+            () => setLayers(before => (isDrawn || !seen ? [] : before.slice(before.indexOf(seen)))),
+            blending,
+        );
+        return () => clearTimeout(timer);
+    }, [covering, isDrawn, seen, blending]);
+
+    const fade = (visible: boolean): object => ({
+        opacity: visible ? 1 : 0,
+        transition: blending ? `opacity ${blending / 1000}s ease` : 'none',
+    });
+    return (
+        <Box
+            ref={setElement}
+            aria-hidden
+            className="house-rendered"
+            data-house-shown={shown ? '' : undefined}
+            sx={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}
+            style={fade(!isDrawn)}
+        >
+            {layers.length ? (
+                <DrawingStage view={view}>
+                    {layers.map(({ id, order, image, scene: shows, cutout, loaded }) => (
+                        <div
+                            key={id}
+                            style={{ position: 'absolute', inset: 0, ...fade(loaded) }}
+                        >
+                            <LayerImage
+                                image={image}
+                                at={{ ...cutout, x: cutout.x - view.x, y: cutout.y - view.y }}
+                                onLoad={() =>
+                                    setLayers(before =>
+                                        before.map(layer => (layer.id === id ? { ...layer, loaded: true } : layer)),
+                                    )
+                                }
+                                onError={() => setRefused(order)}
+                            />
+                            {ahead ? (
+                                <svg
+                                    viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
+                                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+                                >
+                                    {ahead(shows)}
+                                </svg>
+                            ) : null}
+                        </div>
+                    ))}
+                </DrawingStage>
+            ) : null}
+        </Box>
+    );
+}

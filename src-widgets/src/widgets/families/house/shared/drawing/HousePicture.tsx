@@ -6,7 +6,8 @@
  * @remarks
  * Fills the positioned element around it. The picture below is only to be seen and can be another one: it is given the
  * Bildbeschreibung (`pictureDescription`) and says where it shows the places (`pictureLayout`); nothing here knows a
- * measure of its own. The drawn one is `DrawnHouse`.
+ * measure of its own. The drawn one is `DrawnHouse`; the gerechnetes one (`RenderedHouse`) lies over it where there is
+ * one, and what is read and tapped goes by the one that is seen.
  *
  * Names are shortened to their slot and never smaller than a text may be; read aloud they are whole (`roomTexts`).
  * Smoke and a highlight keep the names of their rooms only. A place without a room stays dark and says nothing; outside
@@ -26,7 +27,17 @@
  * The garden devices of the room at the place of the garden are only shown: what a tap there does is the light's.
  */
 import { Box } from '@mui/material';
-import { memo, useCallback, useContext, useEffect, useMemo, useRef, type ReactElement, type ReactNode } from 'react';
+import {
+    memo,
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactElement,
+    type ReactNode,
+} from 'react';
 
 import { CollectionContext } from '@/core/state/CollectionContext';
 import { translate } from '@/core/util/translate';
@@ -34,6 +45,9 @@ import type { DeviceList } from '../deviceList';
 import { useHouseOperation } from '../HouseOperation';
 import type { HouseSituation } from '../houseSituation';
 import { outsideText } from '../outsideTexts';
+import { renderedHouseLayout } from '../rendering/houseInSpace';
+import type { HouseScene } from '../rendering/renderable';
+import RenderedHouse from '../rendering/RenderedHouse';
 import { doorSituation } from '../roomSituations';
 import { doorText, roomText } from '../roomTexts';
 import DrawingStage, { filterOf } from './DrawingStage';
@@ -209,6 +223,8 @@ export interface HousePictureProps {
     readonly highlight?: Highlight;
     /** Draws the house small at night, and above it what hangs in the sky. */
     readonly atNight?: InTheSky;
+    /** Whether the drawn picture stays, as where it is no more than a ground. */
+    readonly onlyDrawn?: boolean;
 }
 
 /**
@@ -219,9 +235,16 @@ export interface HousePictureProps {
  * @param props.situation - The Lage des Hauses.
  * @param props.highlight - What stands out.
  * @param props.atNight - Draws it small at night, with this in the sky above it.
+ * @param props.onlyDrawn - Whether the drawn picture stays.
  * @returns The picture.
  */
-export default function HousePicture({ list, situation, highlight, atNight }: HousePictureProps): ReactElement {
+export default function HousePicture({
+    list,
+    situation,
+    highlight,
+    atNight,
+    onlyDrawn = false,
+}: HousePictureProps): ReactElement {
     const { socket, lang } = useContext(CollectionContext);
     const { building } = list;
     const small = !!atNight;
@@ -233,10 +256,14 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
     // Too small to find a place in.
     const vacancy = small ? undefined : operation.vacancy;
     const placing = !!vacancy;
-    const { plan, layout } = useMemo(
-        () => drawnHouse(building, small, place => placing || taken.has(place)),
-        [building, small, placing, taken],
+    const isThere = useCallback((place: string) => placing || taken.has(place), [placing, taken]);
+    const { plan, layout: drawnLayout } = useMemo(
+        () => drawnHouse(building, small, isThere),
+        [building, small, isThere],
     );
+    const renderedLayout = useMemo(() => renderedHouseLayout(building, isThere), [building, isThere]);
+    const [rendered, setRendered] = useState<HouseScene>();
+    const layout = rendered ? renderedLayout : drawnLayout;
     const rooms = useMemo(() => roomsAtPlaces(plan.places, taken, situation), [plan, taken, situation]);
     const smoke = useMemo(
         () => new Set(rooms.flatMap(({ place, state }) => (state?.smoke === 'smoke' ? [place.id] : []))),
@@ -283,6 +310,7 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
     const stage = { view: layout.view, sx: smallSx(layout) };
     const { view } = layout;
     const viewBox = `${view.x} ${view.y} ${view.width} ${view.height}`;
+    const description = describeHouse({ building, small, light, door, places: rooms });
     return (
         <UnderTheSky
             light={light}
@@ -354,8 +382,15 @@ export default function HousePicture({ list, situation, highlight, atNight }: Ho
                     </DrawingStage>
                 ) : null}
                 <DrawnHouse
-                    description={describeHouse({ building, small, light, door, places: rooms })}
+                    description={description}
                     smoke={smoke}
+                />
+                <RenderedHouse
+                    // Smoke is no part of the description, and only the drawn picture shows it. Before every device
+                    // has answered a picture would be made in vain.
+                    description={onlyDrawn || smoke.size || situation?.loading ? undefined : description}
+                    layout={renderedLayout}
+                    onShown={setRendered}
                 />
                 <DrawingStage {...stage}>
                     <svg

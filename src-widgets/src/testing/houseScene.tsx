@@ -25,8 +25,11 @@ import { InjectedContentBoxContext, type ContentBox } from '@/core/widget/useCon
 import { DEVICE_LIST_VERSION, HOUSE_STATE_ID, type DeviceList } from '@/widgets/families/house/shared/deviceList';
 import { StoredHouse } from '@/widgets/families/house/shared/House';
 import type { HouseConnection } from '@/widgets/families/house/shared/houseWatch';
+import type { Studio } from '@/widgets/families/house/shared/rendering/studio/studio';
+import { StudioContext } from '@/widgets/families/house/shared/rendering/studio/StudioContext';
 import { installInertResizeObserver } from './collectionScene';
 import { historyOver, type RecordedValue } from './historyRecords';
+import { studioStandIn } from './studioStandIn';
 import { createTestRoot } from './testRoots';
 
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
@@ -155,6 +158,8 @@ export interface HouseScene {
     before?: (server: HouseServer) => void;
     /** The location in the system settings; by default none is set. */
     location?: { readonly latitude: number; readonly longitude: number };
+    /** The Studio of the page; by default of a device that can render no picture (`testing/studioStandIn`). */
+    studio?: Studio;
 }
 
 /** A callback of a subscription. */
@@ -572,6 +577,7 @@ export async function mountInHouse(
  */
 export async function mountHouseWidget(type: HouseWidgetType, scene: HouseScene = {}): Promise<MountedHouseWidget> {
     const { data = {}, style = {}, box = { width: 872, height: 512 }, lang = 'en' } = scene;
+    const { studio = studioStandIn('noWebGl').studio } = scene;
     const server = serverOf(scene);
 
     const container = document.createElement('div');
@@ -584,14 +590,16 @@ export async function mountHouseWidget(type: HouseWidgetType, scene: HouseScene 
     act(() =>
         root.render(
             <ThemeProvider theme={PAGE_THEME}>
-                <InjectedContentBoxContext.Provider value={box}>
-                    {widget.renderWidgetBody({
-                        id: 'w000001',
-                        widget: { data, style },
-                        style: {},
-                        refService: { current: null },
-                    })}
-                </InjectedContentBoxContext.Provider>
+                <StudioContext.Provider value={studio}>
+                    <InjectedContentBoxContext.Provider value={box}>
+                        {widget.renderWidgetBody({
+                            id: 'w000001',
+                            widget: { data, style },
+                            style: {},
+                            refService: { current: null },
+                        })}
+                    </InjectedContentBoxContext.Provider>
+                </StudioContext.Provider>
             </ThemeProvider>,
         ),
     );
