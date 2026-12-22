@@ -7,6 +7,7 @@
 import type { BuildingPlan } from '../../../drawing/places';
 import type { Kit } from '../kit/Kit';
 import { shape } from '../kit/shapes';
+import { blanket, SNOW } from '../kit/snow';
 import { times, toneOf } from '../kit/tones';
 import type { Colors } from '../look/colors';
 import { partOf } from '../scenes/scene';
@@ -23,7 +24,8 @@ export const frontDoorPart = partOf(
     function* putFrontDoor(
         kit: Kit,
         door: BuildingPlan['door'] & { readonly height: number },
-        colors: Pick<Colors, 'door' | 'frame' | 'base' | 'wreath' | 'berry' | 'leaf'>,
+        snow: boolean,
+        colors: Pick<Colors, 'door' | 'frame' | 'base' | 'wreath' | 'berry'>,
     ) {
         const { x, height } = door;
         const sill = -door.y;
@@ -94,7 +96,13 @@ export const frontDoorPart = partOf(
         // Two steps up to the sill.
         kit.box([82, 9, 34], [x, sill - 4.5, 15], colors.base, { of: 'plaster', soft: 1.6 });
         kit.box([102, 9, 58], [x, sill - 13.5, 27], colors.base, { of: 'plaster', soft: 1.6 });
-        kit.box([46, 1.6, 17], [x, sill + 0.8, 17], '#7a5a42', { of: 'wood', soft: 0.6 });
+        if (snow) {
+            const lying = { of: 'snow' } as const;
+            kit.put(blanket([84, 36, 5], 1.5, 1), [x, sill - 0.4, 15], SNOW, lying);
+            kit.put(blanket([104, 60, 5], 1.5, 2), [x, sill - 9.4, 27], SNOW, lying);
+        } else {
+            kit.box([46, 1.6, 17], [x, sill + 0.8, 17], '#7a5a42', { of: 'wood', soft: 0.6 });
+        }
     },
 );
 

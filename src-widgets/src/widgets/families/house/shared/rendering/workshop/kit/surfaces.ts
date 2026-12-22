@@ -6,6 +6,7 @@
  * The colours stand at the corners of what is built, so few surfaces serve a whole scene. The grain of plaster and wood is
  * reckoned from where a point stands; there is no picture to load for it.
  */
+import { makeLampUniforms, setLamps, takeLamps, type Lamp } from '../look/lampLight';
 import { DoubleSide, MeshBasicMaterial, MeshStandardMaterial, type Material } from 'three';
 
 /** A pattern of heights over the scene, in the shader's words, by the point `at`; its slope tilts the surface. */
@@ -16,6 +17,8 @@ const GRAIN = {
     wood: 'speckle(at * vec3(0.9, 0.045, 0.9)) * 0.9 + speckle(at * vec3(2.2, 0.09, 2.2)) * 0.4',
     // Swathes, too large for a blade.
     lawn: 'speckle(at * 0.021) * 1.2 + speckle(at * 0.3) * 0.4',
+    // Drifts, and crystals here and there.
+    snow: 'speckle(at * 0.035) * 0.8 + speckle(at * 0.9) * 0.6',
 } as const;
 
 const SPECKLE = `
@@ -27,10 +30,12 @@ float speckle(vec3 x) {
         mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }`;
 
+type Program = Parameters<Material['onBeforeCompile']>[0];
+
 /** A surface with a grain: a shade of its colour, and what light there is falls on it unevenly. */
 function grained(grain: keyof typeof GRAIN, depth: number, roughness: number): Material {
     const material = new MeshStandardMaterial({ vertexColors: true, roughness });
-    material.onBeforeCompile = shader => {
+    material.onBeforeCompile = (shader: Program) => {
         shader.vertexShader = `varying vec3 vStands;\n${shader.vertexShader}`.replace(
             '#include <begin_vertex>',
             '#include <begin_vertex>\nvStands = (modelMatrix * vec4(position, 1.0)).xyz;',
@@ -50,6 +55,7 @@ const MAKERS = {
     plaster: () => grained('plaster', 0.07, 0.92),
     wood: () => grained('wood', 0.3, 0.72),
     lawn: () => grained('lawn', 0.22, 0.95),
+    snow: () => grained('snow', 0.06, 0.8),
     tile: () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.58 }),
     satin: () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.38 }),
     metal: () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.5 }),
@@ -78,6 +84,8 @@ export const isShaded = (surface: Surface): boolean => !UNSHADED.has(surface);
 export class Surfaces {
     readonly #made = new Map<Surface, Material>();
 
+    readonly #lamps = makeLampUniforms();
+
     /**
      * A surface.
      *
@@ -88,14 +96,35 @@ export class Surfaces {
         let material = this.#made.get(surface);
         if (!material) {
             material = MAKERS[surface]();
+            if (isShaded(surface)) {
+                this.#lightWithLamps(material);
+            }
             this.#made.set(surface, material);
         }
         return material;
+    }
+
+    /**
+     * Lets the lamps of a scene shine on them.
+     *
+     * @param lamps - The lamps that are on.
+     * @param power - How bright they are.
+     */
+    lampsOn(lamps: readonly Lamp[], power: number): void {
+        setLamps(this.#lamps, lamps, power);
     }
 
     /** Gives them back. */
     dispose(): void {
         this.#made.forEach(material => material.dispose());
         this.#made.clear();
+    }
+
+    #lightWithLamps(material: Material): void {
+        const { onBeforeCompile } = material;
+        material.onBeforeCompile = (shader, renderer) => {
+            onBeforeCompile.call(material, shader, renderer);
+            takeLamps(shader, this.#lamps);
+        };
     }
 }

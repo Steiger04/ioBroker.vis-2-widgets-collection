@@ -45,17 +45,23 @@ describe('what can be rendered', () => {
         expect(houseSceneOf(houseWith())).not.toHaveProperty('doorUnlocked');
     });
 
+    it.each<Partial<OutsideDescription>>([
+        { phase: 'evening', sun: 0 },
+        { phase: 'night', sun: undefined },
+        { season: 'autumn' },
+        { season: 'winter', christmas: true, snow: true },
+        { season: undefined, sun: undefined, phase: 'night' },
+        { clouds: 'some' },
+        { clouds: 'closed', sun: undefined },
+    ])('is it at any time of the day and the year and in any weather: %o', outside => {
+        const house = houseWith({ outside });
+        expect(houseSceneOf(house)?.outside).toEqual(house.outside);
+    });
+
     // Whatever a scene can not say would be missing from the picture, so the drawn one stays.
     it.each<[string, Parameters<typeof houseWith>[0]]>([
         ['another Bauform', { building: 'bungalow' }],
         ['the small house at night', { small: true }],
-        ['the evening', { outside: { phase: 'evening' } }],
-        ['the night', { outside: { phase: 'night' } }],
-        ['the autumn', { outside: { season: 'autumn' } }],
-        ['the winter', { outside: { season: 'winter' } }],
-        ['Christmas', { outside: { christmas: true } }],
-        ['clouds', { outside: { clouds: 'some' } }],
-        ['snow', { outside: { snow: true } }],
         ['the terrace', { place: { id: 'terrace' } }],
         ['the garden', { place: { id: 'garden' } }],
     ])('is not yet %s', (_, change) => {

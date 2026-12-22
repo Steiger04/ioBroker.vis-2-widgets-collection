@@ -7,6 +7,7 @@ import type { Rect } from '../../../drawing/places';
 import type { Kit } from '../kit/Kit';
 import { around, openingOf, strip, type Opening, type Outline } from '../kit/outlines';
 import { slab } from '../kit/shapes';
+import { blanket, SNOW } from '../kit/snow';
 import { times, toneOf } from '../kit/tones';
 import type { Colors } from '../look/colors';
 import { partOf } from '../scenes/scene';
@@ -133,7 +134,7 @@ export const wallsPart = partOf(
 /** The roof of single tiles, its boards, its gutters and the chimney. */
 export const roofPart = partOf(
     'roof',
-    function* putRoof(kit: Kit, colors: Pick<Colors, 'roof' | 'wood' | 'brick' | 'base'>) {
+    function* putRoof(kit: Kit, snow: boolean, colors: Pick<Colors, 'roof' | 'wood' | 'brick' | 'base'>) {
         const { middle, right, deep, ridge } = BODY;
         const run = right - middle + ROOF.beyond;
         const length = run / Math.cos(SLOPE);
@@ -176,19 +177,32 @@ export const roofPart = partOf(
                 sides: 14,
                 turn: [Math.PI / 2, 0, 0],
             });
+            if (snow) {
+                const [sx, sy] = on(length / 2 + 4, ROOF.thick / 2 + 3);
+                kit.put(blanket([length + 20, whole + 20, 15], 9, side + 2), [sx, sy, centre], SNOW, {
+                    of: 'snow',
+                    turn,
+                });
+                yield;
+            }
         }
-        for (let tile = 0; tile < 15; tile++) {
-            const along = whole / 15;
-            kit.rod(
-                [8, 8.6],
-                along - 0.8,
-                [middle, ridge + 13, ROOF.front - (tile + 0.5) * along],
-                times(kit.varied(colors.roof, 0.1), ROOF.light),
-                {
-                    of: 'tile',
-                    turn: [Math.PI / 2, 0, 0],
-                },
-            );
+        if (snow) {
+            // Over the ridge.
+            kit.put(blanket([70, whole + 15, 15], 3, 5), [middle, ridge + 7, centre], SNOW, { of: 'snow' });
+        } else {
+            for (let tile = 0; tile < 15; tile++) {
+                const along = whole / 15;
+                kit.rod(
+                    [8, 8.6],
+                    along - 0.8,
+                    [middle, ridge + 13, ROOF.front - (tile + 0.5) * along],
+                    times(kit.varied(colors.roof, 0.1), ROOF.light),
+                    {
+                        of: 'tile',
+                        turn: [Math.PI / 2, 0, 0],
+                    },
+                );
+            }
         }
         yield;
         const chimney = { x: 74, z: -120, from: 330, courses: 15, high: 7.4 } as const;
@@ -217,5 +231,8 @@ export const roofPart = partOf(
         );
         kit.box([42, 5, 42], [chimney.x, top - 1, chimney.z], colors.base, { soft: 1.4 });
         kit.rod([6.5, 8], 13, [chimney.x, top + 7, chimney.z], '#b0603f', { sides: 16 });
+        if (snow) {
+            kit.put(blanket([44, 44, 10], 3, 4), [chimney.x, top + 1.2, chimney.z], SNOW, { of: 'snow' });
+        }
     },
 );

@@ -79,7 +79,8 @@ export function openWorkshop(effort = FULL): Workshop {
 
     return {
         *make({ scene, cutout, pixels }: PictureOrder) {
-            const { parts, light, eye } = sceneOf(scene);
+            const { parts, light, eye, lamps } = sceneOf(scene);
+            surfaces.lampsOn(lamps, light.lamps);
             const built = yield* build(parts);
             yield* darkroom.expose({ built, light, eye, cutout, pixels });
             if (darkroom.isLost) {

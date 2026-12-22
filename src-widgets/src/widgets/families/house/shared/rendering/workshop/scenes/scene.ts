@@ -6,6 +6,7 @@
 import type { Eye } from '../../pictureSpace';
 import type { Steps } from '../../studio/pictureOrder';
 import type { Kit } from '../kit/Kit';
+import type { Lamp } from '../look/lampLight';
 import type { Light } from '../look/light';
 
 /**
@@ -23,6 +24,8 @@ export interface Part {
 export interface Scene {
     readonly eye: Eye;
     readonly light: Light;
+    /** The lamps that are on, as far as their light falls out of the house. */
+    readonly lamps: readonly Lamp[];
     readonly parts: readonly Part[];
 }
 

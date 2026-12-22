@@ -7,6 +7,7 @@ import type { Interior } from '../../../drawing/places';
 import type { Kit, Three } from '../kit/Kit';
 import type { Opening } from '../kit/outlines';
 import { shape } from '../kit/shapes';
+import type { Glass } from '../look/light';
 import { roomLight, type RoomLight } from '../look/roomLight';
 
 /** How far a room reaches back. */
@@ -37,6 +38,7 @@ interface Furnishing {
     readonly light: RoomLight;
     readonly width: number;
     readonly height: number;
+    readonly christmas: boolean;
 }
 
 /** A box of a room, its middle a share of the window. */
@@ -49,6 +51,55 @@ function pendant({ kit, at, light, height }: Furnishing, across: number, isLit: 
     kit.box([0.8, height * 0.5, 0.8], [x, y + height * 0.25 + 4, z], light('#5a4030', 0.5), { of: 'shining', soft: 0 });
     kit.rod([2.4, 8], 6.5, [x, y + 4, z], light('#b5542f', 1.1), { of: 'shining', sides: 18 });
     kit.ball(3.4, [x, y, z], isLit ? [3.4, 2.7, 1.6] : light('#8c96a0'), { of: 'shining' });
+}
+
+/** A plant in the corner of the living room. */
+function plant({ at, kit, light }: Furnishing): void {
+    const [x, y] = at(0.82, 0.1, 50);
+    kit.rod([7, 5], 13, [x, y, -50], light('#d8c4a2'), { of: 'shining' });
+    for (let leaf = 0; leaf < 9; leaf++) {
+        const way = leaf * 2.4;
+        const out = 5 + (leaf % 3) * 2.5;
+        kit.ball(1, [x + Math.cos(way) * out, y + 15 + leaf * 3.2, -50 + Math.sin(way) * 4], light('#4f7d3c'), {
+            of: 'shining',
+            stretch: [4.4, 8.5, 2.4],
+            turn: [0, 0, -Math.cos(way) * 0.8],
+        });
+    }
+}
+
+/** The Christmas tree in its place; its lights are on with those of the room. */
+function christmasTree({ at, kit, light, height }: Furnishing, isLit: boolean): void {
+    const [x, y] = at(0.8, 0.02, 40);
+    const z = -40;
+    const high = height * 0.86;
+    kit.rod([2, 2], 10, [x, y + 2, z], light('#6a4428'), { of: 'shining' });
+    const tiers = 5;
+    for (let tier = 0; tier < tiers; tier++) {
+        const share = tier / tiers;
+        kit.rod(
+            [2.5, 21 * (1 - share * 0.74)],
+            high * 0.3,
+            [x, y + 8 + high * (0.12 + share * 0.72), z],
+            light(tier % 2 ? '#3f7a45' : '#356b3d', 1.1),
+            {
+                of: 'shining',
+                sides: 14,
+            },
+        );
+    }
+    for (let one = 0; one < 26; one++) {
+        const share = one / 26;
+        const way = one * 2.4;
+        const out = 20 * (1 - share * 0.86);
+        const at2: Three = [x + Math.sin(way) * out, y + 6 + high * share * 0.92, z + Math.abs(Math.cos(way)) * out];
+        if (one % 3) {
+            kit.ball(1.25, at2, isLit ? [3.2, 2.5, 1.3] : light('#c9b88a'), { of: 'shining', sides: 7 });
+        } else {
+            kit.ball(2.3, at2, light(one % 2 ? '#d5483a' : '#e2b04a', 1.15), { of: 'shining', sides: 10 });
+        }
+    }
+    kit.ball(3.4, [x, y + 9 + high, z], isLit ? [3, 2.5, 1.4] : light('#e2b04a'), { of: 'shining', sides: 8 });
 }
 
 const FURNISH: Readonly<Record<Interior, (room: Furnishing, isLit: boolean) => void>> = {
@@ -70,7 +121,7 @@ const FURNISH: Readonly<Record<Interior, (room: Furnishing, isLit: boolean) => v
         pendant(room, 0.72, isLit);
     },
     living: (room, isLit) => {
-        const { at, kit, light, height } = room;
+        const { at, height } = room;
         const sofa = at(0.26, 0.12, 52);
         block(room, [58, 15, 24], sofa, '#a5492f');
         block(room, [58, 17, 8], [sofa[0], sofa[1] + 13, -64], '#b85537');
@@ -79,18 +130,7 @@ const FURNISH: Readonly<Record<Interior, (room: Furnishing, isLit: boolean) => v
         block(room, [13, 10, 5], [sofa[0] - 12, sofa[1] + 13, -54], '#e3b04e');
         block(room, [27, 20, 1.5], at(0.2, 0.74, 72), '#6d4526');
         block(room, [23, 16, 1.5], at(0.2, 0.74, 71), '#7f9c8c');
-        // A plant in the corner.
-        const [x, y] = at(0.82, 0.1, 50);
-        kit.rod([7, 5], 13, [x, y, -50], light('#d8c4a2'), { of: 'shining' });
-        for (let leaf = 0; leaf < 9; leaf++) {
-            const way = leaf * 2.4;
-            const out = 5 + (leaf % 3) * 2.5;
-            kit.ball(1, [x + Math.cos(way) * out, y + 15 + leaf * 3.2, -50 + Math.sin(way) * 4], light('#4f7d3c'), {
-                of: 'shining',
-                stretch: [4.4, 8.5, 2.4],
-                turn: [0, 0, -Math.cos(way) * 0.8],
-            });
-        }
+        (room.christmas ? christmasTree : plant)(room, isLit);
         pendant({ ...room, height: height * 0.6 }, 0.5, isLit);
     },
     study: (room, isLit) => {
@@ -225,6 +265,9 @@ export function putShell(
  * @param isLit - Whether its light is on.
  * @param front - The depth the room begins at.
  * @param walls - The outer walls: no room reaches beyond them.
+ * @param now - What it is like just now.
+ * @param now.glass - What falls in from outside.
+ * @param now.christmas - Whether the Christmas tree stands in the living room.
  */
 export function putInterior(
     kit: Kit,
@@ -233,11 +276,17 @@ export function putInterior(
     isLit: boolean,
     front: number,
     walls: Pick<Opening, 'left' | 'right'>,
+    { glass, christmas }: { readonly glass: Glass; readonly christmas: boolean },
 ): void {
     const { left, right, bottom, top } = window;
     const [width, height] = [right - left, top - bottom];
     const deep = DEEP + front;
-    const light = roomLight(isLit, [left + width * 0.5, top - 8, front - deep * 0.45], Math.max(46, width * 0.62));
+    const light = roomLight(
+        isLit,
+        [left + width * 0.5, top - 8, front - deep * 0.45],
+        Math.max(46, width * 0.62),
+        glass,
+    );
     const room = {
         left: Math.max(walls.left, left - BEYOND.left),
         right: Math.min(walls.right, right + BEYOND.right),
@@ -246,5 +295,5 @@ export function putInterior(
     };
     putShell(kit, { ...room, front, deep }, light, LOOKS[interior]);
     const at: Place = (across, up, away = 60) => [left + across * width, bottom + up * height, -away];
-    FURNISH[interior]({ kit, at, light, width, height }, isLit);
+    FURNISH[interior]({ kit, at, light, width, height, christmas }, isLit);
 }

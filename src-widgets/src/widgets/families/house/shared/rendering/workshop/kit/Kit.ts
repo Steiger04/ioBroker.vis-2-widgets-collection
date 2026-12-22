@@ -161,7 +161,7 @@ export class Kit {
     }
 
     /** Puts a single triangle that is seen from both sides, such as cloth. */
-    panel([a, b, c]: readonly [Three, Three, Three], paint: Paint): void {
+    panel([a, b, c]: readonly [Three, Three, Three], paint: Paint, of: Surface = 'leaf'): void {
         const facing = place
             .set(b[0] - a[0], b[1] - a[1], b[2] - a[2])
             .cross(stretch.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]))
@@ -171,7 +171,7 @@ export class Kit {
             positions: new Float32Array([...a, ...b, ...c]),
             normals: new Float32Array([...facing, ...facing, ...facing]),
         };
-        this.put(triangle, [0, 0, 0], paint, { of: 'leaf' });
+        this.put(triangle, [0, 0, 0], paint, { of });
     }
 
     /** Puts a wall, its front at a depth, with openings in it. */

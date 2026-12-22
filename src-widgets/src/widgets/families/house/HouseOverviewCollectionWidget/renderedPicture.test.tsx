@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEMO_HOUSE, mountHouseWidget, settled, type HouseScene, type MountedHouseWidget } from '@/testing/houseScene';
 import { speak } from '@/testing/hostLanguage';
+import { DEMO_WEATHER } from '@/testing/houseWeather';
 import { mockReducedMotion } from '@/testing/reducedMotion';
 import { pictureBox, picturesLoaded, studioStandIn, type StudioCase } from '@/testing/studioStandIn';
 import type { DeviceList } from '@/widgets/families/house/shared/deviceList';
@@ -151,6 +152,43 @@ describe('a new picture', () => {
         await pass(200);
         expect(made).toHaveLength(2);
         expect(made[1].scene.places).toContainEqual({ id: 'lowerLeft', light: 'on' });
+    });
+
+    it('is made as the sky closes, and none for what falls out of it: that falls over the picture', async () => {
+        pictureBox(WIDE);
+        const { studio, made } = studioStandIn();
+        const { container, server } = await show({
+            studio,
+            list: { ...PLACED, weather: DEMO_WEATHER },
+            values: { 'demo.0.weather': 'clear' },
+        });
+        picturesLoaded(container);
+        const weather = async (now: string): Promise<string | null | undefined> => {
+            await server.report('demo.0.weather', now);
+            await pass(300);
+            picturesLoaded(container);
+            await pass(700);
+            return container.querySelector('[data-house-falls]')?.getAttribute('data-house-falls');
+        };
+        expect(await weather('rain')).toBe('rain');
+        expect(made.map(({ scene }) => scene.outside.clouds)).toEqual(['none', 'closed']);
+        expect(await weather('hail')).toBe('hail');
+        await pass(60_000);
+        expect(isRendered(container)).toBe(true);
+        expect(made).toHaveLength(2);
+    });
+
+    it('is made for the sun alone every ten minutes at the most', async () => {
+        pictureBox(WIDE);
+        const { studio, made } = studioStandIn();
+        const { container } = await show({ studio, location: { latitude: 10, longitude: 0 } });
+        picturesLoaded(container);
+        // The hours in which it climbs fastest.
+        for (let minute = 0; minute < 120; minute++) {
+            await pass(60_000);
+        }
+        expect(made.length).toBeGreaterThan(1);
+        expect(made.length).toBeLessThanOrEqual(13);
     });
 
     it('covers the old one, which stays until then and shows the lamp at once', async () => {
