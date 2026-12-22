@@ -29,15 +29,15 @@ describe('work in slices', () => {
         let turns = 0;
         const pause = (): Promise<void> => Promise.resolve(void turns++);
         expect(await inSlices(steps(9), new AbortController().signal, { now, pause, slice: 12 })).toBe('done');
-        // Three steps of 5 ms fill a slice of 12.
-        expect(turns).toBe(3);
+        // One before it begins; and three steps of 5 ms fill a slice of 12.
+        expect(turns).toBe(4);
     });
 
     it('leaves the work where it is given up, and lets it tidy up', async () => {
         const { now, steps } = clockwork(20);
         const given = new AbortController();
         const book: string[] = [];
-        const pause = (): Promise<void> => Promise.resolve(given.abort());
+        const pause = (): Promise<void> => Promise.resolve(book.length ? given.abort() : undefined);
         expect(await inSlices(steps(9, book), given.signal, { now, pause, slice: 12 })).toBeUndefined();
         expect(book).toEqual(['step 0', 'left']);
     });
@@ -55,7 +55,7 @@ describe('work in slices', () => {
         }
         const slicing = { now: () => 0, pause: () => Promise.resolve(), slice: 12 };
         const work = inSlices(waiting(), new AbortController().signal, slicing);
-        await Promise.resolve();
+        await new Promise(resolve => setTimeout(resolve));
         expect(book).toEqual([]);
         arrive();
         expect(await work).toBe('done');
