@@ -45,12 +45,11 @@ function bulbsOf(swag: Swag): Three[] {
 
 /** Puts what burns, or does not: a round glass. */
 function putGlass(kit: Kit, at: Three, radius: number, lit: boolean, stretch: Three = [1, 1, 1]): void {
-    kit.ball(
-        radius,
-        at,
-        lit ? (_, { z }) => mixed(EDGE, HEART, Math.max(0, z) ** 1.5) : DARK_GLASS,
-        { of: lit ? 'shining' : 'satin', sides: 12, stretch },
-    );
+    kit.ball(radius, at, lit ? (_, { z }) => mixed(EDGE, HEART, Math.max(0, z) ** 1.5) : DARK_GLASS, {
+        of: lit ? 'shining' : 'satin',
+        sides: 12,
+        stretch,
+    });
 }
 
 /** A string of lights. */
@@ -108,13 +107,10 @@ export const pathLightsPart = partOf(
             // Bars before the glass, so it is a lantern and no candle.
             for (let bar = 0; bar < 4; bar++) {
                 const way = Math.PI / 4 + (bar * Math.PI) / 2;
-                kit.rod(
-                    [0.7, 0.7],
-                    glass,
-                    [x + Math.cos(way) * wide, middle, z + Math.sin(way) * wide],
-                    metal,
-                    { of: 'satin', sides: 6 },
-                );
+                kit.rod([0.7, 0.7], glass, [x + Math.cos(way) * wide, middle, z + Math.sin(way) * wide], metal, {
+                    of: 'satin',
+                    sides: 6,
+                });
             }
             const top = foot + post + 1 + glass;
             kit.rod([3, cap], 6, [x, top + 3, z], metal, { of: 'satin', sides: 20 });

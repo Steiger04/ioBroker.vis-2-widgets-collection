@@ -37,7 +37,11 @@ export const gardenGatePart = partOf(
             for (let picket = 0; picket < PICKETS; picket++) {
                 const at = x + ((picket + 0.5) / PICKETS) * wide;
                 kit.box([4, high - 6, 1.8], [at, (high - 6) / 2 + 3, z], paint, { soft: 0.6 });
-                kit.rod([0.3, 2.7], 4, [at, high - 1, z], paint, { sides: 4, turn: [0, Math.PI / 4, 0], stretch: [1, 1, 0.5] });
+                kit.rod([0.3, 2.7], 4, [at, high - 1, z], paint, {
+                    sides: 4,
+                    turn: [0, Math.PI / 4, 0],
+                    stretch: [1, 1, 0.5],
+                });
             }
         });
         yield;

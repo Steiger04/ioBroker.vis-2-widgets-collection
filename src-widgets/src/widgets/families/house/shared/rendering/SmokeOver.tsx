@@ -11,9 +11,11 @@ import type { CSSProperties, ReactElement } from 'react';
 
 import { useReducedMotion } from '@/widgets/families/shared/motion';
 import DrawingStage from '../drawing/DrawingStage';
-import { smallSx } from '../drawing/houseAlone';
+import { beside, smallSx } from '../drawing/houseAlone';
+import { OutdoorSmoke } from '../drawing/outdoorParts';
 import { usePaint } from '../drawing/paints';
 import type { LaidOutPlace, PictureLayout } from '../drawing/pictureLayout';
+import { smokeIn } from './outdoorsInSpace';
 import { BLENDING } from './RenderedPicture';
 
 /** The red behind a window, a little of what is there still to be seen: whether it is open, the bars between its panes. */
@@ -21,6 +23,14 @@ const FIRE = { fill: '#ff3322', fillOpacity: 0.88 } as const;
 
 /** How far the glow reaches at the least, so it is seen of a small window too. */
 const LEAST_REACH = { x: 88, y: 92 } as const;
+
+/** Whether a place lies outside the walls: only such a one is gone where the house is alone. */
+const isOutside = ({ alone }: LaidOutPlace): boolean => !!alone;
+
+/** Smoke at a place outside the walls: in the air above it, with nothing it is behind. */
+const SmokeOutside = ({ place: { id, at } }: { place: LaidOutPlace }): ReactElement => (
+    <OutdoorSmoke {...smokeIn(id, at)} />
+);
 
 /** Smoke at a window or the gate. */
 function SmokeAt({ place: { at, gate = at } }: { place: LaidOutPlace }): ReactElement {
@@ -97,8 +107,9 @@ export default function SmokeOver({ smoke, layout, shown }: SmokeOverProps): Rea
                         <g
                             key={place.id}
                             data-house-smoke={place.id}
+                            {...(isOutside(place) ? beside('gone') : {})}
                         >
-                            <SmokeAt place={place} />
+                            {isOutside(place) ? <SmokeOutside place={place} /> : <SmokeAt place={place} />}
                         </g>
                     ))}
             </svg>

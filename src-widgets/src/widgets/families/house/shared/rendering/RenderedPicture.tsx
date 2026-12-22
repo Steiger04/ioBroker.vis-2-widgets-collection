@@ -29,7 +29,9 @@ import {
 
 import useElementDimensions from '@/core/util/useElementDimensions';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
+import { isTooSmallFor } from '../drawing/houseAlone';
 import type { Rect } from '../drawing/places';
+import { lyingIn } from './lyingIn';
 import { cutoutOf, type BoxSize } from './pictureSpace';
 import type { BuiltScene } from './renderable';
 import type { PictureOrder } from './studio/pictureOrder';
@@ -96,18 +98,6 @@ function useSettledSize(element: HTMLElement | null): { readonly now?: BoxSize; 
     return { now: width && height ? { width, height } : settled, settled };
 }
 
-/**
- * Where a picture lies in the box that shows a part of its plane: in shares, so one that was made for the box fills it to
- * the pixel, and one of another size keeps the house where it is.
- */
-const lyingIn = (box: Rect, { x, y, width, height }: Rect): CSSProperties => ({
-    position: 'absolute',
-    left: `${((x - box.x) / box.width) * 100}%`,
-    top: `${((y - box.y) / box.height) * 100}%`,
-    width: `${(width / box.width) * 100}%`,
-    height: `${(height / box.height) * 100}%`,
-});
-
 /** A finished picture as it lies over the others. */
 interface Layer<Scene> {
     /** One picture can lie there twice: a lamp turned on and off again. */
@@ -115,6 +105,7 @@ interface Layer<Scene> {
     /** Its order, as text. */
     readonly order: string;
     readonly image: Blob;
+    readonly apart?: Blob;
     readonly scene: Scene;
     readonly cutout: Rect;
     /** Whether it can be seen: the browser has it at hand. */
@@ -149,12 +140,26 @@ function LayerImage({ image, style, onLoad, onError }: LayerImageProps): ReactEl
     );
 }
 
+/** What lies over a finished picture and goes with it. */
+export interface PictureBelow<Scene> {
+    /** What the picture shows. */
+    readonly scene: Scene;
+    /** The part of the plane it shows. */
+    readonly cutout: Rect;
+    /** What of it moves, as a picture of its own (`FinishedPicture`). */
+    readonly apart?: Blob;
+}
+
 /** Props of {@link RenderedPicture}. */
 export interface RenderedPictureProps<Scene extends BuiltScene> {
     /** What is to be seen; none where the picture stays drawn. */
     readonly scene: Scene | undefined;
     /** The part of the picture that is always seen. */
     readonly view: Rect;
+    /** What a box shows instead that is too small for that view; none where every box shows the same. */
+    readonly small?: { readonly scene: Scene | undefined; readonly view: Rect };
+    /** What moves over the picture. */
+    readonly over?: (below: PictureBelow<Scene>) => ReactNode;
     /** What is known already and not yet in the picture that is seen: drawn over it until the next one is there. */
     readonly ahead?: (shown: Scene) => ReactNode;
     /** Whether a picture shows all there is with what is drawn over it: then each change of that gives it another second. */
@@ -169,14 +174,18 @@ export interface RenderedPictureProps<Scene extends BuiltScene> {
  * @param props - Component props, see {@link RenderedPictureProps}.
  * @param props.scene - What is to be seen.
  * @param props.view - The part that is always seen.
+ * @param props.small - What a small box shows instead.
+ * @param props.over - What moves over the picture.
  * @param props.ahead - What is drawn over a picture that is not up to date.
  * @param props.isTrueWithAhead - Whether that is all it lacks.
  * @param props.onShown - Told what is seen.
  * @returns The picture; empty where there is none.
  */
 export default function RenderedPicture<Scene extends BuiltScene>({
-    scene,
-    view,
+    scene: whole,
+    view: wide,
+    small,
+    over,
     ahead,
     isTrueWithAhead,
     onShown,
@@ -186,6 +195,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
     const [element, setElement] = useState<HTMLElement | null>(null);
     const { now, settled: size } = useSettledSize(element);
     const isSeen = useIsSeen(element);
+    const { scene, view } = small && size && isTooSmallFor(wide, size) ? small : { scene: whole, view: wide };
     const tries = useSyncExternalStore(studio.subscribe, studio.tries);
 
     // As text, so only what makes another picture makes another order.
@@ -220,14 +230,14 @@ export default function RenderedPicture<Scene extends BuiltScene>({
                 setRefused({ order: wanted, tries });
                 return;
             }
-            const { image } = answer.picture;
+            const { image, apart } = answer.picture;
             const { scene: shows, cutout } = order;
             setRefused(undefined);
             setLayers(before => {
                 const { id = 0, order: last } = before[before.length - 1] ?? {};
                 return last === wanted
                     ? before
-                    : [...before, { id: id + 1, order: wanted, image, scene: shows, cutout, loaded: false }];
+                    : [...before, { id: id + 1, order: wanted, image, apart, scene: shows, cutout, loaded: false }];
             });
         });
         return () => given.abort();
@@ -281,7 +291,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
             style={fade(!isDrawn, isLate ? LATE.blending : blending)}
         >
             {box
-                ? layers.map(({ id, order, image, scene: shows, cutout, loaded }) => {
+                ? layers.map(({ id, order, image, apart, scene: shows, cutout, loaded }) => {
                       const at = lyingIn(box, cutout);
                       return (
                           <div
@@ -298,6 +308,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
                                   }
                                   onError={() => setRefused({ order, tries })}
                               />
+                              {over ? <div style={at}>{over({ scene: shows, cutout, apart })}</div> : null}
                               {ahead ? (
                                   <svg
                                       viewBox={`${cutout.x} ${cutout.y} ${cutout.width} ${cutout.height}`}

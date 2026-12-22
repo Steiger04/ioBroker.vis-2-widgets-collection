@@ -64,7 +64,11 @@ export function openWorkshop(): Workshop {
     let darkroom: Darkroom | undefined;
     let kept = new Map<string, Group>();
 
-    /** Builds everything a picture is made of, each list of parts for itself. */
+    /**
+     * Builds everything a picture is made of, each list of parts for itself.
+     *
+     * @yields {void} After every step.
+     */
     function* build(lists: readonly (readonly Part[])[], detail: number): Steps<Group[]> {
         const next = new Map<string, Group>();
         const scenes: Group[] = [];
@@ -124,9 +128,10 @@ export function openWorkshop(): Workshop {
             const second = yield* darkroom.expose({ built: moving, light, eye, ...own, isAlone: true }, effort);
             return (
                 second ??
-                Promise.all([image, printed(darkroom.canvas, 'image/png')]).then(
-                    ([one, other]): FinishedPicture => ({ image: one, apart: other }),
-                )
+                Promise.all([image, printed(darkroom.canvas, 'image/png')]).then(([one, other]): FinishedPicture => ({
+                    image: one,
+                    apart: other,
+                }))
             );
         },
         rest,

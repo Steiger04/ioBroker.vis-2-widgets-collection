@@ -13,7 +13,7 @@ import { createContext, useContext, useId, type ReactElement, type ReactNode } f
 import { ink } from './dayPhase';
 
 /** The gradients. */
-type Paint = 'lit' | 'glow' | 'alarm' | 'spill' | 'halo' | 'ground';
+type Paint = 'lit' | 'glow' | 'dusk' | 'alarm' | 'spill' | 'halo' | 'ground';
 
 const PaintContext = createContext('');
 
@@ -56,11 +56,16 @@ const DOWNWARDS: Readonly<Record<'lit' | 'spill' | 'ground', readonly Stop[]>> =
     ],
 };
 
-const OUTWARDS: Readonly<Record<'glow' | 'alarm' | 'halo', readonly Stop[]>> = {
+const OUTWARDS: Readonly<Record<'glow' | 'dusk' | 'alarm' | 'halo', readonly Stop[]>> = {
     glow: [
         [0, '#ffc56b', 0.75],
         [0.5, '#ffab4a', 0.24],
         [1, '#ffab4a', 0],
+    ],
+    dusk: [
+        [0, '#14243f', 0.66],
+        [0.6, '#14243f', 0.44],
+        [1, '#14243f', 0],
     ],
     alarm: [
         [0, '#ff4a35', 0.95],

@@ -29,7 +29,14 @@ export const onWay = (from: Three, to: Three, share: number): Three => [
  * @param paint - Its colour.
  * @param how - How it is put.
  */
-export function putRod(kit: Kit, from: Three, to: Three, thick: number, paint: Paint, how: Omit<Put, 'turn'> = {}): void {
+export function putRod(
+    kit: Kit,
+    from: Three,
+    to: Three,
+    thick: number,
+    paint: Paint,
+    how: Omit<Put, 'turn'> = {},
+): void {
     const [x, y, z] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
     const long = Math.hypot(x, y, z) || 1;
     kit.rod([thick, thick], long, onWay(from, to, 0.5), paint, {

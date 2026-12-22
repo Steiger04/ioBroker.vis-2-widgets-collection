@@ -12,7 +12,7 @@ import { putGlow } from '../kit/glow';
 import type { Kit, Leaf, Three } from '../kit/Kit';
 import { shape } from '../kit/shapes';
 import { blanket, SNOW } from '../kit/snow';
-import { mixed, times, toneOf } from '../kit/tones';
+import { times, toneOf } from '../kit/tones';
 import { putLine } from '../kit/ways';
 import { partOf } from '../scenes/scene';
 

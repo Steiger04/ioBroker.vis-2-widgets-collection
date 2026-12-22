@@ -1,6 +1,7 @@
 import {
     Box2,
     Box3,
+    Group,
     InstancedMesh,
     Matrix4,
     Mesh,
@@ -21,6 +22,10 @@ import type { Steps } from './studio/pictureOrder';
 import { Kit } from './workshop/kit/Kit';
 import { Surfaces } from './workshop/kit/surfaces';
 import { sceneOf } from './workshop/scenes';
+import type { Part } from './workshop/scenes/scene';
+
+/** The parts a place outside brings, by what they are called. */
+const OWN: Readonly<Record<string, RegExp>> = { terrace: /^(terrace|garland)/, garden: /^(garden|pathLights)/ };
 
 const nothingOutside = (): boolean => false;
 const { plan } = drawnHouse('house', false, nothingOutside);
@@ -179,5 +184,78 @@ describe('the places in the gerechnetes Bild of the house', () => {
 
     it('stand in a house that is as large as the drawn one', () => {
         expect(layout.view).toEqual(plan.view);
+    });
+});
+
+/** What can lie beside the house. */
+const BESIDE: readonly (readonly string[])[] = [['terrace'], ['garden'], ['terrace', 'garden']];
+
+describe.each(BESIDE.map(there => ({ there })))('the places beside the house: $there', ({ there }) => {
+    const isThere = (id: string): boolean => there.includes(id);
+    const drawn = drawnHouse('house', false, isThere);
+    const beside = renderedHouseLayout('house', isThere);
+
+    /** Everything that stands at a place, with all its devices. */
+    const standing = (id: string, behind = -1000): Rect => {
+        const devices = id === 'garden' ? ({ water: 'running', mower: 'docked', window: 'closed' } as const) : {};
+        const parts = (places: readonly PlaceDescription[]): readonly Part[] =>
+            sceneOf({ ...sceneWith(), places: [...sceneWith().places, ...places] }).parts;
+        // Only what the place brings: a lawn that is mown around it is no part of it.
+        const own = parts([{ id, light: 'on', ...devices }]).filter(({ key }) => OWN[id].test(key));
+        const group = new Group();
+        own.forEach(part => {
+            const kit = new Kit(new Surfaces(), 1);
+            drain(part.build(kit));
+            group.add(drain(kit.finish()));
+        });
+        return seen(group, behind);
+    };
+
+    it('are seen where the drawing has them, and the picture reaches as far', () => {
+        expect([...beside.places.keys()]).toEqual(drawn.plan.places.map(({ id }) => id));
+        expect(beside.view).toEqual(drawn.layout.view);
+        expect(beside.house).toEqual(drawn.layout.house);
+        for (const id of there) {
+            const { x, width } = standing(id);
+            expect(x).toBeGreaterThan(beside.view.x);
+            expect(x + width).toBeLessThan(beside.view.x + beside.view.width);
+        }
+    });
+
+    it('take the tap where they are seen', () => {
+        for (const id of there) {
+            const { x, y, width, height } = standing(id);
+            for (const across of [0.25, 0.5, 0.75]) {
+                for (const down of [0.35, 0.6, 0.8]) {
+                    const point = { x: x + width * across, y: y + height * down };
+                    const hit = [...beside.places.values()].filter(({ tap }) => holds(tap, point));
+                    expect(hit.map(place => place.id)).toEqual([id]);
+                }
+            }
+        }
+    });
+
+    it('hide no window, and their names meet no other', () => {
+        const height = (11 * 1.5) / LEAST_UNIT_WITH_NAMES;
+        const others = [...beside.places.values()].filter(({ id }) => !there.includes(id));
+        for (const id of there) {
+            // What stands before the walls; the rest is behind the corner of the house.
+            const at = standing(id, id === 'garden' ? -34 : 0);
+            const { label } = beside.places.get(id)!;
+            for (const other of others) {
+                const { gate = other.at } = other;
+                const isOver =
+                    at.x < gate.x + gate.width &&
+                    at.x + at.width > gate.x &&
+                    at.y < gate.y + gate.height &&
+                    at.y + at.height > gate.y;
+                expect(isOver && other.id).toBe(false);
+                expect(
+                    Math.abs(label.x - other.label.x) < (label.width + other.label.width) / 2 &&
+                        Math.abs(label.y - other.label.y) < height &&
+                        other.id,
+                ).toBe(false);
+            }
+        }
     });
 });

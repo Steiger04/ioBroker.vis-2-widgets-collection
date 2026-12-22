@@ -106,8 +106,18 @@ export const raisedBedPart = partOf(
         for (let nth = 0; nth < rows; nth++) {
             const y = row * (nth + 0.5);
             for (const side of [-1, 1]) {
-                kit.box([width, row - 0.7, board], [x, y, z + (side * (deep - board)) / 2], kit.varied(BOX.side, 0.1), wood);
-                kit.box([board, row - 0.7, deep], [x + (side * (width - board)) / 2, y, z], kit.varied(BOX.side, 0.1), wood);
+                kit.box(
+                    [width, row - 0.7, board],
+                    [x, y, z + (side * (deep - board)) / 2],
+                    kit.varied(BOX.side, 0.1),
+                    wood,
+                );
+                kit.box(
+                    [board, row - 0.7, deep],
+                    [x + (side * (width - board)) / 2, y, z],
+                    kit.varied(BOX.side, 0.1),
+                    wood,
+                );
             }
         }
         for (const across of [-1, 0, 1]) {
@@ -130,7 +140,10 @@ export const raisedBedPart = partOf(
         }
         yield;
         if (season === 'spring') {
-            kit.leaves('leaf', [-0.22, 0.2].flatMap(row => putSeedlings(kit, [x, soil, z + row * deep], width - 10)));
+            kit.leaves(
+                'leaf',
+                [-0.22, 0.2].flatMap(row => putSeedlings(kit, [x, soil, z + row * deep], width - 10)),
+            );
         } else if (season !== 'winter') {
             for (const [across, back, height] of TOMATOES) {
                 kit.leaves('leaf', putTomato(kit, [x + across * width, soil, z + back * deep], height, season));
@@ -152,7 +165,10 @@ export const sprinklerPart = partOf(
         kit.rod([3.4, 2.4], 4, [x, head - 1, z], '#c8a24a', metal);
         kit.ball(2.6, [x, head + 1.6, z], '#dfbd62', { of: 'metal', sides: 12 });
         for (const side of [-1, 1]) {
-            kit.rod([0.8, 1.1], 7, [x + side * 3.4, head + 1.8, z], '#c8a24a', { ...metal, turn: [0, 0, -side * 1.05] });
+            kit.rod([0.8, 1.1], 7, [x + side * 3.4, head + 1.8, z], '#c8a24a', {
+                ...metal,
+                turn: [0, 0, -side * 1.05],
+            });
         }
         // The hose that brings the water.
         const hose = Array.from({ length: 14 }, (_, index): Three => {

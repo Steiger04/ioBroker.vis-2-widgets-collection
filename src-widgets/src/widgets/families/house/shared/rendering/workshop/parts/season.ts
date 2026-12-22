@@ -56,7 +56,8 @@ export const parasolPart = partOf('parasol', function* putParasol(kit: Kit) {
  * @param color - Its colour.
  * @returns Its leaves, to be put with those of others.
  */
-export function tulip(kit: Kit, [x, y, z]: Three, high: number, color: string): Leaf[] {
+export function tulip(kit: Kit, foot: Three, high: number, color: string): Leaf[] {
+    const [x, y, z] = foot;
     kit.rod([0.7, 0.9], high, [x, y + high / 2, z], '#4f8a3c', { sides: 5 });
     const wide = high * 0.17;
     kit.ball(1, [x, y + high * 1.02, z], kit.varied(color, 0.08), {
@@ -86,7 +87,8 @@ export function tulip(kit: Kit, [x, y, z]: Three, high: number, color: string): 
  * @param foot - Where it lies.
  * @param size - How large it is.
  */
-export function putPumpkin(kit: Kit, [x, y, z]: Three, size: number): void {
+export function putPumpkin(kit: Kit, foot: Three, size: number): void {
+    const [x, y, z] = foot;
     for (let rib = 0; rib < 8; rib++) {
         const way = (rib / 8) * Math.PI * 2;
         kit.ball(

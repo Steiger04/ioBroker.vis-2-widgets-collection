@@ -60,14 +60,17 @@ describe('what lies beside the house', () => {
         expect(kindsIn(beside({ id })).filter(kind => kind.startsWith(id))).not.toEqual([]);
     });
 
-    it.each(['terrace', 'garden'])('has lamps only where the room has one, and they shine only while it is on: %s', id => {
-        const [none, off, on] = [beside({ id }), beside({ id, light: 'off' }), beside({ id, light: 'on' })];
-        expect(none.lamps).toEqual([]);
-        expect(off.lamps).toEqual([]);
-        expect(on.lamps.length).toBeGreaterThan(0);
-        expect(off.parts.length).toBe(none.parts.length + 1);
-        expect(on.parts.length).toBe(off.parts.length);
-    });
+    it.each(['terrace', 'garden'])(
+        'has lamps only where the room has one, and they shine only while it is on: %s',
+        id => {
+            const [none, off, on] = [beside({ id }), beside({ id, light: 'off' }), beside({ id, light: 'on' })];
+            expect(none.lamps).toEqual([]);
+            expect(off.lamps).toEqual([]);
+            expect(on.lamps.length).toBeGreaterThan(0);
+            expect(off.parts.length).toBe(none.parts.length + 1);
+            expect(on.parts.length).toBe(off.parts.length);
+        },
+    );
 
     it('has garden devices only where the room has them', () => {
         const count = (place: Omit<PlaceDescription, 'id'> = {}): number =>

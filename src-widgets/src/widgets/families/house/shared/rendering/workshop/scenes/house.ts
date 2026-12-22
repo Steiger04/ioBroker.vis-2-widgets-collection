@@ -9,14 +9,7 @@
 import type { OutsideDescription, PlaceDescription } from '../../../drawing/pictureDescription';
 import { BUILDING_PLANS, doorAreaOf, drawnPlan, isOutdoors, type OutdoorArea } from '../../../drawing/places';
 import { GARAGE_DEPTH, HOUSE_EYE } from '../../houseInSpace';
-import {
-    DRIVING_APART,
-    drivingSheet,
-    drivingWay,
-    gardenGround,
-    mowerStands,
-    TERRACE,
-} from '../../outdoorsInSpace';
+import { DRIVING_APART, drivingSheet, drivingWay, gardenGround, mowerStands, TERRACE } from '../../outdoorsInSpace';
 import type { HouseScene } from '../../renderable';
 import { colorsOf } from '../look/colors';
 import type { Lamp } from '../look/lampLight';
@@ -50,6 +43,14 @@ interface Outdoors {
     readonly apart?: Apart;
 }
 
+/** The ground no tree and no shrub may stand on. */
+const groundOf = ({ left, wall }: TerraceGround): Taken[number] => [
+    left - 8,
+    wall + 26,
+    TERRACE.back - 4,
+    TERRACE.front,
+];
+
 /** The terrace. */
 function terraceWith(
     area: OutdoorArea,
@@ -71,8 +72,6 @@ function terraceWith(
         floor: [[ground.left + 4, ground.wall + 26, TERRACE.back + 8, TERRACE.front - 8]],
     };
 }
-
-const groundOf = ({ left, wall }: TerraceGround): Taken[number] => [left - 8, wall + 26, TERRACE.back - 4, TERRACE.front];
 
 /** The garden. */
 function gardenWith(

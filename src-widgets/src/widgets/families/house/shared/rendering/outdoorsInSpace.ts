@@ -29,7 +29,7 @@ const GATE = { x: 16, depth: -120, wide: 36, high: 44 } as const;
 const LAWN = { station: 18, middle: 130, reach: 56, depth: 52 } as const;
 
 /** How far the spray of the sprinkler reaches to a side, how high it rises and where its head is. */
-const SPRAY = { reach: 66, high: 46, head: 30 } as const;
+const SPRAY = { reach: 68, high: 32, head: 30 } as const;
 
 /**
  * Where a thing stands that is to be seen at an x of the picture.
@@ -109,7 +109,8 @@ export interface DrivingWay {
  * @param ground.lawn - The way of the mower.
  * @returns It.
  */
-export function drivingWay(eye: Eye, { lawn: { at, reach } }: GardenGround): DrivingWay {
+export function drivingWay(eye: Eye, { lawn }: GardenGround): DrivingWay {
+    const { at, reach } = lawn;
     const { width, above, below } = DRIVING;
     const foot = { x: at[0] - width / 2, y: -above, width, height: above + below };
     return { at: seenAt(eye, foot, at[1]), reach: (reach * eye.away) / (eye.away - at[1]) };
@@ -122,12 +123,31 @@ export function drivingWay(eye: Eye, { lawn: { at, reach } }: GardenGround): Dri
  * @param way.at - Where the plane shows it.
  * @returns The part.
  */
-export const drivingSheet = ({ at: { x, y, width, height } }: DrivingWay): Rect => ({
-    x: x - width / 2,
-    y,
-    width: 2 * width,
-    height,
-});
+export const drivingSheet = ({ at }: DrivingWay): Rect => ({ ...at, x: at.x - at.width / 2, width: 2 * at.width });
 
 /** How far apart the two stand in the scene. */
 export const DRIVING_APART = DRIVING.width;
+
+/** Where smoke stands over a place outside. */
+export interface SmokeCloud {
+    readonly x: number;
+    readonly y: number;
+    readonly rx: number;
+    readonly ry: number;
+}
+
+/**
+ * Where smoke stands: all over a terrace, and over the bed of a garden.
+ *
+ * @param id - The place.
+ * @param at - Where the picture shows it.
+ * @param at.x - Its left edge.
+ * @param at.y - Its upper edge.
+ * @param at.width - Its width.
+ * @param at.height - Its height.
+ * @returns It.
+ */
+export const smokeIn = (id: string, { x, y, width, height }: Rect): SmokeCloud =>
+    id === 'garden'
+        ? { x: x + BED.from + BED.width / 2, y, rx: 100, ry: 66 }
+        : { x: x + width / 2, y: y + height / 2, rx: width * 0.85, ry: height * 0.95 };

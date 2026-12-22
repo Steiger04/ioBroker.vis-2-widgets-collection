@@ -67,12 +67,22 @@ function putDeck(kit: Kit, { left, wall }: TerraceGround): void {
             [middle - width / 2, joint],
             [joint, middle + width / 2],
         ]) {
-            kit.box([to - from - 0.8, 3, deep - 1.6], [(from + to) / 2, floor - 1.5, z], kit.varied(WOOD.deck, 0.11), wood);
+            kit.box(
+                [to - from - 0.8, 3, deep - 1.6],
+                [(from + to) / 2, floor - 1.5, z],
+                kit.varied(WOOD.deck, 0.11),
+                wood,
+            );
         }
     }
     kit.box([width - 3, floor - 3, 3], [middle, (floor - 3) / 2, TERRACE.front - 3], WOOD.edge, wood);
     for (const x of [middle - width / 2 + 2, middle + width / 2 - 2]) {
-        kit.box([3, floor - 3, TERRACE.front - TERRACE.back - 4], [x, (floor - 3) / 2, (TERRACE.front + TERRACE.back) / 2], WOOD.edge, wood);
+        kit.box(
+            [3, floor - 3, TERRACE.front - TERRACE.back - 4],
+            [x, (floor - 3) / 2, (TERRACE.front + TERRACE.back) / 2],
+            WOOD.edge,
+            wood,
+        );
     }
 }
 
@@ -92,7 +102,12 @@ function putPergola(kit: Kit, ground: TerraceGround): void {
     for (const z of [front, back]) {
         kit.box([thick, under - floor, thick], [x, (under + floor) / 2, z], WOOD.post, wood);
         kit.box([thick + 3, 5, thick + 3], [x, floor + 2.5, z], WOOD.edge, wood);
-        kit.box([wall - left + 14, 9, thick - 1], [(wall + left - 14) / 2, BEAM - 4.5, z], kit.varied(WOOD.beam, 0.05), wood);
+        kit.box(
+            [wall - left + 14, 9, thick - 1],
+            [(wall + left - 14) / 2, BEAM - 4.5, z],
+            kit.varied(WOOD.beam, 0.05),
+            wood,
+        );
         putRod(kit, [x + 2, under - 21, z], [x + 21, under + 1, z], 2.6, WOOD.post, { of: 'wood', sides: 4 });
     }
     for (const rafter of raftersOf(ground)) {
@@ -103,7 +118,11 @@ function putPergola(kit: Kit, ground: TerraceGround): void {
 const VINE = ['#5f9a47', '#4b8739', '#7fb85f', '#6aa84f'] as const;
 const VINE_IN_AUTUMN = ['#c4511f', '#d9772b', '#a33a20', '#e0a03a'] as const;
 
-/** The leaves of the vine along its arms and its stem; under snow those that look up are white. */
+/**
+ * The leaves of the vine along its arms and its stem; under snow those that look up are white.
+ *
+ * @yields {Leaf} One after the other.
+ */
 function* vineLeaves(
     kit: Kit,
     arms: readonly (readonly Three[])[],
@@ -167,7 +186,11 @@ function* putVine(kit: Kit, ground: TerraceGround, season: Season | undefined, s
         // Bare shoots, some of them hanging.
         for (const arm of arms) {
             for (const from of arm.slice(1)) {
-                const to: Three = [from[0] + kit.between(-9, 9), from[1] + kit.between(-15, 5), from[2] + kit.between(2, 9)];
+                const to: Three = [
+                    from[0] + kit.between(-9, 9),
+                    from[1] + kit.between(-15, 5),
+                    from[2] + kit.between(2, 9),
+                ];
                 putLine(kit, [from, onWay(from, to, 0.5), to], 0.5, '#7a5a46', { sides: 4 });
             }
         }
@@ -180,7 +203,12 @@ function* putVine(kit: Kit, ground: TerraceGround, season: Season | undefined, s
         for (const arm of arms) {
             for (const [ax, ay, az] of arm) {
                 for (let one = 0; one < 5; one++) {
-                    kit.ball(1.9, [ax + kit.between(-12, 12), ay + kit.between(-2, 9), az + kit.between(0, 13)], '#ffffff', { sides: 7 });
+                    kit.ball(
+                        1.9,
+                        [ax + kit.between(-12, 12), ay + kit.between(-2, 9), az + kit.between(0, 13)],
+                        '#ffffff',
+                        { sides: 7 },
+                    );
                 }
             }
         }
@@ -226,7 +254,12 @@ const ON_TABLE: Readonly<Partial<Record<Season, (kit: Kit, at: Three) => void>>>
             'leaf',
             together(
                 colors.map((color, index) =>
-                    tulip(kit, [x + (index - 1.5) * 3.4, y + 8, z + ((index % 2) - 0.5) * 4], 14 + (index % 3) * 2, color),
+                    tulip(
+                        kit,
+                        [x + (index - 1.5) * 3.4, y + 8, z + ((index % 2) - 0.5) * 4],
+                        14 + (index % 3) * 2,
+                        color,
+                    ),
                 ),
             ),
         );
@@ -272,7 +305,12 @@ function putSnow(kit: Kit, ground: TerraceGround): void {
     const snow = { of: 'snow' } as const;
     const { front, back } = FRAME;
     const deep = TERRACE.front - TERRACE.back;
-    kit.put(blanket([wall - left + 8, deep + 4, 7], 1.6, 0.8), [(wall + left) / 2 - 3, floor - 0.4, (TERRACE.front + TERRACE.back) / 2], SNOW, snow);
+    kit.put(
+        blanket([wall - left + 8, deep + 4, 7], 1.6, 0.8),
+        [(wall + left) / 2 - 3, floor - 0.4, (TERRACE.front + TERRACE.back) / 2],
+        SNOW,
+        snow,
+    );
     raftersOf(ground).forEach((rafter, index) =>
         kit.put(blanket([6.4, front - back + 31, 6], 1, index), [rafter, BEAM + 7.6, (front + back) / 2], SNOW, snow),
     );
@@ -333,7 +371,13 @@ export function swagsOf({ left, wall }: TerraceGround): readonly Swag[] {
 /** Its door in the side of the house. Closed it lies in the wall and is not seen, as in the drawing. */
 export const terraceDoorPart = partOf(
     'terraceDoor',
-    function* putDoor(kit: Kit, { wall }: TerraceGround, open: Exclude<Openness, 'closed'>, glass: Glass, { frame }: Pick<Colors, 'frame'>) {
+    function* putDoor(
+        kit: Kit,
+        { wall }: TerraceGround,
+        open: Exclude<Openness, 'closed'>,
+        glass: Glass,
+        { frame }: Pick<Colors, 'frame'>,
+    ) {
         const [wide, high] = [46, 90];
         const leaf = { left: -wide, right: 0, bottom: 0, top: high };
         const hinge: Three = [wall - 2, floor + 1, -14];
