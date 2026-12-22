@@ -26,8 +26,9 @@ import { translate } from '@/core/util/translate';
 import { NOT_SET_UP } from '@/widgets/families/house/shared/deviceList';
 import HousePicture from '@/widgets/families/house/shared/drawing/HousePicture';
 import Outdoors from '@/widgets/families/house/shared/drawing/Outdoors';
+import type { Rect } from '@/widgets/families/house/shared/drawing/places';
 import { TAP_FOCUS_SX, type Tap } from '@/widgets/families/house/shared/drawing/TapTarget';
-import { isDrawn, useHouse, type House } from '@/widgets/families/house/shared/House';
+import { isDrawn, useHouse, useRendersPictures, type House } from '@/widgets/families/house/shared/House';
 import { houseBrief } from '@/widgets/families/house/shared/houseBrief';
 import { OnlyShown, useHouseOperation, type HouseAction } from '@/widgets/families/house/shared/HouseOperation';
 import HouseSizeStages, { briefTile } from '@/widgets/families/house/shared/HouseSizeStages';
@@ -36,6 +37,7 @@ import { mainAction } from '@/widgets/families/house/shared/mainAction';
 import MainActionButton from '@/widgets/families/house/shared/MainActionButton';
 import { silentText } from '@/widgets/families/house/shared/operationTexts';
 import PicturePlace from '@/widgets/families/house/shared/PicturePlace';
+import { useStudioRefusal } from '@/widgets/families/house/shared/rendering/studio/StudioContext';
 import { atMostLines, ONE_LINE } from '@/widgets/families/house/shared/textLines';
 import Kartenkopf from '@/widgets/families/shared/Kartenkopf';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
@@ -54,7 +56,8 @@ import {
     WORD_LINE,
     type GoodNightPartSizes,
 } from './houseGoodNightPlan';
-import Moon, { type MoonProps } from './Moon';
+import { Moon, MoonTap, type MoonPlace, type MoonTapProps } from './Moon';
+import PaintedMoon from './PaintedMoon';
 
 /** Two lines that end with an ellipsis. */
 const TWO_LINES = { ...atMostLines(2), overflowWrap: 'anywhere' } as const;
@@ -80,7 +83,14 @@ const ABOVE_HOUSE = { middle: 0.31, radius: 0.17 } as const;
 const ALONE = { viewBox: '-100 -100 200 200', at: { x: 0, y: 0, radius: 62 } } as const;
 
 /** What the moon shows and does. */
-type MoonLook = Omit<MoonProps, 'at'>;
+type MoonLook = Omit<MoonTapProps, 'at'>;
+
+/** Where the moon stands above the small house, in the part of the drawing that is seen. */
+const aboveHouse = ({ x, y, width, height }: Rect): MoonPlace => ({
+    x: x + width / 2,
+    y: y + height * ABOVE_HOUSE.middle,
+    radius: height * ABOVE_HOUSE.radius,
+});
 
 /** A house as it was while something changes step by step; anything else shows at once. */
 function useWhileHeld(house: House, held: boolean): House {
@@ -105,16 +115,23 @@ function SmallHouse({ house, moon }: { house: House; moon: MoonLook }): ReactEle
     const picture = (
         <HousePicture
             {...(house.kind === 'list' ? { list: house.list, situation: house.situation } : { list: NOT_SET_UP })}
-            atNight={({ x, y, width, height }) => (
-                <Moon
-                    {...moon}
-                    at={{
-                        x: x + width / 2,
-                        y: y + height * ABOVE_HOUSE.middle,
-                        radius: height * ABOVE_HOUSE.radius,
-                    }}
-                />
-            )}
+            atNight={{
+                seen: (view, isRendered) => {
+                    const Seen = isRendered ? PaintedMoon : Moon;
+                    return (
+                        <Seen
+                            share={moon.share}
+                            at={aboveHouse(view)}
+                        />
+                    );
+                },
+                tapped: view => (
+                    <MoonTap
+                        {...moon}
+                        at={aboveHouse(view)}
+                    />
+                ),
+            }}
         />
     );
     return chooseRoom ? picture : <OnlyShown>{picture}</OnlyShown>;
@@ -128,6 +145,18 @@ interface SimpleProps {
     /** Who did not react. */
     readonly silent: string | undefined;
     readonly parts: GoodNightPartSizes;
+}
+
+/** The moon that stands alone: as the one over the pictures, unless they stay drawn on this page. */
+function SeenAlone({ share }: { share: number }): ReactElement {
+    const { refusal } = useStudioRefusal();
+    const Seen = useRendersPictures() && !refusal ? PaintedMoon : Moon;
+    return (
+        <Seen
+            share={share}
+            at={ALONE.at}
+        />
+    );
 }
 
 /** Einfach. */
@@ -194,7 +223,8 @@ function Simple({ name, view: { message, words }, moon, silent, parts }: SimpleP
                             viewBox={ALONE.viewBox}
                             sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', ...TAP_FOCUS_SX }}
                         >
-                            <Moon
+                            <SeenAlone share={moon.share} />
+                            <MoonTap
                                 {...moon}
                                 at={ALONE.at}
                             />

@@ -30,9 +30,35 @@ Links stehen die Karten, rechts die Vorschau eines Haus-Widgets. Ziehst du das F
 
 ### Gebäude
 
-- **Bauform:** Haus, Bungalow oder Wohnung. Sie bestimmt die Zeichnung und ihre Plätze.
+- **Bauform:** Haus, Bungalow oder Wohnung. Sie bestimmt das Bild und seine Plätze.
+- **Bilder in 3D:** ab Werk an, für alle Haus-Widgets auf allen Geräten, siehe [Bilder in 3D](#bilder-in-3d).
 - **Notrufnummer:** Standard 112. Sie steht bei Rauch in den Widgets. Die Widgets rufen nicht an.
 - **Aufschließen erlauben:** ab Werk aus. Damit dürfen die Haus-Widgets die Haustür aufschließen, immer erst nach Rückfrage.
+
+### Bilder in 3D
+
+Haus, Raum, Haustür, Gute Nacht und Garten zeigen ihr Bild wie ein Modell in echtem Licht, mit weichen Schatten und Lampen, die Wand und Boden erhellen. Dazu gibt es jedes Bild auch gezeichnet. Beide sagen dasselbe, und bedient wird in beiden gleich.
+
+**Siehst du gezeichnete Bilder,** ist der Schalter aus, oder dein Gerät schafft die Bilder in 3D nicht. Öffne auf diesem Gerät **Haus einrichten**: Unter dem Schalter steht der Grund.
+
+| Grund                                    | Was du tun kannst                                                                                                                                                                                          |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Der Browser kann keine Bilder in 3D      | Er braucht dafür WebGL 2. Probiere einen neueren Browser                                                                                                                                                   |
+| Der Browser nutzt den Grafikchip nicht   | Schalte in den Einstellungen des Browsers die Hardwarebeschleunigung ein, starte ihn neu und wähle **Erneut versuchen**. Hat das Gerät keinen passenden Grafikchip, bleibt es bei den gezeichneten Bildern |
+| Es hat zu lange gebraucht                | Schließe, was das Gerät sonst beschäftigt, und wähle **Erneut versuchen**. Kommt der Grund wieder, ist das Gerät zu langsam                                                                                |
+| Der Browser hat mehrmals abgebrochen     | Wähle **Erneut versuchen** oder starte den Browser neu                                                                                                                                                     |
+| Die 3D-Darstellung ließ sich nicht laden | Wähle **Erneut versuchen**. Hilft das nicht, wende deine Änderungen an und lade die Seite neu                                                                                                              |
+| Ein Bild in 3D ist nicht gelungen        | Wähle **Erneut versuchen**. Kommt der Grund wieder, ist 3D in diesem Browser vielleicht gesperrt                                                                                                           |
+
+- **Ausschalten:** Mit dem Schalter **Bilder in 3D** in der Karte „Gebäude“ stellst du alle Haus-Widgets auf allen Geräten auf die gezeichneten Bilder um. Die Geräte laden den Teil für 3D dann nicht mehr.
+- **Beim Öffnen** steht zuerst das gezeichnete Bild da, bis das in 3D fertig ist. Auf einem Gerät, das es nicht schafft, bleibt es stehen.
+- **Ein Gerät merkt sich,** dass es zu langsam war oder den Grafikchip nicht nutzt, und versucht es von selbst erst nach einer Stunde wieder, danach nur noch einmal in der Woche. **Erneut versuchen** wartet nicht.
+- **Es bleibt ein Bild:** Drehen lässt es sich nicht. Ein neues entsteht nur, wenn sich etwas ändert.
+- **Ohne Internet:** Jedes Gerät macht seine Bilder selbst und lädt dafür nichts aus dem Internet.
+- **Immer gezeichnet** ist das Bild in der [Kachel](#größe-und-mini-dialog). Lichtspur und Noch offen haben kein solches Bild.
+- **Ältere Version des Adapters:** Gehst du zu einer Version ohne Bilder in 3D zurück und wendest dort das Fenster an, vergisst die Liste, dass du sie ausgeschaltet hattest. Nach dem nächsten Update sind sie dann wieder an.
+
+Geprüft sind die Bilder in 3D in Chrome auf einem Mac mit dem Chip M5 Max. Andere Geräte und Browser sind noch nicht geprüft.
 
 ### Räume und Geräte
 
@@ -91,9 +117,9 @@ Die Suche läuft nur, wenn du sie startest. Sie findet, was in ioBroker in einem
 - **Ein Bodenfühler ohne Ventil** wird als eigenes Beet vorgeschlagen. Gehört er zu einem Beet mit Ventil, trag ihn dort von Hand ein und lass den Vorschlag weg.
 - **Gießt erst nach deiner Bestätigung** steht bei einem Ventil, von dem nicht sicher ist, dass es von selbst schließt.
 
-### Plätze in der Zeichnung
+### Plätze im Bild
 
-Jeder Raum bekommt einen Platz in der Zeichnung: neun im Haus, sechs im Bungalow, fünf in der Wohnung. Räume mit üblichen Namen setzt das Fenster selbst, aber nur auf freie Plätze. Ist ein Platz belegt, tauschen die beiden Räume. Jede Bauform merkt sich ihre Plätze für sich.
+Jeder Raum bekommt einen Platz im Bild: neun im Haus, sechs im Bungalow, fünf in der Wohnung. Räume mit üblichen Namen setzt das Fenster selbst, aber nur auf freie Plätze. Ist ein Platz belegt, tauschen die beiden Räume. Jede Bauform merkt sich ihre Plätze für sich.
 
 Ein Raum ohne Platz steht nicht im Bild, zählt aber in allen Listen und Zählern mit.
 

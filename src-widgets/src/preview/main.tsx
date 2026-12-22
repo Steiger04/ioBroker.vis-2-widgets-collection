@@ -5,7 +5,8 @@
  * @remarks
  * Loaded by preview.html. Two URL-driven modes:
  * - `?scene=<slug>` — render that fixture and signal `window.__previewReady` once
- *   fonts/layout settle (the Playwright driver waits on this, then screenshots #scene).
+ *   fonts/layout settle and the scene is complete (the Playwright driver waits on this,
+ *   then screenshots #scene); `window.__previewProblem` says why it never will be.
  * - `?scaffold=<WidgetClass>` — read the widget's field defaults and emit a starter
  *   fixture source via `window.__scaffoldSource` (Phase 2 `--new`).
  */
@@ -21,11 +22,12 @@ import { I18N_PREFIX } from '@/core/util/translate';
 import { buildPreviewContext } from './mockContext';
 import { scenes, sceneSlugs } from './scenes';
 import { buildScaffoldSource, slugFor } from './scaffold';
-import type { PreviewScene } from './types';
+import type { Completion, PreviewScene } from './types';
 
 interface PreviewWindow extends Window {
     __scenes?: string[];
     __previewReady?: boolean;
+    __previewProblem?: string;
     __scaffoldSlug?: string;
     __scaffoldSource?: string;
 }
@@ -76,14 +78,30 @@ if (clockScene?.now !== undefined) {
     installSceneClock(clockScene.now);
 }
 
-function SceneView({ scene, mode }: { scene: PreviewScene; mode?: 'light' | 'dark' }): JSX.Element {
+/** A scene that has nothing to wait for. */
+const completeAtOnce = (): Completion => ({ isComplete: true });
+
+interface BodyProps {
+    readonly scene: PreviewScene;
+    readonly onCompletion: (completion: Completion) => void;
+}
+
+/** The body, and whether it shows all it is to show. */
+function SceneBody({ scene, onCompletion }: BodyProps): JSX.Element {
+    const useCompletion = scene.useCompletion ?? completeAtOnce;
+    const { isComplete, problem } = useCompletion();
+    useEffect(() => onCompletion({ isComplete, problem }), [onCompletion, isComplete, problem]);
+    const Body = scene.component;
+    return <Body />;
+}
+
+function SceneView({ scene, mode, onCompletion }: BodyProps & { readonly mode?: 'light' | 'dark' }): JSX.Element {
     // CLI `?mode=` overrides the fixture's declared mode (default light), so one
     // scene renders in either theme without duplicating the fixture.
     const effectiveMode = mode ?? scene.context.mode ?? 'light';
     const effectiveScene = { ...scene, context: { ...scene.context, mode: effectiveMode } };
     // The scenes render the English texts (`englishText`), so numbers and times follow English too.
     const context = Object.assign(buildPreviewContext(effectiveScene), { lang: 'en' });
-    const Body = scene.component;
     // Canvas background follows the theme surface so dark mode renders faithfully
     // (dark canvas + dark card + visible elevation shadow), not "dark card on white".
     const canvasBg = Theme(effectiveMode).palette.background.default;
@@ -106,7 +124,10 @@ function SceneView({ scene, mode }: { scene: PreviewScene; mode?: 'light' | 'dar
                     their elevation shadow isn't clipped at the edge — full-bleed scenes
                     (echarts) pass 0 so the plot owns the whole image. */}
                 <div style={{ width: '100%', height: '100%', padding: scene.padding ?? 24, boxSizing: 'border-box' }}>
-                    <Body />
+                    <SceneBody
+                        scene={scene}
+                        onCompletion={onCompletion}
+                    />
                 </div>
             </div>
         </CollectionProvider>
@@ -120,6 +141,7 @@ function App(): JSX.Element {
     const modeParam = params.get('mode');
     const mode = modeParam === 'light' || modeParam === 'dark' ? modeParam : undefined;
     const [ready, setReady] = useState(false);
+    const [completion, setCompletion] = useState<Completion>({ isComplete: false });
     const [scaffoldSource, setScaffoldSource] = useState<string | null>(null);
 
     // Scaffold mode: emit the generated fixture source, then fall through to
@@ -164,7 +186,8 @@ function App(): JSX.Element {
     useEffect(() => {
         win.__scaffoldSlug = scaffold ? slugFor(scaffold) : undefined;
         win.__scaffoldSource = scaffoldSource ?? undefined;
-        win.__previewReady = ready && Boolean(scene);
+        win.__previewReady = ready && completion.isComplete && Boolean(scene);
+        win.__previewProblem = completion.problem;
     });
 
     if (scaffold) {
@@ -187,6 +210,7 @@ function App(): JSX.Element {
         <SceneView
             scene={scene}
             mode={mode}
+            onCompletion={setCompletion}
         />
     );
 }

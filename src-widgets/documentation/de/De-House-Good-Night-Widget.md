@@ -35,6 +35,8 @@ Meldet ein Rauchmelder Rauch, stehen statt des Worts der Raum und die Notrufnumm
 
 Wasser im Garten zählt mit: Antwortet ein Ventil nicht, steht **Nicht sicher** da. Läuft das Wasser zu lange, steht nie **Schlaf gut** da. Dazu steht jeweils der Name des Beets.
 
+Ob das Bild in 3D oder gezeichnet ist, hängt vom Gerät und vom Schalter ab, siehe [Bilder in 3D](De-House-Setup.md#bilder-in-3d).
+
 ## Bedienen
 
 Ein Tipp auf den Mond oder auf den Knopf schaltet die Lampen nacheinander aus und schließt dann die Haustür ab. Danach bietet der Knopf **Rückgängig** an: Es bringt die Lampen zurück und schließt nie auf. Fenster kann das Widget nicht schließen, es nennt ihre Räume. Auch das Wasser eines Beets stoppt es nicht. Einzelne Räume kannst du hier nicht antippen.

@@ -544,12 +544,16 @@ describe('the drawing', () => {
         const changed = new Set<string>();
         const observer = new MutationObserver(records =>
             records.forEach(({ target }) => {
-                const place = (target as Element).closest?.('[data-house-place]');
-                changed.add(place?.getAttribute('data-house-place') ?? '');
+                const place = (target as Element).closest?.<HTMLElement>('[data-house-place], [data-house-drawn]');
+                changed.add(place?.dataset.housePlace ?? place?.dataset.houseDrawn ?? '');
             }),
         );
-        const picture = container.querySelector('[data-house-picture] svg[role="group"]') as Element;
-        observer.observe(picture, { subtree: true, childList: true, attributes: true, characterData: true });
+        // What is drawn, and what is heard and tapped over it.
+        container
+            .querySelectorAll('[data-house-picture] svg')
+            .forEach(layer =>
+                observer.observe(layer, { subtree: true, childList: true, attributes: true, characterData: true }),
+            );
         await server.report(id, value);
         await act(() => Promise.resolve());
         observer.disconnect();

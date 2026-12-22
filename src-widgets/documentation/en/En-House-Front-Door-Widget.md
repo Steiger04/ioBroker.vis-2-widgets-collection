@@ -4,7 +4,7 @@
 
 ## Description
 
-The widget is for the moment you leave. It draws the front door with its lock and says in a word whether you can go: **You can go** or **One moment**. Below it are the rooms with an open window or light on. One button leads you out step by step: first the light, then the lock.
+The widget is for the moment you leave. It shows the front door with its lock and says in a word whether you can go: **You can go** or **One moment**. Below it are the rooms with an open window or light on. One button leads you out step by step: first the light, then the lock.
 
 No substitute for smoke detectors or an alarm, see [What you need to know](En-House-Widgets.md#what-you-need-to-know).
 
@@ -28,6 +28,8 @@ Without a lock in the device list the widget speaks of windows and light only. I
 
 If water in the garden runs too long or a valve does not answer, it says **One moment**, with the name of the bed. You can stop it in the widget [Garden](En-House-Garden-Widget.md) or in [Still open](En-House-Open-Items-Widget.md).
 
+Whether the picture of the door is in 3D or drawn depends on the device and on the switch, see [3D pictures](En-House-Setup.md#3d-pictures).
+
 ## Operating
 
 One button always shows the next step:
@@ -44,7 +46,7 @@ When there is smoke, the button switches nothing off and does not lock: the way 
 
 | Stage  | Content                                                                        |
 | ------ | ------------------------------------------------------------------------------ |
-| Full   | head, drawn door, word with its lines and button                               |
+| Full   | head, picture of the door, word with its lines and button                      |
 | Simple | word and one line beside the picture; a tap opens the whole widget             |
 | Tile   | below about 290 × 205 px: one value and one line; a tap opens the whole widget |
 

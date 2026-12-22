@@ -76,12 +76,20 @@ const stageSx = (view: Rect): object => ({
     ...TAP_FOCUS_SX,
 });
 
+/**
+ * How a picture looks that is not of now: grey.
+ *
+ * @param current - Whether it is of now.
+ * @returns The filter.
+ */
+export const filterOf = (current: boolean): string => (current ? 'none' : 'grayscale(0.9)');
+
 /** Props of {@link DrawingStage}. */
 export interface DrawingStageProps {
     /** The part of the drawing that is always seen. */
     readonly view: Rect;
-    /** Whether what stands on it is of now. */
-    readonly current: boolean;
+    /** Whether what stands on it is of now; also `true` where something around it says so. */
+    readonly current?: boolean;
     /** What is different in a small box, after the styles of the stage. */
     readonly sx?: object;
     readonly children: ReactNode;
@@ -97,14 +105,14 @@ export interface DrawingStageProps {
  * @param props.children - What stands on it.
  * @returns The stage.
  */
-const DrawingStage = ({ view, current, sx, children }: DrawingStageProps): ReactElement => (
+const DrawingStage = ({ view, current = true, sx, children }: DrawingStageProps): ReactElement => (
     <Box
         sx={{
             position: 'absolute',
             inset: 0,
             containerType: 'size',
             pointerEvents: 'none',
-            filter: current ? 'none' : 'grayscale(0.9)',
+            filter: filterOf(current),
         }}
     >
         <Box sx={[stageSx(view), sx ?? {}]}>{children}</Box>

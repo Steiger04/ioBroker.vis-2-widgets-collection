@@ -86,7 +86,8 @@ export interface TapTargetProps {
     readonly area: Rect;
     /** The marks of the part (`data-…`). */
     readonly marks: Readonly<Record<`data-${string}`, string>>;
-    readonly children: ReactNode;
+    /** Its drawing; none where it lies over a picture of its own. */
+    readonly children?: ReactNode;
 }
 
 /**
@@ -132,7 +133,7 @@ export default function TapTarget({ says, tap, area, marks, children }: TapTarge
             {...(tap ? { onClick: tap.onTap, onKeyDown } : {})}
             {...marks}
         >
-            <g pointerEvents="none">{children}</g>
+            {children ? <g pointerEvents="none">{children}</g> : null}
             <rect
                 className="house-focus"
                 {...area}

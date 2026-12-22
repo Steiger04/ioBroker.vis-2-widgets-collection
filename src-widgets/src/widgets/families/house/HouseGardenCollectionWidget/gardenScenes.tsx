@@ -7,7 +7,7 @@
  * stands there whatever the devices say, and the lights of the rooms outside, each with the area that takes a tap. A
  * place without a room is not there: no terrace, no lights along the path.
  *
- * Drawn to every edge of any box; {@link GARDEN_VIEW} is the part that is always seen.
+ * Drawn to every edge of any box; where everything stands is in the plan of the garden (`gardenPlan`).
  */
 import { memo, type ComponentType, type ReactElement } from 'react';
 
@@ -15,6 +15,19 @@ import type { Building } from '@/widgets/families/house/shared/deviceList';
 import { ink, tinted } from '@/widgets/families/house/shared/drawing/dayPhase';
 import Fir from '@/widgets/families/house/shared/drawing/Fir';
 import { hills, Tree } from '@/widgets/families/house/shared/drawing/Garden';
+import {
+    BALCONY_STRING,
+    FLOOR,
+    GARDEN_FIRS,
+    GARDEN_SMOKE,
+    GARDEN_TERRACE,
+    GARDEN_TREES,
+    PATH_FEET,
+    RAILING,
+    SHED,
+    STONES,
+    WALL,
+} from '@/widgets/families/house/shared/drawing/gardenPlan';
 import HouseWall from '@/widgets/families/house/shared/drawing/HouseWall';
 import LyingSnow from '@/widgets/families/house/shared/drawing/LyingSnow';
 import {
@@ -32,37 +45,8 @@ import { path, spot } from '@/widgets/families/house/shared/drawing/pathText';
 import type { Rect } from '@/widgets/families/house/shared/drawing/places';
 import Terrace from '@/widgets/families/house/shared/drawing/Terrace';
 
-/** The whole picture, and the part of it a narrow one keeps: the beds with the lights before them. */
-export const GARDEN_VIEW: Rect = { x: -460, y: -300, width: 880, height: 400 };
-export const NARROW_GARDEN_VIEW: Rect = { x: -262, y: -252, width: 650, height: 352 };
-
-/** The floor before the house, and the corner of the house. */
-const FLOOR = { x: -340, y: -50 } as const;
-
-/** How high the wall reaches above the floor, up to the eaves. */
-const WALL = 246;
-
 /** The edge of the land, far outside every picture. */
 const EDGE = 2400;
-
-/** The firs behind the garden: where each stands and how high it is. */
-const FIRS = [
-    [-262, -96, 150],
-    [-196, -96, 190],
-    [-118, -98, 140],
-    [-40, -99, 170],
-    [30, -99, 120],
-    [196, -98, 170],
-    [262, -97, 205],
-    [400, -96, 180],
-    [520, -95, 220],
-    [600, -95, 160],
-    [690, -94, 210],
-    [800, -94, 180],
-    [-330, -96, 180],
-    [920, -94, 220],
-    [1040, -94, 190],
-] as const;
 
 /** The stripes of the mown lawn, from where to where each reaches. */
 const STRIPES = [
@@ -77,16 +61,7 @@ const STRIPES = [
     .map(([from, to]) => path`M${from * 0.8 + 20} -96L${from * 1.9 - 30} 110H${to * 1.9 - 30}L${to * 0.8 + 20} -96z`)
     .join('');
 
-/** The stepping stones from the terrace into the garden. */
-const STONES = [
-    [-300, -12, 26, 6],
-    [-262, 6, 27, 6.5],
-    [-282, 28, 30, 7.5],
-    [-262, 52, 32, 8.5],
-    [-290, 80, 36, 10],
-]
-    .map(([x, y, rx, ry]) => spot(x, y, rx, ry))
-    .join('');
+const STEPPING_STONES = STONES.map(([x, y, rx, ry]) => spot(x, y, rx, ry)).join('');
 
 /** Hills and firs. */
 const Horizon = (): ReactElement => (
@@ -99,7 +74,7 @@ const Horizon = (): ReactElement => (
             d={hills(-122, 14, 560, 0)}
             fill={ink('hillNear')}
         />
-        {FIRS.map(([x, y, h]) => (
+        {GARDEN_FIRS.map(([x, y, h]) => (
             <Fir
                 key={x}
                 {...{ x, y, h }}
@@ -146,7 +121,7 @@ function House({ eaves = false }: { eaves?: boolean }): ReactElement {
 
 /** The shed at the end of the garden, from the left end of its foot. */
 const Shed = (): ReactElement => (
-    <g transform="translate(258 -72)">
+    <g transform={`translate(${SHED.at[0]} ${SHED.at[1]})`}>
         <path
             d="M0 0V-86H104V0z"
             fill={tinted('#8f6a4c')}
@@ -187,11 +162,7 @@ const BehindHouse = memo(function BehindHouse(): ReactElement {
     return (
         <g data-garden-ground="garden">
             <Horizon />
-            <Tree
-                x={118}
-                y={-94}
-                h={205}
-            />
+            <Tree {...GARDEN_TREES.far} />
             <path
                 // No further down than needed: the light of the ground lies at its far edge.
                 d={`M${-EDGE} -92Q-700-112 0-100T${EDGE} -92V330H${-EDGE}z`}
@@ -204,25 +175,18 @@ const BehindHouse = memo(function BehindHouse(): ReactElement {
                     opacity={0.075}
                 />
             )}
-            <Tree
-                x={470}
-                y={-58}
-                h={290}
-            />
+            <Tree {...GARDEN_TREES.near} />
             <Shed />
             <House eaves />
             {snow ? null : (
                 <path
-                    d={STONES}
+                    d={STEPPING_STONES}
                     fill={tinted('#d8d2c4')}
                 />
             )}
         </g>
     );
 });
-
-/** The railing of the balcony: its top, its bottom, and how far its bars are apart. */
-const RAILING = { top: -142, bottom: -64, bar: 22, end: 1600 } as const;
 
 /** The balcony of a flat. */
 const OnBalcony = memo(function OnBalcony(): ReactElement {
@@ -283,21 +247,12 @@ const TerraceLights = (look: OutdoorLook): ReactElement => (
         <LitDoor {...look} />
         <g transform={`translate(${FLOOR.x} ${FLOOR.y})`}>
             <Terrace
-                width={196}
-                height={134}
+                {...GARDEN_TERRACE}
                 {...look}
             />
         </g>
     </>
 );
-
-/** Where the lights along the path stand. */
-const PATH_FEET = [
-    [-214, 74],
-    [-28, 74],
-    [160, 74],
-    [350, 74],
-] as const;
 
 /** The lights of the garden, and the smoke there. */
 const GardenLights = ({ hasLamp, ...look }: OutdoorLook): ReactElement => (
@@ -308,25 +263,18 @@ const GardenLights = ({ hasLamp, ...look }: OutdoorLook): ReactElement => (
                 lit={isLit(look)}
             />
         ) : null}
-        {look.smoke === 'smoke' ? (
-            <OutdoorSmoke
-                x={70}
-                y={0}
-                rx={240}
-                ry={110}
-            />
-        ) : null}
+        {look.smoke === 'smoke' ? <OutdoorSmoke {...GARDEN_SMOKE.garden} /> : null}
     </>
 );
 
-/** The string of lights above the railing, from the wall to a post and on out of the picture. */
-const STRING = { y: -222, swag: 236, sag: 26, bulbs: 8, swags: 8 } as const;
-const HOOKS = Array.from({ length: STRING.swags }, (_, index) => FLOOR.x + index * STRING.swag);
-const CORD = HOOKS.map(x => path`M${x} ${STRING.y}q${STRING.swag / 2} ${2 * STRING.sag} ${STRING.swag} 0`).join('');
+const HOOKS = Array.from({ length: BALCONY_STRING.swags }, (_, index) => FLOOR.x + index * BALCONY_STRING.swag);
+const CORD = HOOKS.map(
+    x => path`M${x} ${BALCONY_STRING.y}q${BALCONY_STRING.swag / 2} ${2 * BALCONY_STRING.sag} ${BALCONY_STRING.swag} 0`,
+).join('');
 const BULBS = HOOKS.flatMap(x =>
-    Array.from({ length: STRING.bulbs }, (_, index): Bulb => {
-        const share = (index + 0.5) / STRING.bulbs;
-        return [x + share * STRING.swag, STRING.y + 4 + 4 * STRING.sag * share * (1 - share)];
+    Array.from({ length: BALCONY_STRING.bulbs }, (_, index): Bulb => {
+        const share = (index + 0.5) / BALCONY_STRING.bulbs;
+        return [x + share * BALCONY_STRING.swag, BALCONY_STRING.y + 4 + 4 * BALCONY_STRING.sag * share * (1 - share)];
     }),
 );
 
@@ -344,7 +292,7 @@ function BalconyLights({ hasLamp, ...look }: OutdoorLook): ReactElement {
                 <>
                     <path
                         d={HOOKS.slice(1)
-                            .map(x => path`M${x} ${STRING.y - 4}V${RAILING.top}`)
+                            .map(x => path`M${x} ${BALCONY_STRING.y - 4}V${RAILING.top}`)
                             .join('')}
                         stroke={ink('frame')}
                         strokeWidth={4}
@@ -367,14 +315,7 @@ function BalconyLights({ hasLamp, ...look }: OutdoorLook): ReactElement {
                     />
                 </>
             ) : null}
-            {look.smoke === 'smoke' ? (
-                <OutdoorSmoke
-                    x={0}
-                    y={-90}
-                    rx={300}
-                    ry={110}
-                />
-            ) : null}
+            {look.smoke === 'smoke' ? <OutdoorSmoke {...GARDEN_SMOKE.balcony} /> : null}
             <DoorLeaf
                 window={look.window}
                 x={-360}

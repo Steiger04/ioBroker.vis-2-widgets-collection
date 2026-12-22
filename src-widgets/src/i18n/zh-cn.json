@@ -2866,5 +2866,14 @@
     "house_lampe_an": "%s 已开",
     "house_rest_ist_aus": "其余均已关闭",
     "house_spur_nicht_gezeigt": "未显示：%s",
-    "editor_draft_restored": "您未保存的更改已恢复。窗口在您应用或放弃这些更改之前就已关闭。"
+    "editor_draft_restored": "您未保存的更改已恢复。窗口在您应用或放弃这些更改之前就已关闭。",
+    "house_setup_pictures": "3D 图片",
+    "house_setup_pictures_note": "开启后，房屋小部件会像真实光线下的模型一样显示您的房屋。显示的内容与手绘图片相同。此设置适用于所有设备上的所有房屋小部件。无法处理 3D 图片的设备会显示手绘图片。",
+    "house_setup_pictures_no_webgl": "此设备显示手绘图片：其浏览器无法显示 3D 图片。使用较新的浏览器或许有帮助。",
+    "house_setup_pictures_no_gpu": "此设备显示手绘图片：其浏览器未使用图形芯片。浏览器设置中的硬件加速可能已关闭。请将其开启，重新启动浏览器，然后在此处选择“重试”。",
+    "house_setup_pictures_too_slow": "此设备显示手绘图片：生成 3D 图片耗时过长。设备可能只是暂时繁忙。请稍后重试。",
+    "house_setup_pictures_lost": "此设备显示手绘图片：浏览器多次中断了 3D 显示。请重试或重新启动浏览器。",
+    "house_setup_pictures_not_loaded": "此设备显示手绘图片：无法加载 3D 显示。请重试，或应用您的更改并重新加载页面。",
+    "house_setup_pictures_failed": "此设备显示手绘图片：无法生成 3D 图片。请重试。",
+    "house_setup_pictures_retry": "重试"
 }

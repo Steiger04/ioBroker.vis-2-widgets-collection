@@ -1,5 +1,6 @@
 /**
- * The card „Gebäude“ of „Haus einrichten“: the Bauform, the emergency number and whether a widget may unlock.
+ * The card „Gebäude“ of „Haus einrichten“: the Bauform, whether its pictures are rendered, the emergency number and
+ * whether a widget may unlock.
  *
  * @module widgets/families/house/shared/setup/BuildingCard
  */
@@ -10,6 +11,7 @@ import { InfoBox, SwitchList, SwitchRow } from '@/core/ui/controls';
 import SectionCard from '@/core/ui/SectionCard';
 import { translate } from '@/core/util/translate';
 import { BUILDINGS, STANDARD_EMERGENCY_NUMBER, type Building, type DeviceList } from '../deviceList';
+import PicturesSwitch from './PicturesSwitch';
 import SetupField from './SetupField';
 import type { EditHouse } from './useHouseSetup';
 
@@ -46,6 +48,10 @@ export default function BuildingCard({ list, edit }: BuildingCardProps): ReactEl
                     value={list.building}
                     options={BUILDINGS.map(building => [building, translate(BUILDING_LABELS[building])])}
                     onChange={value => edit(house => ({ ...house, building: value as Building }))}
+                />
+                <PicturesSwitch
+                    list={list}
+                    edit={edit}
                 />
                 <SetupField
                     label={translate('house_setup_emergency_number')}

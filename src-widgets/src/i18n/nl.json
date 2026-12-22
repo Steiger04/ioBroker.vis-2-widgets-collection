@@ -2866,5 +2866,14 @@
     "house_lampe_an": "%s aan",
     "house_rest_ist_aus": "De rest is uit",
     "house_spur_nicht_gezeigt": "Niet getoond: %s",
-    "editor_draft_restored": "Je niet-opgeslagen wijzigingen zijn terug. Het venster is gesloten voordat je ze hebt toegepast of verworpen."
+    "editor_draft_restored": "Je niet-opgeslagen wijzigingen zijn terug. Het venster is gesloten voordat je ze hebt toegepast of verworpen.",
+    "house_setup_pictures": "Afbeeldingen in 3D",
+    "house_setup_pictures_note": "De huiswidgets tonen je huis dan als een maquette in echt licht. Je ziet hetzelfde als in de getekende afbeeldingen. Dit geldt voor alle huiswidgets op alle apparaten. Een apparaat dat geen afbeeldingen in 3D aankan, toont de getekende.",
+    "house_setup_pictures_no_webgl": "Dit apparaat toont de getekende afbeeldingen: de browser kan geen afbeeldingen in 3D weergeven. Misschien helpt een nieuwere browser.",
+    "house_setup_pictures_no_gpu": "Dit apparaat toont de getekende afbeeldingen: de browser gebruikt de grafische chip niet. Misschien is hardwareversnelling uitgeschakeld in de instellingen van de browser. Schakel die in, start de browser opnieuw en kies hier “Opnieuw proberen”.",
+    "house_setup_pictures_too_slow": "Dit apparaat toont de getekende afbeeldingen: het maken van afbeeldingen in 3D duurde te lang. Misschien was het alleen even bezig. Probeer het later opnieuw.",
+    "house_setup_pictures_lost": "Dit apparaat toont de getekende afbeeldingen: de browser heeft de 3D-weergave meerdere keren afgebroken. Probeer het opnieuw of start de browser opnieuw.",
+    "house_setup_pictures_not_loaded": "Dit apparaat toont de getekende afbeeldingen: de 3D-weergave kon niet worden geladen. Probeer het opnieuw, of pas je wijzigingen toe en laad de pagina opnieuw.",
+    "house_setup_pictures_failed": "Dit apparaat toont de getekende afbeeldingen: een afbeelding in 3D kon niet worden gemaakt. Probeer het opnieuw.",
+    "house_setup_pictures_retry": "Opnieuw proberen"
 }

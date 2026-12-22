@@ -66,16 +66,28 @@ const TILE_SURFACE: TileGround['surface'] = { paint: 'rgb(10, 18, 40)', text: '#
 /** How much of the house is seen behind the tile: white text reads on the brightest part of it. */
 export const TILE_PICTURE_OPACITY = 0.4;
 
+/** Props of {@link Drawing}. */
+interface DrawingProps {
+    readonly house: House;
+    readonly highlight?: Highlight;
+    /** Whether it is the ground of the tile. */
+    readonly isGround?: boolean;
+}
+
 /** The house without its message: the picture of the list, dark while there is none. */
-function Drawing({ house, highlight }: { house: House; highlight?: Highlight }): ReactElement {
+function Drawing({ house, highlight, isGround }: DrawingProps): ReactElement {
     return house.kind === 'list' ? (
         <HousePicture
             list={house.list}
             situation={house.situation}
             highlight={highlight}
+            onlyDrawn={isGround}
         />
     ) : (
-        <HousePicture list={NOT_SET_UP} />
+        <HousePicture
+            list={NOT_SET_UP}
+            onlyDrawn={isGround}
+        />
     );
 }
 
@@ -98,7 +110,10 @@ const tileGroundOf = (house: House): TileGround => ({
                 '& .house-label': { display: 'none' },
             }}
         >
-            <Drawing house={house} />
+            <Drawing
+                house={house}
+                isGround
+            />
         </Box>
     ) : undefined,
 });

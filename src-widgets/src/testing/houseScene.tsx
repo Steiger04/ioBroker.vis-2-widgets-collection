@@ -25,8 +25,11 @@ import { InjectedContentBoxContext, type ContentBox } from '@/core/widget/useCon
 import { DEVICE_LIST_VERSION, HOUSE_STATE_ID, type DeviceList } from '@/widgets/families/house/shared/deviceList';
 import { StoredHouse } from '@/widgets/families/house/shared/House';
 import type { HouseConnection } from '@/widgets/families/house/shared/houseWatch';
+import type { Studio } from '@/widgets/families/house/shared/rendering/studio/studio';
+import { StudioContext } from '@/widgets/families/house/shared/rendering/studio/StudioContext';
 import { installInertResizeObserver } from './collectionScene';
 import { historyOver, type RecordedValue } from './historyRecords';
+import { studioStandIn } from './studioStandIn';
 import { createTestRoot } from './testRoots';
 
 import type { RxWidgetInfoAttributesField } from '@iobroker/types-vis-2';
@@ -155,6 +158,8 @@ export interface HouseScene {
     before?: (server: HouseServer) => void;
     /** The location in the system settings; by default none is set. */
     location?: { readonly latitude: number; readonly longitude: number };
+    /** The Studio of the page; by default of a device that can render no picture (`testing/studioStandIn`). */
+    studio?: Studio;
 }
 
 /** A callback of a subscription. */
@@ -504,12 +509,13 @@ function serverOf({ list = DEMO_HOUSE, values, before, location }: HouseScene): 
  * Renders a field of the attribute panel as vis-2 does: its function called, nothing of a widget around it.
  *
  * @param field - The field.
- * @param scene - The ioBroker it is rendered over, the size of a widget it shows, and the theme of the editor.
+ * @param scene - The ioBroker it is rendered over, the size of a widget it shows, the theme of the editor
+ * and the Studio of the page.
  * @returns The field.
  */
 export async function mountHouseField(
     field: RxWidgetInfoAttributesField,
-    scene: Pick<HouseScene, 'list' | 'values' | 'before' | 'box' | 'location'> & {
+    scene: Pick<HouseScene, 'list' | 'values' | 'before' | 'box' | 'location' | 'studio'> & {
         readonly themeType?: 'light' | 'dark';
     } = {},
 ): Promise<MountedHouseWidget> {
@@ -521,11 +527,14 @@ export async function mountHouseField(
         component: (field: unknown, data: unknown, onDataChange: () => void, props: unknown) => ReactElement;
     };
     const context = { socket: server.connection, theme: Theme(scene.themeType ?? 'light') };
+    const { studio = studioStandIn('noWebGl').studio } = scene;
     act(() =>
         root.render(
-            <InjectedContentBoxContext.Provider value={scene.box ?? { width: 872, height: 512 }}>
-                {component(field, {}, () => undefined, { context })}
-            </InjectedContentBoxContext.Provider>,
+            <StudioContext.Provider value={studio}>
+                <InjectedContentBoxContext.Provider value={scene.box ?? { width: 872, height: 512 }}>
+                    {component(field, {}, () => undefined, { context })}
+                </InjectedContentBoxContext.Provider>
+            </StudioContext.Provider>,
         ),
     );
     await settled();
@@ -568,10 +577,14 @@ export async function mountInHouse(
  *
  * @param type - The class of its widget type.
  * @param scene - What it is rendered from; by default the invented house, everything closed and off.
- * @returns The widget.
+ * @returns The widget, and what gives it other data as the editor does.
  */
-export async function mountHouseWidget(type: HouseWidgetType, scene: HouseScene = {}): Promise<MountedHouseWidget> {
+export async function mountHouseWidget(
+    type: HouseWidgetType,
+    scene: HouseScene = {},
+): Promise<MountedHouseWidget & { readonly setData: (data: Record<string, unknown>) => Promise<void> }> {
     const { data = {}, style = {}, box = { width: 872, height: 512 }, lang = 'en' } = scene;
+    const { studio = studioStandIn('noWebGl').studio } = scene;
     const server = serverOf(scene);
 
     const container = document.createElement('div');
@@ -580,21 +593,26 @@ export async function mountHouseWidget(type: HouseWidgetType, scene: HouseScene 
     const widget = new (type as unknown as WidgetClass)({
         context: { socket: server.connection, themeType: 'light', lang, theme: Theme('light') },
     });
-    widget.state = { rxData: data, rxStyle: style, values: {}, editMode: false };
-    act(() =>
-        root.render(
-            <ThemeProvider theme={PAGE_THEME}>
-                <InjectedContentBoxContext.Provider value={box}>
-                    {widget.renderWidgetBody({
-                        id: 'w000001',
-                        widget: { data, style },
-                        style: {},
-                        refService: { current: null },
-                    })}
-                </InjectedContentBoxContext.Provider>
-            </ThemeProvider>,
-        ),
-    );
-    await settled();
-    return { container, server, unmount: () => act(() => root.unmount()) };
+    const setData = async (now: Record<string, unknown>): Promise<void> => {
+        widget.state = { rxData: now, rxStyle: style, values: {}, editMode: false };
+        act(() =>
+            root.render(
+                <ThemeProvider theme={PAGE_THEME}>
+                    <StudioContext.Provider value={studio}>
+                        <InjectedContentBoxContext.Provider value={box}>
+                            {widget.renderWidgetBody({
+                                id: 'w000001',
+                                widget: { data: now, style },
+                                style: {},
+                                refService: { current: null },
+                            })}
+                        </InjectedContentBoxContext.Provider>
+                    </StudioContext.Provider>
+                </ThemeProvider>,
+            ),
+        );
+        await settled();
+    };
+    await setData(data);
+    return { container, server, setData, unmount: () => act(() => root.unmount()) };
 }

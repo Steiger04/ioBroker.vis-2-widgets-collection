@@ -25,7 +25,8 @@ If the name stays empty, the widget carries the name of the room. For several ro
 ## Display
 
 - **Window:** the widget says "Window closed" and "Light off" only if all devices of this kind in the room have reported so. What is not readable it names first.
-- **Outside:** if the room stands on the terrace, the balcony or in the garden under "Set up house", the widget shows this place instead of a window, see [Places outside](En-House-Setup.md#places-outside). In the garden you see running water and a robot mower; its ride is only a drawing.
+- **Outside:** if the room stands on the terrace, the balcony or in the garden under "Set up house", the widget shows this place instead of a window, see [Places outside](En-House-Setup.md#places-outside). In the garden you see running water and a robot mower; its ride does not show where it really is.
+- **Picture:** it is in 3D or drawn, depending on the device and the switch, see [3D pictures](En-House-Setup.md#3d-pictures).
 - **Temperature:** if the room has several temperatures, the widget shows the average of those that are readable.
 - **Smoke:** comes before everything else, even if another room reports it.
 
@@ -63,6 +64,6 @@ The AI assistant of vis-2 finds the widget in the set `vis-2-widgets-collection-
 ## Related pages
 
 - [Set up house](En-House-Setup.md) — devices, rights, lock and what applies to all house widgets
-- [House](En-House-Overview-Widget.md) — all rooms in one drawing
+- [House](En-House-Overview-Widget.md) — all rooms in one picture
 - [Garden](En-House-Garden-Widget.md) — water beds and send the robot mower off
 - [Room Thermostat](En-Heating-Thermostat-Widget.md) — the heating of a room

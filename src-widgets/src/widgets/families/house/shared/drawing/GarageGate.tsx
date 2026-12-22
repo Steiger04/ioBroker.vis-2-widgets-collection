@@ -11,17 +11,8 @@ import type { ReactElement } from 'react';
 import { ink } from './dayPhase';
 import { usePaint } from './paints';
 import { path } from './pathText';
-import type { Rect } from './places';
+import { GATE, GATE_RAISED, gateIn, type Rect } from './places';
 import type { RoomLook } from './RoomWindow';
-
-/** The wall beside the gate and above it. */
-const JAMB = 16;
-const LINTEL = 28;
-const ROWS = 4;
-const PANES = 4;
-
-/** How far the gate is pushed up, in shares of its height. */
-const RAISED = { closed: 0, tilted: 0.3, open: 0.8 } as const;
 
 /** The car behind the gate, its wheels on the ground. */
 const Car = ({ width, height }: { width: number; height: number }): ReactElement => (
@@ -58,15 +49,14 @@ export interface GarageGateProps extends RoomLook {
  */
 export default function GarageGate({ garage, light, window: gate, smoke }: GarageGateProps): ReactElement {
     const paint = usePaint();
-    const width = garage.width - 2 * JAMB;
-    const height = garage.height - LINTEL;
-    const row = height / ROWS;
-    const pane = (width - 8) / PANES;
+    const { width, height } = gateIn(garage);
+    const row = height / GATE.rows;
+    const pane = (width - 8) / GATE.panes;
     const alarm = smoke === 'smoke';
     const lit = light === 'on' && !alarm;
     const fade = { className: 'house-fade', opacity: lit ? 1 : 0 };
     const panes = (fill: string): ReactElement[] =>
-        Array.from({ length: PANES }, (_, index) => (
+        Array.from({ length: GATE.panes }, (_, index) => (
             <rect
                 key={index}
                 x={7 + index * pane}
@@ -80,7 +70,7 @@ export default function GarageGate({ garage, light, window: gate, smoke }: Garag
         <>
             <ellipse
                 cx={garage.width / 2}
-                cy={LINTEL + row / 2}
+                cy={GATE.lintel + row / 2}
                 rx={garage.width * 0.62}
                 ry={row * 2.2}
                 fill={paint('glow')}
@@ -97,8 +87,8 @@ export default function GarageGate({ garage, light, window: gate, smoke }: Garag
                 />
             ) : null}
             <svg
-                x={JAMB}
-                y={LINTEL}
+                x={GATE.jamb}
+                y={GATE.lintel}
                 width={width}
                 height={height}
             >
@@ -119,14 +109,14 @@ export default function GarageGate({ garage, light, window: gate, smoke }: Garag
                 />
                 <g
                     className="house-gate"
-                    style={{ transform: `translateY(${-height * RAISED[gate ?? 'closed']}px)` }}
+                    style={{ transform: `translateY(${-height * GATE_RAISED[gate ?? 'closed']}px)` }}
                 >
                     <rect
                         width={width}
                         height={height}
                         fill={ink('roof')}
                     />
-                    {Array.from({ length: ROWS }, (_, index) => (
+                    {Array.from({ length: GATE.rows }, (_, index) => (
                         <rect
                             key={index}
                             y={index * row}

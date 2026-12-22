@@ -391,7 +391,7 @@ The Widget Collection includes the following widgets:
 - [Adapters and Formats](En-DateTime-Adapters.md) - which adapter fits which date & time widget, and which form to set
 - [House Widgets](En-House-Widgets.md) - Overview of the seven house widgets: which one for what, what you need to know, quick start
 - [Set Up House](En-House-Setup.md) - The window in which you enter lamps, windows, smoke detectors, locks, temperatures and garden devices once for all of them
-- [House](En-House-Overview-Widget.md) - the house as a drawing: what is open, on or not locked, with "All off"; palette group "Widget collection · House"
+- [House](En-House-Overview-Widget.md) - the house as a picture: what is open, on or not locked, with "All off"; palette group "Widget collection · House"
 - [Room](En-House-Room-Widget.md) - one room as its window, with temperature and one switch for all its lamps; palette group "Widget collection · House"
 - [Front Door](En-House-Front-Door-Widget.md) - on the way out: can I go, and what is left to do; switches off the light and locks the door; palette group "Widget collection · House"
 - [Good Night](En-House-Good-Night-Widget.md) - before sleep: a moon that gets fuller the less is open; palette group "Widget collection · House"

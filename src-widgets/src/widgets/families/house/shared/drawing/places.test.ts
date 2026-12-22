@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { BUILDINGS } from '../deviceList';
-import {
-    BUILDING_PLANS,
-    doorAreaOf,
-    drawnPlan,
-    LEAST_UNIT_WITH_NAMES,
-    tapAreaOf,
-    type LabelSlot,
-    type Rect,
-} from './places';
+import { drawnHouse, LEAST_UNIT_WITH_NAMES } from './pictureLayout';
+import { BUILDING_PLANS, drawnPlan, type LabelSlot, type Rect } from './places';
 
 describe('the places of the Bauformen', () => {
     it('are named by where they lie; the names are stored in the device list', () => {
@@ -58,12 +51,12 @@ describe('the places of the Bauformen', () => {
     });
 
     it.each(BUILDINGS)('a tap in the %s belongs to one room, or to the door', building => {
-        const plan = BUILDING_PLANS[building];
+        const { layout } = drawnHouse(building, false, () => true);
         const meet = (a: Rect, b: Rect): boolean =>
             a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
         const areas = [
-            ...plan.places.map(place => ({ id: place.id, area: tapAreaOf(plan, place) as Rect })),
-            { id: 'door', area: doorAreaOf(plan) },
+            ...[...layout.places.values()].map(({ id, tap }) => ({ id, area: tap })),
+            { id: 'door', area: layout.door },
         ];
 
         const meeting = areas.flatMap((one, index) =>
@@ -75,13 +68,12 @@ describe('the places of the Bauformen', () => {
 
     it.each(BUILDINGS)('a finger hits every room of the %s in the smallest picture', building => {
         // The house alone: what lies beside it is not in so small a picture.
-        const { house, ...plan } = drawnPlan(building, id => id === 'balcony');
-        expect(house).toBeUndefined();
+        const { layout } = drawnHouse(building, false, id => id === 'balcony');
+        expect(layout.house).toBeUndefined();
         // The least picture of a widget: 240 × 200 px.
-        const unit = Math.min(240 / plan.view.width, 200 / plan.view.height);
-        const narrow = plan.places
-            .map(place => ({ id: place.id, area: tapAreaOf(plan, place) as Rect }))
-            .filter(({ area }) => Math.min(area.width, area.height) * unit < 24)
+        const unit = Math.min(240 / layout.view.width, 200 / layout.view.height);
+        const narrow = [...layout.places.values()]
+            .filter(({ tap }) => Math.min(tap.width, tap.height) * unit < 24)
             .map(({ id }) => id);
 
         // The window beside the door is a slit between two others: it takes no tap there, see `needsItsName`.

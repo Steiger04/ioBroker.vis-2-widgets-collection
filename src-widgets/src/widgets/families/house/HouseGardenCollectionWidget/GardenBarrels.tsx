@@ -7,6 +7,7 @@
  */
 import type { ReactElement } from 'react';
 
+import type { Spot } from '@/widgets/families/house/shared/drawing/gardenPlan';
 import TapTarget, { type Tap } from '@/widgets/families/house/shared/drawing/TapTarget';
 
 import Barrel, { BARREL } from './Barrel';
@@ -47,7 +48,7 @@ const PLATE_WIDTH = 220;
 export interface DrawnBarrel {
     readonly barrel: BarrelView;
     /** Where it stands. */
-    readonly x: number;
+    readonly at: Spot;
     /** Where its plate stands. */
     readonly plate: PlateSpot;
 }
@@ -65,7 +66,7 @@ export function drawnBarrels(barrels: readonly BarrelView[]): readonly DrawnBarr
         const besideThird = index === 0 && shown.length === BARRELS_AT_ONCE;
         return {
             barrel,
-            x,
+            at: [x, GROUND],
             plate: { x, y: GROUND - above, width: PLATE_WIDTH, left: besideThird ? BESIDE_THIRD : left },
         };
     });
@@ -74,41 +75,63 @@ export function drawnBarrels(barrels: readonly BarrelView[]): readonly DrawnBarr
 /** Props of {@link GardenBarrels}. */
 export interface GardenBarrelsProps {
     readonly barrels: readonly DrawnBarrel[];
+}
+
+/**
+ * The drawn Regentonnen.
+ *
+ * @param props - Component props, see {@link GardenBarrelsProps}.
+ * @param props.barrels - The Regentonnen.
+ * @returns The Regentonnen.
+ */
+const GardenBarrels = ({ barrels }: GardenBarrelsProps): ReactElement => (
+    <>
+        {barrels.map(({ barrel: { id, level }, at: [x, y] }) => (
+            <g
+                key={id}
+                transform={`translate(${x} ${y})`}
+            >
+                <Barrel level={level} />
+            </g>
+        ))}
+    </>
+);
+
+/** Props of {@link BarrelTaps}. */
+export interface BarrelTapsProps extends GardenBarrelsProps {
     /** What a tap on a Regentonne does; none where there is nothing to do. */
     readonly tapOn: (barrel: BarrelView) => Tap | undefined;
 }
 
 /**
- * The Regentonnen.
+ * What is heard and tapped of the Regentonnen.
  *
- * @param props - Component props, see {@link GardenBarrelsProps}.
+ * @param props - Component props, see {@link BarrelTapsProps}.
  * @param props.barrels - The Regentonnen.
  * @param props.tapOn - What a tap on one does.
- * @returns The Regentonnen.
+ * @returns Their areas.
  */
-export default function GardenBarrels({ barrels, tapOn }: GardenBarrelsProps): ReactElement {
-    return (
-        <>
-            {barrels.map(({ barrel, x }) => (
-                <g
-                    key={barrel.id}
-                    transform={`translate(${x} ${GROUND})`}
-                >
-                    <TapTarget
-                        says={barrel.says}
-                        tap={tapOn(barrel)}
-                        area={{
-                            x: -BARREL.width / 2 - 4,
-                            y: -BARREL.height - 8,
-                            width: BARREL.width + 8,
-                            height: BARREL.height + 12,
-                        }}
-                        marks={{ 'data-garden-barrel': '', 'data-garden-level': String(barrel.level ?? 'unknown') }}
-                    >
-                        <Barrel level={barrel.level} />
-                    </TapTarget>
-                </g>
-            ))}
-        </>
-    );
-}
+export const BarrelTaps = ({ barrels, tapOn }: BarrelTapsProps): ReactElement => (
+    <>
+        {barrels.map(({ barrel, at: [x, y] }) => (
+            <g
+                key={barrel.id}
+                transform={`translate(${x} ${y})`}
+            >
+                <TapTarget
+                    says={barrel.says}
+                    tap={tapOn(barrel)}
+                    area={{
+                        x: -BARREL.width / 2 - 4,
+                        y: -BARREL.height - 8,
+                        width: BARREL.width + 8,
+                        height: BARREL.height + 12,
+                    }}
+                    marks={{ 'data-garden-barrel': '', 'data-garden-level': String(barrel.level ?? 'unknown') }}
+                />
+            </g>
+        ))}
+    </>
+);
+
+export default GardenBarrels;

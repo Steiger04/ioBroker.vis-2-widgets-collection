@@ -11,7 +11,7 @@ import HouseGardenCollection from '@/widgets/families/house/HouseGardenCollectio
 import HouseGardenCollectionWidget from '@/widgets/families/house/HouseGardenCollectionWidget/HouseGardenCollectionWidget';
 import { HOUSE_GARDEN_START } from '@/widgets/families/house/HouseGardenCollectionWidget/houseGardenPlan';
 import { PREVIEW_FRAME, previewSizeOf } from '../heatingFixtures';
-import { HOUSE_NOW, houseSocket } from '../houseFixtures';
+import { HOUSE_NOW, houseSocket, useFinishedPicture } from '../houseFixtures';
 
 import type { PreviewScene } from '../types';
 
@@ -24,6 +24,7 @@ const houseGardenScene: PreviewScene = {
     widgetClass: HouseGardenCollectionWidget,
     size: { width: Number(asked.get('width')) || start.width, height: Number(asked.get('height')) || start.height },
     now: HOUSE_NOW,
+    useCompletion: useFinishedPicture,
     context: {
         widget: { data: { ...PREVIEW_FRAME, ansicht: asked.get('view') ?? 'voll' }, style: {} },
         values: {},

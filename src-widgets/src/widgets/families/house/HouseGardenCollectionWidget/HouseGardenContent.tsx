@@ -79,6 +79,7 @@ const Picture = ({
             rooms={view.rooms}
             topic={topic}
             current={house.situation.garden.current}
+            loading={house.situation.loading || house.situation.garden.loading}
             bare={bare}
         />
     ) : null;

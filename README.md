@@ -114,6 +114,12 @@ reads them from there.
 
 ## Changelog
 
+### **WORK IN PROGRESS**
+
+- (steiger04) The house widgets show their pictures in 3D, with soft shadows and the light of your lamps
+- (steiger04) The 3D pictures are on by default; the switch "3D pictures" under "Building" in the house setup turns them off for all devices
+- (steiger04) A device that cannot manage 3D pictures keeps the drawn ones, and the house setup says why
+
 ### 3.6.2 (2026-12-17)
 
 - (steiger04) A long smoke alarm message can be read to its end in the house widgets

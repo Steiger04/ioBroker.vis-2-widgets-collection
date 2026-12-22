@@ -11,9 +11,8 @@
 import { Box } from '@mui/material';
 import { memo, type ReactElement } from 'react';
 
-import { HORIZON } from '@/widgets/families/shared/sun';
 import { ink, type DayPhase } from './dayPhase';
-import { isOvercast, useDrawnOutside } from './outside';
+import { cloudsOf, seenSun, sunTop, useDrawnOutside } from './outside';
 import { usePaint } from './paints';
 import { scattered, tenth } from './pathText';
 
@@ -32,24 +31,6 @@ const STARS: readonly (readonly [number, number, number, number])[] = (() => {
         tenth(0.3 + next() * 0.7),
     ]);
 })();
-
-/** The height of the sun in degrees and where its middle stands from the top, in percent, between them in line. */
-const CLIMB = [
-    [HORIZON, 78],
-    [6, 46],
-    [60, 18],
-] as const;
-
-/** Where the middle of the sun stands from the top, in percent. */
-function sunTop(height: number): number {
-    const to = CLIMB.findIndex(([step]) => height < step);
-    if (to < 1) {
-        return CLIMB[CLIMB.length - 1][1];
-    }
-    const [fromHeight, fromTop] = CLIMB[to - 1];
-    const [toHeight, toTop] = CLIMB[to];
-    return Math.round(fromTop + ((height - fromHeight) / (toHeight - fromHeight)) * (toTop - fromTop));
-}
 
 /** The moon among the stars. */
 const NightSky = memo(function NightSky({ moon }: { moon: boolean }): ReactElement {
@@ -170,7 +151,8 @@ export interface SkyProps {
  */
 export default function Sky({ phase, sun, moon = true }: SkyProps): ReactElement {
     const outside = useDrawnOutside();
-    const closed = isOvercast(outside);
+    const clouds = cloudsOf(outside);
+    const height = seenSun({ sun, outside });
     return (
         <Box
             aria-hidden
@@ -181,14 +163,14 @@ export default function Sky({ phase, sun, moon = true }: SkyProps): ReactElement
                 background: `linear-gradient(${ink('skyTop')}, ${ink('skyMiddle')} 55%, ${ink('skyLow')})`,
             }}
         >
-            {phase === 'night' && !closed ? <NightSky moon={moon} /> : null}
-            {sun !== undefined && sun > HORIZON && !closed ? (
+            {phase === 'night' && clouds !== 'closed' ? <NightSky moon={moon} /> : null}
+            {height !== undefined ? (
                 <Box
                     component="svg"
                     data-house-sun=""
                     viewBox="-70 -70 140 140"
                     sx={{ ...BODY, transform: 'translateY(-50%)' }}
-                    style={{ top: `${sunTop(sun)}%` }}
+                    style={{ top: `${sunTop(height)}%` }}
                 >
                     <circle
                         r={52}
@@ -201,7 +183,7 @@ export default function Sky({ phase, sun, moon = true }: SkyProps): ReactElement
                     />
                 </Box>
             ) : null}
-            {closed || outside.weather === 'clouds' ? <Clouds cover={closed ? 'closed' : 'some'} /> : null}
+            {clouds === 'none' ? null : <Clouds cover={clouds} />}
         </Box>
     );
 }

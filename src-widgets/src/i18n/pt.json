@@ -2866,5 +2866,14 @@
     "house_lampe_an": "%s: acesa",
     "house_rest_ist_aus": "O resto está desligado",
     "house_spur_nicht_gezeigt": "Não mostrado: %s",
-    "editor_draft_restored": "As suas alterações não guardadas foram recuperadas. A janela foi fechada antes de as aplicar ou descartar."
+    "editor_draft_restored": "As suas alterações não guardadas foram recuperadas. A janela foi fechada antes de as aplicar ou descartar.",
+    "house_setup_pictures": "Imagens em 3D",
+    "house_setup_pictures_note": "Os widgets da casa mostram então a sua casa como uma maqueta com luz real. Vê o mesmo que nas imagens desenhadas. Aplica-se a todos os widgets da casa em todos os dispositivos. Um dispositivo que não consiga criar imagens em 3D mostra as desenhadas.",
+    "house_setup_pictures_no_webgl": "Este dispositivo mostra as imagens desenhadas: o seu navegador não consegue apresentar imagens em 3D. Um navegador mais recente pode ajudar.",
+    "house_setup_pictures_no_gpu": "Este dispositivo mostra as imagens desenhadas: o seu navegador não usa o chip gráfico. A aceleração por hardware pode estar desativada nas definições do navegador. Ative-a, reinicie o navegador e escolha aqui “Tentar novamente”.",
+    "house_setup_pictures_too_slow": "Este dispositivo mostra as imagens desenhadas: demorou demasiado tempo a criar as imagens em 3D. Talvez estivesse apenas ocupado. Tente novamente mais tarde.",
+    "house_setup_pictures_lost": "Este dispositivo mostra as imagens desenhadas: o navegador interrompeu várias vezes a apresentação em 3D. Tente novamente ou reinicie o navegador.",
+    "house_setup_pictures_not_loaded": "Este dispositivo mostra as imagens desenhadas: não foi possível carregar a apresentação em 3D. Tente novamente, ou aplique as suas alterações e recarregue a página.",
+    "house_setup_pictures_failed": "Este dispositivo mostra as imagens desenhadas: não foi possível criar uma imagem em 3D. Tente novamente.",
+    "house_setup_pictures_retry": "Tentar novamente"
 }

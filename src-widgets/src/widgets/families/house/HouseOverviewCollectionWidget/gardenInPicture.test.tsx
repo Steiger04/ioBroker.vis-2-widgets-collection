@@ -57,6 +57,8 @@ const withOrchard = (devices: readonly ListedDevice[], place = 'garden'): Device
 
 interface Shown extends MountedHouseWidget {
     readonly garden: Element | null;
+    /** The garden in the picture below. */
+    readonly drawn: Element | null;
     readonly says: string | null | undefined;
     readonly label: string | null | undefined;
     /** The water, by where it stands. */
@@ -86,6 +88,7 @@ const show = async (list: DeviceList, scene: HouseScene = {}): Promise<Shown> =>
     return {
         ...mounted,
         garden,
+        drawn: container.querySelector('[data-house-drawn="garden"]'),
         says: garden?.getAttribute('aria-label'),
         label: [...container.querySelectorAll('[data-house-label]')].find(({ textContent }) =>
             textContent?.startsWith('Orchard'),
@@ -99,11 +102,11 @@ const show = async (list: DeviceList, scene: HouseScene = {}): Promise<Shown> =>
 
 describe('water', () => {
     it('is seen while it runs, with the sprinkler', async () => {
-        const { garden, water, says, label } = await show(withOrchard([bed('herbs')]), {
+        const { drawn, water, says, label } = await show(withOrchard([bed('herbs')]), {
             values: { 'demo.0.herbs': true },
         });
         expect(water).toBe('running');
-        expect(garden!.querySelector('[data-garden-water]')).not.toBeNull();
+        expect(drawn!.querySelector('[data-garden-water]')).not.toBeNull();
         expect(says).toBe('Orchard: water running');
         expect(label).toBe('Orchard');
     });
@@ -157,11 +160,11 @@ describe('a mower', () => {
         [2, 'docked', 'in its station'],
         [3, 'stuck', 'stuck and needs help'],
     ])('%s: is there as %s', async (value, look, said) => {
-        const { garden, mowers, says } = await show(withOrchard([mower('robbi')]), {
+        const { drawn, mowers, says } = await show(withOrchard([mower('robbi')]), {
             values: { 'demo.0.robbi': value },
         });
         expect(mowers).toEqual([look]);
-        expect(garden!.querySelector('[data-garden-station]')).not.toBeNull();
+        expect(drawn!.querySelector('[data-garden-station]')).not.toBeNull();
         expect(says).toBe(`Orchard. Robbi: ${said}`);
     });
 
@@ -185,12 +188,12 @@ describe('the garden with its devices', () => {
     const VALUES = { 'demo.0.lantern-o': false, 'demo.0.herbs': true, 'demo.0.robbi': 1 };
 
     it.each(['water', 'mower'])('still switches its light with a tap, also on the %s', async part => {
-        const { garden, server } = await show(withOrchard(FULL), { values: VALUES });
+        const { garden, drawn, server } = await show(withOrchard(FULL), { values: VALUES });
         expect(garden!.getAttribute('aria-label')).toContain('Orchard: light off, water running. Robbi: mowing');
-        const at = garden!.querySelector(`[data-garden-${part}]`)!;
-        // Only shown: it takes no tap of its own.
-        expect(at.closest('[pointer-events="none"]')).not.toBeNull();
-        act(() => void at.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+        const at = drawn!.querySelector(`[data-garden-${part}]`)!;
+        // Only shown: it takes no tap of its own, the garden over it does.
+        expect(at.closest('svg')!.style.pointerEvents).toBe('none');
+        act(() => void garden!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
         await settled();
         expect(server.writes).toEqual([{ id: 'demo.0.lantern-o', value: true }]);
     });
@@ -216,8 +219,9 @@ describe('the garden with its devices', () => {
         const { container, server } = await show(withOrchard(FULL), { values: VALUES });
         await server.disconnect();
         const garden = container.querySelector('[data-house-place="garden"]')!;
-        expect(garden.querySelector('[data-garden-water]')).toBeNull();
-        expect(garden.querySelector('[data-garden-mower]')!.getAttribute('data-garden-mower')).toBe('unknown');
+        const drawn = container.querySelector('[data-house-drawn="garden"]')!;
+        expect(drawn.querySelector('[data-garden-water]')).toBeNull();
+        expect(drawn.querySelector('[data-garden-mower]')!.getAttribute('data-garden-mower')).toBe('unknown');
         expect(garden.getAttribute('aria-label')).toMatch(/^Orchard: state unknown/);
     });
 });
