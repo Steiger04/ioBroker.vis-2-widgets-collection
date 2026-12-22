@@ -24,6 +24,7 @@ export type Shading = (at: Vector3, facing: Vector3) => Tone;
 const point = new Vector3();
 const facing = new Vector3();
 const turned = new Matrix3();
+const swungFacing = new Matrix3();
 
 /** A heap of triangles of one surface. */
 export class Heap {
@@ -41,12 +42,16 @@ export class Heap {
      * @param shape - The shape.
      * @param matrix - Where it stands.
      * @param tone - Its colour, or that of each corner.
+     * @param swung - Where it goes once it has its colour: with the leaf it is a part of.
      */
-    add(shape: Shape, matrix: Matrix4, tone: Tone | Shading): void {
+    add(shape: Shape, matrix: Matrix4, tone: Tone | Shading, swung?: Matrix4): void {
         const { positions, normals } = shape;
         const corners = positions.length / 3;
         this.#reserve(this.#count + corners);
         turned.getNormalMatrix(matrix);
+        if (swung) {
+            swungFacing.getNormalMatrix(swung);
+        }
         for (let index = 0; index < corners; index++) {
             point.fromArray(positions, index * 3).applyMatrix4(matrix);
             facing
@@ -54,6 +59,10 @@ export class Heap {
                 .applyMatrix3(turned)
                 .normalize();
             const [red, green, blue, solid = 1] = typeof tone === 'function' ? tone(point, facing) : tone;
+            if (swung) {
+                point.applyMatrix4(swung);
+                facing.applyMatrix3(swungFacing).normalize();
+            }
             point.toArray(this.#positions, this.#count * 3);
             facing.toArray(this.#normals, this.#count * 3);
             this.#tones.set([red, green, blue, solid], this.#count * 4);

@@ -1,30 +1,31 @@
 /**
  * The garage beside the house with its gate, as the drawing has it (`GarageGate`): its light shows in the panes of the
- * upper row.
+ * upper row, and under the gate as far as that is pushed up.
  *
  * @module widgets/families/house/shared/rendering/workshop/parts/garage
  */
-import type { Rect } from '../../../drawing/places';
+import { GATE, GATE_RAISED, gateIn, type Rect } from '../../../drawing/places';
 import type { Kit } from '../kit/Kit';
 import { openingOf, outlineOf, type Opening } from '../kit/outlines';
 import { shape } from '../kit/shapes';
-import { toneOf } from '../kit/tones';
+import { times, toneOf } from '../kit/tones';
 import type { Colors } from '../look/colors';
+import { roomLight, type RoomLight } from '../look/roomLight';
 import { partOf } from '../scenes/scene';
-import { putPane } from './window';
+import { putShell } from './interior';
+import { putPane } from './sash';
+import type { WindowState } from './window';
 
 const DEEP = 250;
 
-/** The gate in the front: what stays beside and above it, and what it is made of. */
-const GATE = { jamb: 16, lintel: 28, rows: 4, panes: 4, back: -7 } as const;
+/** How far the gate is behind the front of the garage. */
+const GATE_BACK = -7;
 
-/** The gate of a garage. */
-const gateOf = ({ x, y, width, height }: Rect): Opening =>
-    openingOf({ x: x + GATE.jamb, y: y + GATE.lintel, width: width - 2 * GATE.jamb, height: height - GATE.lintel });
+/** How far the room behind the gate reaches: beyond the gate to each side, and back. */
+const ROOM = { beside: 12, above: 6, deep: 190 } as const;
 
-/** The panes in the upper row of a gate. */
-function panesOf({ left, right, top, bottom }: Opening): Opening[] {
-    const row = (top - bottom) / GATE.rows;
+/** The panes in the upper row of a gate, where that is. */
+function panesOf({ left, right }: Opening, top: number, row: number): Opening[] {
     const pane = (right - left - 8) / GATE.panes;
     return Array.from({ length: GATE.panes }, (_, index) => {
         const from = left + 7 + index * pane;
@@ -44,7 +45,7 @@ export const garagePart = partOf(
         const whole = openingOf(at);
         const { left, right, top } = whole;
         const middle = (left + right) / 2;
-        const gate = gateOf(at);
+        const gate = openingOf(gateIn(at));
         kit.wall(outlineOf(whole), [gate], { front: depth, thick: 12 }, colors.wallGarage, { of: 'plaster' });
         kit.box([12, top, DEEP], [right - 6, top / 2, depth - DEEP / 2], colors.wallGarage, { of: 'plaster', soft: 0 });
         kit.box([right - left, top, 6], [middle, top / 2, depth - DEEP], colors.wallGarage, { of: 'plaster', soft: 0 });
@@ -67,55 +68,100 @@ export const garagePart = partOf(
     },
 );
 
-/** The gate when it is closed. */
+/** The car, seen from behind, as the drawing has it. */
+function putCar(kit: Kit, { left, right }: Opening, back: number, light: RoomLight, bright: number): void {
+    const middle = (left + right) / 2;
+    const wide = right - left - 26;
+    const how = { of: 'shining', soft: 3 } as const;
+    const paint = light('#9c3030', bright);
+    kit.box([wide, 21, 118], [middle, 18.5, back - 59], paint, how);
+    kit.box([wide - 14, 19, 62], [middle, 37, back - 42], paint, { ...how, soft: 5 });
+    kit.box([wide - 22, 12, 1.4], [middle, 37.6, back - 10.6], light('#3d5b7a', bright), { of: 'shining', soft: 0.5 });
+    kit.box([wide + 2, 6, 4], [middle, 11, back + 1], light('#3a3f48', bright), { of: 'shining', soft: 1.6 });
+    kit.box([20, 6, 1], [middle, 18, back + 0.6], light('#e4e2da', bright), { of: 'shining', soft: 0.3 });
+    for (const side of [-1, 1]) {
+        kit.box([11, 6, 1.6], [middle + side * (wide / 2 - 7), 24, back + 0.4], '#ff6a4c', {
+            of: 'shining',
+            soft: 0.8,
+        });
+        kit.box([12, 13, 24], [middle + side * (wide / 2 - 8), 6.5, back - 22], light('#23262b'), how);
+    }
+}
+
+/** What is to be seen under a gate that is not closed. */
+function putGarageRoom(kit: Kit, gate: Opening, front: number, isLit: boolean): void {
+    const { left, right, bottom, top } = gate;
+    const middle = (left + right) / 2;
+    const light = roomLight(isLit, [middle, top - 4, front - 40], 74, front);
+    const { beside, above, deep } = ROOM;
+    const shell = { left: left - beside, right: right + beside, bottom, top: top + above, front, deep };
+    putShell(kit, shell, light, { wall: '#d9cdb8', floor: '#8f8a80' });
+    // In the dark it is lighter than it would be: that there is a car is how an open garage is told.
+    putCar(kit, gate, front - 26, light, isLit ? 0.9 : 5);
+}
+
+/** The gate, its light, and how far it is pushed up. */
 export const gatePart = partOf(
     'gate',
-    function* putGate(kit: Kit, garage: Rect, depth: number, isLit: boolean, colors: Pick<Colors, 'gate' | 'roof'>) {
-        const gate = gateOf(garage);
+    function* putGate(
+        kit: Kit,
+        garage: Rect,
+        depth: number,
+        { isLit, open }: WindowState,
+        colors: Pick<Colors, 'gate' | 'roof'>,
+    ) {
+        const gate = openingOf(gateIn(garage));
         const { left, right, bottom, top } = gate;
+        const [middle, width] = [(left + right) / 2, right - left];
         const row = (top - bottom) / GATE.rows;
-        const front = depth + GATE.back;
-        const panes = panesOf(gate);
+        const front = depth + GATE_BACK;
+        const raised = (top - bottom) * GATE_RAISED[open];
+        const upper = top + raised;
+        const panes = raised ? [] : panesOf(gate, top, row);
+        if (raised) {
+            putGarageRoom(kit, gate, front - 6, isLit);
+            yield;
+        }
         for (let index = 0; index < GATE.rows; index++) {
             const field = {
                 left: left + 0.5,
                 right: right - 0.5,
-                top: top - index * row - 0.8,
-                bottom: top - (index + 1) * row + 0.8,
+                // What is pushed up beyond the opening lies under the ceiling.
+                top: Math.min(top, upper - index * row - 0.8),
+                bottom: upper - (index + 1) * row + 0.8,
             };
+            const high = field.top - field.bottom;
+            if (high < 1) {
+                continue;
+            }
             kit.wall(outlineOf(field), index ? [] : panes, { front, thick: 4 }, colors.gate, { of: 'satin' });
-            if (index) {
+            if (index && high > 10) {
                 // The field is pressed into the sheet.
-                kit.box(
-                    [right - left - 12, row - 9, 1.6],
-                    [(left + right) / 2, (field.top + field.bottom) / 2, front + 0.4],
-                    colors.gate,
-                    {
-                        of: 'satin',
-                        soft: 0.7,
-                    },
-                );
+                const pressed = [width - 12, high - 7.4, 1.6] as const;
+                kit.box(pressed, [middle, (field.top + field.bottom) / 2, front + 0.4], colors.gate, {
+                    of: 'satin',
+                    soft: 0.7,
+                });
             }
         }
-        kit.box([right - left, top, 1], [(left + right) / 2, top / 2, front - 5], colors.roof, { soft: 0 });
-        kit.box([14, 2.4, 3], [(left + right) / 2, row * 0.5, front + 2.4], '#6d7680', { of: 'metal', soft: 0.9 });
+        const lower = bottom + raised;
+        kit.box([width, top - lower, 1], [middle, (top + lower) / 2, front - 5], colors.roof, { soft: 0 });
+        kit.box([14, 2.4, 3], [middle, lower + row * 0.5, front + 2.4], '#6d7680', { of: 'metal', soft: 0.9 });
         yield;
         for (const pane of panes) {
-            const [width, height] = [pane.right - pane.left, pane.top - pane.bottom];
+            const [wide, high] = [pane.right - pane.left, pane.top - pane.bottom];
             const [x, y] = [(pane.left + pane.right) / 2, (pane.top + pane.bottom) / 2];
             const [warm, dark] = [toneOf('#ffc268'), toneOf('#33475c')];
             kit.put(
-                shape('sheet', width, height, 6, 4),
+                shape('sheet', wide, high, 6, 4),
                 [x, y, front - 4],
                 at => {
-                    const out = Math.hypot((at.x - x) / width, (at.y - y) / height);
-                    const bright = isLit ? 1.45 - out : 1;
-                    const [red, green, blue] = isLit ? warm : dark;
-                    return [red * bright, green * bright, blue * bright];
+                    const out = Math.hypot((at.x - x) / wide, (at.y - y) / high);
+                    return isLit ? times(warm, 1.45 - out) : dark;
                 },
                 { of: 'shining' },
             );
-            putPane(kit, pane, front - 2, isLit);
+            putPane(kit, pane, front - 2, isLit ? 'lit' : 'dark');
         }
     },
 );

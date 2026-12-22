@@ -11,12 +11,12 @@ import { GARAGE_DEPTH, HOUSE_EYE } from '../../houseInSpace';
 import type { HouseScene } from '../../renderable';
 import { colorsOf } from '../look/colors';
 import { lightOf } from '../look/light';
-import { frontDoorPart } from '../parts/frontDoor';
+import { frontDoorPart, lockGleamPart } from '../parts/frontDoor';
 import { garagePart, gatePart } from '../parts/garage';
-import { roofPart, wallsAround, wallsPart } from '../parts/gabledHouse';
+import { freeBeside, roofPart, wallsAround, wallsPart } from '../parts/gabledHouse';
 import { groundPart, lawnPart, treesPart } from '../parts/land';
 import { summerPart } from '../parts/summer';
-import { windowPart } from '../parts/window';
+import { windowPart, type WindowState } from '../parts/window';
 import type { Part, Scene } from './scene';
 
 /** The needles of the firs: warmer than those of the drawing, which stand against the sky alone. */
@@ -31,32 +31,42 @@ const BASE = 4;
  * @param scene - What is to be seen.
  * @param scene.building - The Bauform.
  * @param scene.outside - What it is like outside.
+ * @param scene.doorUnlocked - Whether the lock of the front door is open.
  * @param scene.places - What the places show.
  * @returns The scene.
  */
-export function houseScene({ building, outside, places }: HouseScene): Scene {
+export function houseScene({ building, outside, doorUnlocked, places }: HouseScene): Scene {
     const colors = colorsOf(outside.season);
     const plan = drawnPlan(building, () => false);
     const { garage, door } = plan;
-    const isLit = new Set(places.filter(({ light }) => light === 'on').map(({ id }) => id));
+    const reported = new Map(
+        places.map(({ id, light, window = 'closed' }) => [id, { isLit: light === 'on', open: window }]),
+    );
+    const stateOf = (id: string): WindowState => reported.get(id) ?? { isLit: false, open: 'closed' };
     const openings = plan.places.flatMap(({ opening }) => (opening === 'gate' || isOutdoors(opening) ? [] : [opening]));
+    const inWall = [...openings, doorAreaOf(BUILDING_PLANS[building])];
     const { wall, wood, base, roof, brick, frame, gate, wallGarage } = colors;
     const windows = plan.places.flatMap(({ id, opening }): Part[] => {
         if (opening === 'gate') {
-            return garage ? [gatePart(garage, GARAGE_DEPTH, isLit.has(id), { gate, roof })] : [];
+            return garage ? [gatePart(garage, GARAGE_DEPTH, stateOf(id), { gate, roof })] : [];
         }
         return isOutdoors(opening)
             ? []
             : [
                   windowPart(
                       opening,
-                      isLit.has(id),
+                      stateOf(id),
                       opening.make === 'low' ? BASE : 0,
                       wallsAround(opening, openings),
+                      freeBeside(opening, inWall),
                       { frame },
                   ),
               ];
     });
+    const frontDoor = (at: Parameters<typeof frontDoorPart>[0]): Part[] => [
+        frontDoorPart(at, colors),
+        ...(doorUnlocked ? [lockGleamPart(at)] : []),
+    ];
     return {
         eye: HOUSE_EYE,
         light: lightOf(outside),
@@ -64,10 +74,10 @@ export function houseScene({ building, outside, places }: HouseScene): Scene {
             groundPart(HOUSE_EYE, colors),
             treesPart(HOUSE_EYE, colors, NEEDLES),
             lawnPart(colors),
-            wallsPart([...openings, doorAreaOf(BUILDING_PLANS[building])], { wall, wood, base }),
+            wallsPart(inWall, { wall, wood, base }),
             roofPart({ roof, wood, brick, base }),
             ...(garage ? [garagePart(garage, GARAGE_DEPTH, { wallGarage, roof, frame, base })] : []),
-            ...(door.height === 'entrance' ? [] : [frontDoorPart({ ...door, height: door.height }, colors)]),
+            ...(door.height === 'entrance' ? [] : frontDoor({ ...door, height: door.height })),
             ...(outside.season === 'summer' ? [summerPart(plan.besideDoor)] : []),
             ...windows,
         ],

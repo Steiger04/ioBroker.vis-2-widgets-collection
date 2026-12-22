@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { drawnHouse, LEAST_UNIT_WITH_NAMES } from '../drawing/pictureLayout';
 import type { LabelSlot, Rect } from '../drawing/places';
 import { renderedHouseLayout } from './houseInSpace';
+import type { PlaceDescription } from '../drawing/pictureDescription';
 import type { HouseScene } from './renderable';
 import { Kit } from './workshop/kit/Kit';
 import { Surfaces } from './workshop/kit/surfaces';
@@ -24,17 +25,17 @@ const nothingOutside = (): boolean => false;
 const { plan } = drawnHouse('house', false, nothingOutside);
 const layout = renderedHouseLayout('house', nothingOutside);
 
-const sceneWith = (lit?: string): HouseScene => ({
+const sceneWith = (changed?: string, what: Omit<PlaceDescription, 'id'> = { light: 'on' }): HouseScene => ({
     kind: 'house',
     building: 'house',
     outside: { phase: 'day', christmas: false, clouds: 'none', snow: false },
-    places: plan.places.map(({ id }) => ({ id, ...(id === lit ? { light: 'on' } : {}) })),
+    places: plan.places.map(({ id }) => ({ id, ...(id === changed ? what : {}) })),
 });
 
-/** What the lamp of a place changes in the scene, which is the place itself, as it is built. */
-function builtPlace(id: string): Object3D {
+/** What a report of a place changes in the scene, which is the place itself, as it is built. */
+function builtPlace(id: string, what?: Omit<PlaceDescription, 'id'>): Object3D {
     const others = new Set(sceneOf(sceneWith()).parts.map(({ key }) => key));
-    const own = sceneOf(sceneWith(id)).parts.filter(({ key }) => !others.has(key));
+    const own = sceneOf(sceneWith(id, what)).parts.filter(({ key }) => !others.has(key));
     expect(own).toHaveLength(1);
     const kit = new Kit(new Surfaces(), 1);
     const steps = own[0].build(kit);
@@ -132,6 +133,26 @@ describe('the places in the gerechnetes Bild of the house', () => {
             }),
         );
         expect(meeting).toEqual([]);
+    });
+
+    it.each(['open', 'tilted'] as const)('are not hidden by the window of another that is %s', window => {
+        const area = ({ width, height }: Rect): number => Math.max(0, width) * Math.max(0, height);
+        const hidden = plan.places.flatMap(({ id }) => {
+            // What stands off the wall.
+            const { x, y, width, height } = seen(builtPlace(id, { window }), id === 'garage' ? -30 : 8);
+            return [...layout.places.values()].flatMap(({ id: other, at }) => {
+                const left = Math.max(x, at.x);
+                const top = Math.max(y, at.y);
+                const common = {
+                    x: left,
+                    y: top,
+                    width: Math.min(x + width, at.x + at.width) - left,
+                    height: Math.min(y + height, at.y + at.height) - top,
+                };
+                return other !== id && area(common) > area(at) / 6 ? [`${id} hides ${other}`] : [];
+            });
+        });
+        expect(hidden).toEqual([]);
     });
 
     it('have names that do not meet, however long they are', () => {

@@ -85,6 +85,9 @@ export class Kit {
 
     readonly #group = new Group();
 
+    /** The leaf that things are put on just now, as it has swung. */
+    #swung?: Matrix4;
+
     /** Scattered numbers from 0 to 1, the same for the same part every time. */
     readonly random: () => number;
 
@@ -120,7 +123,21 @@ export class Kit {
             turned ? turn.setFromEuler(new Euler(...turned)) : turn.identity(),
             stretched ? stretch.set(...stretched) : stretch.set(1, 1, 1),
         );
-        heap.add(what, matrix, typeof paint === 'string' ? toneOf(paint) : paint);
+        heap.add(what, matrix, typeof paint === 'string' ? toneOf(paint) : paint, this.#swung);
+    }
+
+    /**
+     * Puts what is fastened to a hinge: put as if it were closed, then turned about the hinge with all of it. Leaves and
+     * blades do not go with it.
+     */
+    hinged(hinge: Three, turned: Three, put: () => void): void {
+        const back = new Matrix4().makeTranslation(-hinge[0], -hinge[1], -hinge[2]);
+        this.#swung = new Matrix4()
+            .makeTranslation(...hinge)
+            .multiply(new Matrix4().makeRotationFromEuler(new Euler(...turned)))
+            .multiply(back);
+        put();
+        this.#swung = undefined;
     }
 
     /** Puts a box around a point. */

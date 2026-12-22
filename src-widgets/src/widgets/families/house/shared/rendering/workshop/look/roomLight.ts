@@ -23,15 +23,16 @@ export type RoomLight = (color: string | Tone, factor?: number) => Shading;
  * @param isLit - Whether its lamp is on.
  * @param lamp - Where the lamp hangs.
  * @param reach - How far its light carries: about the size of the room.
+ * @param front - The depth the room begins at, where the light of the day falls in.
  * @returns It.
  */
 export const roomLight =
-    (isLit: boolean, lamp: Three, reach: number): RoomLight =>
+    (isLit: boolean, lamp: Three, reach: number, front = 0): RoomLight =>
     (color, factor = 1) => {
         const tone = typeof color === 'string' ? toneOf(color) : color;
         if (!isLit) {
             const dim = lit(tone, DUSK);
-            return at => times(dim, (0.05 + 0.3 * Math.exp(at.z / 26)) * factor);
+            return at => times(dim, (0.05 + 0.3 * Math.exp((at.z - front) / 26)) * factor);
         }
         return (at, facing) => {
             const way = [lamp[0] - at.x, lamp[1] - at.y, lamp[2] - at.z];

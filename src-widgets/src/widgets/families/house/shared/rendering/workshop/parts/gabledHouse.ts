@@ -16,6 +16,31 @@ const BODY = { left: -230, right: 170, middle: -30, eaves: 276, ridge: 412, deep
 /** Between its outer walls. */
 const INSIDE = { left: BODY.left + 14, right: BODY.right - 14 } as const;
 
+/** The openings at the height of another, and which of them are to its left and to its right. */
+function openingsBeside(own: Rect, others: readonly Rect[]): Readonly<Record<'left' | 'right', readonly Rect[]>> {
+    const level = others.filter(({ y, height }) => y < own.y + own.height && y + height > own.y);
+    return {
+        left: level.filter(({ x, width }) => x + width <= own.x),
+        right: level.filter(({ x }) => x >= own.x + own.width),
+    };
+}
+
+/**
+ * How much of the front wall is free beside an opening, up to the next one; a leaf may reach beyond the corner.
+ *
+ * @param own - The opening.
+ * @param others - All of them.
+ * @returns How much to each side.
+ */
+export function freeBeside(own: Rect, others: readonly Rect[]): Readonly<Record<'left' | 'right', number>> {
+    const { left, right } = openingsBeside(own, others);
+    const most = 1000;
+    return {
+        left: Math.min(most, ...left.map(({ x, width }) => own.x - x - width)),
+        right: Math.min(most, ...right.map(({ x }) => x - own.x - own.width)),
+    };
+}
+
 /**
  * The walls to both sides of a room: halfway to the next window, or the lamp of one room would be seen in another.
  *
@@ -24,14 +49,11 @@ const INSIDE = { left: BODY.left + 14, right: BODY.right - 14 } as const;
  * @returns Where they are.
  */
 export function wallsAround(own: Rect, others: readonly Rect[]): Pick<Opening, 'left' | 'right'> {
-    const beside = others.filter(({ y, height }) => y < own.y + own.height && y + height > own.y);
+    const beside = openingsBeside(own, others);
     const right = own.x + own.width;
     return {
-        left: Math.max(
-            INSIDE.left,
-            ...beside.flatMap(({ x, width }) => (x + width <= own.x ? [(x + width + own.x) / 2] : [])),
-        ),
-        right: Math.min(INSIDE.right, ...beside.flatMap(({ x }) => (x >= right ? [(x + right) / 2] : []))),
+        left: Math.max(INSIDE.left, ...beside.left.map(({ x, width }) => (x + width + own.x) / 2)),
+        right: Math.min(INSIDE.right, ...beside.right.map(({ x }) => (x + right) / 2)),
     };
 }
 

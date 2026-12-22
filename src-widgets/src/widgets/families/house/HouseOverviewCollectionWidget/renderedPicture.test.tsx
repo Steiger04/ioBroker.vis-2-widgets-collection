@@ -119,11 +119,10 @@ describe('the gerechnetes Bild', () => {
         expect(isRendered(container)).toBe(false);
     });
 
-    it('is not asked for where the drawing shows more than it can: another Bauform, an open window', async () => {
+    it('is not asked for where the drawing shows more than it can: another Bauform', async () => {
         pictureBox(WIDE);
         const { studio, loads } = studioStandIn();
         await show({ studio, list: { ...PLACED, building: 'bungalow' } });
-        await show({ studio, values: { 'demo.0.porthole': 2 } });
         expect(loads()).toBe(0);
     });
 });

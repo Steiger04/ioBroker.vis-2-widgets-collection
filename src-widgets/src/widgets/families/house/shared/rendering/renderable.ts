@@ -15,6 +15,8 @@ export interface HouseScene {
     readonly kind: 'house';
     readonly building: 'house';
     readonly outside: OutsideDescription;
+    /** Only while the lock of the front door is open. */
+    readonly doorUnlocked?: true;
     readonly places: readonly PlaceDescription[];
 }
 
@@ -33,8 +35,8 @@ function buildableOutside(outside: OutsideDescription): OutsideDescription | und
     return sun === undefined ? outside : { ...outside, sun: Math.round(sun / SUN_STEP) * SUN_STEP };
 }
 
-/** Whether a place is shown so far: a room behind a closed window, its light on or off. */
-const isBuildable = ({ id, window }: PlaceDescription): boolean => !window && id !== 'terrace' && id !== 'garden';
+/** Whether a place is shown so far: every room behind its window and the garage, whatever they report. */
+const isBuildable = ({ id }: PlaceDescription): boolean => id !== 'terrace' && id !== 'garden';
 
 /**
  * The scene of the house.
@@ -45,7 +47,7 @@ const isBuildable = ({ id, window }: PlaceDescription): boolean => !window && id
 export function houseSceneOf(description: HouseDescription): HouseScene | undefined {
     const { building, small, doorUnlocked, places } = description;
     const outside = buildableOutside(description.outside);
-    return building === 'house' && !small && !doorUnlocked && outside && places.every(isBuildable)
-        ? { kind: 'house', building, outside, places }
+    return building === 'house' && !small && outside && places.every(isBuildable)
+        ? { kind: 'house', building, outside, ...(doorUnlocked ? { doorUnlocked } : {}), places }
         : undefined;
 }
