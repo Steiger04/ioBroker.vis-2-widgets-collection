@@ -232,6 +232,27 @@ describe('a new picture', () => {
         expect(container.querySelectorAll('[data-house-ahead]')).toHaveLength(0);
     });
 
+    it('lets go of those it covers also where others keep coming: a picture takes much memory', async () => {
+        pictureBox(WIDE);
+        const { studio, made } = studioStandIn();
+        const { container, server } = await show({ studio });
+        picturesLoaded(container);
+        const most: number[] = [];
+        for (let change = 0; change < 12; change++) {
+            await server.report('demo.0.reading', change % 2 ? 0 : 40);
+            await server.report('demo.0.porthole', change % 3);
+            await pass(250);
+            picturesLoaded(container);
+            most.push(pictures(container).length);
+        }
+        expect(made.length).toBeGreaterThan(5);
+        // As many as can come while one blends in.
+        expect(Math.max(...most)).toBeLessThanOrEqual(4);
+        expect(isRendered(container)).toBe(true);
+        await pass(600);
+        expect(pictures(container)).toHaveLength(1);
+    });
+
     it('that fails brings the drawn one back: an old picture would not tell the truth', async () => {
         pictureBox(WIDE);
         const { studio, turn } = studioStandIn();

@@ -18,6 +18,7 @@
  */
 import { Box } from '@mui/material';
 import {
+    useCallback,
     useContext,
     useEffect,
     useMemo,
@@ -101,6 +102,12 @@ function useSettledSize(element: HTMLElement | null): { readonly now?: BoxSize; 
     return { now: width && height ? { width, height } : settled, settled };
 }
 
+/** Blends in or out, in so many ms; at once in none. */
+const fading = (visible: boolean, time: number): CSSProperties => ({
+    opacity: visible ? 1 : 0,
+    transition: time ? `opacity ${time / 1000}s ease` : 'none',
+});
+
 /** A finished picture as it lies over the others. */
 interface Layer<Scene> {
     /** One picture can lie there twice: a lamp turned on and off again. */
@@ -141,6 +148,30 @@ function LayerImage({ image, style, onLoad, onError }: LayerImageProps): ReactEl
             style={style}
         />
     );
+}
+
+/** Props of {@link LayerOver}. */
+interface LayerOverProps {
+    readonly id: number;
+    readonly loaded: boolean;
+    /** How long it takes to blend in (ms). */
+    readonly blending: number;
+    /** Told once it has blended in, so nothing below it is seen any more. */
+    readonly onCovers: (id: number) => void;
+    readonly children: ReactNode;
+}
+
+/** A finished picture, with what goes with it, over those before it. */
+function LayerOver({ id, loaded, blending, onCovers, children }: LayerOverProps): ReactElement {
+    // Each has a time of its own: where pictures come faster than they blend in those below still go one by one.
+    useEffect(() => {
+        if (!loaded) {
+            return undefined;
+        }
+        const timer = setTimeout(() => onCovers(id), blending);
+        return () => clearTimeout(timer);
+    }, [id, loaded, blending, onCovers]);
+    return <div style={{ position: 'absolute', inset: 0, ...fading(loaded, blending) }}>{children}</div>;
 }
 
 /** What lies over a finished picture and goes with it. */
@@ -271,24 +302,22 @@ export default function RenderedPicture<Scene extends BuiltScene>({
     const shown = isDrawn ? undefined : seen?.scene;
     useEffect(() => onShown(shown), [onShown, shown]);
 
-    // What is covered goes once it is: all of it by the drawn picture, else what lies below the one that is seen.
-    const covering = isDrawn ? layers.length > 0 : seen && layers[0] !== seen;
+    // What is covered goes once it is: what lies below a picture, and all of it by the drawn one.
+    const onCovers = useCallback(
+        (id: number) =>
+            setLayers(before => (before.some(one => one.id < id) ? before.filter(one => one.id >= id) : before)),
+        [],
+    );
+    const isCovered = isDrawn && layers.length > 0;
     useEffect(() => {
-        if (!covering) {
+        if (!isCovered) {
             return undefined;
         }
-        const timer = setTimeout(
-            () => setLayers(before => (isDrawn || !seen ? [] : before.slice(before.indexOf(seen)))),
-            blending,
-        );
+        const timer = setTimeout(() => setLayers([]), blending);
         return () => clearTimeout(timer);
-    }, [covering, isDrawn, seen, blending]);
+    }, [isCovered, blending]);
 
     const box = now && cutoutOf(view, now);
-    const fade = (visible: boolean, time = blending): object => ({
-        opacity: visible ? 1 : 0,
-        transition: blending ? `opacity ${time / 1000}s ease` : 'none',
-    });
     return (
         <Box
             ref={setElement}
@@ -296,15 +325,15 @@ export default function RenderedPicture<Scene extends BuiltScene>({
             className="house-rendered"
             data-house-shown={shown ? '' : undefined}
             sx={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}
-            style={fade(!isDrawn, isLate ? LATE.blending : blending)}
+            style={fading(!isDrawn, blending && isLate ? LATE.blending : blending)}
         >
             {box
                 ? layers.map(({ id, order, image, apart, scene: shows, cutout, loaded }) => {
                       const at = lyingIn(box, cutout);
                       return (
-                          <div
+                          <LayerOver
                               key={id}
-                              style={{ position: 'absolute', inset: 0, ...fade(loaded) }}
+                              {...{ id, loaded, blending, onCovers }}
                           >
                               <LayerImage
                                   image={image}
@@ -326,7 +355,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
                                       {ahead(shows)}
                                   </svg>
                               ) : null}
-                          </div>
+                          </LayerOver>
                       );
                   })
                 : null}
