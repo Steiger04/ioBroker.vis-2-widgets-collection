@@ -11,10 +11,7 @@ import type { Kit, Leaf } from '../kit/Kit';
 import { blanket, SNOW } from '../kit/snow';
 import { putTree, type TreeLook } from '../kit/trees';
 import { partOf } from '../scenes/scene';
-import { groundAt, type Taken } from './land';
-
-/** The needles of the firs. */
-const NEEDLES = ['#4a7c4c', '#598c56', '#6b9d60', '#416f45'] as const;
+import { groundAt, NEEDLES, type Taken } from './land';
 
 /** How high the firs are against those of the drawing: they stand further back, in the haze. */
 const FIRS = { high: 0.82, nearest: -640, deep: 330 } as const;

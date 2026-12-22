@@ -13,7 +13,7 @@ import type { OutsideDescription } from '../../../drawing/pictureDescription';
 import { NEAR_PLACES } from '../../roomInSpace';
 import type { RoomOutdoorsScene } from '../../roomScene';
 import type { Eye } from '../../pictureSpace';
-import { colorsOf } from '../look/colors';
+import { colorsOf, treeLookOf } from '../look/colors';
 import type { Lamp } from '../look/lampLight';
 import { glassOf, lightOf } from '../look/light';
 import { BALCONY_DOOR, balconyDoorPart, balconyPart } from '../parts/balcony';
@@ -23,7 +23,7 @@ import { flatRoofPart, flatsWallsPart, INSIDE_FLAT, neighboursPart } from '../pa
 import { groundPart, lawnPart, shrubsPart, treesPart, type Grounds, type Taken } from '../parts/land';
 import { seasonPart } from '../parts/season';
 import { windowPart } from '../parts/window';
-import { balconyWith, gardenWith, inPlan, NEEDLES, terraceWith, type Outdoors } from './house';
+import { balconyWith, gardenWith, inPlan, terraceWith, type Outdoors } from './house';
 import { mirrored, type Part, type Scene } from './scene';
 
 /** Further away than anything is seen. */
@@ -49,22 +49,11 @@ function landAround(
     isSeen: Readonly<Record<'lawn', boolean>>,
 ): Part[] {
     const { season, snow } = outside;
-    const { leaf, leafDark, leafLight, trunk, groundFar, groundNear, hillFar, hillNear } = colorsOf(outside);
+    const { groundFar, groundNear, hillFar, hillNear } = colorsOf(outside);
     const lawn = { groundFar, groundNear, rests: season === 'winter' };
     return [
         groundPart(eye, grounds, snow, { ...lawn, hillFar, hillNear }, snow ? floor : []),
-        treesPart(
-            eye,
-            grounds.growth,
-            {
-                trunk,
-                snow,
-                ...(season === 'winter' ? {} : { leaves: [leafDark, leaf, leafLight] }),
-                ...(season === 'spring' ? { blossoms: true } : {}),
-            },
-            NEEDLES,
-            taken,
-        ),
+        treesPart(eye, grounds.growth, treeLookOf(outside), taken),
         ...(snow || !isSeen.lawn ? [] : [lawnPart(grounds, lawn, taken)]),
         ...(grounds.shrubs.length ? [shrubsPart(grounds.shrubs, snow, taken)] : []),
         ...(season && isSeen.lawn ? [seasonPart(eye, grounds, { season, snow }, taken, 'beside')] : []),

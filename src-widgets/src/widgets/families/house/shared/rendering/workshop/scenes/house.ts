@@ -12,7 +12,7 @@ import { GARAGE_DEPTH, HOUSE_EYE } from '../../houseInSpace';
 import { DRIVING_APART, drivingSheet, drivingWay, gardenGround, mowerStands, TERRACE } from '../../outdoorsInSpace';
 import type { Eye } from '../../pictureSpace';
 import type { HouseScene } from '../../renderable';
-import { colorsOf } from '../look/colors';
+import { colorsOf, treeLookOf } from '../look/colors';
 import type { Lamp } from '../look/lampLight';
 import { glassOf, lightOf } from '../look/light';
 import {
@@ -37,9 +37,6 @@ import { swagsOf, terraceDoorPart, terracePart, type TerraceGround } from '../pa
 import { lampBehind, windowPart, type WindowState } from '../parts/window';
 import { FORMS } from './buildings';
 import type { Apart, Part, Scene } from './scene';
-
-/** The needles of the firs: warmer than those of the drawing, which stand against the sky alone. */
-export const NEEDLES = ['#4a7c4c', '#598c56', '#6b9d60', '#416f45'] as const;
 
 /** How far the base stands before the wall; the window of the cellar is in it. */
 const BASE = 4;
@@ -170,7 +167,7 @@ export function houseScene({ building, small, outside, doorUnlocked, places }: H
     const balconyDoor = isFlat ? [inPlan(BALCONY_DOOR)] : [];
     const inWall = [...openings, ...(isFlat ? [] : [doorAreaOf(plan)]), ...balconyDoor];
     const { base, roof, frame, gate, wallGarage } = colors;
-    const { leaf, leafDark, leafLight, trunk, groundFar, groundNear, hillFar, hillNear } = colors;
+    const { leafLight, groundFar, groundNear, hillFar, hillNear } = colors;
     const { door: leafOfDoor, wreath, berry } = colors;
     const lawn = { groundFar, groundNear, rests: season === 'winter' };
     const lamps: Lamp[] = [];
@@ -230,18 +227,7 @@ export function houseScene({ building, small, outside, doorUnlocked, places }: H
         lamps,
         parts: [
             groundPart(HOUSE_EYE, grounds, snow, { ...lawn, hillFar, hillNear }, snow ? floors : []),
-            treesPart(
-                HOUSE_EYE,
-                grounds.growth,
-                {
-                    trunk,
-                    snow,
-                    ...(season === 'winter' ? {} : { leaves: [leafDark, leaf, leafLight] }),
-                    ...(season === 'spring' ? { blossoms: true } : {}),
-                },
-                NEEDLES,
-                taken,
-            ),
+            treesPart(HOUSE_EYE, grounds.growth, treeLookOf(outside), taken),
             ...(snow
                 ? []
                 : [pathPart({ door: grounds.door ?? 0, drive: grounds.drive }), lawnPart(grounds, lawn, taken)]),
