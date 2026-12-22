@@ -51,7 +51,7 @@ export function seenAt(eye: Eye, at: Rect, depth: number): Rect {
  * @param box - The size of the box.
  * @returns The unit in px.
  */
-export const unitIn = (view: Rect, box: BoxSize): number => Math.min(box.width / view.width, box.height / view.height);
+const unitIn = (view: Rect, box: BoxSize): number => Math.min(box.width / view.width, box.height / view.height);
 
 /**
  * The part of the plane a box shows: the view as large as it fits, standing on the lower edge, and what is around it

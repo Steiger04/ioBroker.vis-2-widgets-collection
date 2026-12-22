@@ -190,6 +190,17 @@ describe('a new picture', () => {
         expect(pictures(container)).toEqual([]);
     });
 
+    it('gives way to the drawn one where only that can show the house', async () => {
+        pictureBox(WIDE);
+        const { container, server } = await show({ studio: studioStandIn().studio });
+        picturesLoaded(container);
+        await server.store({ ...PLACED, building: 'bungalow' });
+        expect(isRendered(container)).toBe(false);
+        await pass(600);
+        expect(pictures(container)).toEqual([]);
+        expect(drawn(container)).not.toBeNull();
+    });
+
     it('gives way to the drawn one while there is smoke', async () => {
         pictureBox(WIDE);
         const { container, server } = await show({ studio: studioStandIn().studio });
@@ -244,10 +255,19 @@ describe('the size of the picture', () => {
         expect(cutout.width / cutout.height).toBeCloseTo(600 / 420, 5);
     });
 
-    it('is not worth a picture where it is a tile, or nothing', async () => {
-        pictureBox({ width: 200, height: 160 });
+    it.each([
+        ['a widget of 440 × 300', { width: 408, height: 150 }],
+        ['a widget of 360 × 460', { width: 328, height: 238 }],
+        ['less still', { width: 200, height: 160 }],
+    ])('does not have to be large enough for the names: %s', async (_, size) => {
+        pictureBox(size);
+        const { container } = await show({ studio: studioStandIn().studio });
+        picturesLoaded(container);
+        expect(isRendered(container)).toBe(true);
+    });
+
+    it('has to be one', async () => {
         const { studio, loads } = studioStandIn();
-        await show({ studio });
         pictureBox({ width: 0, height: 0 });
         await show({ studio });
         expect(loads()).toBe(0);
@@ -259,16 +279,5 @@ describe('the size of the picture', () => {
         const { container } = await show({ studio, box: { width: 180, height: 130 } });
         expect(drawn(container)).not.toBeNull();
         expect(loads()).toBe(0);
-    });
-
-    it('goes back to the drawn one where the box becomes a tile', async () => {
-        const resize = pictureBox(WIDE);
-        const { container } = await show({ studio: studioStandIn().studio });
-        picturesLoaded(container);
-        resize({ width: 200, height: 160 });
-        await pass(200);
-        await pass(600);
-        expect(pictures(container)).toEqual([]);
-        expect(drawn(container)).not.toBeNull();
     });
 });

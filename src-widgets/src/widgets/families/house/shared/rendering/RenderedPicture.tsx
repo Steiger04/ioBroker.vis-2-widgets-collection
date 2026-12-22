@@ -6,8 +6,8 @@
  * Fills the positioned element around it, over the drawn picture, which stays where it is: until the first picture is
  * finished, and wherever there is none, it is what is seen. A picture stays until the next one covers it.
  *
- * It asks anew only when what is to be seen changes, or the size, once that has settled. In a box that is too small for
- * the names of the rooms the picture is drawn: at that size there is nothing to be gained.
+ * It asks anew only when what is to be seen changes, or the size, once that has settled. No box is too small for it: a
+ * page with widgets of several sizes would show two kinds of pictures else.
  */
 import { Box } from '@mui/material';
 import {
@@ -23,9 +23,8 @@ import {
 
 import useElementDimensions from '@/core/util/useElementDimensions';
 import { useReducedMotion } from '@/widgets/families/shared/motion';
-import { LEAST_UNIT_WITH_NAMES } from '../drawing/pictureLayout';
 import type { Rect } from '../drawing/places';
-import { cutoutOf, unitIn, type BoxSize } from './pictureSpace';
+import { cutoutOf, type BoxSize } from './pictureSpace';
 import type { BuiltScene } from './renderable';
 import type { PictureOrder } from './studio/pictureOrder';
 import { StudioContext } from './studio/StudioContext';
@@ -153,7 +152,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
 
     // As text, so only what makes another picture makes another order.
     const wanted = useMemo(() => {
-        if (!scene || !size || unitIn(view, size) < LEAST_UNIT_WITH_NAMES) {
+        if (!scene || !size) {
             return undefined;
         }
         const cutout = cutoutOf(view, size);
