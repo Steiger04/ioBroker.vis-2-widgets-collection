@@ -29,7 +29,7 @@ const pageTurn = (): Promise<void> =>
 const BY_THE_PAGE: Slicing = { now: () => performance.now(), pause: pageTurn, slice: 12 };
 
 /**
- * Does the work.
+ * Does the work. It is laid down when a slice is full, and while it has to wait for something.
  *
  * @param steps - The work.
  * @param signal - Gives it up.
@@ -50,8 +50,8 @@ export async function inSlices<Result>(
         if (done) {
             return value;
         }
-        if (now() >= end) {
-            await pause();
+        if (value || now() >= end) {
+            await (value ?? pause());
             if (signal.aborted) {
                 steps.return(undefined as never);
                 return undefined;

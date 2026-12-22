@@ -7,8 +7,9 @@
  * What stands behind the house is placed by where it is to be seen: the plan of the drawing, reckoned back to its depth.
  */
 import type { Eye } from '../../pictureSpace';
-import { foliage, putFir, putTree } from '../kit/growth';
-import type { Kit, Leaf, Three } from '../kit/Kit';
+import { foliage, putFir, putTree, together } from '../kit/growth';
+import type { Tone } from '../kit/heap';
+import type { Kit, Leaf } from '../kit/Kit';
 import { shape } from '../kit/shapes';
 import { lit, mixed, times, toneOf } from '../kit/tones';
 import type { Colors } from '../look/colors';
@@ -110,13 +111,13 @@ export const treesPart = partOf(
             });
             yield;
         }
-        const all: Leaf[] = [];
+        const all: Iterable<Leaf>[] = [];
         for (const [seenX, seenHeight, depth] of FIRS) {
             const { x, height } = behind(eye, seenX, depth, seenHeight);
-            all.push(...putFir(kit, [x, groundAt(x, depth) - 4, depth], height, needles, colors.trunk));
+            all.push(putFir(kit, [x, groundAt(x, depth) - 4, depth], height, needles, colors.trunk));
             yield;
         }
-        kit.leaves('leaf', all);
+        kit.leaves('leaf', together(all));
     },
 );
 
@@ -135,6 +136,27 @@ export const isPaved = (x: number, z: number): boolean =>
     (x > 166 && x < 306 && z < -30) ||
     (x > 184 && x < 288 && z < 700) ||
     (Math.abs(x - pathAt(z)) < 40 && z > 40);
+
+/**
+ * The blades of the lawn: denser towards the eye, where a blade is seen.
+ *
+ * @yields {Leaf} One after the other.
+ */
+function* bladesOf(kit: Kit, greens: readonly Tone[]): Iterable<Leaf> {
+    for (let blades = 0; blades < 52000;) {
+        const x = kit.between(-1250, 1400);
+        const z = 520 - kit.random() ** 1.5 * 1050;
+        if (!isPaved(x, z)) {
+            blades++;
+            yield {
+                at: [x, groundAt(x, z), z],
+                facing: [0, 1, 0],
+                size: kit.between(3.4, 7),
+                tone: times(kit.one(greens), kit.between(0.92, 1.08)),
+            };
+        }
+    }
+}
 
 /** The path, the drive, the lawn and what grows at the wall. */
 export const lawnPart = partOf(
@@ -157,27 +179,10 @@ export const lawnPart = partOf(
             }
         }
         yield;
-        const blades: Leaf[] = [];
         const greens = [0, 0.3, 0.6].map(share =>
             lit(mixed(toneOf(colors.groundNear), toneOf(colors.groundFar), share), IN_THE_SUN.blade),
         );
-        // Denser towards the eye, where a blade is seen.
-        while (blades.length < 52000) {
-            const x = kit.between(-1250, 1400);
-            const z = 520 - kit.random() ** 1.5 * 1050;
-            if (!isPaved(x, z)) {
-                const at: Three = [x, groundAt(x, z), z];
-                blades.push({
-                    at,
-                    facing: [0, 1, 0],
-                    size: kit.between(3.4, 7),
-                    tone: times(kit.one(greens), kit.between(0.92, 1.08)),
-                });
-            }
-        }
-        yield;
-        kit.leaves('blade', blades);
-        yield;
+        kit.leaves('blade', bladesOf(kit, greens));
         // Low shrubs under the large window, beside the garage and at the corner.
         const shrubs = [
             [66, 13, 13],
@@ -188,16 +193,14 @@ export const lawnPart = partOf(
             [316, 20, -50],
             [338, 14, -30],
         ] as const;
-        kit.leaves(
-            'leaf',
-            shrubs.flatMap(([x, radius, z]) => {
-                kit.ball(radius * 0.8, [x, radius * 0.7, z], colors.leafDark);
-                return foliage(kit, [x, radius * 0.75, z], radius, {
-                    count: 260,
-                    size: 5.4,
-                    colors: [colors.leafDark, colors.leaf, colors.leafLight],
-                });
-            }),
-        );
+        const leaves = shrubs.map(([x, radius, z]) => {
+            kit.ball(radius * 0.8, [x, radius * 0.7, z], colors.leafDark);
+            return foliage(kit, [x, radius * 0.75, z], radius, {
+                count: 260,
+                size: 5.4,
+                colors: [colors.leafDark, colors.leaf, colors.leafLight],
+            });
+        });
+        kit.leaves('leaf', together(leaves));
     },
 );

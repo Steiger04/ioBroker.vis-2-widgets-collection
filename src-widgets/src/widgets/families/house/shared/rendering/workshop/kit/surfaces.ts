@@ -93,9 +93,8 @@ export class Surfaces {
         return material;
     }
 
-    /** Gives them back. */
+    /** Gives back what they hold of the graphics chip. They stay as they are and can be used again. */
     dispose(): void {
         this.#made.forEach(material => material.dispose());
-        this.#made.clear();
     }
 }

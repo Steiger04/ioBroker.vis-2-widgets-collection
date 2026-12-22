@@ -7,6 +7,9 @@
  * That is all there is to soft shadows, the light in the corners and smooth edges: no pass is anything but a plain
  * picture with hard shadows. The points are spread evenly over the passes instead of thrown at random, so what is left of
  * a few dozen passes is smooth and has no grain.
+ *
+ * It never holds up the page: what has to be translated and copied goes to the graphics chip in small steps (`Chip`), and
+ * the passes are handed over a few at a time. Where they would take too long it says so after the first ones.
  */
 import {
     AddEquation,
@@ -36,16 +39,11 @@ import {
 
 import type { Rect } from '../../drawing/places';
 import type { BoxSize, Eye } from '../pictureSpace';
-import type { Steps } from '../studio/pictureOrder';
+import { TIME_FOR_PASSES, type Effort } from '../studio/effort';
+import { Pace } from '../studio/pace';
+import type { Setback, Steps } from '../studio/pictureOrder';
+import { Chip } from './chip';
 import type { Light } from './look/light';
-
-/** What a picture may cost. */
-export interface Effort {
-    /** How many passes it is the mean of. */
-    readonly passes: number;
-    /** The edge of the shadow maps in pixels: of the sun, and of the sky. */
-    readonly shadows: readonly [sun: number, dome: number];
-}
 
 /** A scene that is built, and what of it is to be seen. */
 export interface Exposure {
@@ -150,6 +148,12 @@ const makePrint = (): ShaderMaterial =>
 const spread = (pass: number, axis: number): number =>
     (0.5 + (pass + 1) * [0.7548776662, 0.5698402909, 0.8191725134, 0.6710436067, 0.5497004779, 0.9][axis]) % 1;
 
+/** The size of a picture that has no more pixels than it may; the browser stretches it. */
+function within({ width, height }: BoxSize, most: number): BoxSize {
+    const scale = Math.min(1, Math.sqrt(most / (width * height)));
+    return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}
+
 /** Where scenes become pictures. */
 export class Darkroom {
     readonly canvas = document.createElement('canvas');
@@ -186,18 +190,24 @@ export class Darkroom {
         magFilter: LinearFilter,
     });
 
-    readonly #effort: Effort;
+    readonly #chip: Chip;
 
-    constructor(effort: Effort) {
-        this.#effort = effort;
-        this.#renderer = new WebGLRenderer({ canvas: this.canvas, powerPreference: 'low-power' });
+    #isPrepared = false;
+
+    constructor() {
+        this.#renderer = new WebGLRenderer({
+            canvas: this.canvas,
+            powerPreference: 'low-power',
+            // The picture is read when the chip is done with it, not before the page draws the next time.
+            preserveDrawingBuffer: true,
+        });
+        this.#chip = new Chip(this.#renderer);
         this.#renderer.setPixelRatio(1);
         this.#renderer.autoClear = false;
         this.#renderer.shadowMap.enabled = true;
         this.#renderer.shadowMap.type = BasicShadowMap;
-        const [sun, dome] = effort.shadows;
-        this.#sun = this.#shadowing(sun);
-        this.#dome = this.#shadowing(dome);
+        this.#sun = this.#shadowing();
+        this.#dome = this.#shadowing();
         this.#space.add(this.#bounce);
         const geometry = new BufferGeometry();
         geometry.setAttribute('position', new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -208,22 +218,42 @@ export class Darkroom {
     }
 
     /**
-     * Makes the picture, pass by pass. It stands on the {@link canvas} until the page draws the next time.
+     * Makes the picture, pass by pass. It stands on the {@link canvas} until the next one.
      *
      * @param exposure - The scene and what of it is to be seen.
+     * @param effort - What it may cost.
+     * @returns What came in the way; nothing where the picture is there.
+     * @yields {void} After every step; a promise where it has to wait.
      */
-    *expose(exposure: Exposure): Steps<void> {
-        const { built, light, pixels } = exposure;
+    *expose(exposure: Exposure, effort: Effort): Steps<Setback | undefined> {
+        const { passes, shadows, pixels: most } = effort;
+        const { built, light } = exposure;
+        const pixels = within(exposure.pixels, most);
         this.#renderer.setSize(pixels.width, pixels.height, false);
         this.#pass.setSize(pixels.width, pixels.height);
         this.#mean.setSize(pixels.width, pixels.height);
+        [this.#sun, this.#dome].forEach((one, index) => one.shadow.mapSize.set(shadows[index], shadows[index]));
         this.#setLight(exposure);
         this.#space.add(built);
         try {
-            const { passes } = this.#effort;
-            for (let pass = 0; pass < passes; pass++) {
-                this.#take(pass, passes, exposure);
-                yield;
+            yield* this.#prepare(built);
+            const pace = new Pace();
+            for (let pass = 0; pass < passes;) {
+                const begun = performance.now();
+                const { batch } = pace;
+                const first = pass;
+                for (; pass < passes && pass < first + batch; pass++) {
+                    this.#take(pass, passes, { ...exposure, pixels });
+                    yield;
+                }
+                yield* this.#chip.done();
+                if (this.#chip.isLost) {
+                    return 'contextLost';
+                }
+                pace.took(pass - first, performance.now() - begun);
+                if ((pace.timeFor(passes) ?? 0) > TIME_FOR_PASSES) {
+                    return 'tooSlow';
+                }
             }
             const { uniforms } = this.#print;
             uniforms.sum.value = this.#mean.texture;
@@ -231,14 +261,11 @@ export class Darkroom {
             uniforms.glow.value = light.glow;
             (uniforms.pixel.value as Vector2).set(1 / pixels.width, 1 / pixels.height);
             this.#over(this.#print, null);
+            yield* this.#chip.done();
+            return this.#chip.isLost ? 'contextLost' : undefined;
         } finally {
             this.#space.remove(built);
         }
-    }
-
-    /** Whether the browser took the graphics context away: then the canvas is empty. */
-    get isLost(): boolean {
-        return this.#renderer.getContext().isContextLost();
     }
 
     /** Gives back what it holds of the graphics chip. */
@@ -247,19 +274,44 @@ export class Darkroom {
         [this.#sky, this.#sum, this.#print].forEach(material => material.dispose());
         [this.#pass, this.#mean].forEach(target => target.dispose());
         this.#sheet.geometry.dispose();
+        this.#chip.dispose();
         this.#renderer.dispose();
-        this.#renderer.forceContextLoss();
+        if (!this.#chip.isLost) {
+            this.#renderer.forceContextLoss();
+        }
     }
 
     /** A light far away that throws a shadow. */
-    #shadowing(edge: number): DirectionalLight {
+    #shadowing(): DirectionalLight {
         const light = new DirectionalLight();
         light.castShadow = true;
-        light.shadow.mapSize.set(edge, edge);
         light.shadow.bias = -0.0008;
         light.shadow.normalBias = 2.4;
         this.#space.add(light, light.target);
         return light;
+    }
+
+    /**
+     * Gets everything to the graphics chip that is not there yet.
+     *
+     * @yields {void} After every step; a promise where it has to wait.
+     */
+    *#prepare(built: Object3D): Steps<void> {
+        const stage = { space: this.#space, camera: this.#camera, target: this.#pass };
+        if (!this.#isPrepared) {
+            this.#isPrepared = true;
+            for (const [material, target] of [
+                [this.#sky, this.#pass],
+                [this.#sum, this.#mean],
+                [this.#print, undefined],
+            ] as const) {
+                this.#sheet.material = material;
+                this.#chip.compile(this.#sheet, { space: this.#screen, camera: this.#camera, target });
+                yield;
+            }
+        }
+        yield* this.#chip.write(built, stage);
+        yield* this.#chip.send(built, stage);
     }
 
     #setLight({ light: { sun, dome, bounce, sky, haze }, eye, cutout }: Exposure): void {

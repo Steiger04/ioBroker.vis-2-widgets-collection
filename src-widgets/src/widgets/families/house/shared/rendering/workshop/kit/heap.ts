@@ -4,10 +4,11 @@
  * @module widgets/families/house/shared/rendering/workshop/kit/heap
  * @remarks
  * A shape is worked out once and then written into the heap as often as it is used, moved, turned and coloured. So a roof
- * of five hundred tiles is one draw call and no five hundred objects.
+ * of five hundred tiles is one draw call and no five hundred objects. It is written step by step.
  */
-import type { Matrix4 } from 'three';
-import { BufferAttribute, BufferGeometry, Matrix3, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Matrix3, Vector3, type Matrix4 } from 'three';
+
+import type { Steps } from '../../studio/pictureOrder';
 
 /** A colour as it is reckoned with: linear, above 1 for what shines; the fourth, where there is one, how solid it is. */
 export type Tone = readonly [red: number, green: number, blue: number, solid?: number];
@@ -25,67 +26,62 @@ const point = new Vector3();
 const facing = new Vector3();
 const turned = new Matrix3();
 
-/** A heap of triangles of one surface. */
-export class Heap {
-    #positions = new Float32Array(3 * 1024);
+/** A shape as it is put: where it stands and its colour, or that of each corner. */
+export interface Piece {
+    readonly shape: Shape;
+    readonly matrix: Matrix4;
+    readonly tone: Tone | Shading;
+}
 
-    #normals = new Float32Array(3 * 1024);
+/** How many corners are written in one step. */
+const CORNERS_AT_ONCE = 1500;
 
-    #tones = new Float32Array(4 * 1024);
-
-    #count = 0;
-
-    /**
-     * Adds a shape.
-     *
-     * @param shape - The shape.
-     * @param matrix - Where it stands.
-     * @param tone - Its colour, or that of each corner.
-     */
-    add(shape: Shape, matrix: Matrix4, tone: Tone | Shading): void {
-        const { positions, normals } = shape;
-        const corners = positions.length / 3;
-        this.#reserve(this.#count + corners);
+/**
+ * Writes a heap of triangles of one surface as the graphics chip takes it.
+ *
+ * @param pieces - What it is made of.
+ * @returns Its geometry.
+ */
+export function* heaped(pieces: readonly Piece[]): Steps<BufferGeometry> {
+    const count = pieces.reduce((sum, { shape }) => sum + shape.positions.length / 3, 0);
+    const positions = new Float32Array(count * 3);
+    const normals = new Float32Array(count * 3);
+    const tones = new Float32Array(count * 4);
+    let corner = 0;
+    for (const { shape, matrix, tone } of pieces) {
         turned.getNormalMatrix(matrix);
+        const corners = shape.positions.length / 3;
         for (let index = 0; index < corners; index++) {
-            point.fromArray(positions, index * 3).applyMatrix4(matrix);
+            point.fromArray(shape.positions, index * 3).applyMatrix4(matrix);
             facing
-                .fromArray(normals, index * 3)
+                .fromArray(shape.normals, index * 3)
                 .applyMatrix3(turned)
                 .normalize();
-            const [red, green, blue, solid = 1] = typeof tone === 'function' ? tone(point, facing) : tone;
-            point.toArray(this.#positions, this.#count * 3);
-            facing.toArray(this.#normals, this.#count * 3);
-            this.#tones.set([red, green, blue, solid], this.#count * 4);
-            this.#count++;
+            const color = typeof tone === 'function' ? tone(point, facing) : tone;
+            const at = corner * 3;
+            positions[at] = point.x;
+            positions[at + 1] = point.y;
+            positions[at + 2] = point.z;
+            normals[at] = facing.x;
+            normals[at + 1] = facing.y;
+            normals[at + 2] = facing.z;
+            const paint = corner * 4;
+            tones[paint] = color[0];
+            tones[paint + 1] = color[1];
+            tones[paint + 2] = color[2];
+            tones[paint + 3] = color[3] ?? 1;
+            if (++corner % CORNERS_AT_ONCE === 0) {
+                yield;
+                // Others may have reckoned with it meanwhile.
+                turned.getNormalMatrix(matrix);
+            }
         }
     }
-
-    /**
-     * The heap as the graphics chip takes it.
-     *
-     * @returns Its geometry.
-     */
-    geometry(): BufferGeometry {
-        const geometry = new BufferGeometry();
-        geometry.setAttribute('position', new BufferAttribute(this.#positions.slice(0, this.#count * 3), 3));
-        geometry.setAttribute('normal', new BufferAttribute(this.#normals.slice(0, this.#count * 3), 3));
-        geometry.setAttribute('color', new BufferAttribute(this.#tones.slice(0, this.#count * 4), 4));
-        return geometry;
-    }
-
-    #reserve(corners: number): void {
-        if (corners * 3 <= this.#positions.length) {
-            return;
-        }
-        const size = Math.max(corners, (this.#positions.length / 3) * 2);
-        const larger = (old: Float32Array, each: number): Float32Array<ArrayBuffer> => {
-            const grown = new Float32Array(size * each);
-            grown.set(old);
-            return grown;
-        };
-        this.#positions = larger(this.#positions, 3);
-        this.#normals = larger(this.#normals, 3);
-        this.#tones = larger(this.#tones, 4);
-    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(positions, 3));
+    geometry.setAttribute('normal', new BufferAttribute(normals, 3));
+    geometry.setAttribute('color', new BufferAttribute(tones, 4));
+    yield;
+    geometry.computeBoundingSphere();
+    return geometry;
 }

@@ -41,4 +41,35 @@ describe('work in slices', () => {
         expect(await inSlices(steps(9, book), given.signal, { now, pause, slice: 12 })).toBeUndefined();
         expect(book).toEqual(['step 0', 'left']);
     });
+
+    it('waits where the work has to, without going on or keeping the page from its turn', async () => {
+        let arrive = (): void => undefined;
+        const there = new Promise<void>(resolve => {
+            arrive = resolve;
+        });
+        const book: string[] = [];
+        function* waiting(): Steps<string> {
+            yield there;
+            book.push('went on');
+            return 'done';
+        }
+        const slicing = { now: () => 0, pause: () => Promise.resolve(), slice: 12 };
+        const work = inSlices(waiting(), new AbortController().signal, slicing);
+        await Promise.resolve();
+        expect(book).toEqual([]);
+        arrive();
+        expect(await work).toBe('done');
+    });
+
+    it('does not go on after a wait where it was given up meanwhile', async () => {
+        const given = new AbortController();
+        const book: string[] = [];
+        function* waiting(): Steps<string> {
+            yield Promise.resolve(given.abort());
+            book.push('went on');
+            return 'done';
+        }
+        expect(await inSlices(waiting(), given.signal)).toBeUndefined();
+        expect(book).toEqual([]);
+    });
 });

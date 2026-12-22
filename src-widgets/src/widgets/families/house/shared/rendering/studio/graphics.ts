@@ -3,32 +3,83 @@
  * processor, which takes many seconds for a picture and slows everything else meanwhile.
  *
  * @module widgets/families/house/shared/rendering/studio/graphics
+ * @remarks
+ * Without a chip even looking takes a second in which nothing else goes on. So a worker looks. Only where a worker can
+ * not, as in older browsers, the page does it itself.
  */
 import type { Refusal } from './pictureOrder';
 
 /** Those that reckon in the processor: SwiftShader (Chrome), llvmpipe (Mesa), Windows and macOS without a driver. */
 const IN_THE_PROCESSOR = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 
+/** What a canvas says of the graphics: who reckons, `software` where the browser itself warns of it, nothing without any. */
+type Graphics = string | undefined;
+
+/** Looks with a canvas. It is sent to a worker as text, so it knows nothing but what it is given. */
+function look(makeCanvas: () => HTMLCanvasElement | OffscreenCanvas): Graphics {
+    const context = makeCanvas().getContext('webgl2', {
+        failIfMajorPerformanceCaveat: true,
+    });
+    if (!context) {
+        return makeCanvas().getContext('webgl2') ? 'software' : undefined;
+    }
+    const names = context.getExtension('WEBGL_debug_renderer_info');
+    const renderer = String(context.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : context.RENDERER));
+    // A page has only few contexts: this one is not needed any more.
+    const loss = context.getExtension('WEBGL_lose_context');
+    if (loss) {
+        loss.loseContext();
+    }
+    return renderer;
+}
+
+/** Lets a worker look; nothing where it finds nothing or can not look. */
+function lookInWorker(): Promise<Graphics> {
+    return new Promise(resolve => {
+        const source = `postMessage((${look.toString()})(function () { return new OffscreenCanvas(1, 1); }))`;
+        const address = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+        const worker = new Worker(address);
+        const answer = (graphics: Graphics): void => {
+            worker.terminate();
+            URL.revokeObjectURL(address);
+            resolve(graphics);
+        };
+        worker.onmessage = ({ data }: MessageEvent<Graphics>) => answer(data);
+        worker.onerror = event => {
+            event.preventDefault();
+            answer(undefined);
+        };
+    });
+}
+
+/** How it is looked at the graphics. */
+export interface Looking {
+    readonly inWorker: () => Promise<Graphics>;
+    readonly makeCanvas: () => HTMLCanvasElement;
+}
+
 /**
  * Looks at the graphics.
  *
- * @param makeCanvas - Makes a canvas to look with.
+ * @param looking - How.
+ * @param looking.inWorker - Lets a worker look.
+ * @param looking.makeCanvas - Makes a canvas of the page to look with where the worker finds nothing.
  * @returns Why there can be no picture; nothing where there can.
  */
-export function graphicsRefusal(
-    makeCanvas = (): HTMLCanvasElement => document.createElement('canvas'),
-): Refusal | undefined {
+export async function graphicsRefusal({ inWorker, makeCanvas }: Looking): Promise<Refusal | undefined> {
     try {
-        const context = makeCanvas().getContext('webgl2', { failIfMajorPerformanceCaveat: true });
-        if (!context) {
-            return makeCanvas().getContext('webgl2') ? 'noGpu' : 'noWebGl';
+        const graphics = (await inWorker().catch(() => undefined)) ?? look(makeCanvas);
+        if (graphics === undefined) {
+            return 'noWebGl';
         }
-        const names = context.getExtension('WEBGL_debug_renderer_info');
-        const renderer = String(context.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : context.RENDERER));
-        // A page has only few contexts: this one is not needed any more.
-        context.getExtension('WEBGL_lose_context')?.loseContext();
-        return IN_THE_PROCESSOR.test(renderer) ? 'noGpu' : undefined;
+        return IN_THE_PROCESSOR.test(graphics) ? 'noGpu' : undefined;
     } catch {
         return 'noWebGl';
     }
 }
+
+/** How the page looks. */
+export const BY_THE_PAGE: Looking = {
+    inWorker: lookInWorker,
+    makeCanvas: () => document.createElement('canvas'),
+};
