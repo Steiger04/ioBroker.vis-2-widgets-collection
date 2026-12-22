@@ -65,6 +65,16 @@ export const IDLE = 60_000;
 /** How long it lets a device that seems too slow come to rest before it tries once more (ms). */
 const REST = 1500;
 
+/** Lets the device come to rest; no longer than somebody waits, as all other pictures wait too. */
+const comeToRest = (signal: AbortSignal): Promise<void> =>
+    new Promise(resolve => {
+        const timer = setTimeout(resolve, signal.aborted ? 0 : REST);
+        signal.addEventListener('abort', () => {
+            clearTimeout(timer);
+            resolve();
+        });
+    });
+
 /**
  * Opens a Studio.
  *
@@ -129,7 +139,7 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
                 if (made === 'tooSlow') {
                     if (effort === EFFORTS[EFFORTS.length - 1] && !isSecondLook) {
                         isSecondLook = true;
-                        await new Promise(resolve => setTimeout(resolve, REST));
+                        await comeToRest(signal);
                         continue;
                     }
                     telling(() => findings.tooSlow(EFFORTS.indexOf(effort) + 1));

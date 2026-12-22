@@ -269,6 +269,22 @@ describe('a slow device', () => {
         expect(new DeviceFindings(() => memory).refusal).toBeUndefined();
     });
 
+    it('does not keep the others waiting for a second look nobody waits for any more', async () => {
+        const { workshop } = fakeWorkshop(1, (_, { scene }) => (scene.outside.sun === 1 ? 'tooSlow' : undefined));
+        const studio = studioWith(workshop);
+        const given = new AbortController();
+        const up = studio.picture(order(1), given.signal);
+        const wanted = studio.picture(order(2), never);
+        // The clock stands still, so the rest it has come to does not end by itself.
+        while (!vi.getTimerCount()) {
+            await new Promise(resolve => setImmediate(resolve));
+        }
+        given.abort();
+        expect(await up).toBeUndefined();
+        expect(await shown(await wanted)).toBe('2');
+        expect(studio.refusal()).toBeUndefined();
+    });
+
     it('tries again when it is told to, and tells everybody who listens', async () => {
         let isSlow = true;
         const { workshop } = fakeWorkshop(1, () => (isSlow ? 'tooSlow' : undefined));
