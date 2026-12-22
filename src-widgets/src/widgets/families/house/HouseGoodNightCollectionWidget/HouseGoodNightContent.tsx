@@ -26,6 +26,7 @@ import { translate } from '@/core/util/translate';
 import { NOT_SET_UP } from '@/widgets/families/house/shared/deviceList';
 import HousePicture from '@/widgets/families/house/shared/drawing/HousePicture';
 import Outdoors from '@/widgets/families/house/shared/drawing/Outdoors';
+import type { Rect } from '@/widgets/families/house/shared/drawing/places';
 import { TAP_FOCUS_SX, type Tap } from '@/widgets/families/house/shared/drawing/TapTarget';
 import { isDrawn, useHouse, type House } from '@/widgets/families/house/shared/House';
 import { houseBrief } from '@/widgets/families/house/shared/houseBrief';
@@ -54,7 +55,7 @@ import {
     WORD_LINE,
     type GoodNightPartSizes,
 } from './houseGoodNightPlan';
-import Moon, { type MoonProps } from './Moon';
+import { Moon, MoonTap, type MoonPlace, type MoonTapProps } from './Moon';
 
 /** Two lines that end with an ellipsis. */
 const TWO_LINES = { ...atMostLines(2), overflowWrap: 'anywhere' } as const;
@@ -80,7 +81,14 @@ const ABOVE_HOUSE = { middle: 0.31, radius: 0.17 } as const;
 const ALONE = { viewBox: '-100 -100 200 200', at: { x: 0, y: 0, radius: 62 } } as const;
 
 /** What the moon shows and does. */
-type MoonLook = Omit<MoonProps, 'at'>;
+type MoonLook = Omit<MoonTapProps, 'at'>;
+
+/** Where the moon stands above the small house, in the part of the drawing that is seen. */
+const aboveHouse = ({ x, y, width, height }: Rect): MoonPlace => ({
+    x: x + width / 2,
+    y: y + height * ABOVE_HOUSE.middle,
+    radius: height * ABOVE_HOUSE.radius,
+});
 
 /** A house as it was while something changes step by step; anything else shows at once. */
 function useWhileHeld(house: House, held: boolean): House {
@@ -105,16 +113,20 @@ function SmallHouse({ house, moon }: { house: House; moon: MoonLook }): ReactEle
     const picture = (
         <HousePicture
             {...(house.kind === 'list' ? { list: house.list, situation: house.situation } : { list: NOT_SET_UP })}
-            atNight={({ x, y, width, height }) => (
-                <Moon
-                    {...moon}
-                    at={{
-                        x: x + width / 2,
-                        y: y + height * ABOVE_HOUSE.middle,
-                        radius: height * ABOVE_HOUSE.radius,
-                    }}
-                />
-            )}
+            atNight={{
+                seen: view => (
+                    <Moon
+                        share={moon.share}
+                        at={aboveHouse(view)}
+                    />
+                ),
+                tapped: view => (
+                    <MoonTap
+                        {...moon}
+                        at={aboveHouse(view)}
+                    />
+                ),
+            }}
         />
     );
     return chooseRoom ? picture : <OnlyShown>{picture}</OnlyShown>;
@@ -195,6 +207,10 @@ function Simple({ name, view: { message, words }, moon, silent, parts }: SimpleP
                             sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', ...TAP_FOCUS_SX }}
                         >
                             <Moon
+                                share={moon.share}
+                                at={ALONE.at}
+                            />
+                            <MoonTap
                                 {...moon}
                                 at={ALONE.at}
                             />

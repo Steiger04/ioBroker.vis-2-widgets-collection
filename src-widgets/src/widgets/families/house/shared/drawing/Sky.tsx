@@ -13,7 +13,7 @@ import { memo, type ReactElement } from 'react';
 
 import { HORIZON } from '@/widgets/families/shared/sun';
 import { ink, type DayPhase } from './dayPhase';
-import { isOvercast, useDrawnOutside } from './outside';
+import { cloudsOf, seenSun, useDrawnOutside } from './outside';
 import { usePaint } from './paints';
 import { scattered, tenth } from './pathText';
 
@@ -170,7 +170,8 @@ export interface SkyProps {
  */
 export default function Sky({ phase, sun, moon = true }: SkyProps): ReactElement {
     const outside = useDrawnOutside();
-    const closed = isOvercast(outside);
+    const clouds = cloudsOf(outside);
+    const height = seenSun({ sun, outside });
     return (
         <Box
             aria-hidden
@@ -181,14 +182,14 @@ export default function Sky({ phase, sun, moon = true }: SkyProps): ReactElement
                 background: `linear-gradient(${ink('skyTop')}, ${ink('skyMiddle')} 55%, ${ink('skyLow')})`,
             }}
         >
-            {phase === 'night' && !closed ? <NightSky moon={moon} /> : null}
-            {sun !== undefined && sun > HORIZON && !closed ? (
+            {phase === 'night' && clouds !== 'closed' ? <NightSky moon={moon} /> : null}
+            {height !== undefined ? (
                 <Box
                     component="svg"
                     data-house-sun=""
                     viewBox="-70 -70 140 140"
                     sx={{ ...BODY, transform: 'translateY(-50%)' }}
-                    style={{ top: `${sunTop(sun)}%` }}
+                    style={{ top: `${sunTop(height)}%` }}
                 >
                     <circle
                         r={52}
@@ -201,7 +202,7 @@ export default function Sky({ phase, sun, moon = true }: SkyProps): ReactElement
                     />
                 </Box>
             ) : null}
-            {closed || outside.weather === 'clouds' ? <Clouds cover={closed ? 'closed' : 'some'} /> : null}
+            {clouds === 'none' ? null : <Clouds cover={clouds} />}
         </Box>
     );
 }

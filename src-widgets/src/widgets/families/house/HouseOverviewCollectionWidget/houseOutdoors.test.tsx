@@ -71,6 +71,8 @@ interface Shown {
     readonly server: HouseServer;
     /** The place outside; `null` where there is none. */
     readonly outside: Element | null;
+    /** What is drawn there. */
+    readonly drawn: Element | null;
     readonly says: string | null | undefined;
     readonly label: HTMLElement | undefined;
     readonly view: string | null | undefined;
@@ -83,6 +85,7 @@ const show = async (list: DeviceList, scene: HouseScene = {}): Promise<Shown> =>
         container,
         server,
         outside,
+        drawn: container.querySelector('[data-house-drawn="terrace"], [data-house-drawn="balcony"]'),
         says: outside?.getAttribute('aria-label'),
         label: [...container.querySelectorAll<HTMLElement>('[data-house-label]')].find(({ textContent }) =>
             textContent?.startsWith('Patio'),
@@ -225,15 +228,22 @@ describe('terrace and garden, each for itself', () => {
 });
 
 describe('a garden', () => {
-    const inGarden = async (devices: readonly HouseDevice[], scene: HouseScene = {}): Promise<Element> =>
-        (await show(withSides('house', 'garden', devices), scene)).container.querySelector(
-            '[data-house-place="garden"]',
-        )!;
+    interface ShownGarden {
+        readonly drawn: Element;
+        readonly says: string | null;
+    }
+    const inGarden = async (devices: readonly HouseDevice[], scene: HouseScene = {}): Promise<ShownGarden> => {
+        const { container } = await show(withSides('house', 'garden', devices), scene);
+        return {
+            drawn: container.querySelector('[data-house-drawn="garden"]')!,
+            says: container.querySelector('[data-house-place="garden"]')!.getAttribute('aria-label'),
+        };
+    };
     const ORCHARD = [inOrchard(lamp), inOrchard(door), inOrchard(detector)];
 
     it('has lights along its path, only with a lamp in the room', async () => {
-        const lights = (garden: Element): string | null | undefined =>
-            garden.querySelector('[data-house-path-lights]')?.getAttribute('data-house-path-lights');
+        const lights = ({ drawn }: ShownGarden): string | null | undefined =>
+            drawn.querySelector('[data-house-path-lights]')?.getAttribute('data-house-path-lights');
 
         expect(lights(await inGarden([inOrchard(door)]))).toBeUndefined();
         expect(lights(await inGarden([inOrchard(lamp)], { values: { 'demo.0.garland-o': false } }))).toBe('off');
@@ -245,21 +255,23 @@ describe('a garden', () => {
         [1, 'tilted'],
         [2, 'open'],
     ])('has a gate where there is a contact, %s: %s', async (value, leaf) => {
-        const gate = (garden: Element): string | null | undefined =>
-            garden.querySelector('[data-house-leaf]')?.getAttribute('data-house-leaf');
+        const gate = ({ drawn }: ShownGarden): string | null | undefined =>
+            drawn.querySelector('[data-house-leaf]')?.getAttribute('data-house-leaf');
 
         const garden = await inGarden([inOrchard(door)], { values: { 'demo.0.gate-o': value } });
         expect(gate(garden)).toBe(leaf);
-        expect(garden.getAttribute('aria-label')).toBe(`Orchard: door ${leaf}`);
+        expect(garden.says).toBe(`Orchard: door ${leaf}`);
         expect(gate(await inGarden([inOrchard(lamp)]))).toBeUndefined();
     });
 
     it('shows smoke, which outshines the light', async () => {
-        const garden = await inGarden(ORCHARD, { values: { 'demo.0.garland-o': true, 'demo.0.sniffer-o': true } });
+        const { drawn, says } = await inGarden(ORCHARD, {
+            values: { 'demo.0.garland-o': true, 'demo.0.sniffer-o': true },
+        });
 
-        expect(garden.querySelector('.house-pulse')).not.toBeNull();
-        expect(garden.querySelector('[data-house-path-lights="off"]')).not.toBeNull();
-        expect(garden.getAttribute('aria-label')).toMatch(/^Orchard: smoke, light on/);
+        expect(drawn.querySelector('.house-pulse')).not.toBeNull();
+        expect(drawn.querySelector('[data-house-path-lights="off"]')).not.toBeNull();
+        expect(says).toMatch(/^Orchard: smoke, light on/);
     });
 
     it('switches its light with a tap', async () => {
@@ -293,11 +305,11 @@ describe('a garden', () => {
             values: { 'demo.0.snow': snow ?? 0 },
             location: { latitude: 10, longitude: 0 },
         });
-        const garden = container.querySelector('[data-house-place="garden"]')!;
+        const drawn = container.querySelector('[data-house-drawn="garden"]')!;
 
-        expect(garden.querySelector('[data-house-bed]')?.getAttribute('data-house-bed')).toBe(grown);
+        expect(drawn.querySelector('[data-house-bed]')?.getAttribute('data-house-bed')).toBe(grown);
         // On the bed and on both lights.
-        expect(garden.querySelectorAll('[data-house-snow]')).toHaveLength(snow ? 3 : 0);
+        expect(drawn.querySelectorAll('[data-house-snow]')).toHaveLength(snow ? 3 : 0);
     });
 
     it('reports for itself: nothing else is drawn anew', async () => {
@@ -309,15 +321,16 @@ describe('a garden', () => {
             records.forEach(({ target }) => {
                 const at = target as Element;
                 const bed = at.closest('[data-house-bed]') && 'bed';
-                changed.add(bed ?? at.closest('[data-house-place]')?.getAttribute('data-house-place'));
+                const place = at.closest<HTMLElement>('[data-house-place], [data-house-drawn]')?.dataset;
+                changed.add(bed ?? place?.housePlace ?? place?.houseDrawn);
             }),
         );
-        observer.observe(container.querySelector('[data-house-picture] svg[role="group"]')!, {
-            subtree: true,
-            childList: true,
-            attributes: true,
-            characterData: true,
-        });
+        // What is drawn, and what is heard and tapped over it.
+        container
+            .querySelectorAll('[data-house-picture] svg')
+            .forEach(layer =>
+                observer.observe(layer, { subtree: true, childList: true, attributes: true, characterData: true }),
+            );
         await server.report('demo.0.garland-o', true);
         await act(() => Promise.resolve());
         observer.disconnect();
@@ -327,7 +340,7 @@ describe('a garden', () => {
 });
 
 describe('what it shows', () => {
-    const lights = ({ outside }: Shown): Element | null | undefined => outside?.querySelector('[data-house-garland]');
+    const lights = ({ drawn }: Shown): Element | null | undefined => drawn?.querySelector('[data-house-garland]');
 
     it.each(BUILDINGS)('%s: a string of lights, only with a lamp in the room', async building => {
         expect(lights(await show(withPatio(building, [door])))).toBeNull();
@@ -350,9 +363,9 @@ describe('what it shows', () => {
             { building, value: 2, leaf: 'open', said: 'Patio: door open' },
         ]),
     )('$building: its door, $said', async ({ building, value, leaf, said }) => {
-        const { outside, says } = await show(withPatio(building, [door]), { values: { 'demo.0.gate': value } });
+        const { drawn, says } = await show(withPatio(building, [door]), { values: { 'demo.0.gate': value } });
 
-        expect(outside?.querySelector('[data-house-leaf]')?.getAttribute('data-house-leaf')).toBe(leaf);
+        expect(drawn?.querySelector('[data-house-leaf]')?.getAttribute('data-house-leaf')).toBe(leaf);
         expect(says).toBe(said);
     });
 
@@ -361,7 +374,7 @@ describe('what it shows', () => {
             values: { 'demo.0.garland': true, 'demo.0.sniffer': true },
         });
 
-        expect(shown.outside?.querySelector('.house-pulse')).not.toBeNull();
+        expect(shown.drawn?.querySelector('.house-pulse')).not.toBeNull();
         expect(lights(shown)?.getAttribute('data-house-garland')).toBe('off');
         expect(shown.says).toMatch(/^Patio: smoke, light on/);
         expect(shown.label?.getAttribute('data-house-label')).toBe('alarm');
@@ -402,7 +415,7 @@ describe('the trees', () => {
 
         expect(first + CROWN).toBeLessThan(left + 20);
         expect(last - CROWN).toBeGreaterThan(right - 20);
-        const outside = container.querySelectorAll('[data-house-place="terrace"], [data-house-place="garden"]');
+        const outside = container.querySelectorAll('[data-house-drawn="terrace"], [data-house-drawn="garden"]');
         container
             .querySelectorAll('path[d^="M-11 4Q"]')
             .forEach(trunk =>

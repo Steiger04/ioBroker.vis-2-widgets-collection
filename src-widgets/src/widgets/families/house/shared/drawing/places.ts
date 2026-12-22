@@ -101,86 +101,18 @@ export interface BuildingPlan {
 /** How wide the front door is with its frame; the one of a block of flats has a height of its own. */
 const DOOR = { width: 72, frame: 7, entrance: { width: 76, height: 94 } } as const;
 
-/** The least unit (px) at which the names of all rooms stand: below, a name is little more than its first letter. */
-export const LEAST_UNIT_WITH_NAMES = 0.42;
-
-/** How far around it an opening takes a tap at the least, and the edge its area grows to where there is room. */
-const TAP = { margin: 6, edge: 110 } as const;
-
-/** A side of a rectangle: from where to where it reaches. */
-type Span = readonly [from: number, to: number];
-
-const spansOf = ({ x, y, width, height }: Rect): readonly [Span, Span] => [
-    [x, x + width],
-    [y, y + height],
-];
-
-const widened = ([from, to]: Span, by: number): Span => [from - by, to + by];
-
-/** The room between two spans; negative where they overlap. */
-const between = (a: Span, b: Span): number => Math.max(a[0], b[0]) - Math.min(a[1], b[1]);
-
-/** A span that ends halfway to another. */
-const halfwayTo = ([from, to]: Span, own: Span, other: Span): Span =>
-    other[0] >= own[1] ? [from, Math.min(to, (own[1] + other[0]) / 2)] : [Math.max(from, (own[0] + other[1]) / 2), to];
-
 /**
- * Where a tap belongs to the front door.
+ * Where the drawing shows the front door.
  *
  * @param plan - The plan of the Bauform.
  * @param plan.door - Its door.
- * @returns The area in the drawing.
+ * @returns The door with its frame.
  */
 export function doorAreaOf({ door }: Pick<BuildingPlan, 'door'>): Rect {
     const { x, y, height } = door;
     const size = height === 'entrance' ? DOOR.entrance : { width: DOOR.width, height: height + DOOR.frame };
     return { x: x - size.width / 2, y: y - size.height, ...size };
 }
-
-/**
- * Where a tap belongs to a place: its opening and what is around it, large enough for a finger also in a small
- * picture, but never more than halfway to another opening. Its name takes a tap too. The front door keeps to its own
- * size: it is not hit by mistake.
- *
- * @param plan - The plan of the Bauform.
- * @param place - The place.
- * @returns The area in the drawing; `undefined` without an opening.
- */
-export function tapAreaOf(plan: Pick<BuildingPlan, 'garage' | 'door' | 'places'>, place: Place): Rect | undefined {
-    const openingOf = (one: Place['opening']): Rect | undefined => (one === 'gate' ? plan.garage : one);
-    const at = openingOf(place.opening);
-    if (!at) {
-        return undefined;
-    }
-    const own = spansOf(at);
-    const grown = own.map(span => widened(span, Math.max(TAP.margin, (TAP.edge - (span[1] - span[0])) / 2)));
-    const others = [
-        ...plan.places.filter(one => one.id !== place.id).map(one => openingOf(one.opening)),
-        doorAreaOf(plan),
-    ].filter(one => !!one);
-    for (const other of others.map(spansOf)) {
-        // Two openings part where more lies between them, the same for both.
-        const axis = between(own[0], other[0]) >= between(own[1], other[1]) ? 0 : 1;
-        grown[axis] = halfwayTo(grown[axis], own[axis], other[axis]);
-    }
-    const [[x, right], [y, bottom]] = grown;
-    return { x, y, width: right - x, height: bottom - y };
-}
-
-/** The least a finger hits (px). */
-const LEAST_TAP = 24;
-
-/**
- * Whether an opening is too narrow for a finger once the picture is so small that the names have gone. Till then its
- * name takes the tap too; from there on a tap beside it would be one on the front door.
- *
- * @param area - Where a tap belongs to it, see {@link tapAreaOf}.
- * @param area.width - Its width.
- * @param area.height - Its height.
- * @returns Whether it is.
- */
-export const needsItsName = ({ width, height }: Rect): boolean =>
-    Math.min(width, height) * LEAST_UNIT_WITH_NAMES < LEAST_TAP;
 
 const win = (
     interior: Interior,
