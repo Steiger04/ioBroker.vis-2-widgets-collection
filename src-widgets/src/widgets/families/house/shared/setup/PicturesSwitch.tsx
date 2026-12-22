@@ -4,8 +4,8 @@
  *
  * @module widgets/families/house/shared/setup/PicturesSwitch
  * @remarks
- * The reason is known once a widget of the page has asked for a picture; the one in the preview does. It is about this
- * device alone, so it changes nothing of the switch, which is for all of them.
+ * The reason is about this device alone, so it changes nothing of the switch, which is for all of them. That it has no
+ * graphics is said without a picture in the preview too: there is none before the house has devices.
  */
 import { Box, Button } from '@mui/material';
 import type { ReactElement } from 'react';
@@ -44,8 +44,8 @@ export interface PicturesSwitchProps {
  * @returns The switch.
  */
 export default function PicturesSwitch({ list, edit }: PicturesSwitchProps): ReactElement {
-    const { refusal, tryAgain } = useStudioRefusal();
     const isOn = list.renderedPictures !== false;
+    const { refusal, tryAgain } = useStudioRefusal(isOn);
     return (
         <Box
             data-house-pictures=""

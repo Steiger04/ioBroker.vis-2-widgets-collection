@@ -51,6 +51,8 @@ export interface Studio {
         signal: AbortSignal,
         isChange?: boolean,
     ) => Promise<StudioAnswer | undefined>;
+    /** Looks at the graphics of the device without making a picture, so that {@link refusal} is known; loads nothing. */
+    readonly look: () => Promise<void>;
     /** Why there are no pictures on this device; nothing while there are, or nobody has asked for one yet. */
     readonly refusal: () => Refusal | undefined;
     /** How many times it was told to try again: whoever got no picture asks anew when it changes. */
@@ -232,6 +234,20 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
         return { refused: 'failed' };
     }
 
+    /** Looks at the graphics, unless it is known what they are like; says why there can be no picture. */
+    async function lookOnce(): Promise<Refusal | undefined> {
+        if (findings.refusal || isChecked) {
+            return findings.refusal;
+        }
+        const refused = await check();
+        if (refused) {
+            telling(() => findings[refused]());
+        } else {
+            isChecked = true;
+        }
+        return refused;
+    }
+
     async function answer(
         order: PictureOrder,
         signal: AbortSignal,
@@ -251,13 +267,9 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
             finished.set(key, known);
             return { picture: known };
         }
-        if (!isChecked) {
-            const refused = await check();
-            if (refused) {
-                telling(() => findings[refused]());
-                return { refused };
-            }
-            isChecked = true;
+        const refused = await lookOnce();
+        if (refused) {
+            return { refused };
         }
         const made = await make(order, signal, isChange);
         if (made && 'picture' in made) {
@@ -287,14 +299,17 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
         return answered;
     }
 
+    /** Does something once everything before it is done, whatever became of that. */
+    function inTurn<Result>(task: () => Promise<Result>, orElse: Result): Promise<Result> {
+        const next = queue.then(task).catch(() => orElse);
+        queue = next;
+        return next;
+    }
+
     return {
-        picture: (order, signal, isChange = false) => {
-            const next = queue
-                .then(() => work(order, signal, isChange))
-                .catch((): StudioAnswer => ({ refused: 'failed' }));
-            queue = next;
-            return next;
-        },
+        picture: (order, signal, isChange = false) =>
+            inTurn<StudioAnswer | undefined>(() => work(order, signal, isChange), { refused: 'failed' }),
+        look: () => inTurn(async () => void (await lookOnce()), undefined),
         refusal,
         tries: () => tries,
         tryAgain: () => {

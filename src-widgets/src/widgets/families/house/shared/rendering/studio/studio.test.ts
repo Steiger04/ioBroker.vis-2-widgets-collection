@@ -98,6 +98,25 @@ describe('the Studio', () => {
         },
     );
 
+    it('can be told to look at the graphics alone: it says what is wrong with them and loads nothing', async () => {
+        const { workshop } = fakeWorkshop();
+        const load = vi.fn(() => Promise.resolve(() => workshop));
+        const check = vi.fn((): Promise<GraphicsRefusal | undefined> => Promise.resolve('noGpu'));
+        const studio = studioWith(workshop, { check, load });
+        await studio.look();
+        await studio.look();
+        expect(studio.refusal()).toBe('noGpu');
+        expect(check).toHaveBeenCalledTimes(1);
+
+        check.mockResolvedValue(undefined);
+        studio.tryAgain();
+        await studio.look();
+        expect(studio.refusal()).toBeUndefined();
+        expect(load).not.toHaveBeenCalled();
+        expect(await shown(await studio.picture(order(1), never))).toBe('1');
+        expect(check).toHaveBeenCalledTimes(2);
+    });
+
     it('says that the workshop could not be loaded, and tries again with the next order', async () => {
         const { workshop } = fakeWorkshop();
         const load = vi.fn(() => Promise.resolve(() => workshop)).mockRejectedValueOnce(new Error('offline'));
