@@ -1,4 +1,8 @@
 # Older changes
+## 3.5.1 (2026-12-13)
+
+- (steiger04) Same content as 3.5.0, whose release build failed before it reached npm
+
 ## 3.5.0 (2026-12-13)
 
 - (steiger04) Eight new time and date widgets: clock and day view, day ring, points in time, world clock, calendar, alarm clock, period, sun and moon

@@ -114,7 +114,7 @@ reads them from there.
 
 ## Changelog
 
-### **WORK IN PROGRESS**
+### 3.6.3 (2026-12-22)
 
 - (steiger04) The house widgets show their pictures in 3D, with soft shadows and the light of your lamps
 - (steiger04) The 3D pictures are on by default; the switch "3D pictures" under "Building" in the house setup turns them off for all devices
@@ -143,10 +143,6 @@ reads them from there.
 
 - (steiger04) The colon of the clocks now sits in the middle of the digits
 - (steiger04) The colon of the day view, the day ring and the world clock can blink at three speeds
-
-### 3.5.1 (2026-12-13)
-
-- (steiger04) Same content as 3.5.0, whose release build failed before it reached npm
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
