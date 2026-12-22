@@ -240,7 +240,7 @@ export const nearLampPart = partOf('nearLamp', function* putNearLamp(kit: Kit, i
 export const nearLampLight = (scale: number): readonly Bulb[] => {
     const [x, y, z] = LANTERN.at;
     return [
-        { at: [x / scale, y / scale, z / scale + 4], power: 1, reach: 2.7 },
-        { at: [18, 34, 66], power: 0.42, reach: 1.9 },
+        { at: [x / scale, y / scale, z / scale + 4], power: 1, size: 2.7 },
+        { at: [18, 34, 66], power: 0.42, size: 1.9 },
     ];
 };

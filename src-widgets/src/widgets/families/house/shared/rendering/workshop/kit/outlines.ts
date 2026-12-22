@@ -127,3 +127,20 @@ export const outlineOf = ({ left, right, bottom, top }: Opening): Outline => [
     [right, top],
     [left, top],
 ];
+
+/**
+ * What a trim around an opening takes of the boards or the bricks beside it.
+ *
+ * @param opening - The opening.
+ * @param opening.left - Its left edge.
+ * @param opening.right - Its right edge.
+ * @param opening.bottom - Its lower edge, below which is its sill.
+ * @param opening.top - Its upper edge.
+ * @returns What is taken.
+ */
+export const trimmed = ({ left, right, bottom, top }: Opening): Opening => ({
+    left: left - 5,
+    right: right + 5,
+    bottom: bottom - 10,
+    top: top + 5,
+});

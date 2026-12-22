@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Building } from '../../../deviceList';
 import type { OutsideDescription, PlaceDescription } from '../../../drawing/pictureDescription';
 import { groundAt, snowAt } from '../parts/land';
+import { FORMS } from './buildings';
 import { houseScene } from './house';
 
 const PLACES = [
@@ -19,10 +21,11 @@ const PLACES = [
 const houseWith = (
     places: readonly PlaceDescription[],
     outside: Partial<OutsideDescription> = {},
+    building: Building = 'house',
 ): ReturnType<typeof houseScene> =>
     houseScene({
         kind: 'house',
-        building: 'house',
+        building,
         outside: { phase: 'night', season: 'winter', christmas: true, clouds: 'none', snow: false, ...outside },
         places,
     });
@@ -112,11 +115,48 @@ describe('snow', () => {
         expect(snowy.filter(kind => under.includes(kind))).toEqual([]);
     });
 
-    it('covers the ground wherever it is seen', () => {
+    it.each(['house', 'bungalow', 'flat'] as const)('covers the ground wherever it is seen: %s', building => {
+        const { grounds } = FORMS[building];
         for (let x = -1200; x <= 1200; x += 7) {
             for (let z = -1000; z <= 600; z += 11) {
-                expect(snowAt(x, z)).toBeGreaterThan(groundAt(x, z));
+                expect(snowAt(grounds, x, z)).toBeGreaterThan(groundAt(x, z));
             }
         }
     });
+});
+
+describe('a block of flats', () => {
+    const FLAT = ['farLeft', 'left', 'middle', 'right', 'farRight', 'balcony'] as const;
+    const flatWith = (what: Omit<PlaceDescription, 'id'>): ReturnType<typeof houseScene> =>
+        houseWith(
+            FLAT.map(id => ({ id, ...what })),
+            {},
+            'flat',
+        );
+    const keyOf = (scene: ReturnType<typeof houseScene>, kind: string): string | undefined =>
+        scene.parts.find(({ key }) => key.startsWith(`${kind} `))?.key;
+
+    it('says nothing of the neighbours, whatever the flat reports', () => {
+        const [quiet, busy] = [flatWith({}), flatWith({ light: 'on', window: 'open' })];
+        expect(keyOf(quiet, 'neighbours')).toBeDefined();
+        expect(keyOf(busy, 'neighbours')).toBe(keyOf(quiet, 'neighbours'));
+        // Every lamp belongs to a room of its own or to its balcony.
+        expect(quiet.lamps).toEqual([]);
+        expect(busy.lamps.filter(lamp => 'opening' in lamp)).toHaveLength(5);
+    });
+
+    it('has a balcony without a room as well, and its string of lights only with a lamp', () => {
+        expect(kindsIn(houseWith([], {}, 'flat'))).toContain('balcony');
+        expect(kindsIn(flatWith({}))).not.toContain('garland');
+        expect(kindsIn(flatWith({ light: 'off' }))).toContain('garland');
+    });
+});
+
+it('the small house has no moon of its own: that of its widget hangs there', () => {
+    const outside = { phase: 'night', christmas: false, clouds: 'none', snow: false } as const;
+    const hasMoon = (small?: true): boolean =>
+        houseScene({ kind: 'house', building: 'house', ...(small ? { small } : {}), outside, places: [] }).light.sky
+            .hasMoon;
+    expect(hasMoon()).toBe(true);
+    expect(hasMoon(true)).toBe(false);
 });

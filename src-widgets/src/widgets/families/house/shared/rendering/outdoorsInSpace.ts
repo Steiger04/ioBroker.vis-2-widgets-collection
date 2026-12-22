@@ -137,7 +137,7 @@ export interface SmokeCloud {
 }
 
 /**
- * Where smoke stands: all over a terrace, and over the bed of a garden.
+ * Where smoke stands: all over a terrace, over the bed of a garden, and above the railing of a balcony.
  *
  * @param id - The place.
  * @param at - Where the picture shows it.
@@ -147,7 +147,13 @@ export interface SmokeCloud {
  * @param at.height - Its height.
  * @returns It.
  */
-export const smokeIn = (id: string, { x, y, width, height }: Rect): SmokeCloud =>
-    id === 'garden'
-        ? { x: x + BED.from + BED.width / 2, y, rx: 100, ry: 66 }
-        : { x: x + width / 2, y: y + height / 2, rx: width * 0.85, ry: height * 0.95 };
+export function smokeIn(id: string, { x, y, width, height }: Rect): SmokeCloud {
+    switch (id) {
+        case 'garden':
+            return { x: x + BED.from + BED.width / 2, y, rx: 100, ry: 66 };
+        case 'balcony':
+            return { x: x + width / 2, y, rx: width * 0.8, ry: 58 };
+        default:
+            return { x: x + width / 2, y: y + height / 2, rx: width * 0.85, ry: height * 0.95 };
+    }
+}

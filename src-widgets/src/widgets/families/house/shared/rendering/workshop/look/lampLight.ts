@@ -33,8 +33,8 @@ export interface Bulb {
     readonly power: number;
     /** The height its cap ends its light at; none where it has no cap. */
     readonly below?: number;
-    /** How many times as far its light goes as that of a small one. */
-    readonly reach?: number;
+    /** How large what it hangs in is built, which its light grows with: twice as large, twice as far. */
+    readonly size?: number;
 }
 
 /** A lamp that is on. */
@@ -63,7 +63,7 @@ export interface LampUniforms {
     readonly bulbCount: { value: number };
     /** Where the bulb is, and how bright. */
     readonly bulbAt: { readonly value: readonly Vector4[] };
-    /** Its cap, and how far its light goes. */
+    /** The height its light ends at, and how large it is built. */
     readonly bulbCap: { readonly value: readonly Vector2[] };
 }
 
@@ -99,9 +99,9 @@ export function setLamps(uniforms: LampUniforms, lamps: readonly Lamp[], power: 
     uniforms.lampScale.value = scale;
     uniforms.lampCount.value = windows.length;
     uniforms.bulbCount.value = bulbs.length;
-    bulbs.forEach(({ at, power: own, below = NO_CAP, reach = 1 }, index) => {
+    bulbs.forEach(({ at, power: own, below = NO_CAP, size = 1 }, index) => {
         uniforms.bulbAt.value[index].set(...at, own);
-        uniforms.bulbCap.value[index].set(below, reach);
+        uniforms.bulbCap.value[index].set(below, size);
     });
     windows.forEach(({ opening: { left, right, bottom, top }, depth, from, panes }, index) => {
         uniforms.lampOpening.value[index].set(left, right, bottom, top);
@@ -145,13 +145,13 @@ vec3 lampLight(vec3 at, vec3 facing, vec3 surface) {
     float near = 0.0;
     for (int i = 0; i < ${MOST_BULBS}; i++) {
         if (i >= bulbCount) break;
-        vec3 way = bulbAt[i].xyz - at;
+        float size = bulbCap[i].y;
+        vec3 way = (bulbAt[i].xyz - at) / size;
         float far = length(way);
         // Softer than from a point: a wall right beside a bulb would have a hard spot.
         float turned = max(dot(facing, way) / far * 0.85 + 0.15, 0.0);
-        far /= bulbCap[i].y;
         near += bulbAt[i].w * turned * 420.0 / (420.0 + far * far) * smoothstep(260.0, 90.0, far)
-            * (1.0 - smoothstep(bulbCap[i].x - 10.0, bulbCap[i].x + 4.0, at.y));
+            * (1.0 - smoothstep(bulbCap[i].x - 10.0 * size, bulbCap[i].x + 4.0 * size, at.y));
     }
     return vec3(${COLOR.map(part => part?.toFixed(4)).join(', ')}) * lampPower * (surface * sum + mix(surface, vec3(dot(surface, vec3(0.2126, 0.7152, 0.0722))), 0.5) * near);
 }`;

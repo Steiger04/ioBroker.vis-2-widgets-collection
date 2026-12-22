@@ -8,7 +8,6 @@
  */
 import { Euler, Matrix4 } from 'three';
 
-import type { Rect } from '../../../drawing/places';
 import type { Season } from '../../../season';
 import { TERRACE } from '../../outdoorsInSpace';
 import { foliage, together } from '../kit/growth';
@@ -30,22 +29,6 @@ export interface TerraceGround {
     readonly left: number;
     readonly wall: number;
 }
-
-/** The wall of the house stands a little further out than the drawing has it: by its base. */
-const BASE = 11;
-
-/**
- * The ground of a terrace.
- *
- * @param area - What it takes in the drawing.
- * @param area.x - Its left edge.
- * @param area.width - Its width.
- * @returns It.
- */
-export const terraceGround = ({ x, width }: Pick<Rect, 'x' | 'width'>): TerraceGround => ({
-    left: x,
-    wall: x + width - BASE,
-});
 
 /** The posts and beams: the depth of the front ones and of those at the back. */
 const FRAME = { front: -4, back: -128, thick: 8 } as const;

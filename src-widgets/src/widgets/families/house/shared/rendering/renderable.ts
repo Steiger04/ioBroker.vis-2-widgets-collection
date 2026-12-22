@@ -8,6 +8,7 @@
  * something out of it. What makes no difference to the picture is not in its scene either, so a change of it makes no new
  * one. Pure.
  */
+import type { Building } from '../deviceList';
 import type { HouseDescription, OutsideDescription, PlaceDescription } from '../drawing/pictureDescription';
 import type { FrontDoorScene } from './frontDoorScene';
 import { seenOutside } from './seenOutside';
@@ -15,13 +16,13 @@ import { seenOutside } from './seenOutside';
 /** The house from the front. */
 export interface HouseScene {
     readonly kind: 'house';
-    readonly building: 'house';
+    readonly building: Building;
+    /** Only where it stands small under a large sky, whose moon is that of its widget. */
+    readonly small?: true;
     readonly outside: OutsideDescription;
     /** Only while the lock of the front door is open. */
     readonly doorUnlocked?: true;
     readonly places: readonly PlaceDescription[];
-    /** Only where it stands small under a large night sky: that leaves the place of the moon to the page. */
-    readonly small?: true;
 }
 
 /** What the workshop can build. */
@@ -31,18 +32,20 @@ export type BuiltScene = HouseScene | FrontDoorScene;
  * The scene of the house.
  *
  * @param description - What is to be seen.
- * @returns The scene; none where the picture stays drawn.
+ * @param description.building - The Bauform.
+ * @param description.small - Whether it stands small under a large sky.
+ * @param description.outside - What it is like outside.
+ * @param description.doorUnlocked - Whether the lock of the front door is open.
+ * @param description.places - What the places show.
+ * @returns The scene.
  */
-export function houseSceneOf(description: HouseDescription): HouseScene | undefined {
-    const { building, small, doorUnlocked, places } = description;
-    return building === 'house'
-        ? {
-              kind: 'house',
-              building,
-              outside: seenOutside(description.outside),
-              ...(doorUnlocked ? { doorUnlocked } : {}),
-              places,
-              ...(small ? { small } : {}),
-          }
-        : undefined;
+export function houseSceneOf({ building, small, outside, doorUnlocked, places }: HouseDescription): HouseScene {
+    return {
+        kind: 'house',
+        building,
+        ...(small ? { small } : {}),
+        outside: seenOutside(outside),
+        ...(doorUnlocked ? { doorUnlocked } : {}),
+        places,
+    };
 }

@@ -24,9 +24,6 @@ const FIRE = { fill: '#ff3322', fillOpacity: 0.88 } as const;
 /** How far the glow reaches at the least, so it is seen of a small window too. */
 const LEAST_REACH = { x: 88, y: 92 } as const;
 
-/** Whether a place lies outside the walls: only such a one is gone where the house is alone. */
-const isOutside = ({ alone }: LaidOutPlace): boolean => !!alone;
-
 /** Smoke at a place outside the walls: in the air above it, with nothing it is behind. */
 const SmokeOutside = ({ place: { id, at } }: { place: LaidOutPlace }): ReactElement => (
     <OutdoorSmoke {...smokeIn(id, at)} />
@@ -107,9 +104,9 @@ export default function SmokeOver({ smoke, layout, shown }: SmokeOverProps): Rea
                         <g
                             key={place.id}
                             data-house-smoke={place.id}
-                            {...(isOutside(place) ? beside('gone') : {})}
+                            {...(place.alone ? beside('gone') : {})}
                         >
-                            {isOutside(place) ? <SmokeOutside place={place} /> : <SmokeAt place={place} />}
+                            {place.outdoors ? <SmokeOutside place={place} /> : <SmokeAt place={place} />}
                         </g>
                     ))}
             </svg>

@@ -106,24 +106,18 @@ describe('the small house under the moon', () => {
         expect(height).toBeGreaterThan(1070);
     });
 
-    it('stays drawn in a Bauform that can not be rendered yet', async () => {
-        const { studio, isRendered, container } = await show({ list: { ...HOUSE, building: 'bungalow' } });
+    it.each(['house', 'bungalow', 'flat'] as const)('has the moon of the widget over it, once: %s', async building => {
+        const { container, studio, moon } = await show({ list: { ...HOUSE, building } });
 
-        expect(studio.made).toEqual([]);
-        expect(isRendered()).toBe(false);
-        expect(container.querySelector('[data-house-drawn-picture]')).not.toBeNull();
+        expect(studio.made.map(({ scene }) => [scene.building, scene.small])).toEqual([[building, true]]);
+        expect(container.querySelectorAll('.house-rendered [data-house-moon-seen]')).toHaveLength(1);
+        // It is heard and tapped where it was, once.
+        expect(container.querySelectorAll('[data-house-moon]')).toHaveLength(1);
+        expect(moon().closest('.house-rendered')).toBeNull();
     });
 });
 
 describe('the moon', () => {
-    it('is seen over the picture, once, and is tapped where it was', async () => {
-        const { container, moon } = await show();
-
-        expect(container.querySelectorAll('.house-rendered [data-house-moon-seen]')).toHaveLength(1);
-        expect(container.querySelectorAll('[data-house-moon]')).toHaveLength(1);
-        expect(moon().closest('.house-rendered')).toBeNull();
-    });
-
     it('fills without a new picture', async () => {
         const { studio, server, moon } = await show({ values: { ...lamps(false), 'demo.0.shed': true } });
         const before = moon().getAttribute('data-house-moon');

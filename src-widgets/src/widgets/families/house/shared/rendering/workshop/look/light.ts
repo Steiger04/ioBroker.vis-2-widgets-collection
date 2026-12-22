@@ -45,10 +45,10 @@ export interface Light {
         readonly colors: Readonly<Record<SkyColor, string>>;
         /** Where the sun is seen, in shares of the picture from the top; none where it is not. */
         readonly sunFromTop?: number;
-        /** Whether the moon and the stars are there. */
+        /** Whether the stars are there. */
         readonly isNight: boolean;
-        /** Whether the place of the moon is left to the page. */
-        readonly isMoonless?: boolean;
+        /** Whether the moon is; not where something else hangs in its place. */
+        readonly hasMoon: boolean;
         readonly clouds: Clouds;
     };
     /** The haze far away: its colour, where it begins behind the front wall and where it closes. */
@@ -144,9 +144,10 @@ export const glassOf = ({ phase }: Pick<OutsideDescription, 'phase'>): Glass => 
  * The light outside.
  *
  * @param outside - What it is like outside.
+ * @param hasMoon - Whether the moon stands in its night sky.
  * @returns The light.
  */
-export function lightOf(outside: OutsideDescription): Light {
+export function lightOf(outside: OutsideDescription, hasMoon = true): Light {
     const { phase, sun: height, clouds, snow } = outside;
     const { sun, ...light } = PHASES[phase];
     const isClosed = clouds === 'closed';
@@ -171,6 +172,7 @@ export function lightOf(outside: OutsideDescription): Light {
             colors: { skyTop, skyMiddle, skyLow, cloud, cloudFar },
             ...(height === undefined ? {} : { sunFromTop: sunTop(height) / 100 }),
             isNight: phase === 'night',
+            hasMoon: hasMoon && phase === 'night',
             clouds,
         },
     };

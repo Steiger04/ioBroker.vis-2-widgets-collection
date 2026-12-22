@@ -7,24 +7,34 @@
  * where the names and the taps go.
  */
 import type { OutsideDescription, PlaceDescription } from '../../../drawing/pictureDescription';
-import { BUILDING_PLANS, doorAreaOf, drawnPlan, isOutdoors, type OutdoorArea } from '../../../drawing/places';
+import { doorAreaOf, drawnPlan, isOutdoors, type OutdoorArea, type Rect } from '../../../drawing/places';
 import { GARAGE_DEPTH, HOUSE_EYE } from '../../houseInSpace';
 import { DRIVING_APART, drivingSheet, drivingWay, gardenGround, mowerStands, TERRACE } from '../../outdoorsInSpace';
 import type { HouseScene } from '../../renderable';
 import { colorsOf } from '../look/colors';
 import type { Lamp } from '../look/lampLight';
 import { glassOf, lightOf } from '../look/light';
+import {
+    BALCONY_DOOR,
+    BALCONY_STRING,
+    balconyDoorPart,
+    balconyPart,
+    balconyPostsPart,
+    balconySwags,
+} from '../parts/balcony';
+import { freeBeside, wallsAround } from '../parts/besideOpenings';
+import { entranceLock } from '../parts/flats';
 import { frontDoorPart, lockGleamPart } from '../parts/frontDoor';
 import { garagePart, gatePart, lampInGarage } from '../parts/garage';
-import { freeBeside, roofPart, wallsAround, wallsPart } from '../parts/gabledHouse';
 import { gardenGatePart } from '../parts/gardenGate';
 import { groundPart, lawnPart, pathPart, shrubsPart, treesPart, type Taken } from '../parts/land';
 import { drivingMowerPart, mowerPart, stationPart } from '../parts/mower';
 import { garlandLight, garlandPart, pathLight, pathLightsPart } from '../parts/outdoorLights';
 import { raisedBedPart, sprinklerPart } from '../parts/raisedBed';
 import { besideDoorPart, parasolPart, seasonPart } from '../parts/season';
-import { swagsOf, terraceDoorPart, terraceGround, terracePart, type TerraceGround } from '../parts/terrace';
+import { swagsOf, terraceDoorPart, terracePart, type TerraceGround } from '../parts/terrace';
 import { lampBehind, windowPart, type WindowState } from '../parts/window';
+import { FORMS } from './buildings';
 import type { Apart, Part, Scene } from './scene';
 
 /** The needles of the firs: warmer than those of the drawing, which stand against the sky alone. */
@@ -53,23 +63,32 @@ const groundOf = ({ left, wall }: TerraceGround): Taken[number] => [
 
 /** The terrace. */
 function terraceWith(
-    area: OutdoorArea,
+    ground: TerraceGround,
     { light, window = 'closed' }: Omit<PlaceDescription, 'id'>,
     { season, snow, ...outside }: OutsideDescription,
     frame: string,
 ): Outdoors {
-    const ground = terraceGround(area);
     const swags = swagsOf(ground);
     const isLit = light === 'on';
     return {
         parts: [
             terracePart(ground, season, snow),
-            ...(light ? [garlandPart(swags, isLit)] : []),
+            ...(light ? [garlandPart(swags, isLit, 1)] : []),
             ...(window === 'closed' ? [] : [terraceDoorPart(ground, window, glassOf(outside), { frame })]),
         ],
         lamps: isLit ? garlandLight(swags) : [],
         taken: [groundOf(ground)],
         floor: [[ground.left + 4, ground.wall + 26, TERRACE.back + 8, TERRACE.front - 8]],
+    };
+}
+
+/** What the room of a balcony brings onto it; the balcony itself belongs to the house. */
+function balconyWith({ light }: Omit<PlaceDescription, 'id'>, frame: string): Outdoors {
+    const isLit = light === 'on';
+    return {
+        parts: light ? [balconyPostsPart({ frame }), garlandPart(balconySwags, isLit, BALCONY_STRING)] : [],
+        lamps: isLit ? garlandLight(balconySwags, BALCONY_STRING) : [],
+        taken: [],
     };
 }
 
@@ -88,7 +107,7 @@ function gardenWith(
     return {
         parts: [
             raisedBedPart(bed, season, snow),
-            ...(light ? [pathLightsPart(lights, isLit, snow)] : []),
+            ...(light ? [pathLightsPart(lights, isLit, snow, 1)] : []),
             ...(window ? [gardenGatePart(gate, window, snow)] : []),
             ...(water ? [sprinklerPart(sprinkler)] : []),
             ...(mower ? [stationPart(station, snow)] : []),
@@ -113,32 +132,42 @@ function gardenWith(
     };
 }
 
+/** The door of the balcony in the plan, as it is in the wall. */
+const inPlan = ({ left, right, bottom, top }: typeof BALCONY_DOOR): Rect => ({
+    x: left,
+    y: -top,
+    width: right - left,
+    height: top - bottom,
+});
+
 /**
  * The scene of the house.
  *
  * @param scene - What is to be seen.
  * @param scene.building - The Bauform.
+ * @param scene.small - Whether it stands small under a sky with a moon of its own.
  * @param scene.outside - What it is like outside.
  * @param scene.doorUnlocked - Whether the lock of the front door is open.
  * @param scene.places - What the places show.
- * @param scene.small - Whether the place of the moon is left free.
  * @returns The scene.
  */
-export function houseScene({ building, outside, doorUnlocked, places, small }: HouseScene): Scene {
+export function houseScene({ building, small, outside, doorUnlocked, places }: HouseScene): Scene {
     const { season, snow, christmas, clouds } = outside;
+    const { inside, grounds, terrace, body } = FORMS[building];
     const colors = colorsOf(outside);
     const glass = glassOf(outside);
-    const light = lightOf(outside);
     const there = new Map(places.map(place => [place.id, place]));
     const plan = drawnPlan(building, id => there.has(id));
     const { garage, door } = plan;
-    const reported = new Map(
-        places.map(({ id, light, window = 'closed' }) => [id, { isLit: light === 'on', open: window }]),
-    );
-    const stateOf = (id: string): WindowState => reported.get(id) ?? { isLit: false, open: 'closed' };
+    const isFlat = building === 'flat';
+    const stateOf = (id: string): WindowState => {
+        const { light, window = 'closed' } = there.get(id) ?? {};
+        return { isLit: light === 'on', open: window };
+    };
     const openings = plan.places.flatMap(({ opening }) => (opening === 'gate' || isOutdoors(opening) ? [] : [opening]));
-    const inWall = [...openings, doorAreaOf(BUILDING_PLANS[building])];
-    const { wall, wood, base, roof, brick, frame, gate, wallGarage } = colors;
+    const balconyDoor = isFlat ? [inPlan(BALCONY_DOOR)] : [];
+    const inWall = [...openings, ...(isFlat ? [] : [doorAreaOf(plan)]), ...balconyDoor];
+    const { base, roof, frame, gate, wallGarage } = colors;
     const { leaf, leafDark, leafLight, trunk, groundFar, groundNear, hillFar, hillNear } = colors;
     const { door: leafOfDoor, wreath, berry } = colors;
     const lawn = { groundFar, groundNear, rests: season === 'winter' };
@@ -158,14 +187,17 @@ export function houseScene({ building, outside, doorUnlocked, places, small }: H
         if (state.isLit) {
             lamps.push(lampBehind(opening, depth));
         }
+        const isLiving = opening.interior === 'living';
+        // The living room of the flat reaches as far as the door of its balcony, or that led nowhere.
+        const beyond = isFlat && isLiving ? { beyond: inside.right - opening.x - opening.width } : {};
         return [
             windowPart(
                 opening,
                 state,
                 depth,
-                wallsAround(opening, openings),
+                { ...wallsAround(opening, openings, inside), ...beyond },
                 freeBeside(opening, inWall),
-                { glass, snow, christmas: christmas && opening.interior === 'living' },
+                { glass, snow, christmas: christmas && isLiving },
                 { frame },
             ),
         ];
@@ -175,29 +207,30 @@ export function houseScene({ building, outside, doorUnlocked, places, small }: H
         if (!place || !isOutdoors(opening)) {
             return [];
         }
-        return [
-            opening.outdoors === 'garden'
-                ? gardenWith(opening, place, outside, leafLight)
-                : terraceWith(opening, place, outside, frame),
-        ];
+        switch (opening.make) {
+            case 'bed':
+                return [gardenWith(opening, place, outside, leafLight)];
+            case 'balcony':
+                return [balconyWith(place, frame)];
+            case 'pergola':
+                return [terraceWith(terrace(opening), place, outside, frame)];
+        }
     });
     const taken = outdoors.flatMap(one => one.taken);
     const floors = outdoors.flatMap(one => one.floor ?? []);
     lamps.push(...outdoors.flatMap(one => one.lamps));
     const apart = outdoors.find(one => one.apart)?.apart;
     const hasTerrace = there.has('terrace');
-    const frontDoor = (at: Parameters<typeof frontDoorPart>[0]): Part[] => [
-        frontDoorPart(at, snow, { door: leafOfDoor, frame, base, wreath, berry }),
-        ...(doorUnlocked ? [lockGleamPart(at)] : []),
-    ];
+    const { height } = door;
     return {
         eye: HOUSE_EYE,
-        light: small ? { ...light, sky: { ...light.sky, isMoonless: true } } : light,
+        light: lightOf(outside, !small),
         lamps,
         parts: [
-            groundPart(HOUSE_EYE, snow, { ...lawn, hillFar, hillNear }, snow ? floors : []),
+            groundPart(HOUSE_EYE, grounds, snow, { ...lawn, hillFar, hillNear }, snow ? floors : []),
             treesPart(
                 HOUSE_EYE,
+                grounds.growth,
                 {
                     trunk,
                     snow,
@@ -207,19 +240,30 @@ export function houseScene({ building, outside, doorUnlocked, places, small }: H
                 NEEDLES,
                 taken,
             ),
-            ...(snow ? [] : [pathPart(), lawnPart(lawn, taken)]),
-            shrubsPart(snow, taken),
-            wallsPart(inWall, { wall, wood, base }),
-            roofPart(snow, { roof, wood, brick, base }),
+            ...(snow ? [] : [pathPart({ door: grounds.door, drive: grounds.drive }), lawnPart(grounds, lawn, taken)]),
+            shrubsPart(grounds.shrubs, snow, taken),
+            ...body({ plan, openings: inWall, outside, glass, colors }),
             ...(garage ? [garagePart(garage, GARAGE_DEPTH, snow, { wallGarage, roof, frame, base })] : []),
-            ...(door.height === 'entrance' ? [] : frontDoor({ ...door, height: door.height })),
+            ...(height === 'entrance'
+                ? []
+                : [frontDoorPart({ ...door, height }, snow, { door: leafOfDoor, frame, base, wreath, berry })]),
+            ...(doorUnlocked ? [lockGleamPart(height === 'entrance' ? entranceLock(door) : { ...door, height })] : []),
+            ...(isFlat
+                ? [
+                      balconyPart(season, snow, { frame, base }),
+                      balconyDoorPart(stateOf('balcony').open, glass, { frame }),
+                  ]
+                : []),
             ...(season
                 ? [
                       besideDoorPart(season, snow, plan.besideDoor),
-                      seasonPart(HOUSE_EYE, { season, snow }, taken, hasTerrace ? 'before' : 'left'),
+                      seasonPart(HOUSE_EYE, grounds, { season, snow }, taken, hasTerrace ? 'before' : 'beside'),
                   ]
                 : []),
-            ...(season === 'summer' && !snow && clouds !== 'closed' && !outdoors.length ? [parasolPart()] : []),
+            // Not beside a terrace, which has its own shade; a garden takes the summer to its side.
+            ...(season === 'summer' && !snow && clouds !== 'closed' && !taken.length
+                ? [parasolPart(grounds.parasol)]
+                : []),
             ...outdoors.flatMap(one => one.parts),
             ...windows,
         ],

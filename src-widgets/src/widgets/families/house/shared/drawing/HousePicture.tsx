@@ -263,8 +263,10 @@ export default function HousePicture({
         [building, small, isThere],
     );
     const renderedLayout = useMemo(() => renderedHouseLayout(building, isThere, small), [building, isThere, small]);
-    const [rendered, setRendered] = useState<HouseScene>();
-    const layout = rendered ? renderedLayout : drawnLayout;
+    const [shown, setShown] = useState<HouseScene>();
+    // The picture of another Bauform is gone with it, whatever it was last told to be.
+    const isRendered = shown?.building === building;
+    const layout = isRendered ? renderedLayout : drawnLayout;
     const rooms = useMemo(() => roomsAtPlaces(plan.places, taken, situation), [plan, taken, situation]);
     const smoke = useMemo(
         () => new Set(rooms.flatMap(({ place, state }) => (state?.smoke === 'smoke' ? [place.id] : []))),
@@ -311,6 +313,17 @@ export default function HousePicture({
     const stage = { view: layout.view, sx: smallSx(layout) };
     const { view } = layout;
     const viewBox = `${view.x} ${view.y} ${view.width} ${view.height}`;
+    const inTheSky = atNight ? (
+        <DrawingStage {...stage}>
+            <svg
+                aria-hidden
+                viewBox={viewBox}
+                style={{ pointerEvents: 'none' }}
+            >
+                {atNight.seen(view, false)}
+            </svg>
+        </DrawingStage>
+    ) : null;
     const description = describeHouse({ building, small, light, door, places: rooms });
     return (
         <UnderTheSky
@@ -371,27 +384,19 @@ export default function HousePicture({
             }
         >
             <Box sx={{ position: 'absolute', inset: 0, pointerEvents: 'none', filter: filterOf(current) }}>
-                {atNight ? (
-                    <DrawingStage {...stage}>
-                        <svg
-                            aria-hidden
-                            viewBox={viewBox}
-                            style={{ pointerEvents: 'none' }}
-                        >
-                            {atNight.seen(view, false)}
-                        </svg>
-                    </DrawingStage>
-                ) : null}
+                {inTheSky}
                 <DrawnHouse
                     description={description}
                     smoke={smoke}
                 />
                 <RenderedHouse
+                    // Never a picture of one Bauform below the taps of another.
+                    key={building}
                     // Before every device has answered a picture would be made in vain.
                     description={onlyDrawn || situation?.loading ? undefined : description}
                     layout={renderedLayout}
                     sky={atNight?.seen(renderedLayout.view, true)}
-                    onShown={setRendered}
+                    onShown={setShown}
                 />
             </Box>
             {/* What is known of smoke holds without a connection too, so it stays red over the grey picture. */}
@@ -399,7 +404,7 @@ export default function HousePicture({
                 <SmokeOver
                     smoke={smoke}
                     layout={renderedLayout}
-                    shown={!!rendered}
+                    shown={isRendered}
                 />
             )}
             <DrawingStage
