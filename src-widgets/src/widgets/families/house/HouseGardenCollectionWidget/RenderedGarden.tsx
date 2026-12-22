@@ -23,6 +23,7 @@ import { bedSpray, GARDEN_EYE, mowerWay } from '@/widgets/families/house/shared/
 import type { BedsScene } from '@/widgets/families/house/shared/rendering/gardenScene';
 import { DrivingMower, Water } from '@/widgets/families/house/shared/rendering/MovingGarden';
 import RenderedPicture, { type PictureBelow } from '@/widgets/families/house/shared/rendering/RenderedPicture';
+import useSameScene from '@/widgets/families/house/shared/rendering/useSameScene';
 import type { WaterStatus } from '@/widgets/families/house/shared/waterStatus';
 
 import { WayHome } from './GardenMowers';
@@ -121,9 +122,7 @@ export interface RenderedGardenProps {
  * @returns The picture; empty where there is none.
  */
 export default function RenderedGarden({ scene: seen, water, began, onShown }: RenderedGardenProps): ReactElement {
-    // It is made anew with everything that changes in the house; here it is another one only where it shows something else.
-    const text = seen && JSON.stringify(seen);
-    const scene = useMemo(() => (text ? (JSON.parse(text) as BedsScene) : undefined), [text]);
+    const scene = useSameScene(seen);
     const small = useMemo(() => ({ scene, view: NARROW_GARDEN_VIEW, upTo: NARROW }), [scene]);
     const paint = usePaint();
     const ahead = (shown: BedsScene): ReactNode => {

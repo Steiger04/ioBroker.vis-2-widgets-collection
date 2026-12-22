@@ -8,23 +8,25 @@
  * as the next one takes. A lamp that changes is seen at once, over the picture that does not know it yet.
  */
 import { Box } from '@mui/material';
-import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 
 import { filterOf } from '@/widgets/families/house/shared/drawing/DrawingStage';
 import { OutdoorSmoke } from '@/widgets/families/house/shared/drawing/outdoorParts';
 import { usePaint } from '@/widgets/families/house/shared/drawing/paints';
 import type { Rect } from '@/widgets/families/house/shared/drawing/places';
 import QuestionMark from '@/widgets/families/house/shared/drawing/QuestionMark';
+import { GLASS_AHEAD } from '@/widgets/families/house/shared/rendering/glassAhead';
 import MovingGarden from '@/widgets/families/house/shared/rendering/MovingGarden';
 import { smokeIn } from '@/widgets/families/house/shared/rendering/outdoorsInSpace';
-import RenderedPicture, { BLENDING } from '@/widgets/families/house/shared/rendering/RenderedPicture';
+import RenderedPicture from '@/widgets/families/house/shared/rendering/RenderedPicture';
 import { NEAR_PLACES, NEAR_WINDOW_ROOM } from '@/widgets/families/house/shared/rendering/roomInSpace';
 import type { RoomScene } from '@/widgets/families/house/shared/rendering/roomScene';
 import useBegan from '@/widgets/families/house/shared/rendering/useBegan';
-import { useReducedMotion } from '@/widgets/families/shared/motion';
+import useBlendedWith from '@/widgets/families/house/shared/rendering/useBlendedWith';
+import useSameScene from '@/widgets/families/house/shared/rendering/useSameScene';
 
-/** How a window looks whose lamp has just been turned, over the picture that does not know it yet. */
-const AHEAD = { on: { fill: '#ffc873', opacity: 0.55 }, off: { fill: '#2c4258', opacity: 0.62 } } as const;
+/** A window that has just been lit: from near more of what is behind its glass is to be seen. */
+const AHEAD = { ...GLASS_AHEAD, on: { ...GLASS_AHEAD.on, opacity: 0.55 } } as const;
 
 /** The red behind the glass, a little of what is there still to be seen: how open the window is. */
 const FIRE = { fill: '#ff3322', fillOpacity: 0.8 } as const;
@@ -112,11 +114,9 @@ export interface RenderedRoomProps {
  * @returns The picture; empty where there is none.
  */
 export default function RenderedRoom({ scene: seen, smoke, unsure, current }: RenderedRoomProps): ReactElement {
-    // It is made anew with everything that changes in the house; here it is another one only where it shows something else.
-    const text = seen && JSON.stringify(seen);
-    const scene = useMemo(() => (text ? (JSON.parse(text) as RoomScene) : undefined), [text]);
+    const scene = useSameScene(seen);
     const [shown, setShown] = useState<RoomScene>();
-    const still = useReducedMotion();
+    const blended = useBlendedWith(!!shown);
     const { eye, view, area } = nearOf(scene);
     const { cx, cy } = middleOf(view);
     const { water, mower } = scene?.kind === 'roomOutdoors' ? scene : {};
@@ -165,10 +165,7 @@ export default function RenderedRoom({ scene: seen, smoke, unsure, current }: Re
                     height: '100%',
                     overflow: 'visible',
                     pointerEvents: 'none',
-                    opacity: shown ? 1 : 0,
-                    // Hidden it does not pulse either.
-                    visibility: shown ? 'visible' : 'hidden',
-                    transition: still ? 'none' : `opacity ${BLENDING}ms ease, visibility ${BLENDING}ms`,
+                    ...blended,
                 }}
             >
                 {scene && smoke ? (
