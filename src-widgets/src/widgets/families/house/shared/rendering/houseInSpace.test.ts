@@ -13,6 +13,7 @@ import {
 } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import type { Building } from '../deviceList';
 import { drawnHouse, LEAST_UNIT_WITH_NAMES } from '../drawing/pictureLayout';
 import type { LabelSlot, Rect } from '../drawing/places';
 import { renderedHouseLayout } from './houseInSpace';
@@ -25,17 +26,28 @@ import { sceneOf } from './workshop/scenes';
 import type { Part } from './workshop/scenes/scene';
 
 /** The parts a place outside brings, by what they are called. */
-const OWN: Readonly<Record<string, RegExp>> = { terrace: /^(terrace|garland)/, garden: /^(garden|pathLights)/ };
+const OWN: Readonly<Record<string, RegExp>> = {
+    terrace: /^(terrace|garland)/,
+    garden: /^(garden|pathLights)/,
+    balcony: /^(balcony|garland)/,
+};
+
+const FORMS: readonly Building[] = ['house', 'bungalow', 'flat'];
 
 const nothingOutside = (): boolean => false;
-const { plan } = drawnHouse('house', false, nothingOutside);
-const layout = renderedHouseLayout('house', nothingOutside);
 
-const sceneWith = (changed?: string, what: Omit<PlaceDescription, 'id'> = { light: 'on' }): HouseScene => ({
+const sceneWith = (
+    building: Building,
+    changed?: string,
+    what: Omit<PlaceDescription, 'id'> = { light: 'on' },
+): HouseScene => ({
     kind: 'house',
-    building: 'house',
+    building,
     outside: { phase: 'day', christmas: false, clouds: 'none', snow: false },
-    places: plan.places.map(({ id }) => ({ id, ...(id === changed ? what : {}) })),
+    places: drawnHouse(building, false, nothingOutside).plan.places.map(({ id }) => ({
+        id,
+        ...(id === changed ? what : {}),
+    })),
 });
 
 /** Goes through all steps. */
@@ -49,9 +61,9 @@ function drain<Result>(steps: Steps<Result>): Result {
 }
 
 /** What a report of a place changes in the scene, which is the place itself, as it is built. */
-function builtPlace(id: string, what?: Omit<PlaceDescription, 'id'>): Object3D {
-    const others = new Set(sceneOf(sceneWith()).parts.map(({ key }) => key));
-    const own = sceneOf(sceneWith(id, what)).parts.filter(({ key }) => !others.has(key));
+function builtPlace(building: Building, id: string, what?: Omit<PlaceDescription, 'id'>): Object3D {
+    const others = new Set(sceneOf(sceneWith(building)).parts.map(({ key }) => key));
+    const own = sceneOf(sceneWith(building, id, what)).parts.filter(({ key }) => !others.has(key));
     expect(own).toHaveLength(1);
     const kit = new Kit(new Surfaces(), 1);
     drain(own[0].build(kit));
@@ -86,7 +98,7 @@ function corners(part: Object3D, visit: (at: Vector3) => unknown): void {
 
 /** Where the eye sees a part on the plane of the picture; what lies behind the wall is hidden by it. */
 function seen(part: Object3D, behind: number): Rect {
-    const { eye } = sceneOf(sceneWith());
+    const { eye } = sceneOf(sceneWith('house'));
     // A camera of three with a field of 90°, so its picture at the plane is twice as wide as the eye is away.
     const camera = new PerspectiveCamera(90, 1, 1, 9000);
     camera.position.set(eye.x, eye.up, eye.away);
@@ -109,13 +121,16 @@ const middleOf = ({ x, y, width, height }: Rect): { x: number; y: number } => ({
     y: y + height / 2,
 });
 
-describe('the places in the gerechnetes Bild of the house', () => {
+describe.each(FORMS)('the places in the gerechnetes Bild: %s', building => {
+    const { plan } = drawnHouse(building, false, nothingOutside);
+    const layout = renderedHouseLayout(building, nothingOutside);
+
     it('are those of the gezeichnetes Bild', () => {
         expect([...layout.places.keys()]).toEqual(plan.places.map(({ id }) => id));
     });
 
     it.each(plan.places.map(({ id }) => id))('take the tap on %s where it is seen', id => {
-        const at = seen(builtPlace(id), id === 'garage' ? -60 : -1);
+        const at = seen(builtPlace(building, id), id === 'garage' ? -60 : -1);
         const { x, y } = middleOf(at);
         const hit = [...layout.places.values()].filter(({ tap }) => holds(tap, { x, y })).map(place => place.id);
         expect(hit).toEqual([id]);
@@ -136,7 +151,7 @@ describe('the places in the gerechnetes Bild of the house', () => {
             .filter(({ id }) => id !== 'garage')
             .map(({ id }) => {
                 const box = new Box3();
-                corners(builtPlace(id), at => at.z < -20 && box.expandByPoint(at));
+                corners(builtPlace(building, id), at => at.z < -20 && box.expandByPoint(at));
                 return { id, box: new Box2(new Vector2(box.min.x, box.min.y), new Vector2(box.max.x, box.max.y)) };
             });
         const meeting = rooms.flatMap((one, index) =>
@@ -152,7 +167,7 @@ describe('the places in the gerechnetes Bild of the house', () => {
         const area = ({ width, height }: Rect): number => Math.max(0, width) * Math.max(0, height);
         const hidden = plan.places.flatMap(({ id }) => {
             // What stands off the wall.
-            const { x, y, width, height } = seen(builtPlace(id, { window }), id === 'garage' ? -30 : 8);
+            const { x, y, width, height } = seen(builtPlace(building, id, { window }), id === 'garage' ? -30 : 8);
             return [...layout.places.values()].flatMap(({ id: other, at }) => {
                 const left = Math.max(x, at.x);
                 const top = Math.max(y, at.y);
@@ -179,7 +194,7 @@ describe('the places in the gerechnetes Bild of the house', () => {
     });
 
     it('stay the same object for the same house, so nothing over the picture is drawn anew', () => {
-        expect(renderedHouseLayout('house', nothingOutside)).toBe(layout);
+        expect(renderedHouseLayout(building, nothingOutside)).toBe(layout);
     });
 
     it('stand in a house that is as large as the drawn one', () => {
@@ -188,22 +203,27 @@ describe('the places in the gerechnetes Bild of the house', () => {
 });
 
 /** What can lie beside the house. */
-const BESIDE: readonly (readonly string[])[] = [['terrace'], ['garden'], ['terrace', 'garden']];
+const BESIDE: readonly { readonly building: Building; readonly there: readonly string[] }[] = [
+    ...(['house', 'bungalow'] as const).flatMap(building =>
+        [['terrace'], ['garden'], ['terrace', 'garden']].map(there => ({ building, there })),
+    ),
+    { building: 'flat', there: ['balcony'] },
+];
 
-describe.each(BESIDE.map(there => ({ there })))('the places beside the house: $there', ({ there }) => {
+describe.each(BESIDE)('the places outside the walls: $building with $there', ({ building, there }) => {
     const isThere = (id: string): boolean => there.includes(id);
-    const drawn = drawnHouse('house', false, isThere);
-    const beside = renderedHouseLayout('house', isThere);
+    const drawn = drawnHouse(building, false, isThere);
+    const beside = renderedHouseLayout(building, isThere);
 
     /** Everything that stands at a place, with all its devices. */
-    const standing = (id: string, behind = -1000): Rect => {
+    const standing = (id: string, behind = -1000, own = OWN[id]): Rect => {
         const devices = id === 'garden' ? ({ water: 'running', mower: 'docked', window: 'closed' } as const) : {};
         const parts = (places: readonly PlaceDescription[]): readonly Part[] =>
-            sceneOf({ ...sceneWith(), places: [...sceneWith().places, ...places] }).parts;
+            sceneOf({ ...sceneWith(building), places: [...sceneWith(building).places, ...places] }).parts;
         // Only what the place brings: a lawn that is mown around it is no part of it.
-        const own = parts([{ id, light: 'on', ...devices }]).filter(({ key }) => OWN[id].test(key));
+        const brought = parts([{ id, light: 'on', ...devices }]).filter(({ key }) => own.test(key));
         const group = new Group();
-        own.forEach(part => {
+        brought.forEach(part => {
             const kit = new Kit(new Surfaces(), 1);
             drain(part.build(kit));
             group.add(drain(kit.finish()));
@@ -224,9 +244,10 @@ describe.each(BESIDE.map(there => ({ there })))('the places beside the house: $t
 
     it('take the tap where they are seen', () => {
         for (const id of there) {
-            const { x, y, width, height } = standing(id);
+            // A balcony is the front of its railing: above it is the window of another room.
+            const { x, y, width, height } = id === 'balcony' ? standing(id, 40, /^balcony /) : standing(id);
             for (const across of [0.25, 0.5, 0.75]) {
-                for (const down of [0.35, 0.6, 0.8]) {
+                for (const down of [0.4, 0.6, 0.8]) {
                     const point = { x: x + width * across, y: y + height * down };
                     const hit = [...beside.places.values()].filter(({ tap }) => holds(tap, point));
                     expect(hit.map(place => place.id)).toEqual([id]);
@@ -237,7 +258,10 @@ describe.each(BESIDE.map(there => ({ there })))('the places beside the house: $t
 
     it('hide no window, and their names meet no other', () => {
         const height = (11 * 1.5) / LEAST_UNIT_WITH_NAMES;
-        const others = [...beside.places.values()].filter(({ id }) => !there.includes(id));
+        // The balcony lies before the window of its flat; how much of that it leaves free is tested for itself.
+        const others = [...beside.places.values()].filter(
+            ({ id }) => !there.includes(id) && !(there.includes('balcony') && id === 'farRight'),
+        );
         for (const id of there) {
             // What stands before the walls; the rest is behind the corner of the house.
             const at = standing(id, id === 'garden' ? -34 : 0);
@@ -258,4 +282,13 @@ describe.each(BESIDE.map(there => ({ there })))('the places beside the house: $t
             }
         }
     });
+});
+
+it('the railing of a balcony leaves the window behind it to be seen', () => {
+    const { at } = renderedHouseLayout('flat', nothingOutside).places.get('farRight')!;
+    const [railing] = sceneOf(sceneWith('flat')).parts.filter(({ key }) => key.startsWith('balcony '));
+    const kit = new Kit(new Surfaces(), 1);
+    drain(railing.build(kit));
+    const { y } = seen(drain(kit.finish()), 20);
+    expect(at.y + at.height - y).toBeLessThan(at.height / 3);
 });

@@ -5,58 +5,18 @@
  */
 import type { Rect } from '../../../drawing/places';
 import type { Kit } from '../kit/Kit';
-import { around, openingOf, strip, type Opening, type Outline } from '../kit/outlines';
+import { around, openingOf, strip, trimmed, type Outline } from '../kit/outlines';
 import { slab } from '../kit/shapes';
 import { blanket, SNOW } from '../kit/snow';
 import { times, toneOf } from '../kit/tones';
 import type { Colors } from '../look/colors';
 import { partOf } from '../scenes/scene';
+import { putChimney } from './chimney';
 
 /** The body: its walls, its eaves and its ridge. */
 const BODY = { left: -230, right: 170, middle: -30, eaves: 276, ridge: 412, deep: 350, base: 40, gable: 264 } as const;
 /** Between its outer walls. */
-const INSIDE = { left: BODY.left + 14, right: BODY.right - 14 } as const;
-
-/** The openings at the height of another, and which of them are to its left and to its right. */
-function openingsBeside(own: Rect, others: readonly Rect[]): Readonly<Record<'left' | 'right', readonly Rect[]>> {
-    const level = others.filter(({ y, height }) => y < own.y + own.height && y + height > own.y);
-    return {
-        left: level.filter(({ x, width }) => x + width <= own.x),
-        right: level.filter(({ x }) => x >= own.x + own.width),
-    };
-}
-
-/**
- * How much of the front wall is free beside an opening, up to the next one; a leaf may reach beyond the corner.
- *
- * @param own - The opening.
- * @param others - All of them.
- * @returns How much to each side.
- */
-export function freeBeside(own: Rect, others: readonly Rect[]): Readonly<Record<'left' | 'right', number>> {
-    const { left, right } = openingsBeside(own, others);
-    const most = 1000;
-    return {
-        left: Math.min(most, ...left.map(({ x, width }) => own.x - x - width)),
-        right: Math.min(most, ...right.map(({ x }) => x - own.x - own.width)),
-    };
-}
-
-/**
- * The walls to both sides of a room: halfway to the next window, or the lamp of one room would be seen in another.
- *
- * @param own - The window of the room.
- * @param others - The windows of all rooms.
- * @returns Where they are.
- */
-export function wallsAround(own: Rect, others: readonly Rect[]): Pick<Opening, 'left' | 'right'> {
-    const beside = openingsBeside(own, others);
-    const right = own.x + own.width;
-    return {
-        left: Math.max(INSIDE.left, ...beside.left.map(({ x, width }) => (x + width + own.x) / 2)),
-        right: Math.min(INSIDE.right, ...beside.right.map(({ x }) => (x + right) / 2)),
-    };
-}
+export const INSIDE_HOUSE = { left: BODY.left + 14, right: BODY.right - 14 } as const;
 
 const RISE = (BODY.ridge - BODY.eaves) / (BODY.right - BODY.middle);
 const SLOPE = Math.atan(RISE);
@@ -74,14 +34,6 @@ const FRONT: Outline = [
     [BODY.middle, BODY.ridge],
     [BODY.left, BODY.eaves],
 ];
-
-/** What a trim around an opening takes of the boards beside it. */
-const trimmed = ({ left, right, bottom, top }: Opening): Opening => ({
-    left: left - 5,
-    right: right + 5,
-    bottom: bottom - 10,
-    top: top + 5,
-});
 
 /** The walls with the openings in them, the base and the boards of the gable. */
 export const wallsPart = partOf(
@@ -205,34 +157,6 @@ export const roofPart = partOf(
             }
         }
         yield;
-        const chimney = { x: 74, z: -120, from: 330, courses: 15, high: 7.4 } as const;
-        for (let course = 0; course < chimney.courses; course++) {
-            for (const [half, z] of [-1, 1].flatMap(one => [
-                [one, -8.5],
-                [one, 8.5],
-            ])) {
-                const shift = course % 2 ? 2 : -2;
-                kit.box(
-                    [17 + shift * half * -1, 6.5, 16.4],
-                    [chimney.x + half * 8.5 + shift / 2, chimney.from + course * chimney.high, chimney.z + z],
-                    kit.varied(colors.brick, 0.14),
-                    { soft: 0.8 },
-                );
-            }
-        }
-        const top = chimney.from + chimney.courses * chimney.high;
-        kit.box(
-            [32, chimney.courses * chimney.high, 30],
-            [chimney.x, (chimney.from + top) / 2 - 4, chimney.z],
-            '#c9b8a6',
-            {
-                soft: 0,
-            },
-        );
-        kit.box([42, 5, 42], [chimney.x, top - 1, chimney.z], colors.base, { soft: 1.4 });
-        kit.rod([6.5, 8], 13, [chimney.x, top + 7, chimney.z], '#b0603f', { sides: 16 });
-        if (snow) {
-            kit.put(blanket([44, 44, 10], 3, 4), [chimney.x, top + 1.2, chimney.z], SNOW, { of: 'snow' });
-        }
+        putChimney(kit, { x: 74, z: -120, from: 330, courses: 15 }, snow, colors);
     },
 );

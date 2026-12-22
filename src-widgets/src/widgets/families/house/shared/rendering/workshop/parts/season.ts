@@ -12,15 +12,15 @@ import { foliage, putFir } from '../kit/growth';
 import type { Kit, Leaf, Three } from '../kit/Kit';
 import { SNOW } from '../kit/snow';
 import { partOf } from '../scenes/scene';
-import { groundAt, isPaved, isTaken, snowAt, treeFeet, type Taken } from './land';
+import { groundAt, isPaved, isTaken, snowAt, treeFeet, type Grounds, type Taken } from './land';
 
-/** The parasol: where its foot stands and how high it is; and the colours of its panels. */
-const PARASOL = { foot: [-352, 0, 118], high: 128, wide: 68, panels: ['#f7f1e4', '#e2574c'], sides: 8 } as const;
+/** The parasol: how high it is, and the colours of its panels. */
+const PARASOL = { high: 128, wide: 68, panels: ['#f7f1e4', '#e2574c'], sides: 8 } as const;
 
 /** A parasol and a deckchair, for dry summer days beside a house that has nothing else there. */
-export const parasolPart = partOf('parasol', function* putParasol(kit: Kit) {
-    const { foot, high, wide, panels, sides } = PARASOL;
-    const [x, y, z] = foot;
+export const parasolPart = partOf('parasol', function* putParasol(kit: Kit, [x, z]: Grounds['parasol']) {
+    const { high, wide, panels, sides } = PARASOL;
+    const y = 0;
     kit.rod([1.8, 1.8], high, [x, y + high / 2, z], '#e9e2d4', { of: 'satin' });
     kit.rod([13, 16], 6, [x, y + 3, z], '#9a9a96', { of: 'plaster', sides: 20 });
     const top: Three = [x, y + high + 4, z];
@@ -161,14 +161,14 @@ export const besideDoorPart = partOf(
 );
 
 /** Tulips in loose groups. */
-function putTulips(kit: Kit, taken: Taken): void {
+function putTulips(kit: Kit, grounds: Grounds, taken: Taken): void {
     const leaves: Leaf[] = [];
     for (let group = 0; group < 17; group++) {
         const [cx, cz] = [-560 + group * 62 + kit.between(-18, 18), kit.between(70, 330)];
         const color = TULIPS[group % TULIPS.length];
         for (let one = 0; one < 7; one++) {
             const [x, z] = [cx + kit.between(-17, 17), cz + kit.between(-12, 12)];
-            if (!isPaved(x, z) && !isTaken(taken, x, z)) {
+            if (!isPaved(grounds, x, z) && !isTaken(taken, x, z)) {
                 leaves.push(...tulip(kit, [x, groundAt(x, z), z], kit.between(15, 21), color));
             }
         }
@@ -177,11 +177,11 @@ function putTulips(kit: Kit, taken: Taken): void {
 }
 
 /** A meadow in flower. */
-function putMeadow(kit: Kit, taken: Taken): void {
+function putMeadow(kit: Kit, grounds: Grounds, taken: Taken): void {
     for (let flower = 0; flower < 420; flower++) {
         const x = kit.between(-900, 1000);
         const z = 430 - kit.random() ** 1.3 * 700;
-        if (!isPaved(x, z) && !isTaken(taken, x, z)) {
+        if (!isPaved(grounds, x, z) && !isTaken(taken, x, z)) {
             kit.ball(1, [x, groundAt(x, z) + 6, z], kit.one(['#ffffff', '#ffd94a', '#ffffff', '#f08aa5']), {
                 sides: 7,
                 stretch: [2.5, 1.7, 2.5],
@@ -191,8 +191,8 @@ function putMeadow(kit: Kit, taken: Taken): void {
 }
 
 /** Fallen leaves, most of them under the two trees. */
-function putFallen(kit: Kit, eye: Eye, taken: Taken): void {
-    const feet = treeFeet(eye, taken);
+function putFallen(kit: Kit, eye: Eye, grounds: Grounds, taken: Taken): void {
+    const feet = treeFeet(eye, grounds, taken);
     const colors = ['#d9772b', '#c4511f', '#e8a535', '#9c4a22'];
     const leaves: Leaf[] = [];
     while (leaves.length < 1500) {
@@ -201,10 +201,10 @@ function putFallen(kit: Kit, eye: Eye, taken: Taken): void {
         const isUnder = kit.random() < 0.72;
         const x = isUnder ? fx + spread() * 250 : kit.between(-900, 1000);
         const z = isUnder ? fz + 60 + spread() * 230 : 430 - kit.random() ** 1.2 * 560;
-        const isInHouse = (isPaved(x, z) && z < 20) || isTaken(taken, x, z);
+        const isInHouse = (isPaved(grounds, x, z) && z < 20) || isTaken(taken, x, z);
         if (!isInHouse) {
             leaves.push({
-                at: [x, groundAt(x, z) + (isPaved(x, z) ? 4.4 : kit.between(3.5, 6.5)), z],
+                at: [x, groundAt(x, z) + (isPaved(grounds, x, z) ? 4.4 : kit.between(3.5, 6.5)), z],
                 facing: [kit.between(-0.5, 0.5), 1, kit.between(-0.2, 0.7)],
                 size: kit.between(4.6, 8),
                 tone: kit.varied(kit.one(colors), 0.14),
@@ -213,12 +213,6 @@ function putFallen(kit: Kit, eye: Eye, taken: Taken): void {
     }
     kit.leaves('leaf', leaves);
 }
-
-/** Where the snowman stands: left before the house, or right before it and smaller, where a terrace takes his place. */
-const SNOWMAN = {
-    left: { x: -188, z: 236, size: 1 },
-    before: { x: 122, z: 92, size: 0.7 },
-} as const;
 
 /** Puts the snowman around 0/0/0. */
 function makeSnowman(kit: Kit): void {
@@ -258,23 +252,24 @@ export const seasonPart = partOf(
     function* putSeason(
         kit: Kit,
         eye: Eye,
+        grounds: Grounds,
         { season, snow }: Pick<OutsideDescription, 'season' | 'snow'>,
         taken: Taken,
-        snowman: keyof typeof SNOWMAN,
+        snowman: keyof Grounds['snowman'],
     ) {
         if (snow) {
             if (season === 'winter') {
-                const { x, z, size } = SNOWMAN[snowman];
-                kit.moved([x, snowAt(x, z) - 3, z], [0, 0, 0], () => makeSnowman(kit), size);
+                const [x, z, size] = grounds.snowman[snowman];
+                kit.moved([x, snowAt(grounds, x, z) - 3, z], [0, 0, 0], () => makeSnowman(kit), size);
             }
             return;
         }
         if (season === 'spring') {
-            putTulips(kit, taken);
+            putTulips(kit, grounds, taken);
         } else if (season === 'autumn') {
-            putFallen(kit, eye, taken);
+            putFallen(kit, eye, grounds, taken);
         } else if (season === 'summer') {
-            putMeadow(kit, taken);
+            putMeadow(kit, grounds, taken);
         }
         yield;
     },

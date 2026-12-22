@@ -76,6 +76,7 @@ const pass = async (time: number): Promise<void> => {
 async function show(
     values: Record<string, unknown> = {},
     box = WIDE,
+    list = OUTDOORS,
 ): Promise<
     MountedHouseWidget & {
         readonly studio: ReturnType<typeof studioStandIn>;
@@ -85,7 +86,7 @@ async function show(
     pictureBox(box);
     const studio = studioStandIn();
     const mounted = await mountHouseWidget(HouseOverviewCollectionWidget, {
-        list: OUTDOORS,
+        list,
         studio: studio.studio,
         before: server => {
             server.holdObject('demo.0.bed', { type: 'boolean', write: false });
@@ -191,5 +192,28 @@ describe('the terrace in the rendered picture', () => {
         expect(smoke.querySelector('rect')).toBeNull();
         expect(smoke.querySelector('.house-pulse')).not.toBeNull();
         expect(smoke.getAttribute('data-house-beside')).toBe('gone');
+    });
+});
+
+describe('the balcony of a flat in the rendered picture', () => {
+    const FLAT: DeviceList = {
+        ...OUTDOORS,
+        building: 'flat',
+        rooms: [
+            { id: 'galley', name: 'Galley', places: { flat: 'farLeft' } },
+            { id: 'deck', name: 'Deck', places: { flat: 'balcony' } },
+        ],
+    };
+
+    it('has its smoke in the open and its lamps as a glow, in a small box too', async () => {
+        for (const box of [WIDE, SMALL]) {
+            const { all, server } = await show({ 'demo.0.fire': true }, box, FLAT);
+            const [smoke] = all('[data-house-over] [data-house-smoke="balcony"]');
+            expect(smoke.querySelector('rect')).toBeNull();
+            // It is a part of the house: it never goes.
+            expect(smoke.getAttribute('data-house-beside')).toBeNull();
+            await act(() => server.report('demo.0.deck', true));
+            expect(all('ellipse[data-house-ahead="on"]')).toHaveLength(1);
+        }
     });
 });

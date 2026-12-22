@@ -46,6 +46,9 @@ const PLACED: DeviceList = {
     ],
 };
 
+/** The rooms of that house after a bungalow was chosen for it. */
+const IN_BUNGALOW: DeviceList['rooms'] = [{ ...PLACED.rooms[0], places: { bungalow: 'farLeft' } }];
+
 const show = (scene: HouseScene): Promise<MountedHouseWidget> =>
     mountHouseWidget(HouseOverviewCollectionWidget, { list: PLACED, ...scene });
 
@@ -133,11 +136,13 @@ describe('the gerechnetes Bild', () => {
         expect(isRendered(container)).toBe(false);
     });
 
-    it('is not asked for where the drawing shows more than it can: another Bauform', async () => {
+    it.each(['house', 'bungalow', 'flat'] as const)('is there for every Bauform: %s', async building => {
         pictureBox(WIDE);
-        const { studio, loads } = studioStandIn();
-        await show({ studio, list: { ...PLACED, building: 'bungalow' } });
-        expect(loads()).toBe(0);
+        const { studio, made } = studioStandIn();
+        const { container } = await show({ studio, list: { ...PLACED, building } });
+        picturesLoaded(container);
+        expect(isRendered(container)).toBe(true);
+        expect(made.map(({ scene }) => scene.building)).toEqual([building]);
     });
 });
 
@@ -293,15 +298,42 @@ describe('a new picture', () => {
         expect(isRendered(container)).toBe(true);
     });
 
-    it('gives way to the drawn one where only that can show the house', async () => {
+    it('is there anew after another Bauform is chosen: the old one goes at once, and all else is where the new one has it', async () => {
         pictureBox(WIDE);
-        const { container, server } = await show({ studio: studioStandIn().studio });
+        const { studio, made, hold } = studioStandIn();
+        const { container, server } = await show({ studio });
         picturesLoaded(container);
-        await server.store({ ...PLACED, building: 'bungalow' });
-        expect(isRendered(container)).toBe(false);
-        await pass(600);
+        const release = hold();
+        await server.store({ ...PLACED, building: 'bungalow', rooms: IN_BUNGALOW });
+
+        // Not a moment of the house below the taps of the bungalow.
         expect(pictures(container)).toEqual([]);
-        expect(drawn(container)).not.toBeNull();
+        expect(isRendered(container)).toBe(false);
+        expect(container.querySelector('[data-house-drawn="farLeft"]')).not.toBeNull();
+        expect(place(container, 'farLeft')).not.toBeNull();
+        expect(place(container, 'attic')).toBeNull();
+
+        await pass(200);
+        release();
+        await settled();
+        picturesLoaded(container);
+        expect(isRendered(container)).toBe(true);
+        expect(pictures(container)).toHaveLength(1);
+        expect(made[made.length - 1].scene.building).toBe('bungalow');
+    });
+
+    it('is not that of a Bauform that was left while it was being made', async () => {
+        pictureBox(WIDE);
+        const { studio, hold } = studioStandIn();
+        const release = hold();
+        const { container, server } = await show({ studio });
+        await server.store({ ...PLACED, building: 'bungalow', rooms: IN_BUNGALOW });
+        release();
+        await settled();
+        // Before the pause is over: what has come till now was asked for the house.
+        expect(pictures(container)).toHaveLength(1);
+        await pass(500);
+        expect(pictures(container)).toHaveLength(1);
     });
 });
 
@@ -362,6 +394,7 @@ describe('smoke', () => {
             rooms: [{ ...PLACED.rooms[0], places: { bungalow: 'left' } }],
         });
         expect(isRendered(container)).toBe(false);
+        expect(smokeOver(container)).toEqual([]);
         expect(container.querySelector('[data-house-drawn="left"] .house-pulse')).not.toBeNull();
     });
 
