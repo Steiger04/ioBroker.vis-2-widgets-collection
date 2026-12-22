@@ -8,7 +8,7 @@
  * The drawn picture is made from it, and the gerechnetes one stands its things so that they are seen in the same places
  * (`gardenInSpace`): so the plates and the taps of the garden belong to both. Pure.
  */
-import type { Rect } from './places';
+import type { Rect, SmokeCloud } from './places';
 
 /** A point where something is seen to stand. */
 export type Spot = readonly [x: number, y: number];
@@ -25,9 +25,6 @@ export const FLOOR = { x: -340, y: -50 } as const;
 
 /** How high the wall reaches above the floor, up to the eaves. */
 export const WALL = 246;
-
-/** The door in the wall to the place before the house. */
-export const GARDEN_DOOR: Rect = { x: -452, y: -196, width: 92, height: 138 };
 
 /** The firs behind the garden: where each stands and how high it is. */
 export const GARDEN_FIRS = [
@@ -90,16 +87,8 @@ export const RAILING = { top: -142, bottom: -64, bar: 22, end: 1600 } as const;
 /** The string of lights above the railing, from the wall to a post and on out of the picture. */
 export const BALCONY_STRING = { y: -222, swag: 236, sag: 26, bulbs: 8, swags: 8 } as const;
 
-/** Where smoke stands. */
-export interface SmokeOutside {
-    readonly x: number;
-    readonly y: number;
-    readonly rx: number;
-    readonly ry: number;
-}
-
 /** The smoke of each place: all over the terrace, over the beds, above the railing. */
-export const GARDEN_SMOKE: Readonly<Record<string, SmokeOutside>> = {
+export const GARDEN_SMOKE: Readonly<Record<string, SmokeCloud>> = {
     terrace: {
         x: FLOOR.x + GARDEN_TERRACE.width / 2,
         y: FLOOR.y - GARDEN_TERRACE.height / 2,

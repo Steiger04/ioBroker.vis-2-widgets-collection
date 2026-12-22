@@ -26,6 +26,14 @@ export interface Rect {
     readonly height: number;
 }
 
+/** Smoke in the open, over a place outside the walls: its middle, and how far it reaches from there. */
+export interface SmokeCloud {
+    readonly x: number;
+    readonly y: number;
+    readonly rx: number;
+    readonly ry: number;
+}
+
 /** How a window is made. */
 export interface WindowShape extends Rect {
     /** How many panes stand beside each other. */

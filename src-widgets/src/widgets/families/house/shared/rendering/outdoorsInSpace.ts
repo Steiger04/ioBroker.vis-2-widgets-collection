@@ -7,7 +7,7 @@
  * that, so the same terrace and the same garden stand beside every Bauform. The workshop builds by it, and what moves or
  * glows over the picture is placed by it. Pure.
  */
-import type { Rect } from '../drawing/places';
+import type { Rect, SmokeCloud } from '../drawing/places';
 import { seenAt, type Eye } from './pictureSpace';
 
 /** A point of the ground: how far to the right, and its depth. */
@@ -148,14 +148,6 @@ export const drivingSheet = ({ at }: DrivingWay): Rect => ({ ...at, x: at.x - at
 
 /** How far apart the two stand in the scene. */
 export const DRIVING_APART = DRIVING.width;
-
-/** Where smoke stands over a place outside. */
-export interface SmokeCloud {
-    readonly x: number;
-    readonly y: number;
-    readonly rx: number;
-    readonly ry: number;
-}
 
 /**
  * Where smoke stands: all over a terrace, over the bed of a garden, and above the railing of a balcony.
