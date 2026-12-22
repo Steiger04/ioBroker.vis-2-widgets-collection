@@ -11,7 +11,7 @@ import type { Colors } from '../look/colors';
 import type { Lamp } from '../look/lampLight';
 import type { Glass } from '../look/light';
 import { partOf } from '../scenes/scene';
-import { putInterior } from './interior';
+import { putInterior, type RoomWalls } from './interior';
 import { putFrame, putSash, type Openness, type Sash } from './sash';
 
 /** The frame around the opening: how wide, and how far before the wall; and how far behind that the closed sash is. */
@@ -68,7 +68,7 @@ export const windowPart = partOf(
         at: WindowShape,
         { isLit, open }: WindowState,
         depth: number,
-        walls: Pick<Opening, 'left' | 'right'>,
+        walls: RoomWalls,
         beside: Sash['beside'],
         now: WindowNow,
         { frame: color }: Pick<Colors, 'frame'>,

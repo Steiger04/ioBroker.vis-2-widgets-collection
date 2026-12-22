@@ -39,11 +39,26 @@ interface Furnishing {
     readonly width: number;
     readonly height: number;
     readonly christmas: boolean;
+    /** Where its side walls are. */
+    readonly between: readonly [left: number, right: number];
 }
 
-/** A box of a room, its middle a share of the window. */
-const block = ({ kit, light }: Furnishing, size: Three, at: Three, color: string, factor = 1): void =>
-    kit.box(size, at, light(color, factor), { of: 'shining', soft: 0.8 });
+/** A box of a room, its middle a share of the window; what does not fit between the walls ends there. */
+function block(
+    { kit, light, between }: Furnishing,
+    [wide, high, deep]: Three,
+    [x, y, z]: Three,
+    color: string,
+    factor = 1,
+): void {
+    const [left, right] = [Math.max(between[0], x - wide / 2), Math.min(between[1], x + wide / 2)];
+    if (right > left) {
+        kit.box([right - left, high, deep], [(left + right) / 2, y, z], light(color, factor), {
+            of: 'shining',
+            soft: 0.8,
+        });
+    }
+}
 
 /** A lamp hanging from the ceiling. */
 function pendant({ kit, at, light, height }: Furnishing, across: number, isLit: boolean): void {
@@ -256,6 +271,12 @@ export function putShell(
     kit.put(flat, [x, top, z], light('#f3e8d6', 0.8), { ...shell, turn: [half, 0, 0] });
 }
 
+/** The outer walls of a room. */
+export interface RoomWalls extends Pick<Opening, 'left' | 'right'> {
+    /** How far it reaches beyond its window to the right, where another opening looks into it. */
+    readonly beyond?: number;
+}
+
 /**
  * Puts a room behind its window.
  *
@@ -275,7 +296,7 @@ export function putInterior(
     window: Opening,
     isLit: boolean,
     front: number,
-    walls: Pick<Opening, 'left' | 'right'>,
+    walls: RoomWalls,
     { glass, christmas }: { readonly glass: Glass; readonly christmas: boolean },
 ): void {
     const { left, right, bottom, top } = window;
@@ -289,11 +310,11 @@ export function putInterior(
     );
     const room = {
         left: Math.max(walls.left, left - BEYOND.left),
-        right: Math.min(walls.right, right + BEYOND.right),
+        right: Math.min(walls.right, right + (walls.beyond ?? BEYOND.right)),
         bottom: bottom - BEYOND.below,
         top: top + BEYOND.above,
     };
     putShell(kit, { ...room, front, deep }, light, LOOKS[interior]);
     const at: Place = (across, up, away = 60) => [left + across * width, bottom + up * height, -away];
-    FURNISH[interior]({ kit, at, light, width, height, christmas }, isLit);
+    FURNISH[interior]({ kit, at, light, width, height, christmas, between: [room.left, room.right] }, isLit);
 }

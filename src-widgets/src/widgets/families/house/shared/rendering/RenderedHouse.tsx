@@ -75,12 +75,12 @@ export default function RenderedHouse({ description, layout, onShown }: Rendered
         return scene?.places
             .filter(place => lit.has(place.id) && isLit(place) !== lit.get(place.id))
             .map(place => {
-                const { at, gate = at, alone } = layout.places.get(place.id) ?? {};
+                const { at, gate = at, outdoors } = layout.places.get(place.id) ?? {};
                 const now = isLit(place) ? 'on' : 'off';
                 if (!gate) {
                     return null;
                 }
-                return alone ? (
+                return outdoors ? (
                     <ellipse
                         key={place.id}
                         data-house-ahead={now}

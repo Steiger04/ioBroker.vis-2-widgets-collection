@@ -188,8 +188,8 @@ export default function RoomPicture({
                 )}
                 {interior ? (
                     <RenderedRoom
-                        // The picture of a room is never seen under the name of another.
-                        key={room.id}
+                        // The picture of a room is never seen under the name of another, nor after it has moved.
+                        key={`${room.id} ${building} ${place?.id}`}
                         // Before every device has answered a picture would be made in vain.
                         description={
                             loading ? undefined : { interior, light: state.light, window: state.window, outside }

@@ -9,6 +9,7 @@ import type { Building as BuildingForm } from '../deviceList';
 import BesideDoor from './BesideDoor';
 import { ink } from './dayPhase';
 import LyingSnow, { snowOnGable } from './LyingSnow';
+import { neighbourWindows } from './neighbours';
 import { path } from './pathText';
 import { BUILDING_PLANS, type Rect } from './places';
 
@@ -106,22 +107,6 @@ const Bungalow = (): ReactElement => (
     </>
 );
 
-/** The windows of the neighbours, floor by floor: where they stand, how wide, and behind which a curtain is drawn. */
-const NEIGHBOURS = {
-    floors: [-360, -270, -90],
-    windows: [
-        [-226, 68],
-        [-128, 42],
-        [-56, 70],
-        [44, 60],
-        [136, 92],
-    ],
-    curtains: [[1, 4], [2], [0]],
-} as const;
-
-/** The second window of the ground floor gives way to the entrance. */
-const isEntrance = (floor: number, index: number): boolean => floor === 2 && index === 2;
-
 const Flats = (): ReactElement => (
     <>
         {face('M-254 0v-392h508V0z', ink('wood'))}
@@ -131,28 +116,17 @@ const Flats = (): ReactElement => (
         {face('M-254-26h508V0h-508z', ink('base'))}
         {face('M-264-392h528v-12h-528z', ink('roof'))}
         <LyingSnow d="M-268-402q0-16 18-16 60-6 120 0 70-5 140 0 70-6 130 0 60-4 112 0 16 0 16 16-8 8-18 0-50 8-100 0-60 8-120 0-60 8-130 0-70 8-150 0-8 8-18 0z" />
-        {NEIGHBOURS.floors.flatMap((y, floor) =>
-            NEIGHBOURS.windows.map(([x, width], index) =>
-                isEntrance(floor, index) ? null : (
-                    <g key={`${floor}-${index}`}>
-                        {face(path`M${x - 4} ${y - 4}h${width + 8}v60h${-width - 8}z`, ink('frame'))}
-                        {face(
-                            path`M${x} ${y}h${width}v52h${-width}z`,
-                            ink(
-                                (NEIGHBOURS.curtains[floor] as readonly number[]).includes(index)
-                                    ? 'neighbour'
-                                    : 'glass',
-                            ),
-                        )}
-                        <path
-                            d={path`M${x + width / 2} ${y}v52`}
-                            stroke={ink('frame')}
-                            strokeWidth={4}
-                        />
-                    </g>
-                ),
-            ),
-        )}
+        {neighbourWindows.map(({ x, y, width, height, isCurtained }) => (
+            <g key={`${x} ${y}`}>
+                {face(path`M${x - 4} ${y - 4}h${width + 8}v${height + 8}h${-width - 8}z`, ink('frame'))}
+                {face(path`M${x} ${y}h${width}v${height}h${-width}z`, ink(isCurtained ? 'neighbour' : 'glass'))}
+                <path
+                    d={path`M${x + width / 2} ${y}v${height}`}
+                    stroke={ink('frame')}
+                    strokeWidth={4}
+                />
+            </g>
+        ))}
     </>
 );
 

@@ -33,6 +33,8 @@ export interface ShownPlace {
      * read all the same.
      */
     readonly alone?: LabelSlot;
+    /** Only where it lies outside the walls. */
+    readonly outdoors?: true;
 }
 
 /** Where a picture shows what it shows, in units of its own. */
@@ -166,7 +168,8 @@ const shownBy = (plan: BuildingPlan): ShownPlaces => ({
     places: plan.places.flatMap(({ id, opening, label, beside }) => {
         const at = opening === 'gate' ? plan.garage : opening;
         const gate = opening === 'gate' && at ? { gate: gateIn(at) } : {};
-        return at ? [{ id, at, ...gate, label, ...(beside ? { alone: beside.label } : {}) }] : [];
+        const outdoors = isOutdoors(opening) ? ({ outdoors: true } as const) : {};
+        return at ? [{ id, at, ...gate, label, ...(beside ? { alone: beside.label } : {}), ...outdoors }] : [];
     }),
 });
 

@@ -18,14 +18,16 @@ export const HOUSE_EYE: Eye = { x: 430, up: 260, away: 1500 };
 /** How far the front of the garage stands back from the wall of the house. */
 export const GARAGE_DEPTH = -34;
 
-/** The depth of the places that are not in the front wall. */
-const DEPTHS: Readonly<Record<string, number>> = { garage: GARAGE_DEPTH };
+/** How far the railing of the balcony stands before the wall. */
+export const BALCONY_DEPTH = 44;
 
-/** A name goes with what it names. */
+/** The depth of the places that are not in the front wall. */
+const DEPTHS: Readonly<Record<string, number>> = { garage: GARAGE_DEPTH, balcony: BALCONY_DEPTH };
+
+/** A name goes to the side with what it names; how high it stands keeps it apart from the others. */
 const movedWith = (label: LabelSlot, from: Rect, to: Rect): LabelSlot => ({
     ...label,
     x: label.x + to.x + to.width / 2 - from.x - from.width / 2,
-    y: label.y + to.y + to.height - from.y - from.height,
 });
 
 /** The layouts that were asked for, by that of the drawing, which is the same object for the same house. */
@@ -36,13 +38,18 @@ const known = new WeakMap<PictureLayout, PictureLayout>();
  *
  * @param building - The Bauform.
  * @param isThere - Whether the place outside with this id is in the picture.
+ * @param small - Whether it stands small under a large sky.
  * @returns The layout; the same object for the same house.
  */
-export function renderedHouseLayout(building: Building, isThere: (place: string) => boolean): PictureLayout {
-    const { layout: drawn } = drawnHouse(building, false, isThere);
+export function renderedHouseLayout(
+    building: Building,
+    isThere: (place: string) => boolean,
+    small = false,
+): PictureLayout {
+    const { layout: drawn } = drawnHouse(building, small, isThere);
     let layout = known.get(drawn);
     if (!layout) {
-        const places = [...drawn.places.values()].map(({ id, at, gate, label, alone }) => {
+        const places = [...drawn.places.values()].map(({ id, at, gate, label, alone, outdoors }) => {
             const depth = DEPTHS[id] ?? 0;
             const seen = seenAt(HOUSE_EYE, at, depth);
             return {
@@ -51,6 +58,7 @@ export function renderedHouseLayout(building: Building, isThere: (place: string)
                 ...(gate ? { gate: seenAt(HOUSE_EYE, gate, depth) } : {}),
                 label: movedWith(label, at, seen),
                 ...(alone ? { alone } : {}),
+                ...(outdoors ? { outdoors } : {}),
             };
         });
         layout = layoutOf({ ...drawn, places });

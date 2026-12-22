@@ -68,12 +68,13 @@ describe('what can be rendered', () => {
         expect(houseSceneOf(house)?.outside).toEqual(house.outside);
     });
 
-    // Whatever a scene can not say would be missing from the picture, so the drawn one stays.
-    it.each<[string, Parameters<typeof houseWith>[0]]>([
-        ['another Bauform', { building: 'bungalow' }],
-        ['the small house at night', { small: true }],
-    ])('is not yet %s', (_, change) => {
-        expect(houseSceneOf(houseWith(change))).toBeUndefined();
+    it.each(['house', 'bungalow', 'flat'] as const)('is every Bauform: %s', building => {
+        expect(houseSceneOf(houseWith({ building }))?.building).toBe(building);
+    });
+
+    it('is the small house at night, which has no moon of its own', () => {
+        expect(houseSceneOf(houseWith({ small: true }))?.small).toBe(true);
+        expect(houseSceneOf(houseWith())).not.toHaveProperty('small');
     });
 
     it('is a new picture every ten minutes at the most as the sun moves', () => {
