@@ -170,6 +170,6 @@ export function putTree(kit: Kit, foot: Three, height: number, look: TreeLook): 
         const radius = height * kit.between(0.075, 0.125);
         const high = (end[1] - least) / (most - least);
         kit.ball(radius * 0.52, end, inside, { sides: 8 });
-        kit.leaves('leaf', [...clump(kit, end, radius, { ...look, leaves }, { size: height * 0.0215, high })]);
+        kit.leaves('leaf', clump(kit, end, radius, { ...look, leaves }, { size: height * 0.0215, high }));
     }
 }

@@ -11,7 +11,7 @@ import { Euler, Matrix4 } from 'three';
 import type { Rect } from '../../../drawing/places';
 import type { Season } from '../../../season';
 import { TERRACE } from '../../outdoorsInSpace';
-import { foliage } from '../kit/growth';
+import { foliage, together } from '../kit/growth';
 import type { Kit, Leaf, Three } from '../kit/Kit';
 import { blanket, SNOW } from '../kit/snow';
 import { toneOf } from '../kit/tones';
@@ -103,6 +103,35 @@ function putPergola(kit: Kit, ground: TerraceGround): void {
 const VINE = ['#5f9a47', '#4b8739', '#7fb85f', '#6aa84f'] as const;
 const VINE_IN_AUTUMN = ['#c4511f', '#d9772b', '#a33a20', '#e0a03a'] as const;
 
+/** The leaves of the vine along its arms and its stem; under snow those that look up are white. */
+function* vineLeaves(
+    kit: Kit,
+    arms: readonly (readonly Three[])[],
+    stem: readonly Three[],
+    colors: readonly string[],
+    snow: boolean,
+): Iterable<Leaf> {
+    const white = toneOf(SNOW);
+    function* cover(at: Three, radius: number, count: number): Iterable<Leaf> {
+        for (const leaf of foliage(kit, at, radius, { count, size: 6.2, colors, flat: 0.66 })) {
+            yield snow && leaf.at[1] > at[1] + radius * 0.25 ? { ...leaf, tone: white } : leaf;
+        }
+    }
+    for (const arm of arms) {
+        for (const [index, [x, y, z]] of arm.entries()) {
+            const thin = 1 - index / 11;
+            yield* cover([x, y, z], 15 * thin + 2, Math.round(74 * thin));
+            if (index % 2 === 0) {
+                // Shoots hang over the beam.
+                yield* cover([x + 5, y - 12 * thin, z + 5], 8 * thin + 1, Math.round(24 * thin));
+            }
+        }
+    }
+    for (const [index, at] of stem.entries()) {
+        yield* cover(at, 8 + index * 0.25, 22);
+    }
+}
+
 /** Puts the vine: up the post and over the rafters, thinner towards the wall. */
 function* putVine(kit: Kit, ground: TerraceGround, season: Season | undefined, snow: boolean): Generator<void> {
     const { left, wall } = ground;
@@ -145,25 +174,7 @@ function* putVine(kit: Kit, ground: TerraceGround, season: Season | undefined, s
         return;
     }
     const colors = season === 'autumn' ? VINE_IN_AUTUMN : VINE;
-    const white = toneOf(SNOW);
-    const leaves: Leaf[] = [];
-    const cover = (at: Three, radius: number, count: number): void => {
-        for (const leaf of foliage(kit, at, radius, { count, size: 6.2, colors, flat: 0.66 })) {
-            leaves.push(snow && leaf.at[1] > at[1] + radius * 0.25 ? { ...leaf, tone: white } : leaf);
-        }
-    };
-    for (const arm of arms) {
-        arm.forEach(([ax, ay, az], index) => {
-            const thin = 1 - index / 11;
-            cover([ax, ay, az], 15 * thin + 2, Math.round(74 * thin));
-            if (index % 2 === 0) {
-                // Shoots hang over the beam.
-                cover([ax + 5, ay - 12 * thin, az + 5], 8 * thin + 1, Math.round(24 * thin));
-            }
-        });
-    }
-    stem.slice(3).forEach((at, index) => cover(at, 8 + index * 0.25, 22));
-    kit.leaves('leaf', leaves);
+    kit.leaves('leaf', vineLeaves(kit, arms, stem.slice(3), colors, snow));
     yield;
     if (season === 'spring') {
         for (const arm of arms) {
@@ -213,8 +224,10 @@ const ON_TABLE: Readonly<Partial<Record<Season, (kit: Kit, at: Three) => void>>>
         const colors = ['#f2c230', '#e8483f', '#e2557a', '#ffffff'];
         kit.leaves(
             'leaf',
-            colors.flatMap((color, index) =>
-                tulip(kit, [x + (index - 1.5) * 3.4, y + 8, z + ((index % 2) - 0.5) * 4], 14 + (index % 3) * 2, color),
+            together(
+                colors.map((color, index) =>
+                    tulip(kit, [x + (index - 1.5) * 3.4, y + 8, z + ((index % 2) - 0.5) * 4], 14 + (index % 3) * 2, color),
+                ),
             ),
         );
     },

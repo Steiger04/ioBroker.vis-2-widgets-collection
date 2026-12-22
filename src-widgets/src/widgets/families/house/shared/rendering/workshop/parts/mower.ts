@@ -10,6 +10,7 @@ import type { MowerLook } from '../../../drawing/Mower';
 import type { Foot } from '../../outdoorsInSpace';
 import { putGlow } from '../kit/glow';
 import type { Kit, Leaf, Three } from '../kit/Kit';
+import { shape } from '../kit/shapes';
 import { blanket, SNOW } from '../kit/snow';
 import { mixed, times, toneOf } from '../kit/tones';
 import { putLine } from '../kit/ways';
@@ -184,6 +185,11 @@ export const drivingMowerPart = partOf(
         const y = snow ? SNOWY : GRASSY;
         for (const way of [1, -1]) {
             const middle = x - (way * apart) / 2;
+            // It takes its shadow along.
+            kit.put(shape('sheet', apart - 2, 60, 1, 1), [middle, y - 0.6, z], '#000000', {
+                of: 'shade',
+                turn: [-Math.PI / 2, 0, 0],
+            });
             kit.moved([middle, y, z], [0, way > 0 ? 0 : Math.PI, 0], () => putBody(kit, 'mowing', way));
             kit.leaves(
                 'leaf',

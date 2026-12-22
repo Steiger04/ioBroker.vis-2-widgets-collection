@@ -1,7 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { PictureOrder, Refusal, StudioAnswer, Workshop } from './pictureOrder';
-import { createStudio } from './studio';
+import { browserMemory } from '@/testing/studioStandIn';
+import { DeviceFindings } from './deviceFindings';
+import { EFFORTS, type Effort } from './effort';
+import type { PictureOrder, Refusal, Setback, StudioAnswer, Workshop } from './pictureOrder';
+import { createStudio, IDLE, type Studio, type StudioParts } from './studio';
 
 /** An order for a picture; the sun tells one from another. */
 const order = (sun: number): PictureOrder => ({
@@ -15,69 +18,91 @@ const order = (sun: number): PictureOrder => ({
     pixels: { width: 10, height: 10 },
 });
 
+/** What comes of a picture that is made at an effort: it is finished, comes to nothing or throws. */
+type Outcome = (effort: number, order: PictureOrder) => Setback | undefined;
+
 /** A workshop that writes the sun of an order into its picture and keeps a book of what it does. */
-function fakeWorkshop(steps = 1): { book: string[]; workshop: Workshop } {
+function fakeWorkshop(steps = 1, outcome: Outcome = () => undefined): { book: string[]; workshop: Workshop } {
     const book: string[] = [];
     return {
         book,
         workshop: {
-            *make({ scene }) {
-                book.push(`begin ${scene.outside.sun}`);
+            *make(order, effort: Effort) {
+                const { sun } = order.scene.outside;
+                book.push(`begin ${sun}`);
                 for (let step = 0; step < steps; step++) {
                     yield;
                 }
-                book.push(`done ${scene.outside.sun}`);
-                return Promise.resolve({ image: new Blob([String(scene.outside.sun)]) });
+                const setback = outcome(EFFORTS.indexOf(effort), order);
+                book.push(`${setback ?? 'done'} ${sun}`);
+                return setback ?? Promise.resolve({ image: new Blob([String(sun)]) });
             },
+            rest: () => void book.push('rest'),
             close: () => void book.push('close'),
         },
     };
 }
 
+/** A Studio on a good device, but for what is said. */
+const studioWith = (workshop: Workshop, parts: Partial<StudioParts> = {}): Studio =>
+    createStudio({
+        check: () => Promise.resolve(undefined),
+        load: () => Promise.resolve(() => workshop),
+        findings: new DeviceFindings(browserMemory),
+        ...parts,
+    });
+
 const never = new AbortController().signal;
 const shown = async (answer: StudioAnswer | undefined): Promise<string> =>
     answer && 'picture' in answer ? answer.picture.image.text() : JSON.stringify(answer);
 
+beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }));
+afterEach(() => void vi.useRealTimers());
+
 describe('the Studio', () => {
     it('looks at the graphics and loads its workshop only for the first picture, and only once', async () => {
         const { workshop } = fakeWorkshop();
-        const check = vi.fn(() => undefined);
-        const open = vi.fn(() => Promise.resolve(workshop));
-        const studio = createStudio({ check, open });
+        const check = vi.fn(() => Promise.resolve(undefined));
+        const load = vi.fn(() => Promise.resolve(() => workshop));
+        const studio = studioWith(workshop, { check, load });
         expect(check).not.toHaveBeenCalled();
-        expect(open).not.toHaveBeenCalled();
+        expect(load).not.toHaveBeenCalled();
 
         expect(await shown(await studio.picture(order(1), never))).toBe('1');
         expect(await shown(await studio.picture(order(2), never))).toBe('2');
         expect(check).toHaveBeenCalledTimes(1);
-        expect(open).toHaveBeenCalledTimes(1);
+        expect(load).toHaveBeenCalledTimes(1);
     });
 
     it.each<Refusal>(['noWebGl', 'noGpu'])('loads nothing where the graphics say %s', async refusal => {
-        const open = vi.fn(() => Promise.resolve(fakeWorkshop().workshop));
-        const studio = createStudio({ check: () => refusal, open });
+        const { workshop } = fakeWorkshop();
+        const load = vi.fn(() => Promise.resolve(() => workshop));
+        const studio = studioWith(workshop, { check: () => Promise.resolve(refusal), load });
         expect(await studio.picture(order(1), never)).toEqual({ refused: refusal });
-        expect(open).not.toHaveBeenCalled();
+        expect(studio.refusal()).toBe(refusal);
+        expect(load).not.toHaveBeenCalled();
     });
 
     it('says that the workshop could not be loaded, and tries again with the next order', async () => {
         const { workshop } = fakeWorkshop();
-        const open = vi.fn(() => Promise.resolve(workshop)).mockRejectedValueOnce(new Error('offline'));
-        const studio = createStudio({ check: () => undefined, open });
+        const load = vi.fn(() => Promise.resolve(() => workshop)).mockRejectedValueOnce(new Error('offline'));
+        const studio = studioWith(workshop, { load });
         expect(await studio.picture(order(1), never)).toEqual({ refused: 'notLoaded' });
+        expect(studio.refusal()).toBe('notLoaded');
         expect(await shown(await studio.picture(order(1), never))).toBe('1');
+        expect(studio.refusal()).toBeUndefined();
     });
 
     it('makes one picture after the other', async () => {
         const { book, workshop } = fakeWorkshop(3);
-        const studio = createStudio({ check: () => undefined, open: () => Promise.resolve(workshop) });
+        const studio = studioWith(workshop);
         await Promise.all([studio.picture(order(1), never), studio.picture(order(2), never)]);
         expect(book).toEqual(['begin 1', 'done 1', 'begin 2', 'done 2']);
     });
 
     it('does not begin a picture nobody waits for any more', async () => {
         const { book, workshop } = fakeWorkshop();
-        const studio = createStudio({ check: () => undefined, open: () => Promise.resolve(workshop) });
+        const studio = studioWith(workshop);
         const given = new AbortController();
         const up = studio.picture(order(1), given.signal);
         const wanted = studio.picture(order(2), never);
@@ -89,42 +114,138 @@ describe('the Studio', () => {
 
     it('gives the same picture again without making it', async () => {
         const { book, workshop } = fakeWorkshop();
-        const studio = createStudio({ check: () => undefined, open: () => Promise.resolve(workshop) });
+        const studio = studioWith(workshop);
         await studio.picture(order(1), never);
         await studio.picture(order(2), never);
         expect(await shown(await studio.picture(order(1), never))).toBe('1');
         expect(book.filter(entry => entry === 'begin 1')).toHaveLength(1);
     });
 
-    it('opens a new workshop once where a picture fails, as after a lost graphics context', async () => {
-        const broken = fakeWorkshop();
-        const lost: Workshop = {
-            // eslint-disable-next-line require-yield -- it fails before its first step
-            *make() {
-                throw new Error('context lost');
-            },
-            close: () => void broken.book.push('close'),
-        };
-        const { workshop } = fakeWorkshop();
-        const open = vi.fn(() => Promise.resolve(workshop)).mockResolvedValueOnce(lost);
-        const studio = createStudio({ check: () => undefined, open });
+    it('gives the graphics chip back after a while without work, and takes it again', async () => {
+        const { book, workshop } = fakeWorkshop();
+        const studio = studioWith(workshop);
+        await studio.picture(order(1), never);
+        vi.advanceTimersByTime(IDLE - 1);
+        await studio.picture(order(2), never);
+        vi.advanceTimersByTime(IDLE - 1);
+        expect(book).not.toContain('rest');
+        vi.advanceTimersByTime(1);
+        expect(book.pop()).toBe('rest');
+        vi.advanceTimersByTime(10 * IDLE);
+        expect(book).not.toContain('rest');
+        expect(await shown(await studio.picture(order(3), never))).toBe('3');
+    });
+});
+
+describe('a picture that fails', () => {
+    it('is made anew once where the graphics context is lost; what was built is kept', async () => {
+        const outcomes: (Setback | undefined)[] = ['contextLost', undefined];
+        const { book, workshop } = fakeWorkshop(1, () => outcomes.shift());
+        const studio = studioWith(workshop);
         expect(await shown(await studio.picture(order(1), never))).toBe('1');
-        expect(broken.book).toEqual(['close']);
-        expect(open).toHaveBeenCalledTimes(2);
+        expect(book).toEqual(['begin 1', 'contextLost 1', 'rest', 'begin 1', 'done 1']);
+        expect(studio.refusal()).toBeUndefined();
     });
 
-    it('says so where it fails again', async () => {
+    it('gets a new workshop once where something breaks', async () => {
+        const broken = fakeWorkshop(1, () => {
+            throw new Error('broken');
+        });
         const { workshop } = fakeWorkshop();
-        const lost: Workshop = {
-            ...workshop,
-            // eslint-disable-next-line require-yield -- it fails after its last step
-            *make() {
-                return Promise.reject(new Error('no picture'));
-            },
-        };
-        const open = vi.fn(() => Promise.resolve(lost));
-        const studio = createStudio({ check: () => undefined, open });
-        expect(await studio.picture(order(1), never)).toEqual({ refused: 'failed' });
+        const open = vi.fn(() => workshop).mockReturnValueOnce(broken.workshop);
+        const studio = studioWith(workshop, { load: () => Promise.resolve(open) });
+        expect(await shown(await studio.picture(order(1), never))).toBe('1');
+        expect(broken.book.pop()).toBe('close');
         expect(open).toHaveBeenCalledTimes(2);
+        expect(studio.refusal()).toBeUndefined();
+    });
+
+    it('is not tried for an hour where the graphics context is lost again', async () => {
+        vi.setSystemTime(0);
+        let isBad = true;
+        const { book, workshop } = fakeWorkshop(1, () => (isBad ? 'contextLost' : undefined));
+        const studio = studioWith(workshop);
+        expect(await studio.picture(order(1), never)).toEqual({ refused: 'contextLost' });
+        expect(book).toEqual(['begin 1', 'contextLost 1', 'rest', 'begin 1', 'contextLost 1', 'rest']);
+        isBad = false;
+        expect(await studio.picture(order(2), never)).toEqual({ refused: 'contextLost' });
+        vi.setSystemTime(3_600_000);
+        expect(await shown(await studio.picture(order(2), never))).toBe('2');
+        expect(studio.refusal()).toBeUndefined();
+    });
+
+    it('says nothing of other pictures where it is broken itself', async () => {
+        const { workshop } = fakeWorkshop(1, (_, { scene }) => {
+            if (scene.outside.sun === 1) {
+                throw new Error('broken');
+            }
+            return undefined;
+        });
+        const studio = studioWith(workshop);
+        expect(await studio.picture(order(1), never)).toEqual({ refused: 'failed' });
+        expect(await shown(await studio.picture(order(2), never))).toBe('2');
+    });
+
+    it('does not hold up the others where there is not even a workshop', async () => {
+        const { workshop } = fakeWorkshop();
+        const open = vi.fn((): Workshop => {
+            throw new Error('no context');
+        });
+        const studio = studioWith(workshop, { load: () => Promise.resolve(open) });
+        expect(await studio.picture(order(1), never)).toEqual({ refused: 'failed' });
+        open.mockReturnValue(workshop);
+        expect(await shown(await studio.picture(order(1), never))).toBe('1');
+    });
+});
+
+describe('a slow device', () => {
+    it('gets a picture that costs less, and the next ones at once', async () => {
+        const efforts: number[] = [];
+        const { workshop } = fakeWorkshop(1, effort => {
+            efforts.push(effort);
+            return effort < 1 ? 'tooSlow' : undefined;
+        });
+        const studio = studioWith(workshop);
+        expect(await shown(await studio.picture(order(1), never))).toBe('1');
+        expect(await shown(await studio.picture(order(2), never))).toBe('2');
+        expect(efforts).toEqual([0, 1, 1]);
+        expect(studio.refusal()).toBeUndefined();
+    });
+
+    it('gets none where even the least takes too long; that is remembered beyond the page', async () => {
+        const memory = browserMemory();
+        const findings = (): DeviceFindings => new DeviceFindings(() => memory);
+        const { book, workshop } = fakeWorkshop(1, () => 'tooSlow');
+        const studio = studioWith(workshop, { findings: findings() });
+        expect(await studio.picture(order(1), never)).toEqual({ refused: 'tooSlow' });
+        expect(book.filter(entry => entry === 'begin 1')).toHaveLength(EFFORTS.length);
+        // It holds nothing of the graphics chip any more.
+        expect(book.pop()).toBe('close');
+
+        const load = vi.fn(() => Promise.resolve(() => workshop));
+        const next = studioWith(workshop, { findings: findings(), load });
+        expect(next.refusal()).toBe('tooSlow');
+        expect(await next.picture(order(1), never)).toEqual({ refused: 'tooSlow' });
+        expect(load).not.toHaveBeenCalled();
+    });
+
+    it('tries again when it is told to, and tells everybody who listens', async () => {
+        let isSlow = true;
+        const { workshop } = fakeWorkshop(1, () => (isSlow ? 'tooSlow' : undefined));
+        const studio = studioWith(workshop);
+        const heard: (Refusal | undefined)[] = [];
+        const end = studio.subscribe(() => heard.push(studio.refusal()));
+        await studio.picture(order(1), never);
+        expect(heard).toEqual(['tooSlow']);
+
+        isSlow = false;
+        const before = studio.tries();
+        studio.tryAgain();
+        expect(heard).toEqual(['tooSlow', undefined]);
+        expect(studio.tries()).not.toBe(before);
+        expect(await shown(await studio.picture(order(1), never))).toBe('1');
+        end();
+        studio.tryAgain();
+        expect(heard).toHaveLength(2);
     });
 });

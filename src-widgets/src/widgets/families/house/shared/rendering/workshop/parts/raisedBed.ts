@@ -6,7 +6,7 @@
  */
 import type { Season } from '../../../season';
 import type { GardenGround } from '../../outdoorsInSpace';
-import { foliage } from '../kit/growth';
+import { foliage, together } from '../kit/growth';
 import type { Kit, Leaf, Three } from '../kit/Kit';
 import { blanket, SNOW } from '../kit/snow';
 import { times, toneOf } from '../kit/tones';
@@ -33,7 +33,7 @@ const FRUITS: Readonly<Partial<Record<Season, { colors: readonly string[]; size:
 };
 
 /** Puts a tomato at its stake and gives back its leaves. */
-function putTomato(kit: Kit, [x, y, z]: Three, high: number, season: Season | undefined): Leaf[] {
+function putTomato(kit: Kit, [x, y, z]: Three, high: number, season: Season | undefined): Iterable<Leaf> {
     kit.rod([1.1, 1.2], high + 9, [x + 3, y + (high + 9) / 2, z - 2], '#b98a5c', { of: 'wood', sides: 7 });
     const stem = [0, 0.3, 0.65, 1].map((share): Three => [
         x + Math.sin(share * 5 + x) * 2,
@@ -42,7 +42,7 @@ function putTomato(kit: Kit, [x, y, z]: Three, high: number, season: Season | un
     ]);
     putLine(kit, stem, 1, '#4a8a3a', { sides: 6 });
     const fruits = season && FRUITS[season];
-    const leaves: Leaf[] = [];
+    const boughs: Iterable<Leaf>[] = [];
     for (let bough = 0; bough < 9; bough++) {
         const share = 0.18 + (bough / 9) * 0.82;
         const way = bough * 2.4 + x;
@@ -53,7 +53,7 @@ function putTomato(kit: Kit, [x, y, z]: Three, high: number, season: Season | un
             sides: 4,
             turn: [0, -way, Math.PI / 2],
         });
-        leaves.push(...foliage(kit, end, 7.4 * (1.12 - share * 0.4), { count: 24, size: 4.6, colors: TOMATO_GREENS }));
+        boughs.push(foliage(kit, end, 7.4 * (1.12 - share * 0.4), { count: 24, size: 4.6, colors: TOMATO_GREENS }));
         if (fruits && bough % 2 === 0 && bough < 8) {
             // Where the eye sees them: before the leaves.
             for (const side of bough % 4 ? [-1, 1] : [1]) {
@@ -67,7 +67,7 @@ function putTomato(kit: Kit, [x, y, z]: Three, high: number, season: Season | un
             }
         }
     }
-    return leaves;
+    return together(boughs);
 }
 
 /** Puts a row of seedlings and gives back their leaves. */

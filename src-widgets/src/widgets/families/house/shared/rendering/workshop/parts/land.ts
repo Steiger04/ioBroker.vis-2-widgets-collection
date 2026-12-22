@@ -7,7 +7,8 @@
  * What stands behind the house is placed by where it is to be seen: the plan of the drawing, reckoned back to its depth.
  */
 import type { Eye } from '../../pictureSpace';
-import { foliage, putFir } from '../kit/growth';
+import { foliage, putFir, together } from '../kit/growth';
+import { later, type Tone } from '../kit/heap';
 import type { Kit, Leaf, Three } from '../kit/Kit';
 import { shape } from '../kit/shapes';
 import { net, SNOW } from '../kit/snow';
@@ -137,15 +138,20 @@ function putSnow(kit: Kit, floors: Taken): void {
 
 function putGrass(kit: Kit, colors: LawnColors): void {
     const [wide, deep, across, down] = [6400, 2700, 100, 54];
-    const flat = shape('sheet', wide, deep, across, down);
-    const positions = new Float32Array(flat.positions.length);
-    for (let index = 0; index < positions.length; index += 3) {
-        const x = flat.positions[index];
-        const z = -flat.positions[index + 1] - 700;
-        positions.set([x, groundAt(x, z), z], index);
-    }
+    const land = later(() => {
+        const flat = shape('sheet', wide, deep, across, down).positions;
+        const positions = new Float32Array(flat.length);
+        for (let index = 0; index < positions.length; index += 3) {
+            const x = flat[index];
+            const z = -flat[index + 1] - 700;
+            positions[index] = x;
+            positions[index + 1] = groundAt(x, z);
+            positions[index + 2] = z;
+        }
+        return { positions, normals: positions.map((_, index) => (index % 3 === 1 ? 1 : 0)) };
+    });
     kit.put(
-        { positions, normals: Float32Array.from(positions, (_, index) => (index % 3 === 1 ? 1 : 0)) },
+        land,
         [0, 0, 0],
         lit(
             mixed(toneOf(colors.groundNear), toneOf(colors.groundFar), 0.35),
@@ -231,13 +237,13 @@ export const treesPart = partOf(
             putTree(kit, [x, groundAt(x, depth), depth], height, look);
             yield;
         }
-        const all: Leaf[] = [];
+        const all: Iterable<Leaf>[] = [];
         for (const [seenX, seenHeight, depth] of FIRS) {
             const { x, height } = behind(eye, seenX, depth, seenHeight);
-            all.push(...putFir(kit, [x, groundAt(x, depth) - 4, depth], height, needles, look.trunk, look.snow));
+            all.push(putFir(kit, [x, groundAt(x, depth) - 4, depth], height, needles, look.trunk, look.snow));
             yield;
         }
-        kit.leaves('leaf', all);
+        kit.leaves('leaf', together(all));
     },
 );
 
@@ -260,6 +266,27 @@ export const isPaved = (x: number, z: number): boolean =>
     (x > 166 && x < 306 && z < -30) ||
     (x > DRIVE.left && x < DRIVE.right && z < 700) ||
     (Math.abs(x - pathAt(z)) < 40 && z > 40);
+
+/**
+ * The blades of the lawn: denser towards the eye, where a blade is seen.
+ *
+ * @yields {Leaf} One after the other.
+ */
+function* bladesOf(kit: Kit, greens: readonly Tone[], taken: Taken): Iterable<Leaf> {
+    for (let blades = 0; blades < 52000;) {
+        const x = kit.between(-1250, 1400);
+        const z = 520 - kit.random() ** 1.5 * 1050;
+        if (!isPaved(x, z) && !isTaken(taken, x, z)) {
+            blades++;
+            yield {
+                at: [x, groundAt(x, z), z],
+                facing: [0, 1, 0],
+                size: kit.between(3.4, 7),
+                tone: times(kit.one(greens), kit.between(0.92, 1.08)),
+            };
+        }
+    }
+}
 
 /** The path and the drive. */
 export const pathPart = partOf('path', function* putPath(kit: Kit) {
@@ -284,7 +311,6 @@ export const pathPart = partOf('path', function* putPath(kit: Kit) {
 
 /** The blades of the lawn. */
 export const lawnPart = partOf('lawn', function* putLawn(kit: Kit, colors: LawnColors, taken: Taken) {
-    const blades: Leaf[] = [];
     const greens = [0, 0.3, 0.6].map(share =>
         lit(
             mixed(toneOf(colors.groundNear), toneOf(colors.groundFar), share),
@@ -294,22 +320,8 @@ export const lawnPart = partOf('lawn', function* putLawn(kit: Kit, colors: LawnC
     if (colors.rests) {
         greens.push(mixed(greens[1], FROST, 0.3), mixed(greens[2], FROST, 0.55));
     }
-    // Denser towards the eye, where a blade is seen.
-    while (blades.length < 52000) {
-        const x = kit.between(-1250, 1400);
-        const z = 520 - kit.random() ** 1.5 * 1050;
-        if (!isPaved(x, z) && !isTaken(taken, x, z)) {
-            const at: Three = [x, groundAt(x, z), z];
-            blades.push({
-                at,
-                facing: [0, 1, 0],
-                size: kit.between(3.4, 7),
-                tone: times(kit.one(greens), kit.between(0.92, 1.08)),
-            });
-        }
-    }
     yield;
-    kit.leaves('blade', blades);
+    kit.leaves('blade', bladesOf(kit, greens, taken));
 });
 
 /** Low shrubs under the large window, beside the garage and at the corner: where each stands and how large it is. */
@@ -326,18 +338,24 @@ const SHRUBS = [
 /** Box: it is green the whole year. */
 const BOX = ['#4b8739', '#6aa84f', '#86bf66'] as const;
 
+/**
+ * Leaves of which those that look up lie under the snow.
+ *
+ * @yields {Leaf} One after the other.
+ */
+function* whitened(kit: Kit, leaves: Iterable<Leaf>, above: (share: number) => number): Iterable<Leaf> {
+    const white = toneOf(SNOW);
+    for (const leaf of leaves) {
+        yield leaf.at[1] > above(kit.between(0.55, 0.95)) ? { ...leaf, tone: white } : leaf;
+    }
+}
+
 /** The shrubs; what looks up lies under the snow. */
 export const shrubsPart = partOf('shrubs', function* putShrubs(kit: Kit, snow: boolean, taken: Taken) {
-    const white = toneOf(SNOW);
     for (const [x, radius, z] of SHRUBS.filter(([at, , depth]) => !isTaken(taken, at, depth))) {
         kit.ball(radius * 0.8, [x, radius * 0.7, z], BOX[0]);
         const leaves = foliage(kit, [x, radius * 0.75, z], radius, { count: 260, size: 5.4, colors: BOX });
-        kit.leaves(
-            'leaf',
-            leaves.map(leaf =>
-                snow && leaf.at[1] > radius * kit.between(0.55, 0.95) ? { ...leaf, tone: white } : leaf,
-            ),
-        );
+        kit.leaves('leaf', snow ? whitened(kit, leaves, share => radius * share) : leaves);
         if (snow) {
             kit.ball(radius, [x, radius * 1.12, z], SNOW, { of: 'snow', sides: 20, stretch: [0.98, 0.62, 0.98] });
         }

@@ -5,7 +5,7 @@
  */
 import { CylinderGeometry, SphereGeometry, TorusGeometry, type BufferGeometry } from 'three';
 
-import type { Shape } from './heap';
+import { later, type Shape } from './heap';
 import type { Outline } from './outlines';
 
 type Vector = readonly [number, number, number];
@@ -102,17 +102,33 @@ function box(width: number, height: number, depth: number, soft: number): Shape 
     return triangles.shape;
 }
 
+/** The corners of the two triangles of a tile. */
+const TILE = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 0],
+    [1, 1],
+    [0, 1],
+] as const;
+
 /** A flat rectangle around 0/0 that faces forward, in tiles, for what is shaded corner by corner. */
 function sheet(width: number, height: number, across: number, down: number): Shape {
-    const triangles = new Triangles();
-    const at = (i: number, j: number): Vector => [(i / across - 0.5) * width, (j / down - 0.5) * height, 0];
-    const front: Vector = [0, 0, 1];
+    // Written at once and not triangle by triangle: the ground has ten thousand of them.
+    const positions = new Float32Array(across * down * 18);
+    const normals = new Float32Array(positions.length);
+    let index = 0;
     for (let i = 0; i < across; i++) {
         for (let j = 0; j < down; j++) {
-            triangles.quad([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], [front, front, front, front]);
+            for (const [right, up] of TILE) {
+                positions[index] = ((i + right) / across - 0.5) * width;
+                positions[index + 1] = ((j + up) / down - 0.5) * height;
+                normals[index + 2] = 1;
+                index += 3;
+            }
         }
     }
-    return triangles.shape;
+    return { positions, normals };
 }
 
 /**
@@ -123,6 +139,10 @@ function sheet(width: number, height: number, across: number, down: number): Sha
  * @returns The shape.
  */
 export function slab(outline: Outline, depth: number): Shape {
+    return later(() => slabOf(outline, depth));
+}
+
+function slabOf(outline: Outline, depth: number): Shape {
     const triangles = new Triangles();
     const front: Vector = [0, 0, 1];
     const back: Vector = [0, 0, -1];
@@ -183,8 +203,13 @@ export function shape<Name extends keyof Measures>(name: Name, ...measures: Meas
     const key = `${name} ${measures.join(' ')}`;
     let found = made.get(key);
     if (!found) {
-        found = MAKERS[name](...measures);
+        found = later(() => MAKERS[name](...measures));
         made.set(key, found);
     }
     return found;
+}
+
+/** Forgets the shapes that were worked out; they are worked out anew when they are needed again. */
+export function forgetShapes(): void {
+    made.clear();
 }

@@ -17,6 +17,7 @@ import type { LabelSlot, Rect } from '../drawing/places';
 import { renderedHouseLayout } from './houseInSpace';
 import type { PlaceDescription } from '../drawing/pictureDescription';
 import type { HouseScene } from './renderable';
+import type { Steps } from './studio/pictureOrder';
 import { Kit } from './workshop/kit/Kit';
 import { Surfaces } from './workshop/kit/surfaces';
 import { sceneOf } from './workshop/scenes';
@@ -32,17 +33,24 @@ const sceneWith = (changed?: string, what: Omit<PlaceDescription, 'id'> = { ligh
     places: plan.places.map(({ id }) => ({ id, ...(id === changed ? what : {}) })),
 });
 
+/** Goes through all steps. */
+function drain<Result>(steps: Steps<Result>): Result {
+    for (;;) {
+        const { done, value } = steps.next();
+        if (done) {
+            return value;
+        }
+    }
+}
+
 /** What a report of a place changes in the scene, which is the place itself, as it is built. */
 function builtPlace(id: string, what?: Omit<PlaceDescription, 'id'>): Object3D {
     const others = new Set(sceneOf(sceneWith()).parts.map(({ key }) => key));
     const own = sceneOf(sceneWith(id, what)).parts.filter(({ key }) => !others.has(key));
     expect(own).toHaveLength(1);
     const kit = new Kit(new Surfaces(), 1);
-    const steps = own[0].build(kit);
-    while (!steps.next().done) {
-        // On to the next step.
-    }
-    return kit.finish();
+    drain(own[0].build(kit));
+    return drain(kit.finish());
 }
 
 /** Goes through the corners of a part, where they stand in the scene. */

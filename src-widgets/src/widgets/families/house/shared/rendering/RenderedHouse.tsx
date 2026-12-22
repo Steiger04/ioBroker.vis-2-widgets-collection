@@ -3,10 +3,9 @@
  *
  * @module widgets/families/house/shared/rendering/RenderedHouse
  * @remarks
- * A lamp that changes is seen at once: its window is lit or dimmed over the picture until the next one is there. That one
- * is asked for once the reports pause, so „Alles aus“ makes one picture and not one for each lamp.
+ * A lamp that changes is seen at once: its window is lit or dimmed over the picture until the next one is there.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useCallback, useMemo, type ReactElement } from 'react';
 
 import type { HouseDescription, PlaceDescription } from '../drawing/pictureDescription';
 import type { PictureLayout } from '../drawing/pictureLayout';
@@ -18,27 +17,9 @@ const AHEAD = { on: { fill: '#ffc873', opacity: 0.62 }, off: { fill: '#2c4258', 
 
 const isLit = ({ light }: PlaceDescription): boolean => light === 'on';
 
-/** How long nothing else may change before the next picture is asked for (ms). */
-const PAUSE = 120;
-
-/**
- * What is to be seen once it has stopped changing. The first scene is there at once, and so is that there is none: the
- * picture must not show then what is no longer so.
- */
-function usePaused(text: string | undefined): string | undefined {
-    const [paused, setPaused] = useState(text);
-    if (paused !== text && (!paused || !text)) {
-        setPaused(text);
-    }
-    useEffect(() => {
-        const timer = setTimeout(() => setPaused(text), PAUSE);
-        return () => clearTimeout(timer);
-    }, [text]);
-    return text && paused;
-}
-
-const sceneFrom = (text: string | undefined): HouseScene | undefined =>
-    text ? (JSON.parse(text) as HouseScene) : undefined;
+/** A scene as text, without its lamps: these are seen ahead. */
+const withoutLamps = (scene: HouseScene): string =>
+    JSON.stringify(scene, (key, value: unknown) => (key === 'light' ? undefined : value));
 
 /** Props of {@link RenderedHouse}. */
 export interface RenderedHouseProps {
@@ -62,9 +43,7 @@ export interface RenderedHouseProps {
 export default function RenderedHouse({ description, layout, onShown }: RenderedHouseProps): ReactElement {
     // The description is made anew with everything that changes in the house; the scene only where it is another one.
     const text = JSON.stringify(description && houseSceneOf(description));
-    const scene = useMemo(() => sceneFrom(text), [text]);
-    const paused = usePaused(text);
-    const wanted = useMemo(() => sceneFrom(paused), [paused]);
+    const scene = useMemo(() => (text ? (JSON.parse(text) as HouseScene) : undefined), [text]);
     const ahead = useCallback(
         (shown: HouseScene) => {
             const lit = new Set(shown.places.filter(isLit).map(({ id }) => id));
@@ -87,11 +66,13 @@ export default function RenderedHouse({ description, layout, onShown }: Rendered
         },
         [scene, layout],
     );
+    const isTrueWithAhead = (shown: HouseScene): boolean => !!scene && withoutLamps(shown) === withoutLamps(scene);
     return (
         <RenderedPicture
-            scene={wanted}
+            scene={scene}
             view={layout.view}
             ahead={ahead}
+            isTrueWithAhead={isTrueWithAhead}
             onShown={onShown}
         />
     );

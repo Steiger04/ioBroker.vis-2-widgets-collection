@@ -6,23 +6,27 @@
  * Measures are units of the drawing, y upwards, the front wall of the house at the depth 0. A part puts its things here one
  * after the other and gets one mesh for each surface it uses; what grows is many times the same leaf, so it comes as an
  * instanced mesh.
+ *
+ * Putting only notes what is put; the work is done in {@link Kit.finish}, step by step, so the page stays fluent whatever
+ * a part consists of. With less detail (`Effort`) there are fewer leaves, each larger, and round things have fewer sides:
+ * a part need not know.
  */
 import {
     BufferGeometry,
-    Color,
     Euler,
     Float32BufferAttribute,
     Group,
+    InstancedBufferAttribute,
     InstancedMesh,
     Matrix4,
     Mesh,
-    Object3D,
     Quaternion,
     Vector3,
 } from 'three';
 
 import { scattered } from '../../../drawing/pathText';
-import { Heap, type Shading, type Shape, type Tone } from './heap';
+import type { Steps } from '../../studio/pictureOrder';
+import { heaped, type Piece, type Shading, type Shape, type Tone } from './heap';
 import { around, type Opening, type Outline } from './outlines';
 import { shape, slab } from './shapes';
 import { isShaded, type Surface, type Surfaces } from './surfaces';
@@ -59,10 +63,16 @@ export interface Leaf {
     readonly tone: Tone;
 }
 
-const matrix = new Matrix4();
 const place = new Vector3();
 const turn = new Quaternion();
 const stretch = new Vector3();
+const euler = new Euler();
+
+/** How many leaves are put in one step. */
+const LEAVES_AT_ONCE = 500;
+
+/** The least sides something round has. */
+const LEAST_SIDES = 5;
 
 /** A leaf, folded a little along its middle; and a blade of grass from its foot. */
 const LEAVES = {
@@ -77,13 +87,47 @@ const LEAVES = {
     },
 } as const;
 
+type LeafKind = keyof typeof LEAVES;
+
+/** Turns a leaf the way it looks, and about that. */
+function turnLeaf(matrix: Matrix4, { facing, size, long = 1 }: Leaf, about: number): void {
+    const [x, y, z] = facing;
+    const length = Math.hypot(x, y, z) || 1;
+    const [fx, fy, fz] = [x / length, y / length, z / length];
+    // Across is level; a leaf that looks straight up or down has any.
+    const level = Math.hypot(fz, fx);
+    const [ax, az] = level > 1e-4 ? [fz / level, -fx / level] : [1, 0];
+    const [ux, uy, uz] = [fy * az, fz * ax - fx * az, -fy * ax];
+    const [cos, sin] = [Math.cos(about) * size, Math.sin(about) * size];
+    matrix.set(
+        cos * ax + sin * ux,
+        (cos * ux - sin * ax) * long,
+        fx * size,
+        0,
+        sin * uy,
+        cos * uy * long,
+        fy * size,
+        0,
+        cos * az + sin * uz,
+        (cos * uz - sin * az) * long,
+        fz * size,
+        0,
+        0,
+        0,
+        0,
+        1,
+    );
+}
+
 /** The building kit for one part. */
 export class Kit {
     readonly #surfaces: Surfaces;
 
-    readonly #heaps = new Map<Surface, Heap>();
+    readonly #detail: number;
 
-    readonly #group = new Group();
+    readonly #pieces = new Map<Surface, Piece[]>();
+
+    readonly #leaves: { readonly kind: LeafKind; readonly all: Iterable<Leaf> }[] = [];
 
     /** The leaf that things are put on just now, as it has swung. */
     #swung?: Matrix4;
@@ -91,9 +135,15 @@ export class Kit {
     /** Scattered numbers from 0 to 1, the same for the same part every time. */
     readonly random: () => number;
 
-    constructor(surfaces: Surfaces, start: number) {
+    /**
+     * @param surfaces - What things are made of.
+     * @param start - Where the scattered numbers start.
+     * @param detail - How much there is of what comes in great numbers, and how round things are: 1 for all of it.
+     */
+    constructor(surfaces: Surfaces, start: number, detail = 1) {
         this.#surfaces = surfaces;
         this.random = scattered(start);
+        this.#detail = detail;
     }
 
     /** A number from one to another. */
@@ -113,17 +163,22 @@ export class Kit {
 
     /** Puts a shape. */
     put(what: Shape, at: Three, paint: Paint, { of = 'matte', turn: turned, stretch: stretched }: Put = {}): void {
-        let heap = this.#heaps.get(of);
-        if (!heap) {
-            heap = new Heap();
-            this.#heaps.set(of, heap);
+        let pieces = this.#pieces.get(of);
+        if (!pieces) {
+            pieces = [];
+            this.#pieces.set(of, pieces);
         }
-        matrix.compose(
+        const matrix = new Matrix4().compose(
             place.set(...at),
-            turned ? turn.setFromEuler(new Euler(...turned)) : turn.identity(),
+            turned ? turn.setFromEuler(euler.set(...turned)) : turn.identity(),
             stretched ? stretch.set(...stretched) : stretch.set(1, 1, 1),
         );
-        heap.add(what, matrix, typeof paint === 'string' ? toneOf(paint) : paint, this.#swung);
+        pieces.push({
+            shape: what,
+            matrix,
+            tone: typeof paint === 'string' ? toneOf(paint) : paint,
+            swung: this.#swung,
+        });
     }
 
     /**
@@ -160,17 +215,17 @@ export class Kit {
 
     /** Puts an upright rod around a point, narrower or wider at its top. */
     rod([top, bottom]: readonly [number, number], height: number, at: Three, paint: Paint, how: Put = {}): void {
-        this.put(shape('rod', top, bottom, height, how.sides ?? 12), at, paint, how);
+        this.put(shape('rod', top, bottom, height, this.#round(how.sides ?? 12)), at, paint, how);
     }
 
     /** Puts a ball around a point. */
     ball(radius: number, at: Three, paint: Paint, how: Put = {}): void {
-        this.put(shape('ball', radius, how.sides ?? 14), at, paint, how);
+        this.put(shape('ball', radius, this.#round(how.sides ?? 14)), at, paint, how);
     }
 
     /** Puts a ring that faces forward around a point: its radius and how thick it is. */
     ring([radius, thick]: readonly [number, number], at: Three, paint: Paint, how: Put = {}): void {
-        this.put(shape('ring', radius, thick, how.sides ?? 24), at, paint, how);
+        this.put(shape('ring', radius, thick, this.#round(how.sides ?? 24)), at, paint, how);
     }
 
     /** Puts a single triangle that is seen from both sides, such as cloth. */
@@ -200,8 +255,73 @@ export class Kit {
         }
     }
 
-    /** Puts many leaves or blades. */
-    leaves(kind: keyof typeof LEAVES, all: readonly Leaf[]): void {
+    /** Puts many leaves or blades. Best is a generator: then each is made when it is its turn, in steps as well. */
+    leaves(kind: LeafKind, all: Iterable<Leaf>): void {
+        this.#leaves.push({ kind, all });
+    }
+
+    /**
+     * Puts it all together.
+     *
+     * @returns What was put.
+     * @yields {void} After every step; a promise where it has to wait.
+     */
+    *finish(): Steps<Group> {
+        const group = new Group();
+        for (const { kind, all } of this.#leaves) {
+            group.add(yield* this.#grown(kind, all));
+            yield;
+        }
+        for (const [surface, pieces] of this.#pieces) {
+            const mesh = new Mesh(yield* heaped(pieces), this.#surfaces.of(surface));
+            mesh.castShadow = isShaded(surface);
+            mesh.receiveShadow = isShaded(surface);
+            group.add(mesh);
+            yield;
+        }
+        return group;
+    }
+
+    /** The sides of something round. */
+    #round(sides: number): number {
+        return this.#detail < 1 ? Math.max(LEAST_SIDES, Math.round(sides * Math.sqrt(this.#detail))) : sides;
+    }
+
+    /**
+     * Many leaves as one mesh.
+     *
+     * @yields {void} After every step; a promise where it has to wait.
+     */
+    *#grown(kind: LeafKind, all: Iterable<Leaf>): Steps<InstancedMesh> {
+        const matrices: number[] = [];
+        const tones: number[] = [];
+        const matrix = new Matrix4();
+        // Fewer leaves cover as much when each is larger.
+        const larger = 1 / Math.sqrt(this.#detail);
+        let share = 0;
+        let seen = 0;
+        for (const leaf of all) {
+            if (++seen % LEAVES_AT_ONCE === 0) {
+                yield;
+            }
+            share += this.#detail;
+            if (share < 1) {
+                continue;
+            }
+            share -= 1;
+            const { at, size, long = 1, tone } = leaf;
+            if (kind === 'leaf') {
+                turnLeaf(matrix, leaf, this.random() * Math.PI * 2);
+            } else {
+                const [ahead, about, aside] = [this.random() - 0.5, this.random() * Math.PI * 2, this.random() - 0.5];
+                matrix.makeRotationFromEuler(euler.set(ahead * 0.5, about, aside * 0.5));
+                matrix.scale(stretch.set(size, size * long, size));
+            }
+            matrix.scale(stretch.set(larger, kind === 'leaf' ? larger : 1, larger)).setPosition(...at);
+            matrices.push(...matrix.elements);
+            tones.push(tone[0], tone[1], tone[2]);
+        }
+        yield;
         const { positions, normals } = LEAVES[kind];
         const geometry = new BufferGeometry();
         geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
@@ -211,38 +331,15 @@ export class Kit {
             'color',
             new Float32BufferAttribute(new Float32Array((positions.length / 3) * 4).fill(1), 4),
         );
-        const mesh = new InstancedMesh(geometry, this.#surfaces.of(kind), all.length);
-        const one = new Object3D();
-        const tone = new Color();
-        all.forEach(({ at, facing, size, long = 1, tone: [red, green, blue] }, index) => {
-            one.position.set(...at);
-            if (kind === 'leaf') {
-                one.lookAt(at[0] + facing[0], at[1] + facing[1], at[2] + facing[2]);
-                one.rotateZ(this.random() * Math.PI * 2);
-            } else {
-                one.rotation.set((this.random() - 0.5) * 0.5, this.random() * Math.PI * 2, (this.random() - 0.5) * 0.5);
-            }
-            one.scale.set(size, size * long, size);
-            one.updateMatrix();
-            mesh.setMatrixAt(index, one.matrix);
-            mesh.setColorAt(index, tone.setRGB(red, green, blue));
-        });
+        const mesh = new InstancedMesh(geometry, this.#surfaces.of(kind), 0);
+        mesh.count = tones.length / 3;
+        mesh.instanceMatrix = new InstancedBufferAttribute(new Float32Array(matrices), 16);
+        yield;
+        mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(tones), 3);
         mesh.castShadow = kind === 'leaf';
         mesh.receiveShadow = true;
         // Its bounds are those of one leaf.
         mesh.frustumCulled = false;
-        this.#group.add(mesh);
-    }
-
-    /** What was put together. */
-    finish(): Group {
-        for (const [surface, heap] of this.#heaps) {
-            const mesh = new Mesh(heap.geometry(), this.#surfaces.of(surface));
-            mesh.castShadow = isShaded(surface);
-            mesh.receiveShadow = isShaded(surface);
-            this.#group.add(mesh);
-        }
-        this.#heaps.clear();
-        return this.#group;
+        return mesh;
     }
 }

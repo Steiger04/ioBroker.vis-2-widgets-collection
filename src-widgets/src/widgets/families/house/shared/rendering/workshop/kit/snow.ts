@@ -3,13 +3,20 @@
  *
  * @module widgets/families/house/shared/rendering/workshop/kit/snow
  */
-import type { Shape } from './heap';
+import { later, type Shape } from './heap';
 
 /** The colour of snow; the light makes it blue or golden. */
 export const SNOW = '#f1f6fc';
 
 /** A corner of a net: where it is. */
 type Corner = readonly [x: number, y: number, z: number];
+
+/** Where the corners of a net are. */
+type Net = [
+    across: readonly number[],
+    along: readonly number[],
+    at: (x: number, z: number, column: number, row: number) => Corner,
+];
 
 /**
  * A net of corners as a smooth surface that is seen from above.
@@ -19,11 +26,11 @@ type Corner = readonly [x: number, y: number, z: number];
  * @param at - Where a corner of it is.
  * @returns The shape.
  */
-export function net(
-    across: readonly number[],
-    along: readonly number[],
-    at: (x: number, z: number, column: number, row: number) => Corner,
-): Shape {
+export function net(...[across, along, at]: Net): Shape {
+    return later(() => netOf(across, along, at));
+}
+
+function netOf(...[across, along, at]: Net): Shape {
     const [columns, rows] = [across.length, along.length];
     const corners = new Float32Array(columns * rows * 3);
     for (let row = 0; row < rows; row++) {

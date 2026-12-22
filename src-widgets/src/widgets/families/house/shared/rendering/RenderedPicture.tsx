@@ -6,8 +6,13 @@
  * Fills the positioned element around it, over the drawn picture, which stays where it is: until the first picture is
  * finished, and wherever there is none, it is what is seen. A picture stays until the next one covers it.
  *
- * It asks anew only when what is to be seen changes, or the size, once that has settled. No box is too small for it: a
- * page with widgets of several sizes would show two kinds of pictures else.
+ * It asks anew only when what is to be seen changes and has stopped changing for a moment, so „Alles aus“ makes one picture
+ * and not one for each lamp; and when the size changes, once that has settled. No box is too small for it: a page with
+ * widgets of several sizes would show two kinds of pictures else. Where it can not be seen it asks for nothing, and keeps
+ * the picture it has for when it can.
+ *
+ * A picture that shows something else than what is does not stay for longer than a second: when the next one is not there
+ * by then, the drawn one comes back until it is.
  */
 import { Box } from '@mui/material';
 import {
@@ -16,6 +21,7 @@ import {
     useMemo,
     useRef,
     useState,
+    useSyncExternalStore,
     type CSSProperties,
     type ReactElement,
     type ReactNode,
@@ -28,12 +34,19 @@ import { cutoutOf, type BoxSize } from './pictureSpace';
 import type { BuiltScene } from './renderable';
 import type { PictureOrder } from './studio/pictureOrder';
 import { StudioContext } from './studio/StudioContext';
+import useIsSeen from './useIsSeen';
 
 /** How long a picture takes to blend in (ms), as everything in the drawing does. */
 export const BLENDING = 600;
 
+/** When a picture that is not true any more gives way to the drawn one, and how long that takes (ms): a second in all. */
+const LATE = { after: 800, blending: 200 } as const;
+
 /** How long a size has to stay before a picture is made for it (ms). */
 const SETTLING = 200;
+
+/** How long nothing may change before the next picture is asked for (ms). */
+const PAUSE = 120;
 
 /** The most pixels a picture is made with: so many for a unit of the page, and so many in all. */
 const MOST_PIXELS = { ratio: 2, all: 4_000_000 } as const;
@@ -44,7 +57,26 @@ function pixelsFor({ width, height }: BoxSize, ratio: number): BoxSize {
     return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }
 
-/** The size of an element, and the one that has settled; the first one has at once. */
+/**
+ * What is to be seen, as text, once it has stopped changing. The first one is there at once, and so is that there is
+ * none: the picture must not show then what is no longer so.
+ */
+function usePaused(text: string | undefined): string | undefined {
+    const [paused, setPaused] = useState(text);
+    if (paused !== text && (!paused || !text)) {
+        setPaused(text);
+    }
+    useEffect(() => {
+        const timer = setTimeout(() => setPaused(text), PAUSE);
+        return () => clearTimeout(timer);
+    }, [text]);
+    return text && paused;
+}
+
+/**
+ * The size of an element, and the one that has settled; the first one has at once. In a view that is not open an element
+ * has none: then it is the last one.
+ */
 function useSettledSize(element: HTMLElement | null): { readonly now?: BoxSize; readonly settled?: BoxSize } {
     const { width, height } = useElementDimensions(element);
     const [settled, setSettled] = useState<BoxSize>();
@@ -52,7 +84,7 @@ function useSettledSize(element: HTMLElement | null): { readonly now?: BoxSize; 
         setSettled({ width, height });
     }
     useEffect(() => {
-        if (width === undefined || height === undefined) {
+        if (!width || !height) {
             return undefined;
         }
         const timer = setTimeout(
@@ -61,7 +93,7 @@ function useSettledSize(element: HTMLElement | null): { readonly now?: BoxSize; 
         );
         return () => clearTimeout(timer);
     }, [width, height]);
-    return { now: width && height ? { width, height } : undefined, settled };
+    return { now: width && height ? { width, height } : settled, settled };
 }
 
 /**
@@ -125,6 +157,8 @@ export interface RenderedPictureProps<Scene extends BuiltScene> {
     readonly view: Rect;
     /** What is known already and not yet in the picture that is seen: drawn over it until the next one is there. */
     readonly ahead?: (shown: Scene) => ReactNode;
+    /** Whether a picture shows all there is with what is drawn over it: then each change of that gives it another second. */
+    readonly isTrueWithAhead?: (shown: Scene) => boolean;
     /** Told what the picture that is seen shows; nothing while that is the drawn one. */
     readonly onShown: (shown: Scene | undefined) => void;
 }
@@ -136,6 +170,7 @@ export interface RenderedPictureProps<Scene extends BuiltScene> {
  * @param props.scene - What is to be seen.
  * @param props.view - The part that is always seen.
  * @param props.ahead - What is drawn over a picture that is not up to date.
+ * @param props.isTrueWithAhead - Whether that is all it lacks.
  * @param props.onShown - Told what is seen.
  * @returns The picture; empty where there is none.
  */
@@ -143,27 +178,36 @@ export default function RenderedPicture<Scene extends BuiltScene>({
     scene,
     view,
     ahead,
+    isTrueWithAhead,
     onShown,
 }: RenderedPictureProps<Scene>): ReactElement {
     const studio = useContext(StudioContext);
     const blending = useReducedMotion() ? 0 : BLENDING;
     const [element, setElement] = useState<HTMLElement | null>(null);
     const { now, settled: size } = useSettledSize(element);
+    const isSeen = useIsSeen(element);
+    const tries = useSyncExternalStore(studio.subscribe, studio.tries);
 
     // As text, so only what makes another picture makes another order.
+    const truth = useMemo(() => JSON.stringify(scene) as string | undefined, [scene]);
+    const paused = usePaused(truth);
     const wanted = useMemo(() => {
-        if (!scene || !size) {
+        if (!paused || !size) {
             return undefined;
         }
         const cutout = cutoutOf(view, size);
-        return JSON.stringify({ scene, cutout, pixels: pixelsFor(size, window.devicePixelRatio || 1) });
-    }, [scene, view, size]);
+        const pixels = pixelsFor(size, window.devicePixelRatio || 1);
+        return JSON.stringify({ scene: JSON.parse(paused) as Scene, cutout, pixels });
+    }, [paused, view, size]);
 
     const [layers, setLayers] = useState<readonly Layer<Scene>[]>([]);
-    /** The order the Studio has no picture for. */
-    const [refused, setRefused] = useState<string>();
+    /** The order the Studio has no picture for, and how many times it was told to try again before. */
+    const [refused, setRefused] = useState<{ readonly order: string; readonly tries: number }>();
+    const isRefused = !!wanted && refused?.order === wanted;
+    const isMissing =
+        !!wanted && layers[layers.length - 1]?.order !== wanted && !(isRefused && refused?.tries === tries);
     useEffect(() => {
-        if (!wanted) {
+        if (!wanted || !isMissing || !isSeen) {
             return undefined;
         }
         const given = new AbortController();
@@ -173,7 +217,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
                 return;
             }
             if ('refused' in answer) {
-                setRefused(wanted);
+                setRefused({ order: wanted, tries });
                 return;
             }
             const { image } = answer.picture;
@@ -187,10 +231,25 @@ export default function RenderedPicture<Scene extends BuiltScene>({
             });
         });
         return () => given.abort();
-    }, [studio, wanted]);
+    }, [studio, wanted, isMissing, isSeen, tries]);
 
-    const isDrawn = !wanted || refused === wanted;
     const seen = layers.filter(({ loaded }) => loaded).pop();
+    const isBehind = !!seen && JSON.stringify(seen.scene) !== truth;
+    /** What the picture that is seen has to catch up with; the same for all that is not drawn over it either. */
+    const behind = isBehind ? (isTrueWithAhead?.(seen.scene) && truth) || 'more' : undefined;
+    const [isLate, setIsLate] = useState(false);
+    if (isLate && !behind) {
+        setIsLate(false);
+    }
+    useEffect(() => {
+        if (!behind) {
+            return undefined;
+        }
+        const timer = setTimeout(() => setIsLate(true), LATE.after);
+        return () => clearTimeout(timer);
+    }, [behind]);
+
+    const isDrawn = !wanted || isRefused || isLate;
     const shown = isDrawn ? undefined : seen?.scene;
     useEffect(() => onShown(shown), [onShown, shown]);
 
@@ -208,9 +267,9 @@ export default function RenderedPicture<Scene extends BuiltScene>({
     }, [covering, isDrawn, seen, blending]);
 
     const box = now && cutoutOf(view, now);
-    const fade = (visible: boolean): object => ({
+    const fade = (visible: boolean, time = blending): object => ({
         opacity: visible ? 1 : 0,
-        transition: blending ? `opacity ${blending / 1000}s ease` : 'none',
+        transition: blending ? `opacity ${time / 1000}s ease` : 'none',
     });
     return (
         <Box
@@ -219,7 +278,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
             className="house-rendered"
             data-house-shown={shown ? '' : undefined}
             sx={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}
-            style={fade(!isDrawn)}
+            style={fade(!isDrawn, isLate ? LATE.blending : blending)}
         >
             {box
                 ? layers.map(({ id, order, image, scene: shows, cutout, loaded }) => {
@@ -237,7 +296,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
                                           before.map(layer => (layer.id === id ? { ...layer, loaded: true } : layer)),
                                       )
                                   }
-                                  onError={() => setRefused(order)}
+                                  onError={() => setRefused({ order, tries })}
                               />
                               {ahead ? (
                                   <svg
