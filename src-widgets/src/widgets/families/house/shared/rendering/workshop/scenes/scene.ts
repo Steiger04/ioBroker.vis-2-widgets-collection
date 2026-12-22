@@ -3,6 +3,7 @@
  *
  * @module widgets/families/house/shared/rendering/workshop/scenes/scene
  */
+import type { Rect } from '../../../drawing/places';
 import type { Eye } from '../../pictureSpace';
 import type { Steps } from '../../studio/pictureOrder';
 import type { Kit } from '../kit/Kit';
@@ -20,6 +21,16 @@ export interface Part {
     readonly build: (kit: Kit) => Steps<void>;
 }
 
+/**
+ * What of a scene moves: made into a picture of its own with nothing around it, in the same light, so the page can move
+ * it over the other one without a new picture.
+ */
+export interface Apart {
+    readonly parts: readonly Part[];
+    /** The part of the picture's plane it is seen in. */
+    readonly cutout: Rect;
+}
+
 /** A scene. */
 export interface Scene {
     readonly eye: Eye;
@@ -27,6 +38,7 @@ export interface Scene {
     /** The lamps that are on, as far as their light falls out of the house. */
     readonly lamps: readonly Lamp[];
     readonly parts: readonly Part[];
+    readonly apart?: Apart;
 }
 
 /**

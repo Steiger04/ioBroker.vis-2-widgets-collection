@@ -12,12 +12,13 @@ import { foliage, putFir } from '../kit/growth';
 import type { Kit, Leaf, Three } from '../kit/Kit';
 import { SNOW } from '../kit/snow';
 import { partOf } from '../scenes/scene';
-import { groundAt, isPaved, snowAt, treeFeet } from './land';
+import { groundAt, isPaved, isTaken, snowAt, treeFeet, type Taken } from './land';
 
 /** The parasol: where its foot stands and how high it is; and the colours of its panels. */
 const PARASOL = { foot: [-352, 0, 118], high: 128, wide: 68, panels: ['#f7f1e4', '#e2574c'], sides: 8 } as const;
 
-function putParasol(kit: Kit): void {
+/** A parasol and a deckchair, for dry summer days beside a house that has nothing else there. */
+export const parasolPart = partOf('parasol', function* putParasol(kit: Kit) {
     const { foot, high, wide, panels, sides } = PARASOL;
     const [x, y, z] = foot;
     kit.rod([1.8, 1.8], high, [x, y + high / 2, z], '#e9e2d4', { of: 'satin' });
@@ -43,10 +44,19 @@ function putParasol(kit: Kit): void {
     }
     kit.box([34, 1.4, 24], [x + 20, 22, z + 20], '#3f8fc9', { soft: 0.5, turn: [0, 0, 0.62] });
     kit.box([24, 1.4, 24], [x - 5, 11, z + 20], '#3f8fc9', { soft: 0.5, turn: [0, 0, 0.12] });
-}
+    yield;
+});
 
-/** Puts a tulip and gives back its leaves. */
-function tulip(kit: Kit, [x, y, z]: Three, high: number, color: string): Leaf[] {
+/**
+ * Puts a tulip.
+ *
+ * @param kit - The kit.
+ * @param foot - Where it stands.
+ * @param high - How high it is.
+ * @param color - Its colour.
+ * @returns Its leaves, to be put with those of others.
+ */
+export function tulip(kit: Kit, [x, y, z]: Three, high: number, color: string): Leaf[] {
     kit.rod([0.7, 0.9], high, [x, y + high / 2, z], '#4f8a3c', { sides: 5 });
     const wide = high * 0.17;
     kit.ball(1, [x, y + high * 1.02, z], kit.varied(color, 0.08), {
@@ -69,8 +79,14 @@ function tulip(kit: Kit, [x, y, z]: Three, high: number, color: string): Leaf[] 
     }));
 }
 
-/** A pumpkin of eight ribs. */
-function putPumpkin(kit: Kit, [x, y, z]: Three, size: number): void {
+/**
+ * Puts a pumpkin of eight ribs.
+ *
+ * @param kit - The kit.
+ * @param foot - Where it lies.
+ * @param size - How large it is.
+ */
+export function putPumpkin(kit: Kit, [x, y, z]: Three, size: number): void {
     for (let rib = 0; rib < 8; rib++) {
         const way = (rib / 8) * Math.PI * 2;
         kit.ball(
@@ -143,14 +159,14 @@ export const besideDoorPart = partOf(
 );
 
 /** Tulips in loose groups. */
-function putTulips(kit: Kit): void {
+function putTulips(kit: Kit, taken: Taken): void {
     const leaves: Leaf[] = [];
     for (let group = 0; group < 17; group++) {
         const [cx, cz] = [-560 + group * 62 + kit.between(-18, 18), kit.between(70, 330)];
         const color = TULIPS[group % TULIPS.length];
         for (let one = 0; one < 7; one++) {
             const [x, z] = [cx + kit.between(-17, 17), cz + kit.between(-12, 12)];
-            if (!isPaved(x, z)) {
+            if (!isPaved(x, z) && !isTaken(taken, x, z)) {
                 leaves.push(...tulip(kit, [x, groundAt(x, z), z], kit.between(15, 21), color));
             }
         }
@@ -159,11 +175,11 @@ function putTulips(kit: Kit): void {
 }
 
 /** A meadow in flower. */
-function putMeadow(kit: Kit): void {
+function putMeadow(kit: Kit, taken: Taken): void {
     for (let flower = 0; flower < 420; flower++) {
         const x = kit.between(-900, 1000);
         const z = 430 - kit.random() ** 1.3 * 700;
-        if (!isPaved(x, z)) {
+        if (!isPaved(x, z) && !isTaken(taken, x, z)) {
             kit.ball(1, [x, groundAt(x, z) + 6, z], kit.one(['#ffffff', '#ffd94a', '#ffffff', '#f08aa5']), {
                 sides: 7,
                 stretch: [2.5, 1.7, 2.5],
@@ -173,8 +189,8 @@ function putMeadow(kit: Kit): void {
 }
 
 /** Fallen leaves, most of them under the two trees. */
-function putFallen(kit: Kit, eye: Eye): void {
-    const feet = treeFeet(eye);
+function putFallen(kit: Kit, eye: Eye, taken: Taken): void {
+    const feet = treeFeet(eye, taken);
     const colors = ['#d9772b', '#c4511f', '#e8a535', '#9c4a22'];
     const leaves: Leaf[] = [];
     while (leaves.length < 1500) {
@@ -183,7 +199,7 @@ function putFallen(kit: Kit, eye: Eye): void {
         const isUnder = kit.random() < 0.72;
         const x = isUnder ? fx + spread() * 250 : kit.between(-900, 1000);
         const z = isUnder ? fz + 60 + spread() * 230 : 430 - kit.random() ** 1.2 * 560;
-        const isInHouse = isPaved(x, z) && z < 20;
+        const isInHouse = (isPaved(x, z) && z < 20) || isTaken(taken, x, z);
         if (!isInHouse) {
             leaves.push({
                 at: [x, groundAt(x, z) + (isPaved(x, z) ? 4.4 : kit.between(3.5, 6.5)), z],
@@ -196,14 +212,18 @@ function putFallen(kit: Kit, eye: Eye): void {
     kit.leaves('leaf', leaves);
 }
 
-/** The snowman, left before the house. */
-function putSnowman(kit: Kit): void {
-    const [x, z] = [-188, 236];
-    const y = snowAt(x, z) - 3;
+/** Where the snowman stands: left before the house, or right before it and smaller, where a terrace takes his place. */
+const SNOWMAN = {
+    left: { x: -188, z: 236, size: 1 },
+    before: { x: 122, z: 92, size: 0.7 },
+} as const;
+
+/** Puts the snowman around 0/0/0. */
+function makeSnowman(kit: Kit): void {
     const snow = { of: 'snow', sides: 26 } as const;
-    kit.ball(18, [x, y + 15, z], SNOW, { ...snow, stretch: [1.04, 0.94, 1.04] });
-    kit.ball(13.2, [x, y + 39.5, z], SNOW, snow);
-    kit.ball(9.8, [x, y + 58.5, z], SNOW, snow);
+    kit.ball(18, [0, 15, 0], SNOW, { ...snow, stretch: [1.04, 0.94, 1.04] });
+    kit.ball(13.2, [0, 39.5, 0], SNOW, snow);
+    kit.ball(9.8, [0, 58.5, 0], SNOW, snow);
     const coal = { of: 'satin', sides: 8 } as const;
     for (const [dx, up, out] of [
         [-3.2, 61.5, 8.8],
@@ -212,21 +232,21 @@ function putSnowman(kit: Kit): void {
         [0.6, 37.5, 13],
         [0.6, 31, 11.6],
     ]) {
-        kit.ball(1.5, [x + dx, y + up, z + out], '#20262f', coal);
+        kit.ball(1.5, [dx, up, out], '#20262f', coal);
     }
-    kit.rod([0.3, 1.9], 13, [x + 3, y + 58, z + 14], '#ee8a2c', { sides: 9, turn: [1.42, 0, -0.25] });
-    kit.rod([11.6, 11.6], 1.6, [x, y + 66, z], '#222b3d', { of: 'satin', sides: 24, turn: [0.05, 0, 0.07] });
-    kit.rod([7.2, 6.8], 14, [x, y + 73.5, z], '#222b3d', { of: 'satin', sides: 24, turn: [0.05, 0, 0.07] });
-    kit.rod([7.4, 7.4], 3, [x, y + 68.8, z], '#d5483a', { sides: 24, turn: [0.05, 0, 0.07] });
-    kit.ring([9, 2.6], [x, y + 50.5, z], '#d5483a', { turn: [Math.PI / 2 - 0.08, 0, 0] });
-    kit.box([5.6, 17, 2.6], [x + 5, y + 42, z + 12.6], '#c93f32', { soft: 0.9, turn: [-0.12, 0, 0.12] });
+    kit.rod([0.3, 1.9], 13, [3, 58, 14], '#ee8a2c', { sides: 9, turn: [1.42, 0, -0.25] });
+    kit.rod([11.6, 11.6], 1.6, [0, 66, 0], '#222b3d', { of: 'satin', sides: 24, turn: [0.05, 0, 0.07] });
+    kit.rod([7.2, 6.8], 14, [0, 73.5, 0], '#222b3d', { of: 'satin', sides: 24, turn: [0.05, 0, 0.07] });
+    kit.rod([7.4, 7.4], 3, [0, 68.8, 0], '#d5483a', { sides: 24, turn: [0.05, 0, 0.07] });
+    kit.ring([9, 2.6], [0, 50.5, 0], '#d5483a', { turn: [Math.PI / 2 - 0.08, 0, 0] });
+    kit.box([5.6, 17, 2.6], [5, 42, 12.6], '#c93f32', { soft: 0.9, turn: [-0.12, 0, 0.12] });
     for (const side of [-1, 1]) {
-        kit.rod([0.9, 1.4], 27, [x + side * 23, y + 48, z], '#5a4030', {
+        kit.rod([0.9, 1.4], 27, [side * 23, 48, 0], '#5a4030', {
             of: 'wood',
             sides: 6,
             turn: [0, 0, -side * 0.98],
         });
-        kit.rod([0.6, 0.9], 8, [x + side * 33, y + 57, z], '#5a4030', { sides: 5, turn: [0, 0, -side * 0.2] });
+        kit.rod([0.6, 0.9], 8, [side * 33, 57, 0], '#5a4030', { sides: 5, turn: [0, 0, -side * 0.2] });
     }
 }
 
@@ -236,24 +256,23 @@ export const seasonPart = partOf(
     function* putSeason(
         kit: Kit,
         eye: Eye,
-        { season, snow, clouds }: Pick<OutsideDescription, 'season' | 'snow' | 'clouds'>,
+        { season, snow }: Pick<OutsideDescription, 'season' | 'snow'>,
+        taken: Taken,
+        snowman: keyof typeof SNOWMAN,
     ) {
         if (snow) {
             if (season === 'winter') {
-                putSnowman(kit);
+                const { x, z, size } = SNOWMAN[snowman];
+                kit.moved([x, snowAt(x, z) - 3, z], [0, 0, 0], () => makeSnowman(kit), size);
             }
             return;
         }
         if (season === 'spring') {
-            putTulips(kit);
+            putTulips(kit, taken);
         } else if (season === 'autumn') {
-            putFallen(kit, eye);
+            putFallen(kit, eye, taken);
         } else if (season === 'summer') {
-            putMeadow(kit);
-            yield;
-            if (clouds !== 'closed') {
-                putParasol(kit);
-            }
+            putMeadow(kit, taken);
         }
         yield;
     },
