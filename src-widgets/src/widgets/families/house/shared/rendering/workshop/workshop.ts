@@ -126,6 +126,8 @@ export function openWorkshop(): Workshop {
             if (!apart) {
                 return image.then((one): FinishedPicture => ({ image: one }));
             }
+            // Whoever waits for both hears of it below, but only once the second one is made.
+            image.catch(() => undefined);
             yield;
             const own = { cutout: apart.cutout, pixels: pixelsOf(apart.cutout, { cutout, pixels }) };
             const second = yield* darkroom.expose({ built: moving, light, eye, ...own, isAlone: true }, effort);
