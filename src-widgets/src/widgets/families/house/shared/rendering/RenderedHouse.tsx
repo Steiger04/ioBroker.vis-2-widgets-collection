@@ -27,7 +27,7 @@ const withoutLamps = (scene: HouseScene): string =>
     JSON.stringify(scene, (key, value: unknown) => (key === 'light' ? undefined : value));
 
 /** The scene without what lies beside the house. */
-const aloneIn = ({ places, ...scene }: HouseScene, layout: PictureLayout): HouseScene => ({
+const withoutBeside = ({ places, ...scene }: HouseScene, layout: PictureLayout): HouseScene => ({
     ...scene,
     places: places.filter(({ id }) => !layout.places.get(id)?.alone),
 });
@@ -58,7 +58,7 @@ export default function RenderedHouse({ description, layout, sky, onShown }: Ren
     const scene = useSameScene(description && houseSceneOf(description));
     const { view, house } = layout;
     const small = useMemo(
-        () => house && { scene: scene && aloneIn(scene, layout), view: house },
+        () => house && { scene: scene && withoutBeside(scene, layout), view: house },
         [scene, layout, house],
     );
     const paint = usePaint();
