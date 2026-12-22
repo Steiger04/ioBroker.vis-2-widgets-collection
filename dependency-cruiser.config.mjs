@@ -24,6 +24,10 @@ const FAMILIES = ['heating', 'datetime', 'house'].join('|');
 const WIDGET = `${SRC}/widgets/(?:collection|families/(?:${FAMILIES}))/[^/]+`;
 const FAMILY_SHARED = `^${SRC}/widgets/families/[^/]+/shared/`;
 
+// Where the pictures of the house are rendered (ADR-0148): the only place that knows three.js, and a part of the bundle
+// that is loaded only when the first picture is asked for.
+const WORKSHOP = `^${SRC}/widgets/families/house/shared/rendering/workshop/`;
+
 // Core areas from bottom to top: an area imports only areas below it. A higher area may reach
 // every lower one, so an edge against the order would close a cycle between areas. history has
 // no core dependents and sits on top.
@@ -122,6 +126,20 @@ export default {
             severity: 'error',
             from: { pathNot: NOT_PRODUCTION },
             to: { path: [TESTING, ...LOCAL_TEST_SCENES] },
+        },
+        {
+            name: 'three-only-in-the-workshop',
+            comment: 'three.js is loaded only when a picture is rendered: nothing outside the workshop imports it.',
+            severity: 'error',
+            from: { pathNot: [WORKSHOP, ...NOT_PRODUCTION] },
+            to: { path: '(?:^|/)node_modules/(?:@types/)?three/' },
+        },
+        {
+            name: 'workshop-only-on-demand',
+            comment: 'The workshop is loaded with import() only, or its code would come with every house widget.',
+            severity: 'error',
+            from: { pathNot: [WORKSHOP, ...NOT_PRODUCTION] },
+            to: { path: WORKSHOP, dynamic: false },
         },
         ...coreAreaRules,
         ...importFormRules,
