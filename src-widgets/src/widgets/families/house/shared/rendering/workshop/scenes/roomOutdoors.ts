@@ -7,6 +7,7 @@
  * has there: the wall of the house and the land, or the window the balcony lies before. That window belongs to another
  * room and says nothing: it stays dark. No other window of the household is there, nor the garage: what they said would not be known.
  */
+import type { DayPhase } from '../../../drawing/dayPhase';
 import { BEHIND_BALCONY, BUILDING_PLANS, doorAreaOf } from '../../../drawing/places';
 import type { OutsideDescription } from '../../../drawing/pictureDescription';
 import { NEAR_PLACES } from '../../roomInSpace';
@@ -86,6 +87,12 @@ function mirrored({ parts, lamps, taken, floor }: Outdoors): Outdoors {
     };
 }
 
+/**
+ * What the wall behind a balcony is painted with where it is not day: from near there is nothing beside it to tell the
+ * colour of the light from its own, and its white frames would drown in it (`roomWindow` does the same).
+ */
+const WALLS: Readonly<Partial<Record<DayPhase, string>>> = { evening: '#c8d7df', night: '#bfbab2' };
+
 /** What is there around a place, and the place. */
 type Around = (scene: RoomOutdoorsScene) => Pick<Outdoors, 'parts' | 'lamps' | 'apart'>;
 
@@ -116,8 +123,10 @@ const PLACES: Readonly<Record<RoomOutdoorsScene['place'], Around>> = {
     },
     balcony: ({ outside, ...state }) => {
         const { eye } = NEAR_PLACES.balcony;
-        const { season, snow, christmas } = outside;
-        const { wall, wood, base, frame, roof } = colorsOf(outside);
+        const { phase, season, snow, christmas } = outside;
+        const colors = colorsOf(outside);
+        const { wood, base, frame, roof } = colors;
+        const wall = WALLS[phase] ?? colors.wall;
         const glass = glassOf(outside);
         const balcony = balconyWith(state, frame);
         const inWall = [BEHIND_BALCONY, inPlan(BALCONY_DOOR)];

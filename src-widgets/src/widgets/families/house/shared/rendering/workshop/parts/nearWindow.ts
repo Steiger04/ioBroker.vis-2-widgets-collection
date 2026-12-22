@@ -232,6 +232,9 @@ export const nearSashPart = partOf('nearSash', function* putNearSash(kit: Kit, o
     yield;
 });
 
+/** How far the air takes a curtain out of the window: to the flowers, not through them. */
+const BLOWN = 12;
+
 /** A curtain: from its rail to its hem, in folds; `blown` is how far the air takes it out of the window. */
 function curtain(from: number, to: number, hem: number, depth: number, blown: number): ReturnType<typeof net> {
     const [columns, rows] = [44, 22];
@@ -277,7 +280,7 @@ export const curtainPart = partOf(
             } else if (isLit && glass.dim < 1) {
                 // In the dark the lamp of the room shines through it.
                 kit.put(
-                    curtain(LEFT + 1, LEFT + 25, BOTTOM + 3, FRAME.sash + 3, 30),
+                    curtain(LEFT + 1, LEFT + 25, BOTTOM + 3, FRAME.sash + 3, BLOWN),
                     [0, 0, 0],
                     (at, facing) =>
                         times(
@@ -287,7 +290,7 @@ export const curtainPart = partOf(
                     { of: 'shining' },
                 );
             } else {
-                kit.put(curtain(LEFT + 1, LEFT + 25, BOTTOM + 3, FRAME.sash + 3, 30), [0, 0, 0], linen, { of: 'leaf' });
+                kit.put(curtain(LEFT + 1, LEFT + 25, BOTTOM + 3, FRAME.sash + 3, BLOWN), [0, 0, 0], linen, { of: 'leaf' });
             }
         });
         yield;
