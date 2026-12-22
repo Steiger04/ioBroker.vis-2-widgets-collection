@@ -11,13 +11,14 @@
  * A new picture goes on where the last one was: the movements count from the time the thing began, not from that of the
  * picture.
  */
-import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { useState, type CSSProperties, type ReactElement } from 'react';
 
 import type { DayPhase } from '../drawing/dayPhase';
 import type { PlaceDescription } from '../drawing/pictureDescription';
 import { path } from '../drawing/pathText';
 import type { Rect } from '../drawing/places';
 import type { WaterStatus } from '../waterStatus';
+import BlobImage from './BlobImage';
 import { lyingIn } from './lyingIn';
 import { drivingWay, gardenGround, type DrivingWay, type Spray } from './outdoorsInSpace';
 import { seenAt, type Eye } from './pictureSpace';
@@ -51,24 +52,6 @@ const WITHIN_BED = 0.3;
 
 /** Seconds since a time, as the delay of an animation that began then. */
 const goneSince = (began: number): CSSProperties => ({ animationDelay: `${(began - Date.now()) / 1000}s` });
-
-/** A picture that is given as a blob. */
-function BlobImage({ image }: { image: Blob }): ReactElement {
-    const element = useRef<HTMLImageElement>(null);
-    useEffect(() => {
-        const address = URL.createObjectURL(image);
-        element.current?.setAttribute('src', address);
-        return () => URL.revokeObjectURL(address);
-    }, [image]);
-    return (
-        <img
-            ref={element}
-            alt=""
-            draggable={false}
-            style={{ display: 'block', width: '100%', height: '100%' }}
-        />
-    );
-}
 
 /** Props of {@link DrivingMower}. */
 export interface DrivingMowerProps {
@@ -113,7 +96,10 @@ export function DrivingMower({ way: { at, reach }, cutout, image, began }: Drivi
                 className="house-mower-face"
                 style={{ width: '200%', height: '100%', ...since }}
             >
-                <BlobImage image={image} />
+                <BlobImage
+                    image={image}
+                    style={{ display: 'block', width: '100%', height: '100%' }}
+                />
             </div>
         </div>
     );

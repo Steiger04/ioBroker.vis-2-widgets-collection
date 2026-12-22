@@ -35,6 +35,7 @@ import { useReducedMotion } from '@/widgets/families/shared/motion';
 import { isTooSmallFor } from '../drawing/houseAlone';
 import type { Rect } from '../drawing/places';
 import { useRendersPictures } from '../House';
+import BlobImage from './BlobImage';
 import { lyingIn } from './lyingIn';
 import { cutoutOf, type BoxSize, type View } from './pictureSpace';
 import type { BuiltScene } from './renderable';
@@ -118,34 +119,6 @@ interface Layer<Scene> {
     readonly cutout: Rect;
     /** Whether it can be seen: the browser has it at hand. */
     readonly loaded: boolean;
-}
-
-/** Props of {@link LayerImage}. */
-interface LayerImageProps {
-    readonly image: Blob;
-    readonly style: CSSProperties;
-    readonly onLoad: () => void;
-    readonly onError: () => void;
-}
-
-/** The picture itself. Its address in the page is given back with it. */
-function LayerImage({ image, style, onLoad, onError }: LayerImageProps): ReactElement {
-    const element = useRef<HTMLImageElement>(null);
-    useEffect(() => {
-        const address = URL.createObjectURL(image);
-        element.current?.setAttribute('src', address);
-        return () => URL.revokeObjectURL(address);
-    }, [image]);
-    return (
-        <img
-            ref={element}
-            alt=""
-            draggable={false}
-            onLoad={onLoad}
-            onError={onError}
-            style={style}
-        />
-    );
 }
 
 /** Props of {@link LayerOver}. */
@@ -359,7 +332,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
                               key={id}
                               {...{ id, loaded, blending, onCovers }}
                           >
-                              <LayerImage
+                              <BlobImage
                                   image={image}
                                   style={at}
                                   onLoad={() =>
