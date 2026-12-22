@@ -38,9 +38,20 @@ describe('the pace of a picture', () => {
         expect(pace.timeFor(48)).toBe(960);
     });
 
+    it('says nothing by single passes where it is the waiting that takes long', () => {
+        const pace = new Pace();
+        pace.took(1, 30);
+        // Eleven milliseconds of waiting and one for each pass.
+        for (let handed = 0; handed < 40; handed += pace.batch) {
+            pace.took(pace.batch, 11 + pace.batch);
+            expect(pace.timeFor(48) ?? 0).toBeLessThan(200);
+        }
+        expect(pace.batch).toBe(8);
+    });
+
     it('is not misled by a moment in which the device was busy with something else', () => {
         const pace = new Pace();
-        [1, 10, 10, 2000, 10, 1500, 10].forEach(time => pace.took(1, time));
-        expect(pace.timeFor(48)).toBe(480);
+        [1, 20, 20, 2000, 20, 1500, 20].forEach(time => pace.took(1, time));
+        expect(pace.timeFor(48)).toBe(960);
     });
 });

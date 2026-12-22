@@ -7,7 +7,9 @@
  * else that is drawn on the screen; so it gets a few passes and is waited for. How many, follows from how long it took
  * with the last ones. The first ones do not count: with them the chip gets the scene.
  *
- * What a pass takes is the median, so a moment in which the device was busy with something else says nothing. Pure.
+ * Waiting takes time of its own, whatever was handed over: a few passes at once take little more than one. So only what is
+ * handed over in the same number as now says how long a pass takes; and of that it is the median, so a moment in which the
+ * device was busy with something else says nothing. Pure.
  */
 
 /** How long the chip may be busy with what it is handed at once (ms). */
@@ -18,7 +20,8 @@ const ENOUGH = 3;
 
 /** The pace of one picture. */
 export class Pace {
-    readonly #took: number[] = [];
+    /** What a pass took, with as many at once as now. */
+    #took: number[] = [];
 
     #batch = 1;
 
@@ -41,10 +44,10 @@ export class Pace {
             return;
         }
         this.#took.push(time / passes);
-        if (time < AT_ONCE / 2) {
-            this.#batch *= 2;
-        } else if (time > AT_ONCE * 2) {
-            this.#batch = Math.max(1, Math.floor(this.#batch / 2));
+        if (time < AT_ONCE && passes === this.#batch) {
+            this.#handOver(this.#batch * 2);
+        } else if (time > AT_ONCE * 2 && this.#batch > 1) {
+            this.#handOver(Math.floor(this.#batch / 2));
         }
     }
 
@@ -60,5 +63,10 @@ export class Pace {
         }
         const sorted = [...this.#took].sort((a, b) => a - b);
         return sorted[Math.floor(sorted.length / 2)] * passes;
+    }
+
+    #handOver(batch: number): void {
+        this.#batch = batch;
+        this.#took = [];
     }
 }
