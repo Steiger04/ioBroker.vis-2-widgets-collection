@@ -315,6 +315,113 @@ describe('a slow device', () => {
         expect(studio.refusal()).toBeUndefined();
     });
 
+    /** A Studio whose pictures take their time by the clock of the test. */
+    interface Taking {
+        readonly studio: Studio;
+        /** The efforts the pictures were made with. */
+        readonly efforts: readonly number[];
+        /** Asks for pictures one after the other: the first one (0) is new, the others are to replace the one before. */
+        readonly changes: (...suns: number[]) => Promise<string[]>;
+        readonly book: string[];
+    }
+
+    function studioTaking(
+        times: (sun: number, effort: number) => number,
+        findings = new DeviceFindings(browserMemory),
+    ): Taking {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+        const efforts: number[] = [];
+        const { book, workshop } = fakeWorkshop();
+        const slow: Workshop = {
+            ...workshop,
+            *make(given, effort) {
+                const { sun = 0 } = given.scene.outside;
+                efforts.push(EFFORTS.indexOf(effort));
+                yield new Promise(resolve => setTimeout(resolve, times(sun, EFFORTS.indexOf(effort))));
+                return yield* workshop.make(given, effort);
+            },
+        };
+        const studio = studioWith(slow, { findings });
+        const changes = async (...suns: number[]): Promise<string[]> => {
+            const answers: string[] = [];
+            for (const sun of suns) {
+                let isThere = false;
+                const answer = studio.picture(order(sun), never, sun > 0).finally(() => (isThere = true));
+                for (let time = 0; !isThere && time < 10_000; time += 50) {
+                    await vi.advanceTimersByTimeAsync(50);
+                    await new Promise(resolve => setImmediate(resolve));
+                }
+                answers.push(await shown(await answer));
+            }
+            return answers;
+        };
+        return { studio, efforts, changes, book };
+    }
+    const SLOW = JSON.stringify({ refused: 'tooSlow' });
+
+    it('is one whose changed pictures come too late again and again, whatever it is that takes long', async () => {
+        const { studio, efforts, changes } = studioTaking((_, effort) => (effort < 1 ? 1100 : 300));
+        expect(await changes(0, 1, 2, 3, 4, 5, 6)).toEqual(['0', '1', '2', '3', '4', '5', '6']);
+        expect(efforts).toEqual([0, 0, 0, 1, 1, 1, 1]);
+        expect(studio.refusal()).toBeUndefined();
+    });
+
+    it('gets none where they come too late at the least effort too, not even one it has made before', async () => {
+        const memory = browserMemory();
+        const { studio, changes, book } = studioTaking(() => 1100, new DeviceFindings(() => memory));
+        const answers = await changes(...Array.from({ length: 12 }, (_, index) => index));
+        const first = answers.indexOf(SLOW);
+        expect(first).toBeGreaterThan(0);
+        expect(answers.slice(first).every(answer => answer === SLOW)).toBe(true);
+        expect(studio.refusal()).toBe('tooSlow');
+        expect(book.pop()).toBe('close');
+        expect(await changes(first - 1)).toEqual([SLOW]);
+        expect(new DeviceFindings(() => memory).refusal).toBe('tooSlow');
+    });
+
+    it('is not led through all efforts where none can help', async () => {
+        const { changes } = studioTaking(() => 4000);
+        expect(await changes(0, 1, 2, 3)).toEqual(['0', '1', SLOW, SLOW]);
+    });
+
+    it.each<[string, (index: number) => number]>([
+        ['the first picture took long', index => (index ? 300 : 3000)],
+        ['a single one took long', index => (index === 3 ? 3000 : 300)],
+        ['one takes long now and then', index => (index % 3 === 1 ? 1100 : 300)],
+    ])('is none where %s', async (_, times) => {
+        const { studio, efforts, changes } = studioTaking(times);
+        await changes(...Array.from({ length: 12 }, (__, index) => index));
+        expect(new Set(efforts)).toEqual(new Set([0]));
+        expect(studio.refusal()).toBeUndefined();
+    });
+
+    it('is none where the pictures only wait for one another', async () => {
+        const { studio, efforts, changes } = studioTaking(() => 400);
+        await changes(0);
+        for (let round = 0; round < 3; round++) {
+            const all = [1, 2, 3, 4, 5, 6].map(one => studio.picture(order(round * 10 + one), never, true));
+            await changes(round + 100);
+            await Promise.all(all);
+        }
+        expect(new Set(efforts)).toEqual(new Set([0]));
+    });
+
+    it('that was found too slow for an hour counts for a week when the pictures come too late again', async () => {
+        const memory = browserMemory();
+        const { studio, changes } = studioTaking(
+            index => (index % 3 === 1 ? 300 : 4000),
+            new DeviceFindings(() => memory),
+        );
+        await changes(0, 1, 2, 3);
+        expect(studio.refusal()).toBe('tooSlow');
+        vi.setSystemTime(Date.now() + 3_600_000);
+        // One that is in time does not make it a fast one.
+        await changes(10, 11, 12, 13, 14, 15);
+        expect(studio.refusal()).toBe('tooSlow');
+        vi.setSystemTime(Date.now() + 24 * 3_600_000);
+        expect(new DeviceFindings(() => memory).refusal).toBe('tooSlow');
+    });
+
     it('tries again when it is told to, and tells everybody who listens', async () => {
         let isSlow = true;
         const { workshop } = fakeWorkshop(1, () => (isSlow ? 'tooSlow' : undefined));

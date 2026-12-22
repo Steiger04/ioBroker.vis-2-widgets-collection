@@ -37,6 +37,8 @@ export interface StudioStandIn<Scene extends BuiltScene = HouseScene> {
     readonly loads: () => number;
     /** The pictures take their time from now on: none is finished before the returned function is called. */
     readonly hold: () => () => void;
+    /** So long a picture takes from now on (ms); by the clock the Studio looks at (`performance`). */
+    readonly takes: (time: number) => void;
     /** What becomes of the next pictures. */
     readonly turn: (to: StudioCase) => void;
 }
@@ -73,9 +75,10 @@ export function studioStandIn<Scene extends BuiltScene = HouseScene>(
     let now = from;
     let loads = 0;
     let held: Promise<void> | undefined;
+    let taking = 0;
     const workshop: Workshop = {
         *make(order, effort) {
-            yield;
+            yield taking ? new Promise(resolve => setTimeout(resolve, taking)) : undefined;
             efforts.push(EFFORTS.indexOf(effort));
             if (now === 'failed') {
                 throw new Error('The picture can not be made');
@@ -121,6 +124,9 @@ export function studioStandIn<Scene extends BuiltScene = HouseScene>(
                 held = undefined;
                 release();
             };
+        },
+        takes: time => {
+            taking = time;
         },
         turn: to => {
             now = to;

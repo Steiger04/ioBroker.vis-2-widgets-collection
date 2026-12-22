@@ -832,6 +832,29 @@ describe('several widgets on a page', () => {
 });
 
 describe('a device that is too slow', () => {
+    it('does not go to and fro between the pictures: after a few it stays with the drawn ones and says why', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+        pictureBox(WIDE);
+        const { studio, takes } = studioStandIn();
+        takes(2500);
+        const { container, server } = await show({ studio });
+        const seen: string[] = [];
+        for (let change = 0; change < 8; change++) {
+            await server.report('demo.0.porthole', change % 3);
+            await server.report('demo.0.lantern', change % 2 === 0);
+            for (let time = 0; time < 5000; time += 100) {
+                await pass(100);
+                picturesLoaded(container);
+                const now = isRendered(container) ? '3D' : 'drawn';
+                if (seen[seen.length - 1] !== now) {
+                    seen.push(now);
+                }
+            }
+        }
+        expect(seen).toEqual(['drawn', '3D', 'drawn', '3D', 'drawn']);
+        expect(studio.refusal()).toBe('tooSlow');
+    });
+
     it('is not tried anew when the page is loaded again, but when somebody wants it to', async () => {
         const memory = browserMemory();
         pictureBox(WIDE);

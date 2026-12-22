@@ -38,6 +38,7 @@ import { useRendersPictures } from '../House';
 import { lyingIn } from './lyingIn';
 import { cutoutOf, type BoxSize, type View } from './pictureSpace';
 import type { BuiltScene } from './renderable';
+import { LATE_AFTER, PAUSE } from './studio/effort';
 import type { PictureOrder } from './studio/pictureOrder';
 import { StudioContext } from './studio/StudioContext';
 import useIsSeen from './useIsSeen';
@@ -46,13 +47,10 @@ import useIsSeen from './useIsSeen';
 export const BLENDING = 600;
 
 /** When a picture that is not true any more gives way to the drawn one, and how long that takes (ms): a second in all. */
-const LATE = { after: 800, blending: 200 } as const;
+const LATE = { after: LATE_AFTER, blending: 200 } as const;
 
 /** How long a size has to stay before a picture is made for it (ms). */
 const SETTLING = 200;
-
-/** How long nothing may change before the next picture is asked for (ms). */
-const PAUSE = 120;
 
 /** The most pixels a picture is made with: so many for a unit of the page, and so many in all. */
 const MOST_PIXELS = { ratio: 2, all: 4_000_000 } as const;
@@ -250,6 +248,14 @@ export default function RenderedPicture<Scene extends BuiltScene>({
     }, [paused, view, size]);
 
     const [layers, setLayers] = useState<readonly Layer<Scene>[]>([]);
+    const seen = layers.filter(({ loaded }) => loaded).pop();
+    const isBehind = !!seen && JSON.stringify(seen.scene) !== truth;
+    // For whoever asks for a picture: it is no reason to ask.
+    const isChange = useRef(false);
+    useEffect(() => {
+        isChange.current = isBehind;
+    }, [isBehind]);
+
     /** The order the Studio has no picture for, and how many times it was told to try again before. */
     const [refused, setRefused] = useState<{ readonly order: string; readonly tries: number }>();
     const isRefused = !!wanted && refused?.order === wanted;
@@ -261,7 +267,7 @@ export default function RenderedPicture<Scene extends BuiltScene>({
         }
         const given = new AbortController();
         const order = JSON.parse(wanted) as PictureOrder & { readonly scene: Scene };
-        void studio.picture(order, given.signal).then(answer => {
+        void studio.picture(order, given.signal, isChange.current).then(answer => {
             if (!answer || given.signal.aborted) {
                 return;
             }
@@ -282,8 +288,6 @@ export default function RenderedPicture<Scene extends BuiltScene>({
         return () => given.abort();
     }, [studio, wanted, isMissing, isSeen, tries]);
 
-    const seen = layers.filter(({ loaded }) => loaded).pop();
-    const isBehind = !!seen && JSON.stringify(seen.scene) !== truth;
     /** What the picture that is seen has to catch up with; the same for all that is not drawn over it either. */
     const behind = isBehind ? (isTrueWithAhead?.(seen.scene) && truth) || 'more' : undefined;
     /** The last picture that did not catch up in time: it and those below go before another one is seen. */

@@ -23,8 +23,20 @@ export const EFFORTS: readonly Effort[] = [
     { passes: 16, shadows: [1024, 512], pixels: 400_000, detail: 0.25 },
 ];
 
+/** How long nothing may change before the next picture is asked for (ms). */
+export const PAUSE = 120;
+
+/** When a picture that is not true any more begins to give way to the drawn one (ms). */
+export const LATE_AFTER = 800;
+
+/** How long a finished picture takes until the page has it at hand (ms). */
+const LOADING = 30;
+
+/** How long a picture may take, from its first step until it is written (ms): the next one is seen in time then. */
+export const TIME_FOR_PICTURE = LATE_AFTER - PAUSE - LOADING;
+
 /**
- * How long the passes of a picture may take (ms). A picture may be older than what it shows for a second at the most;
- * the rest of it is for what is built anew and for the picture to be written and read.
+ * How long the passes of a picture may take (ms), which is known after the first ones; with the rest of the work it is
+ * the whole of it that counts (`Punctuality`).
  */
 export const TIME_FOR_PASSES = 600;

@@ -11,14 +11,19 @@
  * it has found out about the device it remembers (`deviceFindings`) and asks again only when that has run out, or when
  * somebody wants it to ({@link Studio.tryAgain}).
  *
- * Before it says that a device is too slow for all of them it waits a moment and tries the least once more: a page that is
- * just being opened keeps the device busy.
+ * Too slow is one whose graphics chip takes too long, and one whose pictures come too late again and again where they are
+ * to replace others (`Punctuality`): there it would go to and fro between the two kinds of pictures. Only the time a picture
+ * takes itself counts for that, not how long it waits for others.
+ *
+ * Before it says of the graphics chip that it is too slow for all of them it waits a moment and tries the least once more:
+ * a page that is just being opened keeps the device busy.
  *
  * After a while without work it gives the graphics chip back. The finished pictures do not need it.
  */
 import type { DeviceFindings } from './deviceFindings';
 import { EFFORTS, type Effort } from './effort';
 import type { FinishedPicture, GraphicsRefusal, PictureOrder, Refusal, StudioAnswer, Workshop } from './pictureOrder';
+import { Punctuality } from './punctuality';
 import { inSlices } from './slices';
 
 /** What the Studio needs. */
@@ -38,9 +43,14 @@ export interface Studio {
      *
      * @param order - The picture.
      * @param signal - Says that nobody waits for it any more.
+     * @param isChange - Whether one is seen that is not true any more: then it has to be there in time.
      * @returns The answer; nothing where it was given up.
      */
-    readonly picture: (order: PictureOrder, signal: AbortSignal) => Promise<StudioAnswer | undefined>;
+    readonly picture: (
+        order: PictureOrder,
+        signal: AbortSignal,
+        isChange?: boolean,
+    ) => Promise<StudioAnswer | undefined>;
     /** Why there are no pictures on this device; nothing while there are, or nobody has asked for one yet. */
     readonly refusal: () => Refusal | undefined;
     /** How many times it was told to try again: whoever got no picture asks anew when it changes. */
@@ -90,6 +100,9 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
     /** Opens the workshop, once it is loaded. */
     let open: (() => Workshop) | undefined;
     let workshop: Workshop | undefined;
+    /** What the last picture of that workshop cost; the first one of another effort builds everything anew. */
+    let lastEffort: Effort | undefined;
+    let punctuality = new Punctuality();
     /** Why there was no picture the last time, where the device is not to blame for good. */
     let trouble: Refusal | undefined;
     let tries = 0;
@@ -115,6 +128,7 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
     function close(): void {
         const closing = workshop;
         workshop = undefined;
+        lastEffort = undefined;
         try {
             closing?.close();
         } catch {
@@ -131,7 +145,34 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
         }
     }
 
-    async function make(order: PictureOrder, signal: AbortSignal): Promise<StudioAnswer | undefined> {
+    /**
+     * Looks whether pictures come in time.
+     *
+     * @param effort - What the last one cost.
+     * @param time - How long it took; nothing where that does not matter.
+     * @returns Whether the device can go on.
+     */
+    function isInTime(effort: Effort, time: number | undefined): boolean {
+        if (lastEffort !== effort) {
+            lastEffort = effort;
+            punctuality = new Punctuality();
+            return true;
+        }
+        const verdict = time === undefined ? undefined : punctuality.took(time);
+        if (verdict === 'fast' && effort === EFFORTS[0]) {
+            findings.fastEnough();
+        }
+        if (verdict === 'slow' || verdict === 'hopeless') {
+            telling(() => findings.tooSlow(verdict === 'slow' ? EFFORTS.indexOf(effort) + 1 : EFFORTS.length));
+        }
+        return !findings.refusal;
+    }
+
+    async function make(
+        order: PictureOrder,
+        signal: AbortSignal,
+        isChange: boolean,
+    ): Promise<StudioAnswer | undefined> {
         let isSecondLook = false;
         for (let failures = 0; failures < 2;) {
             const effort = EFFORTS[findings.effort] as Effort | undefined;
@@ -150,6 +191,7 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
             let isLost = false;
             try {
                 workshop ??= open();
+                const begun = performance.now();
                 const made = await inSlices(workshop.make(order, effort), signal);
                 if (made === 'tooSlow') {
                     if (effort === EFFORTS[EFFORTS.length - 1] && !isSecondLook) {
@@ -161,10 +203,15 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
                     continue;
                 }
                 if (made !== 'contextLost') {
-                    if (made && effort === EFFORTS[0]) {
-                        findings.fastEnough();
+                    if (!made) {
+                        return undefined;
                     }
-                    return made && { picture: made };
+                    const time = isChange && !signal.aborted ? performance.now() - begun : undefined;
+                    if (isInTime(effort, time)) {
+                        return { picture: made };
+                    }
+                    // The drawn one is seen by now, and stays.
+                    continue;
                 }
                 isLost = true;
             } catch {
@@ -185,9 +232,17 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
         return { refused: 'failed' };
     }
 
-    async function answer(order: PictureOrder, signal: AbortSignal): Promise<StudioAnswer | undefined> {
+    async function answer(
+        order: PictureOrder,
+        signal: AbortSignal,
+        isChange: boolean,
+    ): Promise<StudioAnswer | undefined> {
         if (signal.aborted) {
             return undefined;
+        }
+        // Not even one that is known: the pictures would go to and fro.
+        if (findings.refusal) {
+            return { refused: findings.refusal };
         }
         const key = JSON.stringify(order);
         const known = finished.get(key);
@@ -195,9 +250,6 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
             finished.delete(key);
             finished.set(key, known);
             return { picture: known };
-        }
-        if (findings.refusal) {
-            return { refused: findings.refusal };
         }
         if (!isChecked) {
             const refused = await check();
@@ -207,7 +259,7 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
             }
             isChecked = true;
         }
-        const made = await make(order, signal);
+        const made = await make(order, signal, isChange);
         if (made && 'picture' in made) {
             finished.set(key, made.picture);
             if (finished.size > KEPT) {
@@ -218,9 +270,13 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
     }
 
     /** Answers, and gives the graphics chip back once there is nothing more to do. */
-    async function work(order: PictureOrder, signal: AbortSignal): Promise<StudioAnswer | undefined> {
+    async function work(
+        order: PictureOrder,
+        signal: AbortSignal,
+        isChange: boolean,
+    ): Promise<StudioAnswer | undefined> {
         clearTimeout(resting);
-        const answered = await answer(order, signal);
+        const answered = await answer(order, signal, isChange);
         if (answered) {
             telling(() => {
                 trouble = 'refused' in answered ? answered.refused : undefined;
@@ -232,8 +288,10 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
     }
 
     return {
-        picture: (order, signal) => {
-            const next = queue.then(() => work(order, signal)).catch((): StudioAnswer => ({ refused: 'failed' }));
+        picture: (order, signal, isChange = false) => {
+            const next = queue
+                .then(() => work(order, signal, isChange))
+                .catch((): StudioAnswer => ({ refused: 'failed' }));
             queue = next;
             return next;
         },
@@ -243,6 +301,7 @@ export function createStudio({ check, load, findings }: StudioParts): Studio {
             findings.forget();
             trouble = undefined;
             isChecked = false;
+            punctuality = new Punctuality();
             finished.clear();
             tries++;
             listeners.forEach(listener => listener());
